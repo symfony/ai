@@ -382,6 +382,24 @@ MCP Bundle
    upgrade, with HTTP `404`, and clients have to open a new session. The authenticated user takes precedence over the
    principal of an SDK access token.
 
+Mate
+----
+
+ * `symfony/ai-mate` no longer requires `symfony/ai-mate-composer-plugin`. The `symfony/ai-mate` Symfony Flex
+   recipe adds `vendor/bin/mate discover --composer --ignore-missing-file` to `auto-scripts`, which Symfony
+   applications run after `composer install` and `composer update`. Projects without Flex, or without an
+   `auto-scripts` hook, add the commands to their `composer.json`, or require `symfony/ai-mate-composer-plugin`
+   explicitly. The guard keeps `composer install --no-dev` working when `symfony/ai-mate` is a dev dependency:
+
+   ```diff
+    {
+        "scripts": {
+   +        "post-install-cmd": ["@php -r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\""],
+   +        "post-update-cmd": ["@php -r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\""]
+        }
+    }
+   ```
+
 Platform
 --------
 
