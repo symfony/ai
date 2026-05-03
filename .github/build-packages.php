@@ -55,17 +55,6 @@ foreach ($finder as $composerFile) {
         }
     }
 
-    // Add the composer-plugin path repo for packages that depend on symfony/ai-mate,
-    // since it transitively requires symfony/ai-mate-composer-plugin.
-    if (isset($aiPackages['symfony/ai-mate-composer-plugin'])
-        && (isset($packageData['require']['symfony/ai-mate']) || isset($packageData['require-dev']['symfony/ai-mate']))
-    ) {
-        $repositories[] = [
-            'type' => 'path',
-            'url' => $aiPackages['symfony/ai-mate-composer-plugin']['path'],
-        ];
-    }
-
     if ($repositories) {
         $packageData['repositories'] = $repositories;
     }

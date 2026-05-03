@@ -33,8 +33,9 @@ A managed block in an existing ``CLAUDE.md`` or ``.claude/CLAUDE.md``
 On top of that, ``mate discover`` installs the Agent Skills of every enabled extension into
 ``.agents/skills/`` and mirrors them into ``.claude/skills/``. See :doc:`skills`.
 
-Run ``vendor/bin/mate discover`` whenever you add or remove an extension. With the Composer plugin
-this happens automatically after ``composer install`` and ``composer update``.
+Run ``vendor/bin/mate discover`` whenever you add or remove an extension. With the ``symfony/ai-mate``
+Flex recipe or the Composer scripts from :doc:`../mate`, this happens automatically after
+``composer install`` and ``composer update``.
 
 Per-Agent Notes
 ---------------

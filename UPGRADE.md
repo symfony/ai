@@ -404,6 +404,23 @@ MCP Bundle
    notifications stored before the upgrade are lost once, because the pools use their own namespace. The bundle no
    longer requires `psr/simple-cache`.
 
+Mate
+----
+
+ * `symfony/ai-mate` no longer requires `symfony/ai-mate-composer-plugin`, which is being removed. The `symfony/ai-mate` Symfony Flex
+   recipe adds `vendor/bin/mate discover --composer --ignore-missing-file` to `auto-scripts`, which Symfony
+   applications run after `composer install` and `composer update`. Projects without Flex, or without an
+   `auto-scripts` hook, add the commands to their `composer.json`. The guard keeps `composer install --no-dev` working when `symfony/ai-mate` is a dev dependency:
+
+   ```diff
+    {
+        "scripts": {
+   +        "post-install-cmd": ["@php -r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\""],
+   +        "post-update-cmd": ["@php -r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\""]
+        }
+    }
+   ```
+
 Platform
 --------
 

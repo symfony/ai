@@ -16,8 +16,8 @@ Installing Skills
 -----------------
 
 You usually do not run anything. ``mate discover`` installs the skills of every enabled extension,
-and the Composer plugin runs ``discover`` after ``composer install`` and ``composer update``. To
-sync by hand:
+and ``discover`` runs after ``composer install`` and ``composer update`` when your Composer scripts
+call it (see :doc:`../mate`). To sync by hand:
 
 .. code-block:: terminal
 

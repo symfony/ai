@@ -96,8 +96,8 @@ A tool must return a scalar value or an array. An object fails when the result i
     $ composer require --dev vendor/my-extension
     $ vendor/bin/mate debug:capabilities --extension=vendor/my-extension
 
-In a project that ran ``mate init``, the Composer plugin runs ``mate discover`` after the install.
-That adds the extension to ``mate/extensions.php``, enabled by default. Without the plugin, run
+In a project that ran ``mate init`` and runs ``mate discover`` from its Composer scripts (see :doc:`../mate`),
+the install adds the extension to ``mate/extensions.php``, enabled by default. Otherwise, run
 ``vendor/bin/mate discover`` yourself.
 
 If a tool is missing, see :doc:`troubleshooting`.
