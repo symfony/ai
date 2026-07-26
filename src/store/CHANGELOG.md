@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add the `platform_options` option to `Retriever::retrieve()`, forwarded to the vectorizer instead of the store
  * [BC BREAK] Add an `$options` argument to `StoreInterface::add()`, and add `StoreOptions::HTTP_OPTIONS`, which the Neo4j, Typesense, SurrealDb, Cloudflare, OpenSearch, ClickHouse, AzureSearch and Supabase stores apply to the HTTP requests of `add()`, `remove()`, `clear()`, `find()` and `query()`
  * Add `Document\Transformer\RegexSplitTransformer` to split documents on a regex pattern
  * Add the `limit` option to cap the number of documents returned by `StoreInterface::query()`, and pass it from `ai:store:retrieve`
