@@ -28,6 +28,7 @@
         "symfony/ai-session-message-store": "^1.0",
         "symfony/ai-similarity-search-tool": "^1.0",
         "symfony/ai-store": "^1.0",
+        "symfony/ai-type-safe-platform": "^1.0",
         "symfony/ai-wikipedia-tool": "^1.0",
         "symfony/asset": "^8.2",
         "symfony/asset-mapper": "^8.2",

@@ -21,13 +21,13 @@ final class HomeTest extends E2ETestCase
         $crawler = $this->crawler();
 
         $this->assertSelectorTextContains('h1', 'Symfony AI');
-        $this->assertSelectorCount(11, '.demo-card');
+        $this->assertSelectorCount(12, '.demo-card');
 
         $links = $crawler->filter('.demo-card .demo-card-link')->each(static fn ($link) => $link->attr('href'));
 
         $this->assertSame([
             '/youtube', '/recipe', '/movies', '/wikipedia', '/mcp', '/blog',
-            '/document', '/crop', '/speech', '/video', '/stream',
+            '/document', '/crop', '/speech', '/video', '/party-game', '/stream',
         ], $links);
     }
 
