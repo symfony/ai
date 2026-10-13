@@ -356,11 +356,11 @@ Symfony\AI\Agent\Toolbox\ToolFactory\ChainFactory: final class implements Symfon
 Symfony\AI\Agent\Toolbox\ToolFactory\ChainFactory::__construct(): public function __construct(iterable $factories)
 Symfony\AI\Agent\Toolbox\ToolFactory\ChainFactory::getTool(): public function getTool(object|string $reference): iterable
 Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory: final class implements Symfony\AI\Agent\Toolbox\ToolFactoryInterface
-Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\Factory $factory = new \Symfony\AI\Platform\Contract\JsonSchema\Factory(new \Symfony\AI\Agent\Toolbox\MapToolArgumentsDescriber()))
+Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\SchemaFactoryInterface $factory = new \Symfony\AI\Platform\Contract\JsonSchema\Factory(new \Symfony\AI\Agent\Toolbox\MapToolArgumentsDescriber()))
 Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory::addTool(): public function addTool(object|string $class, string $name, string $description, string $method = '__invoke', array $metadata = [], Symfony\AI\Platform\Tool\ToolEffectHints $effectHints = new \Symfony\AI\Platform\Tool\ToolEffectHints()): self
 Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory::getTool(): public function getTool(object|string $reference): iterable
 Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory: final class implements Symfony\AI\Agent\Toolbox\ToolFactoryInterface
-Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\Factory $factory = new \Symfony\AI\Platform\Contract\JsonSchema\Factory(new \Symfony\AI\Agent\Toolbox\MapToolArgumentsDescriber()))
+Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\SchemaFactoryInterface $factory = new \Symfony\AI\Platform\Contract\JsonSchema\Factory(new \Symfony\AI\Agent\Toolbox\MapToolArgumentsDescriber()))
 Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory::getTool(): public function getTool(object|string $reference): iterable
 Symfony\AI\Agent\Toolbox\ToolResult: final class
 Symfony\AI\Agent\Toolbox\ToolResult::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, mixed $result, Symfony\AI\Agent\Toolbox\Source\SourceCollection|null $sources = null)
