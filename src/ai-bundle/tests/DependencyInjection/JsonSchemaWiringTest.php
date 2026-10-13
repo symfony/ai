@@ -15,14 +15,13 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\AI\AiBundle\AiBundle;
-use Symfony\AI\Platform\Contract\JsonSchema\Describer\ObjectDescriberInterface;
-use Symfony\AI\Platform\Contract\JsonSchema\Describer\PropertyDescriberInterface;
+use Symfony\AI\Platform\Contract\JsonSchema\Factory;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 
-final class JsonSchemaDescriberWiringTest extends TestCase
+final class JsonSchemaWiringTest extends TestCase
 {
-    public function testDescribersCanBeInstantiatedWithoutTheFrameworkSerializerAndPropertyInfo()
+    public function testSchemaServicesCanBeInstantiatedWithoutTheFrameworkSerializerAndPropertyInfo()
     {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.debug', false);
@@ -34,16 +33,19 @@ final class JsonSchemaDescriberWiringTest extends TestCase
         $bundle->build($container);
         $bundle->getContainerExtension()->load(['ai' => []], $container);
 
-        $describerIds = array_keys($container->findTaggedServiceIds('ai.platform.json_schema.describer'));
-        foreach ($describerIds as $id) {
+        $serviceIds = [
+            ...array_keys($container->findTaggedServiceIds('ai.platform.json_schema.enricher')),
+            ...array_keys($container->findTaggedServiceIds('ai.platform.json_schema.class_resolver')),
+        ];
+        foreach ([...$serviceIds, 'ai.platform.json_schema_factory'] as $id) {
             $container->getDefinition($id)->setPublic(true);
         }
         $container->compile();
 
-        $this->assertNotEmpty($describerIds);
-        foreach ($describerIds as $id) {
-            $describer = $container->get($id);
-            $this->assertTrue($describer instanceof ObjectDescriberInterface || $describer instanceof PropertyDescriberInterface, $id);
+        $this->assertNotEmpty($serviceIds);
+        foreach ($serviceIds as $id) {
+            $this->assertIsObject($container->get($id), $id);
         }
+        $this->assertInstanceOf(Factory::class, $container->get('ai.platform.json_schema_factory'));
     }
 }
