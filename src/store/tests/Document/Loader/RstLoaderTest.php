@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Store\Tests\Document\Loader;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Store\Document\EmbeddableDocumentInterface;
 use Symfony\AI\Store\Document\Loader\RstLoader;
@@ -35,6 +36,34 @@ final class RstLoaderTest extends TestCase
             RST;
 
         $this->assertSame(['Controllers', 'The Request Object'], $this->titles($content));
+    }
+
+    public function testSplitsSectionsOfContentWithWindowsLineEndings()
+    {
+        $content = "Controllers\r\n===========\r\n\r\nA controller is a PHP function.\r\n\r\nThe Request Object\r\n------------------\r\n\r\nType-hint the Request argument.\r\n";
+
+        $this->assertSame(['Controllers', 'The Request Object'], $this->titles($content));
+    }
+
+    public function testNormalizesWindowsLineEndingsInSectionText()
+    {
+        $documents = iterator_to_array((new RstLoader())->loadContent("Controllers\r\n===========\r\n\r\nA controller is a PHP function.", 'controller.rst'), false);
+
+        $this->assertCount(1, $documents);
+        $this->assertSame("Controllers\n===========\n\nA controller is a PHP function.", $documents[0]->getContent());
+    }
+
+    #[TestWith(['Архитектура'])]
+    #[TestWith(['Ångström'])]
+    #[TestWith(['Książką'])]
+    public function testKeepsMultibyteCharactersContainingTheNextLineByte(string $title)
+    {
+        $content = $title."\n===========\n\nText about ".$title.'.';
+        $documents = iterator_to_array((new RstLoader())->loadContent($content, 'multibyte.rst'), false);
+
+        $this->assertCount(1, $documents);
+        $this->assertSame($title, $documents[0]->getMetadata()->getTitle());
+        $this->assertSame($content, $documents[0]->getContent());
     }
 
     public function testIgnoresIndentedLinesInLiteralBlocks()
