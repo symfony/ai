@@ -572,6 +572,7 @@ Symfony\AI\Platform\PlatformInterface: interface
 Symfony\AI\Platform\PlatformInterface::getModelCatalog(): public function getModelCatalog(): Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface
 Symfony\AI\Platform\PlatformInterface::invoke(): public function invoke(Symfony\AI\Platform\Model|string $model, array|object|string $input, array $options = []): Symfony\AI\Platform\Result\DeferredResult
 Symfony\AI\Platform\PlatformOptions: final class
+Symfony\AI\Platform\PlatformOptions::HTTP_OPTIONS: public const
 Symfony\AI\Platform\PlatformOptions::MAX_OUTPUT_TOKENS: public const
 Symfony\AI\Platform\Provider: final class implements Symfony\AI\Platform\ProviderInterface
 Symfony\AI\Platform\Provider::__construct(): public function __construct(string $name, iterable $modelClients, iterable $resultConverters, Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface $modelCatalog, Symfony\AI\Platform\Contract|null $contract = null, Symfony\Contracts\EventDispatcher\EventDispatcherInterface|null $eventDispatcher = null)

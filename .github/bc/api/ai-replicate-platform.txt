@@ -2,7 +2,7 @@
 Symfony\AI\Platform\Bridge\Replicate\Client: final class uses Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait, Symfony\AI\Platform\JsonBodyEncodingTrait
 Symfony\AI\Platform\Bridge\Replicate\Client::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $apiKey, string $baseUrl = 'https://api.replicate.com')
 Symfony\AI\Platform\Bridge\Replicate\Client::get(): public function get(string $path): array
-Symfony\AI\Platform\Bridge\Replicate\Client::request(): public function request(string $model, string $endpoint, array $body): Symfony\Contracts\HttpClient\ResponseInterface
+Symfony\AI\Platform\Bridge\Replicate\Client::request(): public function request(string $model, string $endpoint, array $body, array $httpOptions = []): Symfony\Contracts\HttpClient\ResponseInterface
 Symfony\AI\Platform\Bridge\Replicate\Contract\LlamaMessageBagNormalizer: final class extends Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer
 Symfony\AI\Platform\Bridge\Replicate\Contract\LlamaMessageBagNormalizer::__construct(): public function __construct(Symfony\AI\Platform\Bridge\Meta\LlamaPromptConverter $promptConverter = new \Symfony\AI\Platform\Bridge\Meta\LlamaPromptConverter())
 Symfony\AI\Platform\Bridge\Replicate\Contract\LlamaMessageBagNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
