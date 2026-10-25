@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add `Exception\ErrorCodeAwareInterface` with machine readable codes and `isRetryable()` to the platform exceptions
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the JSON Schema `Factory` and the structured output `Serializer`
  * Add the `validate_response` option to validate structured output against validation groups or a `GroupSequence`, or to skip the validation with `false`
  * Add the `validation_retries` option to hand the violations of structured output back to the model and let it answer again, with the message built by a `StructuredOutput\Validator\ViolationFormatterInterface`, `ViolationFormatter` by default
