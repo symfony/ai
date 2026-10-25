@@ -18,6 +18,8 @@ use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\Query\QueryInterface;
 
 /**
+ * Every store accepts {@see StoreOptions::HTTP_OPTIONS} in add(), remove(), clear(), find() and query().
+ *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 interface StoreInterface extends \Countable
@@ -26,8 +28,11 @@ interface StoreInterface extends \Countable
      * Adds documents to the store, so they can be queried afterwards.
      *
      * @param VectorDocumentInterface|VectorDocumentInterface[] $documents
+     * @param array<string, mixed>                              $options
+     *
+     * @throws InvalidArgumentException if an option is not supported
      */
-    public function add(VectorDocumentInterface|array $documents): void;
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void;
 
     /**
      * Removes the documents with the given ids from the store.

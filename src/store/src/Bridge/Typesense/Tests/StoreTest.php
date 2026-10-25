@@ -346,6 +346,48 @@ final class StoreTest extends TestCase
         iterator_to_array($store->query(new SimilarQuery('itself'), ['limit' => 250]));
     }
 
+    public function testStorePassesHttpOptionsToAllRequests()
+    {
+        $timeouts = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$timeouts): JsonMockResponse {
+            $timeouts[] = $options['timeout'] ?? null;
+
+            if (str_ends_with($url, '/documents/missing')) {
+                return new JsonMockResponse([], ['http_code' => 404]);
+            }
+
+            if (str_ends_with($url, '/documents/id1')) {
+                return new JsonMockResponse(['id' => 'id1', '_vectors' => [0.1, 0.2, 0.3], 'metadata' => '{}']);
+            }
+
+            return new JsonMockResponse(['results' => [['hits' => []]]], ['http_code' => 200]);
+        }, 'http://127.0.0.1:8108');
+
+        $store = new Store($httpClient, 'test');
+        $httpOptions = ['http_options' => ['timeout' => 7.0]];
+
+        $store->add([new VectorDocument(Uuid::v4(), new Vector([0.1, 0.2, 0.3]))], $httpOptions);
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), $httpOptions));
+        $store->remove(Uuid::v4()->toRfc4122(), $httpOptions);
+        $store->clear($httpOptions);
+
+        // the 404 of a missing document is followed by a look up of the collection
+        $store->find('missing', $httpOptions);
+        iterator_to_array($store->query(new SimilarQuery('id1'), $httpOptions));
+
+        $this->assertSame(array_fill(0, 8, 7.0), $timeouts);
+    }
+
+    public function testStoreThrowsOnUnknownAddOption()
+    {
+        $store = new Store(new MockHttpClient(), 'test');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->add([], ['foo' => 'bar']);
+    }
+
     public function testStoreSupportsVectorQuery()
     {
         $store = new Store(new MockHttpClient(), 'test_collection');

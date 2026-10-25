@@ -70,7 +70,7 @@ Symfony\AI\Store\Bridge\Doctrine\Mirror\MirrorListener::onFlush(): public functi
 Symfony\AI\Store\Bridge\Doctrine\Mirror\MirrorListener::postFlush(): public function postFlush(Doctrine\ORM\Event\PostFlushEventArgs $args): void
 Symfony\AI\Store\Bridge\Doctrine\OrmStore: final class implements Symfony\AI\Store\StoreInterface uses Symfony\AI\Store\SimilarQueryTrait
 Symfony\AI\Store\Bridge\Doctrine\OrmStore::__construct(): public function __construct(Doctrine\ORM\EntityManagerInterface $entityManager, string $entityClass, Symfony\AI\Store\Bridge\Doctrine\Dbal\Metric $metric = \Symfony\AI\Store\Bridge\Doctrine\Dbal\Metric::Cosine)
-Symfony\AI\Store\Bridge\Doctrine\OrmStore::add(): public function add(Symfony\AI\Store\Document\VectorDocumentInterface|array $documents): void
+Symfony\AI\Store\Bridge\Doctrine\OrmStore::add(): public function add(Symfony\AI\Store\Document\VectorDocumentInterface|array $documents, array $options = []): void
 Symfony\AI\Store\Bridge\Doctrine\OrmStore::clear(): public function clear(array $options = []): void
 Symfony\AI\Store\Bridge\Doctrine\OrmStore::count(): public function count(): int
 Symfony\AI\Store\Bridge\Doctrine\OrmStore::find(): public function find(string $id, array $options = []): Symfony\AI\Store\Bridge\Doctrine\EntityVectorDocument|null

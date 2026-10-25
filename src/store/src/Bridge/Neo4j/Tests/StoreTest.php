@@ -471,6 +471,30 @@ final class StoreTest extends TestCase
         $this->assertSame(3, $httpClient->getRequestsCount());
     }
 
+    public function testStorePassesHttpOptionsToAllRequests()
+    {
+        $timeouts = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$timeouts): JsonMockResponse {
+            $timeouts[] = $options['timeout'] ?? null;
+
+            return new JsonMockResponse(['data' => ['fields' => [], 'values' => []]], [
+                'http_code' => 200,
+            ]);
+        });
+
+        $store = new Store(ScopingHttpClient::forBaseUri($httpClient, 'http://127.0.0.1:7474/'), 'symfony', 'symfony', 'symfony');
+        $httpOptions = ['http_options' => ['timeout' => 7.0]];
+
+        $store->add([new VectorDocument(Uuid::v4(), new Vector([0.1, 0.2, 0.3]))], $httpOptions);
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), $httpOptions));
+        $store->remove('some-id', $httpOptions);
+        $store->clear($httpOptions);
+        $store->find('some-id', $httpOptions);
+        iterator_to_array($store->query(new SimilarQuery('some-id'), $httpOptions));
+
+        $this->assertSame(array_fill(0, 6, 7.0), $timeouts);
+    }
+
     public function testStoreSupportsVectorQuery()
     {
         $store = new Store(new MockHttpClient(), 'neo4j', 'vector_index', 'Document');

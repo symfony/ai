@@ -25,6 +25,7 @@ use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\StoreOptions;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -89,8 +90,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
         return max(0, $count);
     }
 
-    public function add(VectorDocumentInterface|array $documents): void
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void
     {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if ($documents instanceof VectorDocumentInterface) {
             $documents = [$documents];
         }
@@ -118,7 +123,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function remove(string|array $ids, array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -148,7 +153,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function clear(array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 

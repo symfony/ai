@@ -186,6 +186,28 @@ See :doc:`store/bridges` for installation and configuration details for all supp
 * `Vektor`_
 * `Weaviate`_
 
+HTTP Options per Call
+~~~~~~~~~~~~~~~~~~~~~
+
+The Neo4j, Typesense, SurrealDb, Cloudflare, OpenSearch, ClickHouse, AzureSearch and
+Supabase stores talk to their backend over HTTP. They accept an ``http_options`` option in
+``add()``, ``remove()``, ``clear()``, ``find()`` and ``query()``, which is merged into the
+options of the Symfony HttpClient request::
+
+    use Symfony\AI\Store\StoreOptions;
+
+    $store->add($documents, [StoreOptions::HTTP_OPTIONS => ['timeout' => 60]]);
+    $store->query($query, [StoreOptions::HTTP_OPTIONS => ['max_duration' => 5]]);
+
+Options the store sets on a request cannot be overridden. Custom ``headers`` are merged with
+those headers, which win on the same name. Defaults of the HTTP client, like the credentials
+set up by a ``StoreFactory``, are overridden by the ones you pass. The payload options
+``body`` and ``json`` are not supported.
+
+All other stores accept the option and ignore it. This includes the Elasticsearch,
+ManticoreSearch, Meilisearch, Milvus, Pinecone, Qdrant and Weaviate stores: they talk over
+HTTP as well, but the option has no effect there yet.
+
 Document Loader
 ---------------
 
@@ -333,7 +355,7 @@ This leads to a store implementing the following methods::
 
     class MyStore implements StoreInterface
     {
-        public function add(VectorDocumentInterface|array $documents): void
+        public function add(VectorDocumentInterface|array $documents, array $options = []): void
         {
             // Implementation to add a document to the store
         }

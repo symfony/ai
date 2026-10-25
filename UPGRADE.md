@@ -1000,7 +1000,8 @@ Store
    ```
 
    Only these options are supported: `deleteAll` for `remove()` of the Pinecone store, and `batch_size` for `clear()`
-   of the AzureSearch, ChromaDb, Cloudflare, Neo4j and S3 Vectors stores. `CombinedStore` passes the options to both
+   of the AzureSearch, ChromaDb, Cloudflare, Neo4j and S3 Vectors stores. All stores also accept
+   `http_options` in `remove()` and `clear()`. `CombinedStore` passes the options to both
    stores, so when only the second one rejects them, the documents are already removed from the first one.
 
  * The Redis `Store::setup()` creates an index with 1536 dimensions instead of 3072. Pass `dimensions: 3072`
@@ -1062,6 +1063,18 @@ Store
    +    }
     }
    ```
+
+ * `StoreInterface::add()` takes an `array $options = []` second argument, like `remove()`, `clear()` and
+   `query()`. Custom store implementations and decorators must add it to their signature:
+
+   ```diff
+   -public function add(VectorDocumentInterface|array $documents): void
+   +public function add(VectorDocumentInterface|array $documents, array $options = []): void
+   ```
+
+   Every bundled store accepts `StoreOptions::HTTP_OPTIONS` (`http_options`) here as well as in `remove()` and
+   `clear()`, and throws on options it doesn't know. Custom stores should accept it too, as
+   `DocumentProcessor` and `CombinedStore` pass it on.
 
 UPGRADE FROM 0.14 to 0.15
 =========================

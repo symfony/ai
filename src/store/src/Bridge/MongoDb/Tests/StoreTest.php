@@ -151,6 +151,31 @@ final class StoreTest extends TestCase
         $store->add([$document1, $document2]);
     }
 
+    public function testQueryDoesNotSendHttpOptionsToTheServer()
+    {
+        $collection = $this->createMock(Collection::class);
+        $client = $this->createMock(Client::class);
+        $client->method('getCollection')->willReturn($collection);
+
+        $cursor = $this->createMock(CursorInterface::class);
+        $cursor->method('valid')->willReturn(false);
+
+        $pipeline = [];
+        $collection->expects($this->once())
+            ->method('aggregate')
+            ->willReturnCallback(static function (array $stages) use (&$pipeline, $cursor): CursorInterface {
+                $pipeline = $stages;
+
+                return $cursor;
+            });
+
+        $store = new Store($client, 'test-db', 'test-collection', 'test-index');
+
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), ['http_options' => ['timeout' => 7.0]]));
+
+        $this->assertArrayNotHasKey('http_options', $pipeline[0]['$vectorSearch']);
+    }
+
     public function testQueryReturnsDocuments()
     {
         $collection = $this->createMock(Collection::class);

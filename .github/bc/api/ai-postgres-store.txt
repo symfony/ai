@@ -7,7 +7,7 @@ Symfony\AI\Store\Bridge\Postgres\Metric::L2: case
 Symfony\AI\Store\Bridge\Postgres\Metric::getComparisonSign(): public function getComparisonSign(): string
 Symfony\AI\Store\Bridge\Postgres\Store: final class implements Symfony\AI\Store\ManagedStoreInterface, Symfony\AI\Store\StoreInterface
 Symfony\AI\Store\Bridge\Postgres\Store::__construct(): public function __construct(PDO|string $connection, string $tableName, string $vectorFieldName = 'embedding', Symfony\AI\Store\Bridge\Postgres\Metric $metric = \Symfony\AI\Store\Bridge\Postgres\Metric::L2, string $lang = 'english', int $dimensions = 1536, string $vectorType = 'vector', string $indexMethod = 'hnsw', null|string $indexOpclass = null, array $connectionOptions = [])
-Symfony\AI\Store\Bridge\Postgres\Store::add(): public function add(Symfony\AI\Store\Document\VectorDocumentInterface|array $documents): void
+Symfony\AI\Store\Bridge\Postgres\Store::add(): public function add(Symfony\AI\Store\Document\VectorDocumentInterface|array $documents, array $options = []): void
 Symfony\AI\Store\Bridge\Postgres\Store::clear(): public function clear(array $options = []): void
 Symfony\AI\Store\Bridge\Postgres\Store::count(): public function count(): int
 Symfony\AI\Store\Bridge\Postgres\Store::drop(): public function drop(array $options = []): void

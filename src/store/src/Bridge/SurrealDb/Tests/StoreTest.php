@@ -888,6 +888,34 @@ final class StoreTest extends TestCase
         $this->assertSame('SELECT id, _vectors, _metadata, vector::distance::knn() AS distance FROM movies WHERE _vectors <|3,40|> [0.1,0.2,0.3] ORDER BY distance;', $bodies[1]);
     }
 
+    public function testStorePassesHttpOptionsToAllRequests()
+    {
+        $timeouts = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$timeouts): JsonMockResponse {
+            $timeouts[] = $options['timeout'] ?? null;
+
+            if (str_ends_with($url, '/signin')) {
+                return new JsonMockResponse(['code' => 200, 'details' => 'Authentication succeeded.', 'token' => 'bar'], ['http_code' => 200]);
+            }
+
+            return new JsonMockResponse([['result' => [], 'status' => 'OK']], ['http_code' => 200]);
+        }, 'http://127.0.0.1:8000');
+
+        $store = new Store($httpClient, 'test', 'test', 'test', 'test');
+        $httpOptions = ['http_options' => ['timeout' => 7.0]];
+
+        $store->add([new VectorDocument(Uuid::v4(), new Vector([0.1, 0.2, 0.3]))], $httpOptions);
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), $httpOptions));
+        $store->remove('123e4567-e89b-12d3-a456-426614174000', $httpOptions);
+        $store->clear($httpOptions);
+
+        $store->find('123e4567-e89b-12d3-a456-426614174000', $httpOptions);
+        iterator_to_array($store->query(new SimilarQuery('123e4567-e89b-12d3-a456-426614174000'), $httpOptions));
+
+        // one more than the calls, as the first one signs in
+        $this->assertSame(array_fill(0, 7, 7.0), $timeouts);
+    }
+
     public function testStoreSupportsVectorQuery()
     {
         $store = new Store(new MockHttpClient(), 'test', 'test', 'test_namespace', 'test_database', 'test_table');

@@ -18,11 +18,13 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\StoreOptions;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -57,8 +59,15 @@ final class Store implements StoreInterface
     ) {
     }
 
-    public function add(VectorDocumentInterface|array $documents): void
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void
     {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if ($documents instanceof VectorDocumentInterface) {
             $documents = [$documents];
         }
@@ -87,10 +96,10 @@ final class Store implements StoreInterface
             $response = $this->httpClient->request(
                 'POST',
                 \sprintf('rest/v1/%s', $this->table),
-                [
+                HttpOptions::merge($options[StoreOptions::HTTP_OPTIONS] ?? [], [
                     'headers' => $this->getHeaders() + ['Prefer' => 'resolution=merge-duplicates'],
                     'json' => $chunk,
-                ]
+                ])
             );
 
             if ($response->getStatusCode() >= 400) {
@@ -99,9 +108,12 @@ final class Store implements StoreInterface
         }
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function remove(string|array $ids, array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -123,12 +135,12 @@ final class Store implements StoreInterface
             $response = $this->httpClient->request(
                 'DELETE',
                 \sprintf('rest/v1/%s', $this->table),
-                [
+                HttpOptions::merge($options[StoreOptions::HTTP_OPTIONS] ?? [], [
                     'headers' => $this->getHeaders(),
                     'query' => [
                         'id' => \sprintf('in.(%s)', $idsString),
                     ],
-                ]
+                ])
             );
 
             if ($response->getStatusCode() >= 400) {
@@ -137,9 +149,12 @@ final class Store implements StoreInterface
         }
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function clear(array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -148,12 +163,12 @@ final class Store implements StoreInterface
         $response = $this->httpClient->request(
             'DELETE',
             \sprintf('rest/v1/%s', $this->table),
-            [
+            HttpOptions::merge($options[StoreOptions::HTTP_OPTIONS] ?? [], [
                 'headers' => $this->getHeaders(),
                 'query' => [
                     'id' => 'not.is.null',
                 ],
-            ]
+            ])
         );
 
         if ($response->getStatusCode() >= 400) {
@@ -161,18 +176,21 @@ final class Store implements StoreInterface
         }
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $response = $this->httpClient->request(
             'GET',
             \sprintf('rest/v1/%s', $this->table),
-            [
+            HttpOptions::merge($options[StoreOptions::HTTP_OPTIONS] ?? [], [
                 'headers' => $this->getHeaders(),
                 'query' => [
                     'select' => \sprintf('id,%s,metadata', $this->vectorFieldName),
                     'id' => 'eq.'.$id,
                 ],
-            ]
+            ])
         );
 
         // 22P02 is raised by an id that does not cast to the type of the id column, so no record has it
@@ -201,7 +219,8 @@ final class Store implements StoreInterface
     /**
      * @param array{
      *      limit?: int,
-     *      min_score?: float
+     *      min_score?: float,
+     *      http_options?: array<string, mixed>
      *  } $options
      */
     public function query(QueryInterface $query, array $options = []): iterable
@@ -227,14 +246,14 @@ final class Store implements StoreInterface
         $response = $this->httpClient->request(
             'POST',
             \sprintf('rest/v1/rpc/%s', $this->functionName),
-            [
+            HttpOptions::merge($options[StoreOptions::HTTP_OPTIONS] ?? [], [
                 'headers' => $this->getHeaders(),
                 'json' => [
                     'query_embedding' => $vector->getData(),
                     'match_count' => $matchCount,
                     'match_threshold' => $threshold,
                 ],
-            ]
+            ])
         );
 
         if ($response->getStatusCode() >= 400) {

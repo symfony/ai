@@ -29,6 +29,7 @@ use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\StoreOptions;
 
 /**
  * AWS S3 Vectors store implementation using AsyncAws.
@@ -124,8 +125,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
         return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
-    public function add(VectorDocumentInterface|array $documents): void
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void
     {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if ($documents instanceof VectorDocumentInterface) {
             $documents = [$documents];
         }
@@ -157,7 +162,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function remove(string|array $ids, array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -330,7 +335,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     private function getBatchSize(array $options): int
     {
-        if ([] !== array_diff(array_keys($options), ['batch_size'])) {
+        if ([] !== array_diff(array_keys($options), ['batch_size', StoreOptions::HTTP_OPTIONS])) {
             throw new InvalidArgumentException('Only the "batch_size" option is supported.');
         }
 

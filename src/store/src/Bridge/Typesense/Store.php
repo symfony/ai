@@ -19,12 +19,14 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\StoreOptions;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -71,20 +73,30 @@ final class Store implements ManagedStoreInterface, StoreInterface
         ]);
     }
 
-    public function add(VectorDocumentInterface|array $documents): void
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void
     {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if ($documents instanceof VectorDocumentInterface) {
             $documents = [$documents];
         }
 
         foreach ($documents as $document) {
-            $this->request('POST', \sprintf('collections/%s/documents', $this->collection), $this->convertToIndexableArray($document));
+            $this->request('POST', \sprintf('collections/%s/documents', $this->collection), $this->convertToIndexableArray($document), $options[StoreOptions::HTTP_OPTIONS] ?? []);
         }
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function remove(string|array $ids, array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -106,27 +118,33 @@ final class Store implements ManagedStoreInterface, StoreInterface
             'collections/%s/documents?filter_by=id:[%s]',
             $this->collection,
             implode(',', $ids),
-        ), []);
+        ), [], $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function clear(array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
         // "truncate" removes all documents while keeping the collection and its schema in place,
         // in contrast to "filter_by" it does not walk the filter index.
-        $this->request('DELETE', \sprintf('collections/%s/documents?truncate=true', $this->collection), []);
+        $this->request('DELETE', \sprintf('collections/%s/documents?truncate=true', $this->collection), [], $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
-        $response = $this->httpClient->request('GET', \sprintf('collections/%s/documents/%s', $this->collection, rawurlencode($id)));
+        $response = $this->httpClient->request('GET', \sprintf('collections/%s/documents/%s', $this->collection, rawurlencode($id)), $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         if (404 === $response->getStatusCode()) {
             // a missing collection is answered with a 404 too, looking it up throws in that case
-            $this->request('GET', \sprintf('collections/%s', $this->collection), []);
+            $this->request('GET', \sprintf('collections/%s', $this->collection), [], $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
             return null;
         }
@@ -139,6 +157,9 @@ final class Store implements ManagedStoreInterface, StoreInterface
         return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
+    /**
+     * @param array{limit?: positive-int, http_options?: array<string, mixed>} $options
+     */
     public function query(QueryInterface $query, array $options = []): iterable
     {
         if ($query instanceof SimilarQuery) {
@@ -179,7 +200,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
         $documents = $this->request('POST', 'multi_search', [
             'searches' => [$search],
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         $results = $documents['results'] ?? null;
         if (!\is_array($results)) {
@@ -224,14 +245,15 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     /**
      * @param array<string, mixed> $payload
+     * @param array<string, mixed> $httpOptions
      *
      * @return array<mixed>
      */
-    private function request(string $method, string $endpoint, array $payload): array
+    private function request(string $method, string $endpoint, array $payload, array $httpOptions = []): array
     {
-        $result = $this->httpClient->request($method, $endpoint, [
+        $result = $this->httpClient->request($method, $endpoint, HttpOptions::merge($httpOptions, [
             'json' => [] !== $payload ? $payload : new \stdClass(),
-        ]);
+        ]));
 
         return $result->toArray();
     }

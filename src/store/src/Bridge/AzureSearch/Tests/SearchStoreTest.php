@@ -740,6 +740,43 @@ final class SearchStoreTest extends TestCase
         $this->assertSame('other-id', $results[0]->getId());
     }
 
+    public function testStorePassesHttpOptionsToAllRequests()
+    {
+        $timeouts = [];
+        $searches = 0;
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$timeouts, &$searches): JsonMockResponse {
+            $timeouts[] = $options['timeout'] ?? null;
+
+            if (str_ends_with($url, '/search') && 2 === ++$searches) {
+                return new JsonMockResponse(['value' => [['id' => 'doc1']]], ['http_code' => 200]);
+            }
+
+            if (str_ends_with($url, '/docs/missing')) {
+                return new JsonMockResponse([], ['http_code' => 404]);
+            }
+
+            if (str_ends_with($url, '/docs/doc1')) {
+                return new JsonMockResponse(['id' => 'doc1', 'vector' => [0.1, 0.2, 0.3]], ['http_code' => 200]);
+            }
+
+            return new JsonMockResponse(['value' => []], ['http_code' => 200]);
+        }, 'https://test.search.windows.net/');
+
+        $store = new SearchStore($httpClient, 'test-index');
+        $httpOptions = ['http_options' => ['timeout' => 7.0]];
+
+        $store->add(new VectorDocument(Uuid::v4(), new Vector([0.1, 0.2, 0.3])), $httpOptions);
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), $httpOptions));
+        $store->remove('doc1', $httpOptions);
+        $store->clear($httpOptions);
+
+        // the 404 of a missing document is followed by a count request
+        $store->find('missing', $httpOptions);
+        iterator_to_array($store->query(new SimilarQuery('doc1'), $httpOptions));
+
+        $this->assertSame(array_fill(0, 10, 7.0), $timeouts);
+    }
+
     public function testStoreSupportsVectorQuery()
     {
         $store = new SearchStore(new MockHttpClient(), 'test-index');

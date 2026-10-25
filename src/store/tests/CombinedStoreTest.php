@@ -505,4 +505,23 @@ final class CombinedStoreTest extends TestCase
 
         $store->query(new SimilarQuery('source'));
     }
+
+    public function testHttpOptionsCanBeGivenToStoresThatIgnoreThem()
+    {
+        $vectorStore = new InMemoryStore();
+        $textStore = new InMemoryStore();
+        $store = new CombinedStore($vectorStore, $textStore);
+        $options = ['http_options' => ['timeout' => 7.0]];
+
+        $store->add([new VectorDocument('1', new Vector([0.1])), new VectorDocument('2', new Vector([0.2]))], $options);
+        $store->remove('1', $options);
+
+        $this->assertCount(1, $vectorStore);
+        $this->assertCount(1, $textStore);
+
+        $store->clear($options);
+
+        $this->assertCount(0, $vectorStore);
+        $this->assertCount(0, $textStore);
+    }
 }

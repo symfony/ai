@@ -19,12 +19,14 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\StoreOptions;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -92,8 +94,15 @@ final class Store implements ManagedStoreInterface, StoreInterface
         return $result['count'] ?? 0;
     }
 
-    public function add(VectorDocumentInterface|array $documents): void
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void
     {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if ($documents instanceof VectorDocumentInterface) {
             $documents = [$documents];
         }
@@ -114,14 +123,17 @@ final class Store implements ManagedStoreInterface, StoreInterface
             foreach ($documents as $document) {
                 yield json_encode($documentToIndex($document)).\PHP_EOL.json_encode($documentToPayload($document)).\PHP_EOL;
             }
-        });
+        }, $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         $this->assertBulkSucceeded($result);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function remove(string|array $ids, array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -142,14 +154,17 @@ final class Store implements ManagedStoreInterface, StoreInterface
                     ],
                 ]).\PHP_EOL;
             }
-        });
+        }, $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         $this->assertBulkSucceeded($result);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function clear(array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -159,7 +174,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             'query' => [
                 'match_all' => new \stdClass(),
             ],
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         // a delete-by-query is answered with 200 even when deleting individual documents failed
         if (\is_array($result['failures'] ?? null) && [] !== $result['failures']) {
@@ -167,9 +182,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
-        $response = $this->httpClient->request('GET', \sprintf('%s/_doc/%s', $this->indexName, rawurlencode($id)));
+        $response = $this->httpClient->request('GET', \sprintf('%s/_doc/%s', $this->indexName, rawurlencode($id)), $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         if (404 === $response->getStatusCode() && false === ($response->toArray(false)['found'] ?? null)) {
             return null;
@@ -219,7 +237,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
                     ],
                 ],
             ],
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         foreach ($documents['hits']['hits'] as $document) {
             yield $this->convertToVectorDocument($document);
@@ -228,10 +246,11 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     /**
      * @param \Closure|array<string, mixed> $payload
+     * @param array<string, mixed>          $httpOptions
      *
      * @return array<string, mixed>
      */
-    private function request(string $method, string $path, \Closure|array $payload = []): array
+    private function request(string $method, string $path, \Closure|array $payload = [], array $httpOptions = []): array
     {
         $finalOptions = [];
 
@@ -248,7 +267,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             ];
         }
 
-        $response = $this->httpClient->request($method, $path, $finalOptions);
+        $response = $this->httpClient->request($method, $path, HttpOptions::merge($httpOptions, $finalOptions));
 
         return $response->toArray();
     }

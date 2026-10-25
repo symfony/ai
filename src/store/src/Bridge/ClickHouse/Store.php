@@ -18,12 +18,14 @@ use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
+use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\StoreOptions;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -67,8 +69,15 @@ final class Store implements ManagedStoreInterface, StoreInterface
         return (int) ($result['data'][0]['cnt'] ?? 0);
     }
 
-    public function add(VectorDocumentInterface|array $documents): void
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void
     {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if ($documents instanceof VectorDocumentInterface) {
             $documents = [$documents];
         }
@@ -79,12 +88,15 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $rows[] = $this->formatVectorDocument($document);
         }
 
-        $this->insertBatch($rows);
+        $this->insertBatch($rows, $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function remove(string|array $ids, array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -98,20 +110,25 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
         $this->execute('POST', 'DELETE FROM {{ table }} WHERE id IN {ids:Array(UUID)}', [
             'ids' => "['".implode("','", $ids)."']",
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function clear(array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
-        $this->execute('POST', 'TRUNCATE TABLE {{ table }}');
+        $this->execute('POST', 'TRUNCATE TABLE {{ table }}', [], $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
     /**
      * MergeTree keeps a row per call to add(), so any version of a document that was added several times may be returned.
+     *
+     * @param array{http_options?: array<string, mixed>} $options
      */
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
@@ -119,7 +136,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $results = $this
             ->execute('GET', 'SELECT id, embedding, metadata FROM {{ table }} WHERE id = toUUIDOrNull({id:String}) LIMIT 1', [
                 'id' => $id,
-            ])
+            ], $options[StoreOptions::HTTP_OPTIONS] ?? [])
             ->toArray()['data']
         ;
 
@@ -174,7 +191,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
                 'query_vector' => $this->toClickHouseVector($query->getVector()),
                 'limit' => $options['limit'] ?? 5,
                 ...$options['params'] ?? [],
-            ])
+            ], $options[StoreOptions::HTTP_OPTIONS] ?? [])
             ->toArray()['data']
         ;
 
@@ -202,8 +219,9 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     /**
      * @param array<string, mixed> $params
+     * @param array<string, mixed> $httpOptions
      */
-    protected function execute(string $method, string $sql, array $params = []): ResponseInterface
+    protected function execute(string $method, string $sql, array $params = [], array $httpOptions = []): ResponseInterface
     {
         $sql = str_replace('{{ table }}', $this->tableName, $sql);
 
@@ -219,13 +237,14 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $options['query']['param_'.$key] = $value;
         }
 
-        return $this->httpClient->request($method, '', $options);
+        return $this->httpClient->request($method, '', HttpOptions::merge($httpOptions, $options));
     }
 
     /**
      * @param array<array<string, mixed>> $rows
+     * @param array<string, mixed>        $httpOptions
      */
-    private function insertBatch(array $rows): void
+    private function insertBatch(array $rows, array $httpOptions): void
     {
         if (!$rows) {
             return;
@@ -250,7 +269,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             ],
         ];
 
-        $response = $this->httpClient->request('POST', '', $options);
+        $response = $this->httpClient->request('POST', '', HttpOptions::merge($httpOptions, $options));
 
         if (200 !== $response->getStatusCode()) {
             $content = $response->getContent(false);

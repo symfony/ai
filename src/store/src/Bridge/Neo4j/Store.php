@@ -19,12 +19,14 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\StoreOptions;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -61,8 +63,15 @@ final class Store implements ManagedStoreInterface, StoreInterface
         ]);
     }
 
-    public function add(VectorDocumentInterface|array $documents): void
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void
     {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if ($documents instanceof VectorDocumentInterface) {
             $documents = [$documents];
         }
@@ -75,13 +84,16 @@ final class Store implements ManagedStoreInterface, StoreInterface
                     'metadata' => json_encode($document->getMetadata()->getArrayCopy()),
                     'embeddings' => $document->getVector()->getData(),
                 ],
-            ]);
+            ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
         }
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function remove(string|array $ids, array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -98,11 +110,11 @@ final class Store implements ManagedStoreInterface, StoreInterface
             'parameters' => [
                 'ids' => $ids,
             ],
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
     /**
-     * @param array{batch_size?: int} $options
+     * @param array{batch_size?: int, http_options?: array<string, mixed>} $options
      */
     public function clear(array $options = []): void
     {
@@ -114,9 +126,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
                 $this->nodeName,
                 $this->getBatchSize($options),
             ),
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $response = $this->request('POST', \sprintf('db/%s/query/v2', $this->databaseName), [
@@ -125,7 +140,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
                 // an integer id is stored as an integer, which is not equal to its string in Cypher
                 'ids' => (string) (int) $id === $id ? [$id, (int) $id] : [$id],
             ],
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         $item = $response['data']['values'][0] ?? null;
         if (null === $item) {
@@ -140,6 +155,9 @@ final class Store implements ManagedStoreInterface, StoreInterface
         return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
+    /**
+     * @param array{limit?: positive-int, http_options?: array<string, mixed>} $options
+     */
     public function query(QueryInterface $query, array $options = []): iterable
     {
         if ($query instanceof SimilarQuery) {
@@ -159,7 +177,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
                 'limit' => $options['limit'] ?? 5,
                 'vectors' => $vector->getData(),
             ],
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         foreach ($response['data']['values'] as $item) {
             yield $this->convertToVectorDocument($item);
@@ -189,11 +207,11 @@ final class Store implements ManagedStoreInterface, StoreInterface
     }
 
     /**
-     * @param array{batch_size?: int} $options
+     * @param array{batch_size?: int, http_options?: array<string, mixed>} $options
      */
     private function getBatchSize(array $options): int
     {
-        if ([] !== array_diff(array_keys($options), ['batch_size'])) {
+        if ([] !== array_diff(array_keys($options), ['batch_size', StoreOptions::HTTP_OPTIONS])) {
             throw new InvalidArgumentException('Only the "batch_size" option is supported.');
         }
 
@@ -208,14 +226,15 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     /**
      * @param array<string, mixed> $payload
+     * @param array<string, mixed> $httpOptions
      *
      * @return array<string, mixed>
      */
-    private function request(string $method, string $path, array $payload = []): array
+    private function request(string $method, string $path, array $payload = [], array $httpOptions = []): array
     {
-        $response = $this->httpClient->request($method, $path, [
+        $response = $this->httpClient->request($method, $path, HttpOptions::merge($httpOptions, [
             'json' => $payload,
-        ]);
+        ]));
 
         $result = $response->toArray();
 
