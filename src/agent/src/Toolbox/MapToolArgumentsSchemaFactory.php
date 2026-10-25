@@ -33,6 +33,22 @@ final class MapToolArgumentsSchemaFactory implements ParametersSchemaFactoryInte
             return $this->inner->buildProperties($mapped->className, $context);
         }
 
-        return $this->inner->buildParameters($className, $methodName, $context);
+        $schema = $this->inner->buildParameters($className, $methodName, $context);
+        if (!isset($schema['properties'][ToolCallArgumentResolver::TOOL_CALL_ID_PARAMETER])) {
+            return $schema;
+        }
+
+        unset($schema['properties'][ToolCallArgumentResolver::TOOL_CALL_ID_PARAMETER]);
+        if (!$schema['properties']) {
+            return null;
+        }
+        if (isset($schema['required'])) {
+            $schema['required'] = array_values(array_diff($schema['required'], [ToolCallArgumentResolver::TOOL_CALL_ID_PARAMETER]));
+            if (!$schema['required']) {
+                unset($schema['required']);
+            }
+        }
+
+        return $schema;
     }
 }
