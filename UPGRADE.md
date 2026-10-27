@@ -646,6 +646,31 @@ MCP Bundle
    notifications stored before the upgrade are lost once, because the pools use their own namespace. The bundle no
    longer requires `psr/simple-cache`.
 
+ * Server and client names keep their hyphens. Before, `my-server` was turned into `my_server`. Names that already
+   contain an underscore, like `my-own_server`, were never converted and do not change.
+
+   For a server named `my-server`, the default path is now `/mcp/my-server` and the route is
+   `_mcp_endpoint_my-server`. Update the `access_control` rules and firewall patterns that match the old path:
+   a rule for `^/mcp/my_server` no longer protects the endpoint. The service ids are `mcp.server.my-server.*`, and the
+   STDIO command is `mcp:server my-server`. The default session directory and session prefix change too, so existing
+   sessions are lost and MCP clients have to start a new session.
+
+   For a client named `my-client` that connects to a server named `my-server`, the service ids are now
+   `mcp.client.my-client` and `mcp.client.my-client.server.my-server`, and the connection is returned by
+   `$client->get('my-server')`. The `mcp_server` option of the AI Bundle must be `my-client.my-server`. The default
+   prefix of the remote tools changes from `my_server_` to `my-server_`, so the model sees other tool names. Set the
+   `prefix` option to `my_server_` to keep them.
+
+   The `initialize` handshake also sends the names with their hyphens. To keep the previous names, replace the hyphens
+   with underscores in your configuration:
+
+   ```diff
+    mcp:
+        servers:
+   -        my-server:
+   +        my_server:
+   ```
+
 Mate
 ----
 
