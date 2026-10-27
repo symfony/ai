@@ -390,6 +390,11 @@ MCP Bundle
    upgrade, with HTTP `404`, and clients have to open a new session. The authenticated user takes precedence over the
    principal of an SDK access token.
 
+ * `cache.mcp.sessions` and `cache.mcp.notifications` are PSR-6 cache pools instead of PSR-16 services. Code that
+   injects them as `Psr\SimpleCache\CacheInterface` has to use `Psr\Cache\CacheItemPoolInterface`. Sessions and
+   notifications stored before the upgrade are lost once, because the pools use their own namespace. The bundle no
+   longer requires `psr/simple-cache`.
+
 Platform
 --------
 
