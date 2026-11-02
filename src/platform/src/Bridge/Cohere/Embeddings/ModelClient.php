@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Bridge\Cohere\Embeddings;
 
 use Symfony\AI\Platform\Bridge\Cohere\Embeddings;
 use Symfony\AI\Platform\Bridge\Cohere\InputType;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
@@ -53,7 +54,7 @@ final class ModelClient implements ModelClientInterface
         $body = [
             'model' => $model->getName(),
             'texts' => $texts,
-            'input_type' => ($options['input_type'] ?? $model->getOptions()['input_type'] ?? InputType::SearchDocument)->value,
+            'input_type' => $this->resolveInputType($options['input_type'] ?? $model->getOptions()['input_type'] ?? null)->value,
         ];
 
         if (isset($options['embedding_types'])) {
@@ -67,5 +68,22 @@ final class ModelClient implements ModelClientInterface
             ],
             'json' => $body,
         ] + $httpOptions));
+    }
+
+    private function resolveInputType(mixed $inputType): InputType
+    {
+        if (null === $inputType) {
+            return InputType::SearchDocument;
+        }
+
+        if ($inputType instanceof InputType) {
+            return $inputType;
+        }
+
+        if (\is_string($inputType) && null !== $resolved = InputType::tryFrom($inputType)) {
+            return $resolved;
+        }
+
+        throw new InvalidArgumentException(\sprintf('The "input_type" option must be an "%s" or one of "%s", "%s" given.', InputType::class, implode('", "', array_map(static fn (InputType $case): string => $case->value, InputType::cases())), \is_string($inputType) ? $inputType : get_debug_type($inputType)));
     }
 }
