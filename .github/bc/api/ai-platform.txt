@@ -76,15 +76,16 @@ Symfony\AI\Platform\Contract\JsonSchema\Enricher\SchemaAttributeEnricher::enrich
 Symfony\AI\Platform\Contract\JsonSchema\Enricher\ValidatorConstraintsEnricher: final class implements Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchemaEnricherInterface
 Symfony\AI\Platform\Contract\JsonSchema\Enricher\ValidatorConstraintsEnricher::__construct(): public function __construct(Symfony\Component\Validator\Validator\ValidatorInterface|null $validator = null)
 Symfony\AI\Platform\Contract\JsonSchema\Enricher\ValidatorConstraintsEnricher::enrich(): public function enrich(Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchema $property, Symfony\Component\JsonSchema\Configuration $config, Symfony\Component\JsonSchema\SchemaDocument $document): Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchema
-Symfony\AI\Platform\Contract\JsonSchema\Factory: final class implements Symfony\AI\Platform\Contract\JsonSchema\SchemaFactoryInterface
+Symfony\AI\Platform\Contract\JsonSchema\Factory: final class implements Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface, Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface
 Symfony\AI\Platform\Contract\JsonSchema\Factory::__construct(): public function __construct(iterable|null $propertySchemaEnrichers = null, iterable|null $classSchemaResolvers = null, iterable|null $definitionProcessors = null, Symfony\Component\PropertyInfo\PropertyInfoExtractorInterface|null $propertyInfoExtractor = null, Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface|null $classMetadataFactory = null, Symfony\Component\TypeInfo\TypeResolver\TypeResolverInterface|null $typeResolver = null)
 Symfony\AI\Platform\Contract\JsonSchema\Factory::buildParameters(): public function buildParameters(string $className, string $methodName, array $context = []): array|null
 Symfony\AI\Platform\Contract\JsonSchema\Factory::buildProperties(): public function buildProperties(string $className, array $context = []): array|null
+Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface: interface
+Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface::buildParameters(): public function buildParameters(string $className, string $methodName, array $context = []): array|null
+Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface: interface
+Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface::buildProperties(): public function buildProperties(string $className, array $context = []): array|null
 Symfony\AI\Platform\Contract\JsonSchema\Provider\SchemaProviderInterface: interface
 Symfony\AI\Platform\Contract\JsonSchema\Provider\SchemaProviderInterface::getSchemaFragment(): public function getSchemaFragment(array $context = []): array
-Symfony\AI\Platform\Contract\JsonSchema\SchemaFactoryInterface: interface
-Symfony\AI\Platform\Contract\JsonSchema\SchemaFactoryInterface::buildParameters(): public function buildParameters(string $className, string $methodName, array $context = []): array|null
-Symfony\AI\Platform\Contract\JsonSchema\SchemaFactoryInterface::buildProperties(): public function buildProperties(string $className, array $context = []): array|null
 Symfony\AI\Platform\Contract\Normalizer\Message\AssistantMessageNormalizer: final class implements Symfony\Component\Serializer\Normalizer\NormalizerInterface, Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface uses Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait
 Symfony\AI\Platform\Contract\Normalizer\Message\AssistantMessageNormalizer::getSupportedTypes(): public function getSupportedTypes(null|string $format): array
 Symfony\AI\Platform\Contract\Normalizer\Message\AssistantMessageNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
@@ -918,7 +919,7 @@ Symfony\AI\Platform\StructuredOutput\PlatformSubscriber::getSubscribedEvents(): 
 Symfony\AI\Platform\StructuredOutput\PlatformSubscriber::processInput(): public function processInput(Symfony\AI\Platform\Event\InvocationEvent $event): void
 Symfony\AI\Platform\StructuredOutput\PlatformSubscriber::processResult(): public function processResult(Symfony\AI\Platform\Event\ResultEvent $event): void
 Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory: final class implements Symfony\AI\Platform\StructuredOutput\ResponseFormatFactoryInterface
-Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\SchemaFactoryInterface $schemaFactory = new \Symfony\AI\Platform\Contract\JsonSchema\Factory())
+Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface $schemaFactory = new \Symfony\AI\Platform\Contract\JsonSchema\Factory())
 Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory::create(): public function create(string $responseClass): array
 Symfony\AI\Platform\StructuredOutput\ResponseFormatFactoryInterface: interface
 Symfony\AI\Platform\StructuredOutput\ResponseFormatFactoryInterface::create(): public function create(string $responseClass): array
