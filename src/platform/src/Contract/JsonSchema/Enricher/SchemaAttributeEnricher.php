@@ -27,7 +27,7 @@ use Symfony\Component\PropertyInfo\PropertyWriteInfo;
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface
+final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface, ParameterSchemaEnricherInterface
 {
     /**
      * @var array<string, SchemaProviderInterface>
@@ -56,6 +56,11 @@ final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface
         return $property;
     }
 
+    public function enrichParameter(\ReflectionParameter $parameter, array $schema): array
+    {
+        return $this->apply($parameter, $schema);
+    }
+
     /**
      * @param array<string, mixed> $schema
      *
@@ -75,6 +80,13 @@ final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface
             } else {
                 $attributeSchema = array_filter((array) $attribute, static fn ($value) => null !== $value && [] !== $value);
                 unset($attributeSchema['provider'], $attributeSchema['context']);
+            }
+
+            // Lists like "enum" replace the generated ones instead of being merged by index.
+            foreach ($attributeSchema as $key => $value) {
+                if (\is_array($value) && array_is_list($value)) {
+                    unset($schema[$key]);
+                }
             }
 
             $schema = array_replace_recursive($schema, $attributeSchema);

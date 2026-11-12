@@ -174,16 +174,15 @@ final class SchemaAttributeEnricherTest extends TestCase
         $this->assertSame(['type' => 'string', 'enum' => ['active', 'archived']], $schema);
     }
 
-    public function testStaticEnumReplacesEnumLeftByEarlierDescriber()
+    public function testStaticEnumReplacesEnumLeftByEarlierEnricher()
     {
-        $describer = new SchemaAttributeDescriber();
+        $enricher = new SchemaAttributeEnricher();
 
-        // NarrowedEnumDto::$priority carries #[Schema(enum: ['low', 'normal'])]; the incoming enum
-        // stands in for the cases() TypeInfoDescriber generates for a backed-enum-typed property.
-        $subject = new PropertySubject('priority', new \ReflectionProperty(NarrowedEnumDto::class, 'priority'));
+        // The incoming enum stands in for the cases() the generator lists for a backed enum.
+        $reflector = new \ReflectionProperty(NarrowedEnumDto::class, 'priority');
         $schema = ['type' => 'string', 'enum' => ['low', 'normal', 'high']];
 
-        $describer->describeProperty($subject, $schema);
+        $schema = $enricher->apply($reflector, $schema);
 
         $this->assertSame(['type' => 'string', 'enum' => ['low', 'normal']], $schema);
     }
