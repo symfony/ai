@@ -30,7 +30,7 @@ final class ModelMapperTest extends TestCase
 {
     public function testMapsChatModelWithFeaturesOfAllLiveProviders()
     {
-        $definition = ModelMapper::map(self::hubChatModel(), chatModel: self::routerChatModel());
+        $definition = ModelMapper::map(self::hubChatModel(), null, self::routerChatModel());
 
         $this->assertSame(Completions::class, $definition['class'] ?? null);
         $this->assertSame([
@@ -52,7 +52,7 @@ final class ModelMapperTest extends TestCase
 
     public function testIgnoresFeaturesOfProvidersTheHubDoesNotList()
     {
-        $definition = ModelMapper::map(self::hubChatModel(), chatModel: [
+        $definition = ModelMapper::map(self::hubChatModel(), null, [
             'id' => 'meta-llama/Llama-3.1-8B-Instruct',
             'providers' => [
                 ['provider' => 'novita', 'status' => 'live', 'supports_tools' => false, 'supports_structured_output' => false],

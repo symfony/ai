@@ -32,6 +32,7 @@ use Symfony\AI\Agent\TraceableAgent;
 use Symfony\AI\AiBundle\Exception\RuntimeException;
 use Symfony\AI\AiBundle\Profiler\DataCollector;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
+use Symfony\AI\Platform\Bridge\OpenAi\ModelCatalog;
 use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Job\JobHandle;
@@ -326,7 +327,7 @@ class DataCollectorTest extends TestCase
         $httpClient = new MockHttpClient(new MockResponse(json_encode($response, \JSON_THROW_ON_ERROR)));
         $dispatcher = new EventDispatcher();
         $dispatcher->addSubscriber(new PlatformSubscriber());
-        $platform = new TraceablePlatform(Factory::createPlatform('sk-placeholder', $httpClient, eventDispatcher: $dispatcher));
+        $platform = new TraceablePlatform(Factory::createPlatform('sk-placeholder', $httpClient, new ModelCatalog(), null, null, $dispatcher));
 
         $result = $platform->invoke('gpt-5-mini', new MessageBag(Message::ofUser('What are the planned hours?')), ['response_format' => ['type' => 'json_object']]);
         $this->assertInstanceOf(MultiPartResult::class, $result->getResult());
@@ -698,14 +699,14 @@ class DataCollectorTest extends TestCase
         $callerStack = new CallerStack();
         $platform = $this->createStub(PlatformInterface::class);
         $platform->method('invoke')->willReturnCallback(fn (): DeferredResult => new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
-        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $traceablePlatform = new TraceablePlatform($platform, null, $callerStack);
 
         $conference = $this->createStub(AgentInterface::class);
         $conference->method('getName')->willReturn('conference');
         $conference->method('call')->willReturnCallback(static fn (): Execution => new Execution(static function () use ($traceablePlatform): \Generator {
             yield new ResultUpdate($traceablePlatform->invoke('gpt-4o', 'Doctrine?')->getResult());
         }));
-        $traceableConference = new TraceableAgent($conference, callerStack: $callerStack);
+        $traceableConference = new TraceableAgent($conference, new MonotonicClock(), null, $callerStack);
 
         $default = $this->createStub(AgentInterface::class);
         $default->method('getName')->willReturn('default');
@@ -715,7 +716,7 @@ class DataCollectorTest extends TestCase
 
             yield new ResultUpdate($traceablePlatform->invoke('gpt-4o', 'Summarize')->getResult());
         }));
-        $traceableDefault = new TraceableAgent($default, callerStack: $callerStack);
+        $traceableDefault = new TraceableAgent($default, new MonotonicClock(), null, $callerStack);
 
         $traceablePlatform->invoke('whisper-1', 'audio')->getResult();
         $traceableDefault->call('Which talks?')->getContent();
@@ -734,13 +735,13 @@ class DataCollectorTest extends TestCase
         $callerStack = new CallerStack();
         $platform = $this->createStub(PlatformInterface::class);
         $platform->method('invoke')->willReturnCallback(fn (): DeferredResult => new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
-        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $traceablePlatform = new TraceablePlatform($platform, null, $callerStack);
 
         $agents = [];
         foreach (['app.first', 'app.second', 'untraced'] as $id) {
             $agents[$id] = new TraceableAgent($this->createAgent('agent', static function () use ($traceablePlatform, $id): \Generator {
                 yield new ResultUpdate($traceablePlatform->invoke($id, 'Hello')->getResult());
-            }), callerStack: $callerStack);
+            }), new MonotonicClock(), null, $callerStack);
             $agents[$id]->call('Hello')->getContent();
         }
         unset($agents['untraced']);
@@ -760,7 +761,7 @@ class DataCollectorTest extends TestCase
         $callerStack = new CallerStack();
         $platform = $this->createStub(PlatformInterface::class);
         $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
-        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $traceablePlatform = new TraceablePlatform($platform, null, $callerStack);
 
         $callerStack->within(['agent' => 'untraced', 'call' => 0], static fn (): DeferredResult => $traceablePlatform->invoke('gpt-4o', 'Hello'));
 
@@ -806,13 +807,13 @@ class DataCollectorTest extends TestCase
         $callerStack = new CallerStack();
         $platform = $this->createStub(PlatformInterface::class);
         $platform->method('invoke')->willReturnCallback(fn (): DeferredResult => new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
-        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $traceablePlatform = new TraceablePlatform($platform, null, $callerStack);
 
         $subagent = new TraceableAgent($this->createAgent('sub', static function () use ($traceablePlatform): \Generator {
             $traceablePlatform->invoke('sub', 'Help')->getResult();
 
             yield new ResultUpdate(new TextResult('Helped'));
-        }), callerStack: $callerStack);
+        }), new MonotonicClock(), null, $callerStack);
         $agentRun = static fn (string $name, ?TraceableAgent $subagent = null): \Closure => static function () use ($traceablePlatform, $name, $subagent): \Generator {
             $traceablePlatform->invoke($name.'-1', $name)->getResult();
             yield new Progress('first');
@@ -822,8 +823,8 @@ class DataCollectorTest extends TestCase
 
             yield new ResultUpdate(new TextResult($name));
         };
-        $one = new TraceableAgent($this->createAgent('one', $agentRun('one', $subagent)), callerStack: $callerStack);
-        $two = new TraceableAgent($this->createAgent('two', $agentRun('two')), callerStack: $callerStack);
+        $one = new TraceableAgent($this->createAgent('one', $agentRun('one', $subagent)), new MonotonicClock(), null, $callerStack);
+        $two = new TraceableAgent($this->createAgent('two', $agentRun('two')), new MonotonicClock(), null, $callerStack);
 
         // Streamed executions read alternately interleave the platform calls of both agent calls
         $first = $one->call('One')->getIterator();
@@ -960,13 +961,13 @@ class DataCollectorTest extends TestCase
         $callerStack = new CallerStack();
         $platform = $this->createStub(PlatformInterface::class);
         $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
-        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $traceablePlatform = new TraceablePlatform($platform, null, $callerStack);
         $toolbox = $this->createStub(ToolboxInterface::class);
         $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult(
             $toolCall,
             'translate' === $toolCall->getName() ? $traceablePlatform->invoke('translator', 'Hallo')->asText() : 'done',
         ));
-        $traceableToolbox = new TraceableToolbox($toolbox, callerStack: $callerStack);
+        $traceableToolbox = new TraceableToolbox($toolbox, null, $callerStack);
 
         $clockCall = new ToolCall('', 'clock');
         $traceableToolbox->execute($clockCall);
@@ -989,7 +990,7 @@ class DataCollectorTest extends TestCase
             new PlainConverter('main' === $model ? new ToolCallResult([$requested, $retried]) : new TextResult('Answer')),
             $this->createStub(RawResultInterface::class),
         ));
-        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $traceablePlatform = new TraceablePlatform($platform, null, $callerStack);
         $attempts = 0;
         $toolbox = $this->createStub(ToolboxInterface::class);
         $toolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall) use ($traceablePlatform, &$attempts): ToolResult {
@@ -1002,7 +1003,7 @@ class DataCollectorTest extends TestCase
 
             throw new RuntimeException($toolCall->getName().' is broken');
         });
-        $traceableToolbox = new TraceableToolbox($toolbox, callerStack: $callerStack);
+        $traceableToolbox = new TraceableToolbox($toolbox, null, $callerStack);
 
         $traceablePlatform->invoke('main', 'Hello')->getResult();
         foreach ([$requested, $retried, $retried, new ToolCall('', 'translate'), new ToolCall('', 'calendar')] as $toolCall) {
@@ -1048,9 +1049,9 @@ class DataCollectorTest extends TestCase
         });
 
         $callerStack = new CallerStack();
-        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
-        $weather = new TraceableAgent(new Agent($traceablePlatform, 'weather', name: 'weather'), callerStack: $callerStack);
-        $calendar = new TraceableAgent(new Agent($traceablePlatform, 'calendar', name: 'calendar'), callerStack: $callerStack);
+        $traceablePlatform = new TraceablePlatform($platform, null, $callerStack);
+        $weather = new TraceableAgent(new Agent($traceablePlatform, 'weather', [], [], 'weather'), new MonotonicClock(), null, $callerStack);
+        $calendar = new TraceableAgent(new Agent($traceablePlatform, 'calendar', [], [], 'calendar'), new MonotonicClock(), null, $callerStack);
 
         $clock = new class {
             private int $ticks = 0;
@@ -1066,8 +1067,8 @@ class DataCollectorTest extends TestCase
             ->addTool($clock, 'clock', 'Tells the time')
             ->addTool($weatherTool, 'weather', 'Knows the weather')
             ->addTool($calendarTool, 'calendar', 'Knows the calendar');
-        $toolbox = new TraceableToolbox(new Toolbox([$clock, $weatherTool, $calendarTool], $toolFactory), callerStack: $callerStack);
-        $main = new TraceableAgent(new Agent($traceablePlatform, 'main', name: 'main', toolbox: $toolbox), callerStack: $callerStack);
+        $toolbox = new TraceableToolbox(new Toolbox([$clock, $weatherTool, $calendarTool], $toolFactory), null, $callerStack);
+        $main = new TraceableAgent(new Agent($traceablePlatform, 'main', [], [], 'main', $toolbox), new MonotonicClock(), null, $callerStack);
 
         $content = $main->call('Hello', $options)->getContent();
         if ($content instanceof \Traversable) {

@@ -31,7 +31,7 @@ final class BadRequestExceptionTest extends TestCase
 
     public function testItCarriesTheProviderCodeAndType()
     {
-        $exception = new BadRequestException('bad request', providerCode: 'tool_use_failed', errorType: 'invalid_request_error');
+        $exception = new BadRequestException('bad request', 0, null, 'tool_use_failed', 'invalid_request_error');
 
         $this->assertSame(0, $exception->getCode());
         $this->assertSame('tool_use_failed', $exception->getProviderCode());

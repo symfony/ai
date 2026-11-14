@@ -31,6 +31,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\Stopwatch\Stopwatch;
 
 use function Amp\delay;
@@ -75,7 +76,7 @@ final class TraceableAgentTest extends TestCase
     public function testStopwatchEventSpansTheConsumptionOfTheExecution()
     {
         $stopwatch = new Stopwatch();
-        $traceableAgent = new TraceableAgent(new MockAgent(['Hello there' => 'General Kenobi']), stopwatch: $stopwatch);
+        $traceableAgent = new TraceableAgent(new MockAgent(['Hello there' => 'General Kenobi']), new MonotonicClock(), $stopwatch);
 
         $execution = $traceableAgent->call('Hello there');
 
@@ -97,7 +98,7 @@ final class TraceableAgentTest extends TestCase
 
             throw new RuntimeException('Agent failed');
         });
-        $traceableAgent = new TraceableAgent($this->createAgent($execution), stopwatch: $stopwatch);
+        $traceableAgent = new TraceableAgent($this->createAgent($execution), new MonotonicClock(), $stopwatch);
 
         try {
             $traceableAgent->call('Hello there')->getResult();
@@ -116,7 +117,7 @@ final class TraceableAgentTest extends TestCase
         $execution = new Execution(static function (): \Generator {
             yield new Result(new TextResult('General Kenobi'));
         }, true);
-        $traceableAgent = new TraceableAgent($this->createAgent($execution), stopwatch: new Stopwatch());
+        $traceableAgent = new TraceableAgent($this->createAgent($execution), new MonotonicClock(), new Stopwatch());
 
         $this->assertTrue($traceableAgent->call('Hello there')->isStreamed());
     }
@@ -128,7 +129,7 @@ final class TraceableAgentTest extends TestCase
             yield new Progress('model', 'Calling the model.');
             yield new Result(new TextResult('General Kenobi'));
         });
-        $traceableAgent = new TraceableAgent($this->createAgent($execution), stopwatch: $stopwatch);
+        $traceableAgent = new TraceableAgent($this->createAgent($execution), new MonotonicClock(), $stopwatch);
 
         $traceableExecution = $traceableAgent->call('Hello there');
         foreach ($traceableExecution as $update) {
@@ -151,7 +152,7 @@ final class TraceableAgentTest extends TestCase
             $ran = true;
             yield new Result(new TextResult('General Kenobi'));
         });
-        $traceableAgent = new TraceableAgent($this->createAgent($execution), stopwatch: $stopwatch);
+        $traceableAgent = new TraceableAgent($this->createAgent($execution), new MonotonicClock(), $stopwatch);
 
         $traceableExecution = $traceableAgent->call('Hello there');
         $traceableExecution->cancel();
@@ -177,7 +178,7 @@ final class TraceableAgentTest extends TestCase
             $finished = true;
             yield new Result(new TextResult('General Kenobi'));
         });
-        $traceableAgent = new TraceableAgent($this->createAgent($execution), stopwatch: $stopwatch);
+        $traceableAgent = new TraceableAgent($this->createAgent($execution), new MonotonicClock(), $stopwatch);
 
         $traceableExecution = $traceableAgent->call('Hello there');
         $traceableExecution->onProgress(static function () use ($traceableExecution): void {
@@ -214,7 +215,7 @@ final class TraceableAgentTest extends TestCase
             $seen[] = $callerStack->getCallers();
             yield new Result(new TextResult('General Kenobi'));
         });
-        $traceableAgent = new TraceableAgent($this->createAgent($execution), callerStack: $callerStack);
+        $traceableAgent = new TraceableAgent($this->createAgent($execution), new MonotonicClock(), null, $callerStack);
 
         $tracedExecution = $traceableAgent->call('Hello there');
         $this->assertCount(0, $seen);
@@ -244,7 +245,7 @@ final class TraceableAgentTest extends TestCase
         $agent = $this->createStub(AgentInterface::class);
         $agent->method('call')->willReturnOnConsecutiveCalls($factory('first'), $factory('second'));
         $agent->method('getName')->willReturn('my_agent');
-        $traceableAgent = new TraceableAgent($agent, callerStack: $callerStack);
+        $traceableAgent = new TraceableAgent($agent, new MonotonicClock(), null, $callerStack);
 
         $first = $traceableAgent->call('First')->getIterator();
         $second = $traceableAgent->call('Second')->getIterator();
@@ -273,7 +274,7 @@ final class TraceableAgentTest extends TestCase
             });
         });
 
-        $traceableAgent = new TraceableAgent($agent, callerStack: $callerStack);
+        $traceableAgent = new TraceableAgent($agent, new MonotonicClock(), null, $callerStack);
         $traceableAgent->call('Hello');
 
         $this->assertSame([['agent' => 'eager_agent', 'call' => 0, 'instance' => $traceableAgent]], $callers);
@@ -299,7 +300,7 @@ final class TraceableAgentTest extends TestCase
                 $seen[$name] = [...$seen[$name], array_column($callerStack->getCallers(), 'agent')];
                 yield new Result(new TextResult($name));
             });
-            $subagents[] = $subagent = new Subagent(new TraceableAgent($this->createAgent($execution, $name), callerStack: $callerStack));
+            $subagents[] = $subagent = new Subagent(new TraceableAgent($this->createAgent($execution, $name), new MonotonicClock(), null, $callerStack));
             $toolFactory->addTool($subagent, $name, 'A subagent');
         }
 
@@ -314,7 +315,7 @@ final class TraceableAgentTest extends TestCase
             yield new Result(new TextResult('done'));
         });
 
-        (new TraceableAgent($this->createAgent($execution, 'main'), callerStack: $callerStack))->call('Hello')->getResult();
+        (new TraceableAgent($this->createAgent($execution, 'main'), new MonotonicClock(), null, $callerStack))->call('Hello')->getResult();
 
         $this->assertSame([['main', 'one'], ['main', 'one']], $seen['one']);
         $this->assertSame([['main', 'two'], ['main', 'two']], $seen['two']);

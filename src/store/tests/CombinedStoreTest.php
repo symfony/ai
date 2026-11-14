@@ -100,7 +100,7 @@ final class CombinedStoreTest extends TestCase
             ->with($this->isInstanceOf(TextQuery::class), ['limit' => 6])
             ->willReturn([]);
 
-        $store = new CombinedStore($vectorStore, $textStore, overFetchFactor: 3);
+        $store = new CombinedStore($vectorStore, $textStore, 60, 3);
 
         iterator_to_array($store->query(new HybridQuery(new Vector([0.1, 0.2]), 'test query'), ['limit' => 2]));
     }
@@ -112,7 +112,7 @@ final class CombinedStoreTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage(\sprintf('The over-fetch factor must be at least 1, %d given.', $overFetchFactor));
 
-        new CombinedStore($this->createStub(StoreInterface::class), $this->createStub(StoreInterface::class), overFetchFactor: $overFetchFactor);
+        new CombinedStore($this->createStub(StoreInterface::class), $this->createStub(StoreInterface::class), 60, $overFetchFactor);
     }
 
     public function testRrfScoresAreUpdatedOnDocuments()

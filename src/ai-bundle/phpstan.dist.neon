@@ -5,6 +5,7 @@ includes:
 parameters:
     level: 6
     paths:
+        - config/services.php
         - src/
         - tests/
     ignoreErrors:

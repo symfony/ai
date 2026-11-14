@@ -74,7 +74,7 @@ final class TraceableToolboxTest extends TestCase
         });
         $toolCall = new ToolCall('foo', 'my_tool');
 
-        $result = (new TraceableToolbox($toolbox, callerStack: $callerStack))->execute($toolCall);
+        $result = (new TraceableToolbox($toolbox, null, $callerStack))->execute($toolCall);
 
         $this->assertSame('tool_result', $result->getResult());
         $this->assertSame([['tool_call' => $toolCall]], $callers);

@@ -98,7 +98,7 @@ final class CachedElementLoaderPass implements CompilerPassInterface
             $name = $parameter->getName();
 
             if (\array_key_exists('$'.$name, $arguments)) {
-                $named[$name] = $arguments['$'.$name];
+                $named[$name] = $arguments['$'.$name]; // @phpstan-ignore symfonyAi.forbidNamedServiceArguments (reads the arguments the application configured)
             } elseif (\array_key_exists($parameter->getPosition(), $arguments)) {
                 $named[$name] = $arguments[$parameter->getPosition()];
             } elseif ($parameter->isDefaultValueAvailable()) {

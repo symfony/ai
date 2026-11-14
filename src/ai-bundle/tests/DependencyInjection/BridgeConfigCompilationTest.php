@@ -399,6 +399,47 @@ class BridgeConfigCompilationTest extends TestCase
 
     /**
      * @param array<string, mixed> $config
+     * @param list<int>            $indexes
+     */
+    #[DataProvider('provideServicesWithDuplicatedDefaults')]
+    #[TestDox('Service "$serviceId" is configured with the constructor defaults')]
+    public function testDuplicatedDefaultsMatchTheConstructor(array $config, string $serviceId, array $indexes)
+    {
+        $definition = $this->loadContainer(['ai' => $config])->getDefinition($serviceId);
+        $factory = $definition->getFactory() ?? [$definition->getClass(), '__construct'];
+        $parameters = (new \ReflectionMethod($factory[0], $factory[1]))->getParameters();
+
+        foreach ($indexes as $index) {
+            $default = $parameters[$index]->getDefaultValue();
+            $argument = $definition->getArgument($index);
+
+            if ($argument instanceof Definition) {
+                $this->assertIsObject($default);
+                $this->assertSame($default::class, $argument->getClass());
+                $this->assertSame([], $argument->getArguments());
+            } else {
+                $this->assertSame($default, $argument, \sprintf('Argument "$%s" differs from its default.', $parameters[$index]->getName()));
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string, list<int>}>
+     */
+    public static function provideServicesWithDuplicatedDefaults(): iterable
+    {
+        yield 'agent without tools' => [['agent' => ['test' => ['model' => 'test']]], 'ai.agent.test', [2, 3, 5, 6, 7, 8, 9, 10, 11]];
+        yield 'mongodb store' => [['store' => ['mongodb' => ['test' => ['database' => 'db', 'index_name' => 'idx']]]], 'ai.store.mongodb.test', [4, 5, 6, 7, 8, 9]];
+        yield 'mongodb store with null index fields' => [['store' => ['mongodb' => ['test' => ['database' => 'db', 'index_name' => 'idx', 'index_fields' => null]]]], 'ai.store.mongodb.test', [9]];
+        yield 'pinecone store' => [['store' => ['pinecone' => ['test' => ['api_key' => 'key', 'index_name' => 'idx']]]], 'ai.store.pinecone.test', [4, 5, 6, 7, 8, 9]];
+        yield 'mariadb store' => [['store' => ['mariadb' => ['test' => ['connection' => 'default', 'index_name' => 'idx', 'vector_field_name' => 'vec']]]], 'ai.store.mariadb.test', [4, 5]];
+        yield 'redis store' => [['store' => ['redis' => ['test' => ['connection_parameters' => ['host' => 'localhost']]]]], 'ai.store.redis.test', [2, 3, 4]];
+        yield 's3vectors store' => [['store' => ['s3vectors' => ['test' => ['vector_bucket_name' => 'bucket']]]], 'ai.store.s3vectors.test', [3, 4, 5, 6]];
+        yield 'doctrine entity indexer' => [['vectorizer' => ['test' => ['platform' => 'platform', 'model' => 'test']], 'store' => ['doctrine' => ['test' => ['entity' => 'App\Entity', 'vectorizer' => 'ai.vectorizer.test']]]], 'ai.store.doctrine.test.entity_indexer', [2, 3]];
+    }
+
+    /**
+     * @param array<string, mixed> $config
      */
     #[DataProvider('provideMessageStoreConfigs')]
     #[TestDox('Message store bridge "$type" has valid service definition')]

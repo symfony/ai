@@ -157,7 +157,7 @@ final class DataCollectorTemplateTest extends TestCase
 
     public function testRendersAnswerNextToHiddenReasoningOnItsOwn()
     {
-        $html = $this->renderPlatformCall(new MultiPartResult([new ThinkingResult(signature: 'encrypted'), new TextResult('It is sunny.')]));
+        $html = $this->renderPlatformCall(new MultiPartResult([new ThinkingResult(null, 'encrypted'), new TextResult('It is sunny.')]));
 
         $this->assertStringContainsString('<span class="ai-io-value"> "It is sunny." </span>', $html);
         $this->assertStringContainsString('<td> It is sunny. </td>', $html);
@@ -166,7 +166,7 @@ final class DataCollectorTemplateTest extends TestCase
     public function testRendersToolCallsNextToReasoning()
     {
         $html = $this->renderPlatformCall(new MultiPartResult([
-            new ThinkingResult(signature: 'encrypted'),
+            new ThinkingResult(null, 'encrypted'),
             new TextResult('Let me look.'),
             new ToolCallResult([new ToolCall('1', 'my_tool')]),
             new ToolCallResult([new ToolCall('2', 'other_tool')]),

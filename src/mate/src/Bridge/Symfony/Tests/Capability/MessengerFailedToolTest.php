@@ -16,6 +16,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Mate\Bridge\Symfony\Capability\MessengerFailedTool;
 use Symfony\AI\Mate\Bridge\Symfony\Exception\ContainerNotDumpedException;
 use Symfony\AI\Mate\Bridge\Symfony\Messenger\DoctrineTransportReader;
+use Symfony\AI\Mate\Bridge\Symfony\Messenger\EnvelopeDecoder;
+use Symfony\AI\Mate\Bridge\Symfony\Service\ContainerProvider;
 use Symfony\AI\Mate\Bridge\Symfony\Tests\Fixtures\Messenger\FailingHandler;
 use Symfony\AI\Mate\Bridge\Symfony\Tests\Fixtures\Messenger\ImportPrice;
 use Symfony\AI\Mate\Bridge\Symfony\Tests\Fixtures\Messenger\PrioritizedImport;
@@ -470,7 +472,7 @@ final class MessengerFailedToolTest extends TestCase
         $this->database([$small, $this->php(FailingHandler::fail(str_repeat('y', 50000)))]);
         $limit = \strlen($small['body']) + \strlen($small['headers']) + 2048;
 
-        $transport = $this->call(reader: new DoctrineTransportReader(rowBytes: $limit))['transports'][0];
+        $transport = $this->call(reader: new DoctrineTransportReader($limit))['transports'][0];
 
         $this->assertSame(1, $transport['scanned']);
         $this->assertSame(1, $transport['groups'][0]['count']);
@@ -485,7 +487,7 @@ final class MessengerFailedToolTest extends TestCase
         $this->database([$row, $row, $row, $row]);
         $size = \strlen($row['body']) + \strlen($row['headers']);
 
-        $transport = $this->call(reader: new DoctrineTransportReader(budgetBytes: 2 * $size + 1))['transports'][0];
+        $transport = $this->call(reader: new DoctrineTransportReader(DoctrineTransportReader::ROW_BYTES, 2 * $size + 1))['transports'][0];
 
         $this->assertSame(4, $transport['message_count']);
         $this->assertSame(2, $transport['scanned']);
@@ -529,7 +531,7 @@ final class MessengerFailedToolTest extends TestCase
         $this->database([$this->php(FailingHandler::fail('Timeout'))]);
         $tool = $this->tool(cacheDir: ['admin' => $this->projectDir.'/var/cache', 'website' => $this->projectDir.'/var/cache-website']);
 
-        $decoded = ResponseEncoder::decode($tool->failed(context: 'admin'));
+        $decoded = ResponseEncoder::decode($tool->failed(null, null, 'admin'));
         $this->assertIsArray($decoded);
         $this->assertSame(1, $decoded['untrusted_data']['transports'][0]['message_count']);
 
@@ -703,7 +705,7 @@ final class MessengerFailedToolTest extends TestCase
      */
     private function tool(?DoctrineTransportReader $reader = null, string|array|null $cacheDir = null): MessengerFailedTool
     {
-        return new MessengerFailedTool($this->projectDir, $cacheDir ?? $this->projectDir.'/var/cache', doctrine: $reader ?? new DoctrineTransportReader());
+        return new MessengerFailedTool($this->projectDir, $cacheDir ?? $this->projectDir.'/var/cache', new ContainerProvider(), new EnvelopeDecoder(), $reader ?? new DoctrineTransportReader());
     }
 
     /**

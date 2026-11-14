@@ -62,7 +62,7 @@ final class StoreTest extends TestCase
         $cache = new ArrayAdapter();
         $cache->save($cache->getItem('app_item')->set('value'));
 
-        $otherStore = new Store($cache, cacheKey: 'other_store');
+        $otherStore = new Store($cache, new DistanceCalculator(), 'other_store');
         $otherStore->add(new VectorDocument(Uuid::v4(), new Vector([0.1, 0.1, 0.5])));
 
         $store = new Store($cache);
