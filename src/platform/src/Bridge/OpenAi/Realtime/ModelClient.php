@@ -43,7 +43,11 @@ final class ModelClient extends AbstractModelClient implements ModelClientInterf
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
-        $session = array_merge($model->getOptions(), $options);
+        $wireFields = [
+            PlatformOptions::TOOLS => 'tools',
+            PlatformOptions::MAX_OUTPUT_TOKENS => 'max_output_tokens',
+        ];
+        $session = array_merge(PlatformOptions::toProviderOptions($model->getOptions(), $wireFields), PlatformOptions::toProviderOptions($options, $wireFields));
         $session['model'] = $model->getName();
 
         if (\is_array($payload)) {

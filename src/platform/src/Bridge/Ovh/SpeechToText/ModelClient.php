@@ -15,6 +15,7 @@ use Symfony\AI\Platform\Bridge\Ovh\SpeechToText;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -45,6 +46,10 @@ final class ModelClient implements ModelClientInterface
         if (\is_string($payload)) {
             throw new InvalidArgumentException(\sprintf('Payload must be an array, but a string was given to "%s".', self::class));
         }
+
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+        ]);
 
         $body = array_merge($this->normalizeOptions($options), $payload, ['model' => $model->getName()]);
 

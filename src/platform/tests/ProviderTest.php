@@ -38,6 +38,7 @@ use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\FallbackModelCatalog;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\ModelClientInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Provider;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
@@ -168,7 +169,7 @@ final class ProviderTest extends TestCase
     public function testInvokeReusesTheModelThatSupportsResolvedForANameWithOptions()
     {
         $catalog = $this->createMock(ModelCatalogInterface::class);
-        $catalog->expects($this->once())->method('getModel')->with('qwen3:8b?think=false')->willReturn(new Model('qwen3:8b', [Capability::INPUT_MESSAGES], ['think' => false]));
+        $catalog->expects($this->once())->method('getModel')->with('qwen3:8b?think=false')->willReturn(new Model('qwen3:8b', [Capability::INPUT_MESSAGES], [PlatformOptions::PROVIDER_OPTIONS => ['think' => false]]));
 
         $modelClient = $this->createStub(ModelClientInterface::class);
         $modelClient->method('supports')->willReturn(true);
@@ -238,6 +239,60 @@ final class ProviderTest extends TestCase
         $provider->invoke('gpt-4o', new Collection(new Text('Hello'), new Image('image', 'image/png')), ['questions' => [
             'is_urgent' => new NoulQuestion('Is this urgent?'),
         ]]);
+    }
+
+    public function testInvokeRejectsAnOptionThatIsNotAPlatformOption()
+    {
+        $modelClient = $this->createMock(ModelClientInterface::class);
+        $modelClient->expects($this->never())->method('request');
+
+        $provider = new Provider('openai', [$modelClient], [], $this->createStub(ModelCatalogInterface::class));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The option "max_tokens" is not a platform option, pass it under "provider_options" instead.');
+
+        $provider->invoke(new Model('gpt-4o', [Capability::INPUT_MESSAGES]), 'Hello', ['max_tokens' => 100]);
+    }
+
+    public function testInvokeRejectsStreamAsProviderOption()
+    {
+        $modelClient = $this->createMock(ModelClientInterface::class);
+        $modelClient->expects($this->never())->method('request');
+
+        $provider = new Provider('openai', [$modelClient], [], $this->createStub(ModelCatalogInterface::class));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The option "stream" is a platform option, pass it on the top level instead of under "provider_options".');
+
+        $provider->invoke(new Model('gpt-4o', [Capability::INPUT_MESSAGES]), 'Hello', [PlatformOptions::PROVIDER_OPTIONS => ['stream' => true]]);
+    }
+
+    public function testInvokeMergesTheProviderOptionsOfTheModelAndTheInvocation()
+    {
+        $model = new Model('gpt-4o', [Capability::INPUT_MESSAGES], [
+            PlatformOptions::TEMPERATURE => 0.2,
+            PlatformOptions::PROVIDER_OPTIONS => ['service_tier' => 'flex', 'top_k' => 5],
+        ]);
+
+        $modelClient = $this->createMock(ModelClientInterface::class);
+        $modelClient->method('supports')->willReturn(true);
+        $modelClient->expects($this->once())
+            ->method('request')
+            ->with($model, 'Hello', [
+                PlatformOptions::TEMPERATURE => 0.7,
+                PlatformOptions::PROVIDER_OPTIONS => ['service_tier' => 'flex', 'top_k' => 10],
+            ])
+            ->willReturn($this->createStub(RawResultInterface::class));
+
+        $resultConverter = $this->createStub(ResultConverterInterface::class);
+        $resultConverter->method('supports')->willReturn(true);
+
+        $provider = new Provider('openai', [$modelClient], [$resultConverter], $this->createStub(ModelCatalogInterface::class));
+
+        $provider->invoke($model, 'Hello', [
+            PlatformOptions::TEMPERATURE => 0.7,
+            PlatformOptions::PROVIDER_OPTIONS => ['top_k' => 10],
+        ]);
     }
 
     public function testInvokeThrowsWhenNoModelClientSupportsModel()
@@ -434,9 +489,9 @@ final class ProviderTest extends TestCase
 
         $client = new MockModelClient('Hello');
         $provider = new Provider('mock', [$client], [new MockResultConverter()], new FallbackModelCatalog(), null, $dispatcher);
-        $provider->invoke(new Model('gpt-4o', [], ['temperature' => 0.5, 'top_p' => 0.9]), 'Hello', ['temperature' => 1.0]);
+        $provider->invoke(new Model('gpt-4o', [], ['temperature' => 0.5, PlatformOptions::PROVIDER_OPTIONS => ['top_p' => 0.9]]), 'Hello', ['temperature' => 1.0]);
 
-        $this->assertSame(['temperature' => 1.0, 'top_p' => 0.9], $options);
+        $this->assertSame(['temperature' => 1.0, PlatformOptions::PROVIDER_OPTIONS => ['top_p' => 0.9]], $options);
         $this->assertSame($options, $client->getCalls()[0]['options']);
     }
 
@@ -445,24 +500,24 @@ final class ProviderTest extends TestCase
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener(InvocationEvent::class, static function (InvocationEvent $event): void {
             $options = $event->getOptions();
-            unset($options['consumed']);
-            $options['changed'] = 'by listener';
+            unset($options[PlatformOptions::PROVIDER_OPTIONS]['consumed']);
+            $options[PlatformOptions::PROVIDER_OPTIONS]['changed'] = 'by listener';
 
             $event->setOptions($options);
-            $event->setModel(new Model('replacement', [], ['consumed' => true, 'changed' => 'replacement', 'top_p' => 0.1, 'seed' => 42]));
+            $event->setModel(new Model('replacement', [], [PlatformOptions::PROVIDER_OPTIONS => ['consumed' => true, 'changed' => 'replacement', 'top_p' => 0.1, 'seed' => 42]]));
         });
 
         $client = new MockModelClient('Hello');
         $provider = new Provider('mock', [$client], [new MockResultConverter()], new FallbackModelCatalog(), null, $dispatcher);
         $provider->invoke(
-            new Model('original', [], ['consumed' => true, 'changed' => 'original', 'reasoning' => 'high', 'top_p' => 0.9, 'temperature' => 0.5]),
+            new Model('original', [], ['temperature' => 0.5, PlatformOptions::PROVIDER_OPTIONS => ['consumed' => true, 'changed' => 'original', 'reasoning' => 'high', 'top_p' => 0.9]]),
             'Hello',
             ['temperature' => 0.5],
         );
 
         $options = $client->getCalls()[0]['options'];
-        ksort($options);
-        $this->assertSame(['changed' => 'by listener', 'seed' => 42, 'temperature' => 0.5, 'top_p' => 0.1], $options);
+        ksort($options[PlatformOptions::PROVIDER_OPTIONS]);
+        $this->assertSame(['temperature' => 0.5, PlatformOptions::PROVIDER_OPTIONS => ['changed' => 'by listener', 'seed' => 42, 'top_p' => 0.1]], $options);
     }
 
     public function testGetModelCatalog()

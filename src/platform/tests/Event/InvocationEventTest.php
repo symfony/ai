@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Event\InvocationEvent;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\ProviderInterface;
 
 final class InvocationEventTest extends TestCase
@@ -94,6 +95,33 @@ final class InvocationEventTest extends TestCase
         $event->setOptions([]);
 
         $event->setModel($model);
+
+        $this->assertSame([], $event->getOptions());
+    }
+
+    public function testProviderOptionsOfTheModelAndTheInvocationAreMerged()
+    {
+        $model = new Model('gpt-4o', [], [PlatformOptions::PROVIDER_OPTIONS => ['top_p' => 0.9, 'seed' => 1]]);
+        $event = new InvocationEvent($model, 'Hello', [PlatformOptions::PROVIDER_OPTIONS => ['seed' => 2]]);
+
+        $this->assertSame([PlatformOptions::PROVIDER_OPTIONS => ['top_p' => 0.9, 'seed' => 2]], $event->getOptions());
+    }
+
+    public function testSetModelReplacesTheProviderOptionsOfThePreviousModel()
+    {
+        $model = new Model('gpt-4o', [], [PlatformOptions::PROVIDER_OPTIONS => ['top_p' => 0.9, 'seed' => 1]]);
+        $event = new InvocationEvent($model, 'Hello', [PlatformOptions::PROVIDER_OPTIONS => ['seed' => 2]]);
+
+        $event->setModel(new Model('gpt-5', [], [PlatformOptions::PROVIDER_OPTIONS => ['seed' => 3, 'verbosity' => 'low']]));
+
+        $this->assertSame([PlatformOptions::PROVIDER_OPTIONS => ['seed' => 2, 'verbosity' => 'low']], $event->getOptions());
+    }
+
+    public function testSetModelDropsTheProviderOptionsOfThePreviousModel()
+    {
+        $event = new InvocationEvent(new Model('gpt-4o', [], [PlatformOptions::PROVIDER_OPTIONS => ['top_p' => 0.9]]), 'Hello');
+
+        $event->setModel(new Model('gpt-5'));
 
         $this->assertSame([], $event->getOptions());
     }

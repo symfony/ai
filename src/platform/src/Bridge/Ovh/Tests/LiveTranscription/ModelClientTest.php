@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Ovh\LiveTranscription;
 use Symfony\AI\Platform\Bridge\Ovh\LiveTranscription\ModelClient;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -78,7 +79,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         });
 
-        (new ModelClient($httpClient, 'test-key'))->request(new LiveTranscription('solaria-3'), [], ['region' => 'eu-west']);
+        (new ModelClient($httpClient, 'test-key'))->request(new LiveTranscription('solaria-3'), [], [PlatformOptions::PROVIDER_OPTIONS => ['region' => 'eu-west']]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }

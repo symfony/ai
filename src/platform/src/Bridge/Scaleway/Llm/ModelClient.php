@@ -58,6 +58,13 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::STREAM => 'stream',
+            PlatformOptions::TOOLS => 'tools',
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            PlatformOptions::TEMPERATURE => 'temperature',
+        ]);
+
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.'/v1/chat/completions', [
             'auth_bearer' => $this->apiKey,
             'headers' => ['Content-Type' => 'application/json'],

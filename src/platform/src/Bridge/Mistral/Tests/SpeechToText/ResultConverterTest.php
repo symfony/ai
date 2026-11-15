@@ -18,6 +18,7 @@ use Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Transcript;
 use Symfony\AI\Platform\Bridge\Mistral\SpeechToText\ResultConverter;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\TextResult;
@@ -91,7 +92,7 @@ final class ResultConverterTest extends TestCase
             'usage' => ['prompt_audio_seconds' => 3],
         ]);
 
-        $result = (new ResultConverter())->convert(new RawHttpResult($response), ['verbose' => true]);
+        $result = (new ResultConverter())->convert(new RawHttpResult($response), [PlatformOptions::PROVIDER_OPTIONS => ['verbose' => true]]);
 
         $this->assertInstanceOf(ObjectResult::class, $result);
         $this->assertEquals(new Transcript('Hello there. Hi!', 'en', [
@@ -107,7 +108,7 @@ final class ResultConverterTest extends TestCase
         $response->method('getStatusCode')->willReturn(200);
         $response->method('toArray')->willReturn(['text' => 'Hello.', 'language' => null, 'segments' => []]);
 
-        $result = (new ResultConverter())->convert(new RawHttpResult($response), ['verbose' => true]);
+        $result = (new ResultConverter())->convert(new RawHttpResult($response), [PlatformOptions::PROVIDER_OPTIONS => ['verbose' => true]]);
 
         $this->assertEquals(new Transcript('Hello.'), $result->getContent());
     }

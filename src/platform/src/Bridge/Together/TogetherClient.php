@@ -40,13 +40,18 @@ final class TogetherClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
+        if ($model->supports(Capability::INPUT_MESSAGES)) {
+            return $this->doCompletionsRequest($payload, $options, $httpOptions);
+        }
+
+        $providerOptions = PlatformOptions::toProviderOptions($options);
+
         return match (true) {
-            $model->supports(Capability::INPUT_MESSAGES) => $this->doCompletionsRequest($payload, $options, $httpOptions),
-            $model->supports(Capability::EMBEDDINGS) => $this->doEmbeddingsRequest($model, $payload, $options, $httpOptions),
-            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeechRequest($model, $payload, $options, $httpOptions),
-            $model->supports(Capability::SPEECH_TO_TEXT) => $this->doSpeechToTextRequest($model, $payload, $options, $httpOptions),
-            $model->supports(Capability::OUTPUT_IMAGE) => $this->doImageGenerationRequest($model, $payload, $options, $httpOptions),
-            $model->supports(Capability::RERANKING) => $this->doRerankRequest($model, $payload, $options, $httpOptions),
+            $model->supports(Capability::EMBEDDINGS) => $this->doEmbeddingsRequest($model, $payload, $providerOptions, $httpOptions),
+            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeechRequest($model, $payload, PlatformOptions::toProviderOptions($options, [PlatformOptions::RESPONSE_FORMAT => 'response_format']), $httpOptions),
+            $model->supports(Capability::SPEECH_TO_TEXT) => $this->doSpeechToTextRequest($model, $payload, $providerOptions, $httpOptions),
+            $model->supports(Capability::OUTPUT_IMAGE) => $this->doImageGenerationRequest($model, $payload, PlatformOptions::toProviderOptions($options, [PlatformOptions::RESPONSE_FORMAT => 'response_format']), $httpOptions),
+            $model->supports(Capability::RERANKING) => $this->doRerankRequest($model, $payload, $providerOptions, $httpOptions),
             default => throw new InvalidArgumentException(\sprintf('Unsupported model "%s": "%s".', $model::class, $model->getName())),
         };
     }
@@ -61,6 +66,13 @@ final class TogetherClient implements ModelClientInterface
         if (\is_string($payload)) {
             throw new InvalidArgumentException(\sprintf('Payload must be an array, but a string was given to "%s".', self::class));
         }
+
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::STREAM => 'stream',
+            PlatformOptions::TOOLS => 'tools',
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            PlatformOptions::TEMPERATURE => 'temperature',
+        ]);
 
         return new RawHttpResult($this->httpClient->request('POST', '/v1/chat/completions', [
             'json' => array_merge($options, $payload),

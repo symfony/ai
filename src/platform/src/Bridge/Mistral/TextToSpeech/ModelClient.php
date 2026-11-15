@@ -47,7 +47,7 @@ final class ModelClient implements ModelClientInterface
      */
     public function request(Model $model, array|string $payload, array $options = []): RawHttpResult
     {
-        if (isset($options['stream'])) {
+        if (isset($options[PlatformOptions::STREAM])) {
             throw new InvalidArgumentException('Streaming text to speech results is not supported yet.');
         }
 
@@ -57,7 +57,9 @@ final class ModelClient implements ModelClientInterface
 
         $input = \is_string($payload) ? $payload : ($payload['text'] ?? throw new InvalidArgumentException('The payload must contain a "text" key.'));
 
-        $options = array_merge($model->getOptions(), $options);
+        $options = array_merge($model->getOptions()[PlatformOptions::PROVIDER_OPTIONS] ?? [], PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+        ]));
 
         // "voice" is the option name shared by the other text-to-speech bridges, Mistral expects "voice_id"
         if (isset($options['voice'])) {

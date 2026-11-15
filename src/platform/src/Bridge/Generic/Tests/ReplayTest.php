@@ -22,6 +22,7 @@ use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallStart;
@@ -142,7 +143,7 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
 
         $result = $platform->invoke('deepseek-v4.1-flash', new MessageBag(Message::ofUser('Reply with the word hello.')), [
             'stream' => true,
-            'max_tokens' => 32,
+            PlatformOptions::PROVIDER_OPTIONS => ['max_tokens' => 32],
         ]);
 
         iterator_to_array($result->asStream(), false);
@@ -235,7 +236,9 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
 
         $result = $platform->invoke('test-model', new MessageBag(Message::ofUser('Call the echo tool exactly once with text "cassette-ping". Do not reply with plain text.')), [
             'stream' => true,
-            'reasoning_effort' => 'low',
+            PlatformOptions::PROVIDER_OPTIONS => [
+                'reasoning_effort' => 'low',
+            ],
             'tools' => [
                 new Tool(new ExecutionReference(self::class), 'echo', 'Returns the given text unchanged.', [
                     'type' => 'object',

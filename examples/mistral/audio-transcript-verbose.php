@@ -13,14 +13,17 @@ use Symfony\AI\Platform\Bridge\Mistral\Factory;
 use Symfony\AI\Platform\Bridge\Mistral\SpeechToText;
 use Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Transcript;
 use Symfony\AI\Platform\Message\Content\Audio;
+use Symfony\AI\Platform\PlatformOptions;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
 $platform = Factory::createPlatform(env('MISTRAL_API_KEY'), http_client());
 
 $result = $platform->invoke(new SpeechToText('voxtral-mini-transcribe-3'), Audio::fromFile(dirname(__DIR__, 2).'/fixtures/audio.mp3'), [
-    'verbose' => true,
-    'diarize' => true,
+    PlatformOptions::PROVIDER_OPTIONS => [
+        'verbose' => true,
+        'diarize' => true,
+    ],
 ]);
 
 $transcript = $result->asObject();

@@ -52,18 +52,18 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
-        if ($options[LlmModelClient::BATCH] ?? false) {
+        if ($options[PlatformOptions::PROVIDER_OPTIONS][LlmModelClient::BATCH] ?? false) {
             throw new InvalidArgumentException('The "batch" option is not supported for embeddings yet, only chat completions can be batched.');
         }
 
-        unset($options[LlmModelClient::BATCH]);
+        unset($options[PlatformOptions::PROVIDER_OPTIONS][LlmModelClient::BATCH]);
 
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.'/v1/embeddings', [
             'auth_bearer' => $this->apiKey,
             'headers' => [
                 'Content-Type' => 'application/json',
             ],
-            'json' => array_merge($options, [
+            'json' => array_merge(PlatformOptions::toProviderOptions($options), [
                 'model' => $model->getName(),
                 'input' => $payload,
             ]),

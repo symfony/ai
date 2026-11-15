@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Event\ResultEvent;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\StructuredOutput\MissingPropertiesResolver;
@@ -205,11 +206,12 @@ final class ValidatorSubscriber implements EventSubscriberInterface
         $model = $invocation->getModel();
         $modelOptions = $model->getOptions();
         // The provider adds the options of the model again, unless a listener replaces the model.
-        $options = array_filter(
-            $options,
-            static fn (mixed $value, string $name): bool => !\array_key_exists($name, $modelOptions) || $value !== $modelOptions[$name],
-            \ARRAY_FILTER_USE_BOTH,
-        );
+        $providerOptions = self::withoutModelOptions($options[PlatformOptions::PROVIDER_OPTIONS] ?? [], $modelOptions[PlatformOptions::PROVIDER_OPTIONS] ?? []);
+        unset($options[PlatformOptions::PROVIDER_OPTIONS]);
+        $options = self::withoutModelOptions($options, $modelOptions);
+        if ([] !== $providerOptions) {
+            $options[PlatformOptions::PROVIDER_OPTIONS] = $providerOptions;
+        }
         $formatter = $this->violationFormatter;
 
         return static function (ConstraintViolationListInterface $violations, ?string $text) use ($provider, $model, $input, $options, $formatter): ResultInterface {
@@ -224,5 +226,20 @@ final class ValidatorSubscriber implements EventSubscriberInterface
             // Drops the callbacks of the retry, so result and error events fire once.
             return (new DeferredResult($retry->getResultConverter(), $retry->getRawResult(), $retry->getOptions()))->getResult();
         };
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     * @param array<string, mixed> $modelOptions
+     *
+     * @return array<string, mixed>
+     */
+    private static function withoutModelOptions(array $options, array $modelOptions): array
+    {
+        return array_filter(
+            $options,
+            static fn (mixed $value, string $name): bool => !\array_key_exists($name, $modelOptions) || $value !== $modelOptions[$name],
+            \ARRAY_FILTER_USE_BOTH,
+        );
     }
 }

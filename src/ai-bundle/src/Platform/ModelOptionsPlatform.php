@@ -14,6 +14,7 @@ namespace Symfony\AI\AiBundle\Platform;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\DeferredResult;
 
 /**
@@ -39,7 +40,7 @@ final class ModelOptionsPlatform implements PlatformInterface
     public function invoke(string|Model $model, array|string|object $input, array $options = []): DeferredResult
     {
         if ($this->model === $model) {
-            $options = array_merge($this->options, $options);
+            $options = PlatformOptions::merge(PlatformOptions::nest($this->options), $options);
         }
 
         return $this->platform->invoke($model, $input, $options);

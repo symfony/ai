@@ -48,11 +48,13 @@ final class Responder implements ResponderInterface
         }
 
         $result = $this->platform->invoke(self::MODEL, $instruction, [
-            'image' => $picture,
-            'output_format' => 'jpeg',
-            'quality' => 'medium',
             // Edits regularly take longer than the default idle timeout of 60 seconds
             PlatformOptions::HTTP_OPTIONS => ['timeout' => 300],
+            PlatformOptions::PROVIDER_OPTIONS => [
+                'image' => $picture,
+                'output_format' => 'jpeg',
+                'quality' => 'medium',
+            ],
         ])->getResult();
 
         if (!$result instanceof BinaryResult) {

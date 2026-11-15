@@ -13,6 +13,7 @@ use Symfony\AI\Agent\Agent;
 use Symfony\AI\Platform\Bridge\Anthropic\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\PlatformOptions;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -25,7 +26,9 @@ $messages = new MessageBag(
 );
 $result = $agent->call($messages, [
     'stream' => true,
-    'max_tokens' => 2000,
+    PlatformOptions::PROVIDER_OPTIONS => [
+        'max_tokens' => 2000,
+    ],
 ]);
 
 foreach ($result->asTextStream() as $delta) {

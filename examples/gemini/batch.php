@@ -12,6 +12,7 @@
 use Symfony\AI\Platform\Bridge\Gemini\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\PlatformOptions;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -28,8 +29,10 @@ $inputs = array_map(
 );
 
 $handle = $platform->invoke('gemini-2.5-flash', $inputs, [
-    'batch' => true,
-    'maxOutputTokens' => 50,
+    PlatformOptions::PROVIDER_OPTIONS => [
+        'batch' => true,
+        'maxOutputTokens' => 50,
+    ],
 ])->asJob();
 
 echo 'Submitted batch '.$handle->getId().' with '.count($inputs).' requests.'.\PHP_EOL;

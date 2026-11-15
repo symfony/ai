@@ -19,6 +19,7 @@ use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\MissingModelSupportException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -77,7 +78,9 @@ final class PlatformTest extends TestCase
         try {
             Factory::createPlatform('sk-api-key', $httpClient)->invoke('gpt-6-luna', 'I need this fixed by tomorrow.', [
                 'questions' => ['is_urgent' => new NoulQuestion('Does this convey urgency?')],
-                'batch' => true,
+                PlatformOptions::PROVIDER_OPTIONS => [
+                    'batch' => true,
+                ],
             ]);
             $this->fail('Decisions must not be batched.');
         } catch (InvalidArgumentException $e) {

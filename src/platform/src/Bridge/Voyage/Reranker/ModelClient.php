@@ -55,6 +55,8 @@ final class ModelClient implements ModelClientInterface
         /** @var array<string, mixed> $httpOptions */
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
 
+        $options = $options[PlatformOptions::PROVIDER_OPTIONS] ?? [];
+
         $body = [
             'model' => $model->getName(),
             'query' => $payload['query'],

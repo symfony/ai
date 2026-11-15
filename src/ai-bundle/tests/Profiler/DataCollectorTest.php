@@ -42,6 +42,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Metadata\Metadata;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\ChoiceResult;
 use Symfony\AI\Platform\Result\DeferredResult;
@@ -618,7 +619,7 @@ class DataCollectorTest extends TestCase
         $traceablePlatform = new TraceablePlatform($platform);
         $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new BinaryResult('audio-bytes', 'audio/mpeg')), $this->createStub(RawResultInterface::class)));
 
-        $traceablePlatform->invoke('tts-1', 'Hello', ['voice' => 'coral'])->getResult();
+        $traceablePlatform->invoke('tts-1', 'Hello', [PlatformOptions::PROVIDER_OPTIONS => ['voice' => 'coral']])->getResult();
 
         $dataCollector = new DataCollector([$traceablePlatform], [], [], [], [], []);
         $dataCollector->lateCollect();

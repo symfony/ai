@@ -84,6 +84,14 @@ class ModelClient implements ModelClientInterface
      */
     protected function createBody(Model $model, array $payload, array $options): array
     {
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::STREAM => 'stream',
+            PlatformOptions::TOOLS => 'tools',
+            PlatformOptions::RESPONSE_FORMAT => PlatformSubscriber::RESPONSE_FORMAT,
+            PlatformOptions::MAX_OUTPUT_TOKENS => 'max_output_tokens',
+            PlatformOptions::TEMPERATURE => 'temperature',
+        ]);
+
         if (isset($options[PlatformSubscriber::RESPONSE_FORMAT]['json_schema']['schema'])) {
             $schema = $options[PlatformSubscriber::RESPONSE_FORMAT]['json_schema'];
             $options['text']['format'] = $schema;

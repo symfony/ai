@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\Gemini\Tests\Embeddings;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Gemini\Embeddings;
 use Symfony\AI\Platform\Bridge\Gemini\Embeddings\ModelClient;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -56,7 +57,7 @@ final class ModelClientTest extends TestCase
             )
             ->willReturn($result);
 
-        $model = new Embeddings('gemini-embedding-exp-03-07', [], ['dimensions' => 1536, 'task_type' => 'CLASSIFICATION']);
+        $model = new Embeddings('gemini-embedding-exp-03-07', [], [PlatformOptions::PROVIDER_OPTIONS => ['dimensions' => 1536, 'task_type' => 'CLASSIFICATION']]);
 
         $result = (new ModelClient($httpClient, 'test'))->request($model, ['payload1', 'payload2']);
         $this->assertSame(json_decode($this->getEmbeddingStub(), true), $result->getData());

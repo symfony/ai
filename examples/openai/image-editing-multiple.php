@@ -11,6 +11,7 @@
 
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\Message\Content\Image;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\BinaryResult;
 
 require_once dirname(__DIR__).'/bootstrap.php';
@@ -23,9 +24,11 @@ $result = $platform->invoke(
     model: 'gpt-image-2',
     input: 'Create a circus poster showing the elephant from the first image playing the accordion from the second image.',
     options: [
-        'image' => [
-            Image::fromFile(dirname(__DIR__, 2).'/fixtures/image.jpg'),
-            Image::fromFile(dirname(__DIR__, 2).'/fixtures/accordion.jpg'),
+        PlatformOptions::PROVIDER_OPTIONS => [
+            'image' => [
+                Image::fromFile(dirname(__DIR__, 2).'/fixtures/image.jpg'),
+                Image::fromFile(dirname(__DIR__, 2).'/fixtures/accordion.jpg'),
+            ],
         ],
     ],
 )->getResult();

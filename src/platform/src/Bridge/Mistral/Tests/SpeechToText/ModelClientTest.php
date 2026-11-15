@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Bridge\Mistral\Mistral;
 use Symfony\AI\Platform\Bridge\Mistral\SpeechToText;
 use Symfony\AI\Platform\Bridge\Mistral\SpeechToText\ModelClient;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpClient\Retry\GenericRetryStrategy;
@@ -96,7 +97,7 @@ final class ModelClientTest extends TestCase
 
     public function testVerboseRequestsSegmentTimestamps()
     {
-        $body = $this->requestBody(['file' => 'audio-data'], ['verbose' => true]);
+        $body = $this->requestBody(['file' => 'audio-data'], [PlatformOptions::PROVIDER_OPTIONS => ['verbose' => true]]);
 
         $this->assertStringContainsString("name=\"timestamp_granularities\"\r\n\r\nsegment\r\n", $body);
         $this->assertStringNotContainsString('name="verbose"', $body);
@@ -104,7 +105,7 @@ final class ModelClientTest extends TestCase
 
     public function testVerboseKeepsExplicitTimestampGranularities()
     {
-        $body = $this->requestBody(['file' => 'audio-data'], ['verbose' => true, 'timestamp_granularities' => 'word']);
+        $body = $this->requestBody(['file' => 'audio-data'], [PlatformOptions::PROVIDER_OPTIONS => ['verbose' => true, 'timestamp_granularities' => 'word']]);
 
         $this->assertStringContainsString("name=\"timestamp_granularities\"\r\n\r\nword\r\n", $body);
         $this->assertStringNotContainsString('segment', $body);
@@ -112,7 +113,7 @@ final class ModelClientTest extends TestCase
 
     public function testTimestampGranularitiesArrayIsSentAsOneFieldPerItem()
     {
-        $body = $this->requestBody(['file' => 'audio-data'], ['timestamp_granularities' => ['segment', 'word']]);
+        $body = $this->requestBody(['file' => 'audio-data'], [PlatformOptions::PROVIDER_OPTIONS => ['timestamp_granularities' => ['segment', 'word']]]);
 
         $this->assertSame(['segment', 'word'], $this->fieldValues($body, 'timestamp_granularities'));
         $this->assertStringNotContainsString('timestamp_granularities[', $body);
@@ -130,7 +131,7 @@ final class ModelClientTest extends TestCase
 
     public function testListsBooleansAndMapsAreSentAsMistralReadsThem()
     {
-        $body = $this->requestBody(['file' => 'audio-data'], [
+        $body = $this->requestBody(['file' => 'audio-data'], [PlatformOptions::PROVIDER_OPTIONS => [
             'diarize' => true,
             'stream' => false,
             'language' => null,
@@ -138,7 +139,7 @@ final class ModelClientTest extends TestCase
             'timestamp_granularities' => ['segment'],
             'context_bias' => ['Symfony', 'Voxtral'],
             'speaker_references' => ['Alice' => 'YXVkaW8='],
-        ]);
+        ]]);
 
         $this->assertSame(['true'], $this->fieldValues($body, 'diarize'));
         $this->assertSame(['false'], $this->fieldValues($body, 'stream'));
@@ -152,7 +153,7 @@ final class ModelClientTest extends TestCase
 
     public function testListWithGapsInItsKeysIsSentAsOneFieldPerItem()
     {
-        $body = $this->requestBody(['file' => 'audio-data'], ['context_bias' => array_unique(['Symfony', 'Symfony', 'Voxtral'])]);
+        $body = $this->requestBody(['file' => 'audio-data'], [PlatformOptions::PROVIDER_OPTIONS => ['context_bias' => array_unique(['Symfony', 'Symfony', 'Voxtral'])]]);
 
         $this->assertSame(['Symfony', 'Voxtral'], $this->fieldValues($body, 'context_bias'));
     }
@@ -194,7 +195,7 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The speech-to-text option "context_bias" must be a scalar or an array of scalars, got "stdClass".');
 
-        $this->requestBody(['file' => 'audio-data'], ['context_bias' => [new \stdClass()]]);
+        $this->requestBody(['file' => 'audio-data'], [PlatformOptions::PROVIDER_OPTIONS => ['context_bias' => [new \stdClass()]]]);
     }
 
     /**

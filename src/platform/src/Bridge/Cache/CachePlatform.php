@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
@@ -83,7 +84,7 @@ final class CachePlatform implements PlatformInterface
             return $this->platform->invoke($model, $input, $options);
         }
 
-        $mergedOptions = $model instanceof Model ? array_merge($model->getOptions(), $options) : $options;
+        $mergedOptions = $model instanceof Model ? PlatformOptions::merge($model->getOptions(), $options) : $options;
 
         if ($mergedOptions['stream'] ?? false) {
             return $this->platform->invoke($model, $input, $options);

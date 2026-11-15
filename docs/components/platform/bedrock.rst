@@ -26,12 +26,18 @@ usual AWS conventions::
 
 Nova 2 models can reason before they answer. Enable it with the ``reasoningConfig`` option::
 
+    use Symfony\AI\Platform\PlatformOptions;
+
     $result = $platform->invoke('nova-2-lite', $messages, [
-        'reasoningConfig' => ['type' => 'enabled', 'maxReasoningEffort' => 'low'],
+        PlatformOptions::PROVIDER_OPTIONS => [
+            'inferenceConfig' => [
+                'reasoningConfig' => ['type' => 'enabled', 'maxReasoningEffort' => 'low'],
+            ],
+        ],
     ]);
 
 The effort is ``low``, ``medium`` or ``high``. With ``high``, AWS rejects requests that also set
-``max_tokens`` or ``temperature``. AWS redacts the reasoning text, so the result only contains the
+``max_output_tokens`` or ``temperature``. AWS redacts the reasoning text, so the result only contains the
 answer. See `Nova 2 extended thinking`_ for details.
 
 The second one is `Bedrock Mantle`_, which speaks the OpenAI-compatible Chat Completions and

@@ -26,6 +26,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\ToolCallResult;
@@ -57,7 +58,7 @@ final class SpeechAgent implements AgentInterface
             $messages = InputNormalizer::toMessageBag($input);
 
             if ($this->configuration->supportsSpeechToText() && $this->speechToTextPlatform instanceof PlatformInterface) {
-                $messages = yield from $this->transcribe($messages, $options, $cancellation);
+                $messages = yield from $this->transcribe($messages, $cancellation);
                 if (null === $messages) {
                     return;
                 }
@@ -100,7 +101,7 @@ final class SpeechAgent implements AgentInterface
             $speechResult = $this->textToSpeechPlatform->invoke(
                 $model,
                 $text,
-                $this->configuration->getTextToSpeechOptions(),
+                PlatformOptions::nest($this->configuration->getTextToSpeechOptions()),
             );
             $cancellation->activate($speechResult->getRawResult());
 
@@ -138,11 +139,9 @@ final class SpeechAgent implements AgentInterface
     }
 
     /**
-     * @param array<string, mixed> $options
-     *
      * @return \Generator<int, Progress, mixed, MessageBag|null>
      */
-    private function transcribe(MessageBag $messages, array $options, Cancellation $cancellation): \Generator
+    private function transcribe(MessageBag $messages, Cancellation $cancellation): \Generator
     {
         try {
             $latestUserMessage = $messages->latestAs(Role::User);
@@ -160,10 +159,7 @@ final class SpeechAgent implements AgentInterface
         $result = $this->speechToTextPlatform->invoke(
             $model,
             $audio,
-            [
-                ...$this->configuration->getSpeechToTextOptions(),
-                ...$options,
-            ],
+            PlatformOptions::nest($this->configuration->getSpeechToTextOptions()),
         );
         $cancellation->activate($result->getRawResult());
 

@@ -42,13 +42,15 @@ final class ModelClient implements ModelClientInterface
     }
 
     /**
-     * @param array{input_type?: 'query'|'document'|null, truncation?: bool, dimensions?: int, encoding?: string, http_options?: array<string, mixed>} $options
+     * @param array{provider_options?: array{input_type?: 'query'|'document'|null, truncation?: bool, dimensions?: int, encoding?: string}, http_options?: array<string, mixed>} $options
      */
     public function request(Model $model, object|string|array $payload, array $options = []): RawHttpResult
     {
         /** @var array<string, mixed> $httpOptions */
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
+
+        $options = $options[PlatformOptions::PROVIDER_OPTIONS] ?? [];
 
         [$inputKey, $endpoint] = $model->supports(Capability::INPUT_MULTIMODAL)
             ? ['inputs', 'multimodalembeddings']

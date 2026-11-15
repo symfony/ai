@@ -45,9 +45,11 @@ final class DeepgramClient implements ModelClientInterface
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
         $deepgramPayload = new DeepgramPayload($payload);
+        $stream = true === ($options[PlatformOptions::STREAM] ?? false);
+        $options = PlatformOptions::toProviderOptions($options);
 
         return match (true) {
-            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeech($model, $deepgramPayload, $options, $httpOptions),
+            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeech($model, $deepgramPayload, $options, $stream, $httpOptions),
             $model->supports(Capability::SPEECH_TO_TEXT) => $this->doSpeechToText($model, $deepgramPayload, $options, $httpOptions),
             default => throw new InvalidArgumentException(\sprintf('The model "%s" is not supported, please check the Deepgram API.', $model->getName())),
         };
@@ -57,12 +59,8 @@ final class DeepgramClient implements ModelClientInterface
      * @param array<string, mixed> $options
      * @param array<string, mixed> $httpOptions
      */
-    private function doTextToSpeech(Model $model, DeepgramPayload $payload, array $options, array $httpOptions): RawResultInterface
+    private function doTextToSpeech(Model $model, DeepgramPayload $payload, array $options, bool $stream, array $httpOptions): RawResultInterface
     {
-        // "stream" is an SDK-internal flag consumed by the result converter, not a Deepgram query param
-        $stream = true === ($options['stream'] ?? false);
-        unset($options['stream']);
-
         return new RawHttpResult($this->httpClient->request('POST', 'speak', [
             // an error stays buffered, as its body is read more than once
             'buffer' => $stream ? static fn (array $headers): bool => !str_starts_with($headers['content-type'][0] ?? '', 'audio/') : true,
@@ -85,8 +83,6 @@ final class DeepgramClient implements ModelClientInterface
      */
     private function doSpeechToText(Model $model, DeepgramPayload $payload, array $options, array $httpOptions): RawResultInterface
     {
-        unset($options['stream']);
-
         $query = [
             'model' => $model->getName(),
             ...$options,

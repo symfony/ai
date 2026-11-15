@@ -50,7 +50,7 @@ final class HiggsfieldClient implements ModelClientInterface
         $endpoint = ltrim($model->getName(), '/');
 
         return new RawHttpResult($this->httpClient->request('POST', \sprintf('/%s', $endpoint), [
-            'body' => $this->encodeJsonBody($this->createInput($payload, $options, $httpOptions)),
+            'body' => $this->encodeJsonBody($this->createInput($payload, PlatformOptions::toProviderOptions($options), $httpOptions)),
             'headers' => ['Content-Type' => 'application/json'],
         ] + $httpOptions));
     }

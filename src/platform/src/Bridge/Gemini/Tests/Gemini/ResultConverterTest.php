@@ -21,6 +21,7 @@ use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\FinishReason\FinishReason;
 use Symfony\AI\Platform\FinishReason\FinishReasonCase;
 use Symfony\AI\Platform\Message\Content\Image;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\JobResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
@@ -795,7 +796,7 @@ final class ResultConverterTest extends TestCase
     {
         $response = (new MockHttpClient(new JsonMockResponse(['name' => 'batches/123', 'metadata' => ['state' => 'BATCH_STATE_PENDING']])))->request('GET', 'https://example.com');
 
-        $result = (new ResultConverter('my-gemini'))->convert(new RawHttpResult($response), ['batch' => true]);
+        $result = (new ResultConverter('my-gemini'))->convert(new RawHttpResult($response), [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
 
         $this->assertInstanceOf(JobResult::class, $result);
         $handle = $result->getContent();
@@ -811,7 +812,7 @@ final class ResultConverterTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('does not contain a batch name');
 
-        (new ResultConverter())->convert(new RawHttpResult($response), ['batch' => true]);
+        (new ResultConverter())->convert(new RawHttpResult($response), [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     /**

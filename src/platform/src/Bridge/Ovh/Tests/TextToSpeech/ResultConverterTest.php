@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Bridge\Ovh\TextToSpeech;
 use Symfony\AI\Platform\Bridge\Ovh\TextToSpeech\ResultConverter;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -46,7 +47,7 @@ final class ResultConverterTest extends TestCase
 
     public function testItLeavesTheMimeTypeOfOtherEncodingsOpen()
     {
-        $result = (new ResultConverter())->convert($this->createResult('audio'), ['encoding' => 4]);
+        $result = (new ResultConverter())->convert($this->createResult('audio'), [PlatformOptions::PROVIDER_OPTIONS => ['encoding' => 4]]);
 
         $this->assertInstanceOf(BinaryResult::class, $result);
         $this->assertNull($result->getMimeType());

@@ -69,18 +69,18 @@ final class ModelClient extends OpenResponsesModelClient
         // OpenAI performs automatic prompt caching; no explicit cache_control
         // annotation is needed and cacheRetention is not an OpenAI concept.
         // Strip it so it is never forwarded to the Responses API.
-        unset($options['cacheRetention']);
+        unset($options[PlatformOptions::PROVIDER_OPTIONS]['cacheRetention']);
 
         if (isset($options['questions'])) {
-            if ($options[self::BATCH] ?? false) {
+            if ($options[PlatformOptions::PROVIDER_OPTIONS][self::BATCH] ?? false) {
                 throw new InvalidArgumentException('The questions of a decision cannot be batched.');
             }
 
             return $this->decisionClient->request($model, $payload, $options);
         }
 
-        if ($options[self::BATCH] ?? false) {
-            unset($options[self::BATCH]);
+        if ($options[PlatformOptions::PROVIDER_OPTIONS][self::BATCH] ?? false) {
+            unset($options[PlatformOptions::PROVIDER_OPTIONS][self::BATCH]);
 
             return $this->submitBatch($model, $payload, $options);
         }

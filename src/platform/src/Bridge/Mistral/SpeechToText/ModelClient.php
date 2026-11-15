@@ -55,6 +55,8 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
+        $options = PlatformOptions::toProviderOptions($options);
+
         if ($options['verbose'] ?? false) {
             $options['timestamp_granularities'] ??= 'segment';
         }

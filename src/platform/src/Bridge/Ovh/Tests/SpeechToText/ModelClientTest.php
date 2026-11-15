@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Ovh\SpeechToText;
 use Symfony\AI\Platform\Bridge\Ovh\SpeechToText\ModelClient;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -51,7 +52,7 @@ final class ModelClientTest extends TestCase
         });
 
         $client = new ModelClient($httpClient, 'test-key');
-        $client->request(new SpeechToText('whisper-large-v3'), ['file' => 'audio-data'], ['language' => 'en']);
+        $client->request(new SpeechToText('whisper-large-v3'), ['file' => 'audio-data'], [PlatformOptions::PROVIDER_OPTIONS => ['language' => 'en']]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
@@ -72,7 +73,7 @@ final class ModelClientTest extends TestCase
         });
 
         $client = new ModelClient($httpClient, 'test-key');
-        $client->request(new SpeechToText('whisper-large-v3-turbo'), ['file' => 'audio-data', 'model' => 'ignored'], ['language' => 'fr']);
+        $client->request(new SpeechToText('whisper-large-v3-turbo'), ['file' => 'audio-data', 'model' => 'ignored'], [PlatformOptions::PROVIDER_OPTIONS => ['language' => 'fr']]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
@@ -95,8 +96,10 @@ final class ModelClientTest extends TestCase
 
         $client = new ModelClient($httpClient, 'test-key');
         $client->request(new SpeechToText('whisper-large-v3'), ['file' => 'audio-data'], [
-            'diarize' => $diarize,
-            'timestamp_granularities' => ['word', 'segment'],
+            PlatformOptions::PROVIDER_OPTIONS => [
+                'diarize' => $diarize,
+                'timestamp_granularities' => ['word', 'segment'],
+            ],
         ]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());

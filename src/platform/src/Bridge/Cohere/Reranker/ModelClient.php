@@ -58,8 +58,8 @@ final class ModelClient implements ModelClientInterface
             'documents' => $payload['texts'],
         ];
 
-        if (isset($options['top_n'])) {
-            $body['top_n'] = $options['top_n'];
+        if (isset($options[PlatformOptions::PROVIDER_OPTIONS]['top_n'])) {
+            $body['top_n'] = $options[PlatformOptions::PROVIDER_OPTIONS]['top_n'];
         }
 
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.'/v2/rerank', [

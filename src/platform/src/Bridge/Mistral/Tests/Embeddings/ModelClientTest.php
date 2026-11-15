@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Mistral\Embeddings;
 use Symfony\AI\Platform\Bridge\Mistral\Embeddings\ModelClient;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -42,7 +43,7 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The "batch" option is not supported for embeddings yet, only chat completions can be batched.');
 
-        $client->request(new Embeddings('mistral-embed'), ['first' => 'Hello', 'second' => 'World'], ['batch' => true]);
+        $client->request(new Embeddings('mistral-embed'), ['first' => 'Hello', 'second' => 'World'], [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     public function testADeclinedBatchOptionIsNotSentToMistral()
@@ -55,7 +56,7 @@ final class ModelClientTest extends TestCase
         }]);
 
         $client = new ModelClient($httpClient, 'test-api-key');
-        $client->request(new Embeddings('mistral-embed'), 'Hello', ['batch' => false]);
+        $client->request(new Embeddings('mistral-embed'), 'Hello', [PlatformOptions::PROVIDER_OPTIONS => ['batch' => false]]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }

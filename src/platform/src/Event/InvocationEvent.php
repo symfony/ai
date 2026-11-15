@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Event;
 
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\ProviderInterface;
 use Symfony\Contracts\EventDispatcher\Event;
 
@@ -38,7 +39,7 @@ final class InvocationEvent extends Event
         private readonly ?ProviderInterface $provider = null,
     ) {
         $this->invocationOptions = $options;
-        $this->options = array_merge($model->getOptions(), $options);
+        $this->options = PlatformOptions::merge($model->getOptions(), $options);
     }
 
     public function getProvider(): ?ProviderInterface
@@ -61,15 +62,21 @@ final class InvocationEvent extends Event
         }
 
         $previousOptions = $this->model->getOptions();
-        $removedByListeners = array_diff_key($previousOptions, $this->options);
+        $newOptions = $model->getOptions();
+        $key = PlatformOptions::PROVIDER_OPTIONS;
 
-        foreach (array_diff_key($previousOptions, $this->invocationOptions) as $name => $value) {
-            if (\array_key_exists($name, $this->options) && $value === $this->options[$name]) {
-                unset($this->options[$name]);
-            }
+        $providerOptions = self::replaceModelOptions(
+            $this->options[$key] ?? [],
+            $previousOptions[$key] ?? [],
+            $newOptions[$key] ?? [],
+            $this->invocationOptions[$key] ?? [],
+        );
+        unset($this->options[$key], $previousOptions[$key], $newOptions[$key]);
+
+        $this->options = self::replaceModelOptions($this->options, $previousOptions, $newOptions, $this->invocationOptions);
+        if ([] !== $providerOptions) {
+            $this->options[$key] = $providerOptions;
         }
-
-        $this->options = array_merge(array_diff_key($model->getOptions(), $removedByListeners), $this->options);
         $this->model = $model;
     }
 
@@ -103,5 +110,26 @@ final class InvocationEvent extends Event
     public function setOptions(array $options): void
     {
         $this->options = $options;
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     * @param array<string, mixed> $previousOptions
+     * @param array<string, mixed> $newOptions
+     * @param array<string, mixed> $invocationOptions
+     *
+     * @return array<string, mixed>
+     */
+    private static function replaceModelOptions(array $options, array $previousOptions, array $newOptions, array $invocationOptions): array
+    {
+        $removedByListeners = array_diff_key($previousOptions, $options);
+
+        foreach (array_diff_key($previousOptions, $invocationOptions) as $name => $value) {
+            if (\array_key_exists($name, $options) && $value === $options[$name]) {
+                unset($options[$name]);
+            }
+        }
+
+        return array_merge(array_diff_key($newOptions, $removedByListeners), $options);
     }
 }

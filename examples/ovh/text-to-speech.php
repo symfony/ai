@@ -10,13 +10,16 @@
  */
 
 use Symfony\AI\Platform\Bridge\Ovh\Factory;
+use Symfony\AI\Platform\PlatformOptions;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
 $platform = Factory::createPlatform(env('OVH_AI_SECRET_KEY'), http_client());
 
 $result = $platform->invoke('nvr-tts-en-us', 'Hello world from Symfony AI!', [
-    'voice' => 'English-US.Male-1',
+    PlatformOptions::PROVIDER_OPTIONS => [
+        'voice' => 'English-US.Male-1',
+    ],
 ]);
 
 $result->asFile(__DIR__.'/speech.wav');

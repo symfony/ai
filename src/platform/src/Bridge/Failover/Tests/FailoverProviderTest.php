@@ -33,6 +33,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\ModelCatalog\InMemoryModelCatalog;
 use Symfony\AI\Platform\ModelRouter\RoutingDecision;
 use Symfony\AI\Platform\Platform;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\ProviderInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Test\MockPlatformFactory;
@@ -369,10 +370,10 @@ final class FailoverProviderTest extends TestCase
             return 'Hello';
         });
 
-        $provider = new FailoverProvider([new RoutingDecision($failing), new RoutingDecision($answering, null, ['effort' => 'low'])]);
+        $provider = new FailoverProvider([new RoutingDecision($failing), new RoutingDecision($answering, null, [PlatformOptions::PROVIDER_OPTIONS => ['effort' => 'low']])]);
 
-        $this->assertSame('Hello', (new Platform([$provider]))->invoke('astra', 'Hi', ['seed' => 1])->asText());
-        $this->assertSame(['effort' => 'low'], $options);
+        $this->assertSame('Hello', (new Platform([$provider]))->invoke('astra', 'Hi', [PlatformOptions::PROVIDER_OPTIONS => ['seed' => 1]])->asText());
+        $this->assertSame([PlatformOptions::PROVIDER_OPTIONS => ['effort' => 'low']], $options);
     }
 
     private function createPlatform(HttpClientInterface $openAi, HttpClientInterface $anthropic, ?EventDispatcher $dispatcher = null): Platform

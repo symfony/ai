@@ -111,6 +111,8 @@ final class Provider implements ProviderInterface
             $questions = isset($options['questions']) ? $this->contract->createQuestionsOption($options['questions'], $model) : null;
             $payload = $this->contract->createRequestPayload($model, $input, $options);
 
+            $this->validateOptions($options);
+
             if (isset($options['tools'])) {
                 $options['tools'] = $this->contract->createToolOption($options['tools'], $model);
             }
@@ -155,6 +157,23 @@ final class Provider implements ProviderInterface
     public function getModelCatalog(): ModelCatalogInterface
     {
         return $this->modelCatalog;
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function validateOptions(array $options): void
+    {
+        foreach (array_keys($options) as $name) {
+            if (!PlatformOptions::isPlatformOption($name)) {
+                throw new InvalidArgumentException(\sprintf('The option "%s" is not a platform option, pass it under "%s" instead.', $name, PlatformOptions::PROVIDER_OPTIONS));
+            }
+        }
+
+        // the result converters decide on streaming by the platform option only
+        if (isset($options[PlatformOptions::PROVIDER_OPTIONS][PlatformOptions::STREAM])) {
+            throw new InvalidArgumentException(\sprintf('The option "%s" is a platform option, pass it on the top level instead of under "%s".', PlatformOptions::STREAM, PlatformOptions::PROVIDER_OPTIONS));
+        }
     }
 
     /**

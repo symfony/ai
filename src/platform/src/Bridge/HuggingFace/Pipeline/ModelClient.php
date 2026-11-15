@@ -67,8 +67,9 @@ final class ModelClient implements ModelClientInterface
         }
 
         $body = ['inputs' => $payload];
-        if ([] !== $options) {
-            $body['parameters'] = $options;
+        $parameters = PlatformOptions::toProviderOptions($options);
+        if ([] !== $parameters) {
+            $body['parameters'] = $parameters;
         }
 
         return new RawHttpResult($this->httpClient->request('POST', $url, [

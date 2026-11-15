@@ -116,7 +116,7 @@ final class ModelClientTest extends TestCase
     }
 
     /**
-     * @param array<string, int> $options
+     * @param array<string, mixed> $options
      */
     #[DataProvider('provideTokenLimits')]
     public function testOutputTokenOptions(array $options, ?int $expected)
@@ -140,14 +140,14 @@ final class ModelClientTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{array<string, int>, int|null}>
+     * @return iterable<string, array{array<string, mixed>, int|null}>
      */
     public static function provideTokenLimits(): iterable
     {
         yield 'canonical limit' => [[PlatformOptions::MAX_OUTPUT_TOKENS => 500], 500];
-        yield 'provider limit' => [['max_tokens' => 2000], 2000];
-        yield 'provider limit wins' => [[PlatformOptions::MAX_OUTPUT_TOKENS => 500, 'max_tokens' => 2000], 2000];
-        yield 'zero provider limit is preserved' => [[PlatformOptions::MAX_OUTPUT_TOKENS => 500, 'max_tokens' => 0], 0];
+        yield 'provider limit' => [[PlatformOptions::PROVIDER_OPTIONS => ['max_tokens' => 2000]], 2000];
+        yield 'provider limit wins' => [[PlatformOptions::MAX_OUTPUT_TOKENS => 500, PlatformOptions::PROVIDER_OPTIONS => ['max_tokens' => 2000]], 2000];
+        yield 'zero provider limit is preserved' => [[PlatformOptions::MAX_OUTPUT_TOKENS => 500, PlatformOptions::PROVIDER_OPTIONS => ['max_tokens' => 0]], 0];
         yield 'zero canonical limit is forwarded' => [[PlatformOptions::MAX_OUTPUT_TOKENS => 0], 0];
         yield 'no token limit' => [[], null];
     }

@@ -15,6 +15,7 @@ use Symfony\AI\Platform\Bridge\Ovh\LiveTranscription;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -59,8 +60,8 @@ final class ModelClient implements ModelClientInterface
             'user_data' => $model->getName(),
         ];
 
-        if (isset($options['region'])) {
-            $requestOptions['query'] = ['region' => $options['region']];
+        if (isset($options[PlatformOptions::PROVIDER_OPTIONS]['region'])) {
+            $requestOptions['query'] = ['region' => $options[PlatformOptions::PROVIDER_OPTIONS]['region']];
         }
 
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.'/gladia/v2/live', $requestOptions));

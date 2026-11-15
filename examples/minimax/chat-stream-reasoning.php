@@ -12,6 +12,7 @@
 use Symfony\AI\Platform\Bridge\MiniMax\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta;
@@ -27,7 +28,9 @@ $messages = new MessageBag(
 
 $result = $platform->invoke('MiniMax-M3.1-Flash', $messages, [
     'stream' => true,
-    'reasoning_effort' => 'high',
+    PlatformOptions::PROVIDER_OPTIONS => [
+        'reasoning_effort' => 'high',
+    ],
 ]);
 
 $thinking = false;

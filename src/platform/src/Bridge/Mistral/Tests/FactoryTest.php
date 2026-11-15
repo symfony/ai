@@ -18,6 +18,7 @@ use Symfony\AI\Platform\Bridge\Mistral\ModelCatalog;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -46,7 +47,7 @@ final class FactoryTest extends TestCase
             ->invoke('mistral-small-latest', [
                 'capital-fr' => new MessageBag(Message::forSystem('Answer in one word.'), Message::ofUser('What is the capital of France?')),
                 'capital-de' => new MessageBag(Message::ofUser('What is the capital of Germany?')),
-            ], ['batch' => true, 'max_output_tokens' => 50])
+            ], ['max_output_tokens' => 50, PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]])
             ->asJob();
 
         $this->assertSame('2ef2b184', $handle->getId());

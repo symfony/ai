@@ -23,6 +23,7 @@ use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -255,9 +256,11 @@ final class ModelClientTest extends TestCase
         $client = new ModelClient($httpClient, 'test-key');
 
         $client->request(new Moderation('mistral-moderation-latest'), 'Hello world', [
-            'metadata' => ['source' => 'comment-form'],
-            'model' => 'another-model',
-            'input' => 'Another input',
+            PlatformOptions::PROVIDER_OPTIONS => [
+                'metadata' => ['source' => 'comment-form'],
+                'model' => 'another-model',
+                'input' => 'Another input',
+            ],
         ]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());

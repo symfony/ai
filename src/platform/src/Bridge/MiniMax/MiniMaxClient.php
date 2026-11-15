@@ -46,15 +46,27 @@ final class MiniMaxClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
+        if ($model->supports(Capability::INPUT_MESSAGES)) {
+            return $this->doTextGeneration($model, $payload, PlatformOptions::toProviderOptions($options, [
+                PlatformOptions::STREAM => 'stream',
+                PlatformOptions::TOOLS => 'tools',
+                PlatformOptions::RESPONSE_FORMAT => 'response_format',
+                PlatformOptions::TEMPERATURE => 'temperature',
+            ]), $httpOptions);
+        }
+
+        $providerOptions = PlatformOptions::toProviderOptions($options);
+
         return match (true) {
-            $model->supports(Capability::INPUT_MESSAGES) => $this->doTextGeneration($model, $payload, $options, $httpOptions),
-            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doSpeechGeneration($model, $payload, $options, $httpOptions),
+            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doSpeechGeneration($model, $payload, $providerOptions, $httpOptions),
             $model->supports(Capability::TEXT_TO_IMAGE),
-            $model->supports(Capability::IMAGE_TO_IMAGE) => $this->doImageGeneration($model, $payload, $options, $httpOptions),
-            $model->supports(Capability::MUSIC) => $this->doMusicGeneration($model, $payload, $options, $httpOptions),
+            $model->supports(Capability::IMAGE_TO_IMAGE) => $this->doImageGeneration($model, $payload, PlatformOptions::toProviderOptions($options, [
+                PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            ]), $httpOptions),
+            $model->supports(Capability::MUSIC) => $this->doMusicGeneration($model, $payload, $providerOptions, $httpOptions),
             $model->supports(Capability::TEXT_TO_VIDEO),
             $model->supports(Capability::IMAGE_TO_VIDEO),
-            $model->supports(Capability::VIDEO_WITH_SUBJECT) => $this->doVideoGeneration($model, $payload, $options, $httpOptions),
+            $model->supports(Capability::VIDEO_WITH_SUBJECT) => $this->doVideoGeneration($model, $payload, $providerOptions, $httpOptions),
             default => throw new InvalidArgumentException(\sprintf('The "%s" model is not supported.', $model->getName())),
         };
     }

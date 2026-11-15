@@ -64,11 +64,13 @@ final class ModelClientTest extends TestCase
         $payload = ['contents' => []];
         $options = [
             'temperature' => 0.7,
-            'topP' => 0.9,
             'tools' => [['name' => 'get_weather']],
-            'tool_config' => ['function_calling_config' => ['mode' => 'ANY']],
-            'service_tier' => 'priority',
-            'server_tools' => ['google_search' => true],
+            PlatformOptions::PROVIDER_OPTIONS => [
+                'topP' => 0.9,
+                'tool_config' => ['function_calling_config' => ['mode' => 'ANY']],
+                'service_tier' => 'priority',
+                'server_tools' => ['google_search' => true],
+            ],
         ];
 
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options) {
@@ -86,36 +88,6 @@ final class ModelClientTest extends TestCase
 
         $client = new ModelClient($httpClient, 'test-api-key');
         $client->request(new Gemini('gemini-1.5-flash'), $payload, $options);
-    }
-
-    public function testCanonicalMaxOutputTokensIsRenamedToMaxOutputTokensCamelCase()
-    {
-        $httpClient = new MockHttpClient(function (string $method, string $url, array $options) {
-            $body = json_decode($options['body'], true);
-
-            $this->assertSame(500, $body['generationConfig']['maxOutputTokens']);
-            $this->assertArrayNotHasKey('max_output_tokens', $body['generationConfig']);
-
-            return new JsonMockResponse(['candidates' => []]);
-        });
-
-        $client = new ModelClient($httpClient, 'test-api-key');
-        $client->request(new Gemini('gemini-1.5-flash'), ['contents' => []], ['max_output_tokens' => 500]);
-    }
-
-    public function testExplicitMaxOutputTokensWinsOverCanonicalOption()
-    {
-        $httpClient = new MockHttpClient(function (string $method, string $url, array $options) {
-            $body = json_decode($options['body'], true);
-
-            $this->assertSame(2000, $body['generationConfig']['maxOutputTokens']);
-            $this->assertArrayNotHasKey('max_output_tokens', $body['generationConfig']);
-
-            return new JsonMockResponse(['candidates' => []]);
-        });
-
-        $client = new ModelClient($httpClient, 'test-api-key');
-        $client->request(new Gemini('gemini-1.5-flash'), ['contents' => []], ['maxOutputTokens' => 2000, 'max_output_tokens' => 500]);
     }
 
     public function testHttpOptionsAreSentWithTheRequest()
@@ -182,7 +154,7 @@ final class ModelClientTest extends TestCase
         $result = (new ModelClient($httpClient, 'test-api-key'))->request(new Gemini('gemini-2.5-flash'), [
             'first' => ['contents' => [['parts' => [['text' => 'France?']]]]],
             'second' => ['contents' => [['parts' => [['text' => 'Germany?']]]]],
-        ], ['batch' => true, 'maxOutputTokens' => 50]);
+        ], [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true, 'maxOutputTokens' => 50]]);
 
         $this->assertSame('batches/123', $result->getData()['name']);
     }
@@ -210,7 +182,6 @@ final class ModelClientTest extends TestCase
         (new ModelClient($httpClient, 'test-api-key'))->request(new Gemini('gemini-2.5-flash'), [
             'first' => ['contents' => [['parts' => [['text' => 'Paris?']]]]],
         ], [
-            'batch' => true,
             PlatformSubscriber::RESPONSE_FORMAT => ['json_schema' => ['schema' => [
                 'type' => 'object',
                 'properties' => [
@@ -220,6 +191,9 @@ final class ModelClientTest extends TestCase
                 'required' => ['city', 'mood'],
                 'additionalProperties' => false,
             ]]],
+            PlatformOptions::PROVIDER_OPTIONS => [
+                'batch' => true,
+            ],
         ]);
     }
 
@@ -234,7 +208,7 @@ final class ModelClientTest extends TestCase
 
         (new ModelClient($httpClient, 'test-api-key'))->request(new Gemini('gemini-2.5-flash'), [
             'first' => ['contents' => []],
-        ], ['batch' => true, PlatformOptions::HTTP_OPTIONS => ['timeout' => 123.0]]);
+        ], [PlatformOptions::HTTP_OPTIONS => ['timeout' => 123.0], PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     public function testItRefusesToStreamABatch()
@@ -242,7 +216,7 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('A batch is answered hours later, so it cannot be streamed.');
 
-        (new ModelClient(new MockHttpClient(), 'test-api-key'))->request(new Gemini('gemini-2.5-flash'), ['first' => ['contents' => []]], ['batch' => true, 'stream' => true]);
+        (new ModelClient(new MockHttpClient(), 'test-api-key'))->request(new Gemini('gemini-2.5-flash'), ['first' => ['contents' => []]], ['stream' => true, PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     public function testItRefusesASingleInputAsABatch()
@@ -250,7 +224,7 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('expects an array of inputs, keyed by the identifier');
 
-        (new ModelClient(new MockHttpClient(), 'test-api-key'))->request(new Gemini('gemini-2.5-flash'), ['contents' => [['parts' => [['text' => 'Hi']]]]], ['batch' => true]);
+        (new ModelClient(new MockHttpClient(), 'test-api-key'))->request(new Gemini('gemini-2.5-flash'), ['contents' => [['parts' => [['text' => 'Hi']]]]], [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     public function testItRefusesABatchTooBigToSendInline()
@@ -260,7 +234,7 @@ final class ModelClientTest extends TestCase
 
         (new ModelClient(new MockHttpClient(), 'test-api-key'))->request(new Gemini('gemini-2.5-flash'), [
             'first' => ['contents' => [['parts' => [['text' => str_repeat('a', 20_000_001)]]]]],
-        ], ['batch' => true]);
+        ], [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     public function testItRefusesAnInputThatIsNotARequest()
@@ -268,6 +242,6 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The input "first" of the batch did not normalize into a request');
 
-        (new ModelClient(new MockHttpClient(), 'test-api-key'))->request(new Gemini('gemini-2.5-flash'), ['first' => 'Hi'], ['batch' => true]);
+        (new ModelClient(new MockHttpClient(), 'test-api-key'))->request(new Gemini('gemini-2.5-flash'), ['first' => 'Hi'], [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 }

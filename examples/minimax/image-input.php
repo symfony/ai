@@ -13,6 +13,7 @@ use Symfony\AI\Platform\Bridge\MiniMax\Factory;
 use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\PlatformOptions;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -24,7 +25,9 @@ $result = $platform->invoke('MiniMax-M4', new MessageBag(
         Image::fromFile(dirname(__DIR__, 2).'/fixtures/image.jpg'),
     ),
 ), [
-    'reasoning_effort' => 'low',
+    PlatformOptions::PROVIDER_OPTIONS => [
+        'reasoning_effort' => 'low',
+    ],
 ]);
 
 echo $result->asText().\PHP_EOL;
