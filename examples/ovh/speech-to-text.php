@@ -18,7 +18,7 @@ require_once dirname(__DIR__).'/bootstrap.php';
 $platform = Factory::createPlatform(env('OVH_AI_SECRET_KEY'), http_client());
 
 $result = $platform->invoke('whisper-large-v3', Audio::fromFile(dirname(__DIR__, 2).'/fixtures/audio.mp3'), [
-    PlatformOptions::PROVIDER_OPTIONS => ['language' => 'en'],
+    PlatformOptions::LANGUAGE => 'en',
 ]);
 
 echo $result->asText().\PHP_EOL;

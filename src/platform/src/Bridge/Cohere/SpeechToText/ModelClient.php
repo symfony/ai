@@ -52,7 +52,7 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
-        $body = array_merge(PlatformOptions::toProviderOptions($options), $payload, ['model' => $model->getName()]);
+        $body = array_merge(PlatformOptions::toProviderOptions($options, [PlatformOptions::LANGUAGE => 'language']), $payload, ['model' => $model->getName()]);
 
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.'/v2/audio/transcriptions', [
             'auth_bearer' => $this->apiKey,

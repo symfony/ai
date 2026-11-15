@@ -50,8 +50,8 @@ final class VeniceClient implements ModelClientInterface
             $model->supports(Capability::INPUT_MESSAGES) => $this->doGenerateCompletion($model, $payload, $options, $httpOptions),
             $model->supports(Capability::IMAGE_TO_IMAGE) => $this->doImageEdit($model, $payload, $providerOptions, $httpOptions),
             $model->supports(Capability::TEXT_TO_IMAGE) => $this->doImageGeneration($model, $payload, $providerOptions, $httpOptions),
-            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeech($model, $payload, PlatformOptions::toProviderOptions($options, [PlatformOptions::RESPONSE_FORMAT => 'response_format']), $httpOptions),
-            $model->supports(Capability::SPEECH_TO_TEXT) => $this->doSpeechToText($model, $payload, PlatformOptions::toProviderOptions($options, [PlatformOptions::RESPONSE_FORMAT => 'response_format']), $httpOptions),
+            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeech($model, $payload, PlatformOptions::toProviderOptions($options, [PlatformOptions::RESPONSE_FORMAT => 'response_format', PlatformOptions::LANGUAGE => 'language']), $httpOptions),
+            $model->supports(Capability::SPEECH_TO_TEXT) => $this->doSpeechToText($model, $payload, PlatformOptions::toProviderOptions($options, [PlatformOptions::RESPONSE_FORMAT => 'response_format', PlatformOptions::LANGUAGE => 'language']), $httpOptions),
             $model->supports(Capability::EMBEDDINGS) => $this->doGenerateEmbeddings($model, $payload, $providerOptions, $httpOptions),
             default => throw new InvalidArgumentException('Unsupported model capability for Venice client.'),
         };

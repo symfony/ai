@@ -610,6 +610,7 @@ Symfony\AI\Platform\PlatformInterface::getModelCatalog(): public function getMod
 Symfony\AI\Platform\PlatformInterface::invoke(): public function invoke(Symfony\AI\Platform\Model|string $model, array|object|string $input, array $options = []): Symfony\AI\Platform\Result\DeferredResult
 Symfony\AI\Platform\PlatformOptions: final class
 Symfony\AI\Platform\PlatformOptions::HTTP_OPTIONS: public const
+Symfony\AI\Platform\PlatformOptions::LANGUAGE: public const
 Symfony\AI\Platform\PlatformOptions::MAX_OUTPUT_TOKENS: public const
 Symfony\AI\Platform\PlatformOptions::PROVIDER_OPTIONS: public const
 Symfony\AI\Platform\PlatformOptions::QUESTIONS: public const
@@ -1047,6 +1048,7 @@ Symfony\AI\Platform\Test\ModelCatalogTestCase::testGetModel(): public function t
 Symfony\AI\Platform\Test\ModelCatalogTestCase::testGetModels(): public function testGetModels()
 Symfony\AI\Platform\Test\ModelCatalogTestCase::testGetModelThrowsExceptionForUnknownModel(): public function testGetModelThrowsExceptionForUnknownModel()
 Symfony\AI\Platform\Test\ModelClientOptionsTestCase: abstract class extends PHPUnit\Framework\TestCase
+Symfony\AI\Platform\Test\ModelClientOptionsTestCase::canonicalValues(): public static function canonicalValues(): array
 Symfony\AI\Platform\Test\ModelClientOptionsTestCase::provideCanonicalOptions(): public static function provideCanonicalOptions(): iterable
 Symfony\AI\Platform\Test\ModelClientOptionsTestCase::sendRequest(): abstract protected function sendRequest(array $options): array
 Symfony\AI\Platform\Test\ModelClientOptionsTestCase::testCanonicalOptionIsSentAsItsWireField(): public function testCanonicalOptionIsSentAsItsWireField(string $option, null|string $wireField)
@@ -1088,6 +1090,8 @@ Symfony\AI\Platform\Test\Replay\HttpCassette::record(): public function record(s
 Symfony\AI\Platform\Test\ScriptedResponse: final class
 Symfony\AI\Platform\Test\ScriptedResponse::__construct(): public function __construct(Closure|array|string $script)
 Symfony\AI\Platform\Test\ScriptedResponse::resolve(): public function resolve(Symfony\AI\Platform\Model $model, array|object|string $input, array $options): Symfony\AI\Platform\Result\ResultInterface
+Symfony\AI\Platform\Test\SpeechModelClientOptionsTestCase: abstract class extends Symfony\AI\Platform\Test\ModelClientOptionsTestCase
+Symfony\AI\Platform\Test\SpeechModelClientOptionsTestCase::canonicalValues(): public static function canonicalValues(): array
 Symfony\AI\Platform\TokenUsage\StreamListener: final class extends Symfony\AI\Platform\Result\Stream\AbstractStreamListener
 Symfony\AI\Platform\TokenUsage\StreamListener::onDelta(): public function onDelta(Symfony\AI\Platform\Result\Stream\DeltaEvent $event): void
 Symfony\AI\Platform\TokenUsage\TokenUsage: final class implements Symfony\AI\Platform\Metadata\MergeableMetadataInterface, Symfony\AI\Platform\TokenUsage\TokenUsageInterface, Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface

@@ -49,6 +49,7 @@ final class ModelClient implements ModelClientInterface
 
         $options = PlatformOptions::toProviderOptions($options, [
             PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            PlatformOptions::LANGUAGE => 'language',
         ]);
 
         $body = array_merge($this->normalizeOptions($options), $payload, ['model' => $model->getName()]);
