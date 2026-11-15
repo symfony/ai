@@ -39,6 +39,6 @@ final class DeepgramTextToSpeechOptionsTest extends SpeechModelClientOptionsTest
 
         (new DeepgramClient($httpClient))->request(new Deepgram('aura-2-thalia-en', [Capability::TEXT_TO_SPEECH]), ['text' => 'Hallo'], $options);
 
-        return $sent;
+        return array_combine(array_map(strval(...), array_keys($sent)), $sent);
     }
 }

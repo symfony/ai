@@ -42,6 +42,6 @@ final class DeepgramSpeechToTextOptionsTest extends SpeechModelClientOptionsTest
         $payload = (new AudioNormalizer())->normalize(Audio::fromFile(__DIR__.'/Fixtures/audio.mp3'));
         (new DeepgramClient($httpClient))->request(new Deepgram('nova-3', [Capability::SPEECH_TO_TEXT]), $payload, $options);
 
-        return $sent;
+        return array_combine(array_map(strval(...), array_keys($sent)), $sent);
     }
 }
