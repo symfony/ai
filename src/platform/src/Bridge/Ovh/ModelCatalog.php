@@ -333,6 +333,7 @@ final class ModelCatalog extends AbstractModelCatalog
             'clef-flash' => [
                 'class' => DecisionModel::class,
                 'capabilities' => [
+                    Capability::DECISION,
                     Capability::INPUT_TEXT,
                 ],
             ],

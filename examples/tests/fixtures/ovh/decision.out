@@ -1,4 +1,7 @@
 Department: technical (confidence: 0.79)
+  billing: 0.20
+  technical: 0.79
+  sales: 0.01
 Frustration: 1.27 out of 2 (confidence: 0.52)
 Urgent: yes (probability: 0.98)
 +------------ Token Usage +------------+

@@ -6,6 +6,7 @@ CHANGELOG
 
  * Add support for several input images when editing with `Image` models: the `image` option accepts a list of images
  * Pass the error `code` and `type` of a 400 `Whisper` response to `BadRequestException`
+ * Add decisions through `POST /v1/decisions`: `gpt-6-luna` answers the questions of the `questions` option
 
 0.14
 ----

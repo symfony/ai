@@ -24,7 +24,7 @@ use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
 
 /**
- * Converts the "POST /api/v1/systemone" response of OVHcloud AI Endpoints into {@see \Symfony\AI\Platform\Bridge\Decision\Answer\Answers}.
+ * Converts the "POST /api/v1/systemone" response of OVHcloud AI Endpoints into {@see \Symfony\AI\Platform\Decision\Answer\Answers}.
  *
  * @author Loïc Sapone <loic@sapone.fr>
  */

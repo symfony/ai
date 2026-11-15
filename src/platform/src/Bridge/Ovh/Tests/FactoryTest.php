@@ -12,13 +12,12 @@
 namespace Symfony\AI\Platform\Bridge\Ovh\Tests;
 
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Platform\Bridge\Decision\Answer\Answers;
-use Symfony\AI\Platform\Bridge\Decision\Evaluation;
-use Symfony\AI\Platform\Bridge\Decision\Question\NoulQuestion;
 use Symfony\AI\Platform\Bridge\Ovh\Factory;
 use Symfony\AI\Platform\Bridge\Ovh\ModelCatalog;
 use Symfony\AI\Platform\Bridge\Ovh\TextToSpeech;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Decision\Answer\Answers;
+use Symfony\AI\Platform\Decision\Question\NoulQuestion;
 use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -114,18 +113,19 @@ final class FactoryTest extends TestCase
         $this->assertSame('image-bytes', $result->asBinary());
     }
 
-    public function testItSendsEvaluationsToTheSystemOneEndpoint()
+    public function testItSendsDecisionsToTheSystemOneEndpoint()
     {
-        $httpClient = new MockHttpClient(function (string $method, string $url): MockResponse {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->assertSame('POST', $method);
             $this->assertSame('https://oai.endpoints.kepler.ai.cloud.ovh.net/api/v1/systemone', $url);
+            $this->assertSame('{"model":"clef-flash","state":"The app crashes.","questions":{"is_bug":{"type":"noul","instructions":"Is this a software defect?","criteria":{"true":"Broken behavior","false":"A question"}}}}', $options['body']);
 
             return new MockResponse(json_encode(['model' => 'clef-flash', 'answers' => ['is_bug' => ['type' => 'noul', 'noul' => 0.9]], 'usage' => ['input_tokens' => 10]]));
         });
 
-        $result = Factory::createPlatform('ovh-test-api-key', $httpClient)->invoke('clef-flash', new Evaluation('The app crashes.', [
+        $result = Factory::createPlatform('ovh-test-api-key', $httpClient)->invoke('clef-flash', 'The app crashes.', ['questions' => [
             'is_bug' => new NoulQuestion('Is this a software defect?', 'Broken behavior', 'A question'),
-        ]));
+        ]]);
 
         $answers = $result->asObject();
         $this->assertInstanceOf(Answers::class, $answers);

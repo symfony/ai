@@ -12,6 +12,17 @@ Symfony\AI\Platform\Bridge\OpenAi\Batch\JobClient::getStatus(): public function 
 Symfony\AI\Platform\Bridge\OpenAi\Batch\JobClient::supports(): public function supports(Symfony\AI\Platform\Job\JobHandle $handle): bool
 Symfony\AI\Platform\Bridge\OpenAi\Contract\OpenAiContract: final class extends Symfony\AI\Platform\Contract
 Symfony\AI\Platform\Bridge\OpenAi\Contract\OpenAiContract::create(): public static function create(array $normalizers = []): Symfony\AI\Platform\Contract
+Symfony\AI\Platform\Bridge\OpenAi\Decision\DecisionClient: final class uses Symfony\AI\Platform\Bridge\OpenAi\RegionAwareTrait
+Symfony\AI\Platform\Bridge\OpenAi\Decision\DecisionClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $apiKey, null|string $region = null)
+Symfony\AI\Platform\Bridge\OpenAi\Decision\DecisionClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options): Symfony\AI\Platform\Result\RawHttpResult
+Symfony\AI\Platform\Bridge\OpenAi\Decision\InputNormalizer: final class implements Symfony\Component\Serializer\Normalizer\NormalizerInterface
+Symfony\AI\Platform\Bridge\OpenAi\Decision\InputNormalizer::getSupportedTypes(): public function getSupportedTypes(null|string $format): array
+Symfony\AI\Platform\Bridge\OpenAi\Decision\InputNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
+Symfony\AI\Platform\Bridge\OpenAi\Decision\InputNormalizer::supportsNormalization(): public function supportsNormalization(mixed $data, null|string $format = null, array $context = []): bool
+Symfony\AI\Platform\Bridge\OpenAi\Decision\QuestionNormalizer: final class extends Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer
+Symfony\AI\Platform\Bridge\OpenAi\Decision\QuestionNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
+Symfony\AI\Platform\Bridge\OpenAi\Decision\ResultConverter: final class uses Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait
+Symfony\AI\Platform\Bridge\OpenAi\Decision\ResultConverter::convert(): public function convert(Symfony\AI\Platform\Result\RawHttpResult|Symfony\AI\Platform\Result\RawResultInterface $result): Symfony\AI\Platform\Result\ObjectResult
 Symfony\AI\Platform\Bridge\OpenAi\Embeddings: class extends Symfony\AI\Platform\Model
 Symfony\AI\Platform\Bridge\OpenAi\Embeddings::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [])
 Symfony\AI\Platform\Bridge\OpenAi\Embeddings\ModelClient: final class extends Symfony\AI\Platform\Bridge\OpenAi\AbstractModelClient implements Symfony\AI\Platform\ModelClientInterface

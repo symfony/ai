@@ -11,16 +11,16 @@
 
 namespace Symfony\AI\Platform\Bridge\Ovh\Decision;
 
-use Symfony\AI\Platform\Bridge\Decision\RequestBodyBuilder;
 use Symfony\AI\Platform\Bridge\Ovh\DecisionModel;
-use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Sends {@see \Symfony\AI\Platform\Bridge\Decision\Evaluation}s to the "POST /api/v1/systemone" endpoint of OVHcloud AI Endpoints.
+ * Sends decisions to the "POST /api/v1/systemone" endpoint of OVHcloud AI Endpoints.
  *
  * @see https://oai.endpoints.kepler.ai.cloud.ovh.net/doc/clef-flash/openapi.json
  *
@@ -45,13 +45,20 @@ final class ModelClient implements ModelClientInterface
 
     public function request(Model $model, array|string $payload, array $options = []): RawHttpResult
     {
-        if (!class_exists(RequestBodyBuilder::class)) {
-            throw new RuntimeException(\sprintf('The model "%s" is a decision model, which requires the Decision bridge. Try running "composer require symfony/ai-decision-platform".', $model->getName()));
+        if (!isset($options['questions'])) {
+            throw new InvalidArgumentException(\sprintf('The decision model "%s" requires the "questions" option.', $model->getName()));
         }
+
+        if (!\is_array($payload) || !isset($payload['state'])) {
+            throw new InvalidArgumentException(\sprintf('The decision model "%s" requires a string, an array, a "Text" or a "Collection" input.', $model->getName()));
+        }
+
+        /** @var array<string, mixed> $httpOptions */
+        $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
 
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.'/api/v1/systemone', [
             'auth_bearer' => $this->apiKey,
-            'json' => RequestBodyBuilder::build($model, $payload),
-        ]));
+            'json' => ['model' => $model->getName()] + $payload + ['questions' => (object) $options['questions']],
+        ] + $httpOptions));
     }
 }

@@ -11,6 +11,8 @@
 
 namespace Symfony\AI\Platform\Bridge\Ovh;
 
+use Symfony\AI\Platform\Bridge\Decision\Contract\InputNormalizer;
+use Symfony\AI\Platform\Bridge\Decision\Contract\QuestionNormalizer;
 use Symfony\AI\Platform\Bridge\Generic\Completions;
 use Symfony\AI\Platform\Bridge\Generic\Embeddings;
 use Symfony\AI\Platform\Contract;
@@ -70,6 +72,8 @@ final class Factory
             $modelCatalog,
             $contract ?? Contract::create([
                 new SpeechToText\AudioNormalizer(),
+                new InputNormalizer(),
+                new QuestionNormalizer(),
             ]),
             $eventDispatcher,
         );

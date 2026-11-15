@@ -12,11 +12,11 @@
 namespace Symfony\AI\Platform\Bridge\Ovh\Tests\Decision;
 
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Platform\Bridge\Decision\Answer\Answers;
 use Symfony\AI\Platform\Bridge\Decision\TokenUsageExtractor;
 use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Ovh\Decision\ResultConverter;
 use Symfony\AI\Platform\Bridge\Ovh\DecisionModel;
+use Symfony\AI\Platform\Decision\Answer\Answers;
 use Symfony\AI\Platform\Exception\AuthenticationException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
