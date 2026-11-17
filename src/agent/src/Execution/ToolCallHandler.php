@@ -178,7 +178,7 @@ final class ToolCallHandler
         $contents = array_map(fn (ToolResult $toolResult): string => $this->convert($toolResult, $round), $answered);
         $answers = [];
         foreach ($answered as $i => $toolResult) {
-            $answer = Message::ofToolCall($toolResult->getToolCall(), $contents[$i]);
+            $answer = Message::ofToolCall($toolResult->getToolCall(), $contents[$i])->withIsError($toolResult->isError());
 
             if (null !== $toolResult->getSources()) {
                 $sources = $sources->merge($toolResult->getSources());
@@ -226,7 +226,7 @@ final class ToolCallHandler
      */
     private function resultOf(ToolCall $toolCall, ToolResult $toolResult): ToolResult
     {
-        return $toolResult->getToolCall() === $toolCall ? $toolResult : new ToolResult($toolCall, $toolResult->getResult(), $toolResult->getSources());
+        return $toolResult->getToolCall() === $toolCall ? $toolResult : new ToolResult($toolCall, $toolResult->getResult(), $toolResult->getSources(), $toolResult->isError());
     }
 
     /**
