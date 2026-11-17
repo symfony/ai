@@ -363,10 +363,11 @@ Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory: final class implemen
 Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\Factory $factory = new \Symfony\AI\Platform\Contract\JsonSchema\Factory(new \Symfony\AI\Agent\Toolbox\MapToolArgumentsDescriber()))
 Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory::getTool(): public function getTool(object|string $reference): iterable
 Symfony\AI\Agent\Toolbox\ToolResult: final class
-Symfony\AI\Agent\Toolbox\ToolResult::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, mixed $result, Symfony\AI\Agent\Toolbox\Source\SourceCollection|null $sources = null)
+Symfony\AI\Agent\Toolbox\ToolResult::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, mixed $result, Symfony\AI\Agent\Toolbox\Source\SourceCollection|null $sources = null, bool $isError = false)
 Symfony\AI\Agent\Toolbox\ToolResult::getResult(): public function getResult(): mixed
 Symfony\AI\Agent\Toolbox\ToolResult::getSources(): public function getSources(): Symfony\AI\Agent\Toolbox\Source\SourceCollection|null
 Symfony\AI\Agent\Toolbox\ToolResult::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
+Symfony\AI\Agent\Toolbox\ToolResult::isError(): public function isError(): bool
 Symfony\AI\Agent\Toolbox\ToolResultConverter: final class
 Symfony\AI\Agent\Toolbox\ToolResultConverter::__construct(): public function __construct(Symfony\Component\Serializer\SerializerInterface $serializer = new \Symfony\Component\Serializer\Serializer([new \Symfony\Component\Serializer\Normalizer\JsonSerializableNormalizer(), new \Symfony\Component\Serializer\Normalizer\DateTimeNormalizer(), new \Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer(), new \Symfony\Component\Serializer\Normalizer\ObjectNormalizer()], [new \Symfony\Component\Serializer\Encoder\JsonEncoder()]))
 Symfony\AI\Agent\Toolbox\ToolResultConverter::convert(): public function convert(Symfony\AI\Agent\Toolbox\ToolResult $toolResult): null|string

@@ -487,6 +487,8 @@ Symfony\AI\Platform\Message\ToolCallMessage::asText(): public function asText():
 Symfony\AI\Platform\Message\ToolCallMessage::getContent(): public function getContent(): array
 Symfony\AI\Platform\Message\ToolCallMessage::getRole(): public function getRole(): Symfony\AI\Platform\Message\Role
 Symfony\AI\Platform\Message\ToolCallMessage::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
+Symfony\AI\Platform\Message\ToolCallMessage::isError(): public function isError(): bool
+Symfony\AI\Platform\Message\ToolCallMessage::setIsError(): public function setIsError(bool $isError): void
 Symfony\AI\Platform\Message\UserMessage: final class implements Symfony\AI\Platform\Message\MessageInterface uses Symfony\AI\Platform\Message\IdentifierAwareTrait, Symfony\AI\Platform\Metadata\MetadataAwareTrait
 Symfony\AI\Platform\Message\UserMessage::__construct(): public function __construct(Symfony\AI\Platform\Message\Content\ContentInterface ...$content)
 Symfony\AI\Platform\Message\UserMessage::asText(): public function asText(): null|string
