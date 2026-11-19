@@ -31,12 +31,12 @@ final class WikipediaTest extends E2ETestCase
         $this->chat('What is the Symfony framework? Answer in one sentence.');
 
         // The worker narrates each step before taking it, and Mercure pushes it while the research runs.
-        $this->waitForElementCount('#research-steps .research-step-commentary');
-        $this->waitForElementCount('#research-steps .research-step-tool');
+        $this->waitForElementCount('[id^="research-steps-"] .research-step-commentary');
+        $this->waitForElementCount('[id^="research-steps-"] .research-step-tool');
 
         // What the model answers is up to the articles it reads, so only the grounding is asserted:
         // an answer about the topic, and the sources the agent used for it.
-        $this->waitForRemoval('#research');
+        $this->waitForRemoval('[id^="research-answer-"]');
         $this->assertStringContainsString('Symfony', $this->waitForBotMessage());
 
         $this->assertSelectorExists('#chat-body .research-log .research-step-tool');

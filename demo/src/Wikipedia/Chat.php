@@ -49,6 +49,11 @@ final class Chat
         return $session->get(self::TOPIC_SESSION_KEY);
     }
 
+    public function getConversationId(): string
+    {
+        return $this->conversationIds->get(self::CHAT)->toRfc4122();
+    }
+
     public function loadMessages(): MessageBag
     {
         return $this->messageStore->load($this->conversationIds->get(self::CHAT));

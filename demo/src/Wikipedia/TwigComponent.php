@@ -38,6 +38,11 @@ final class TwigComponent
         return $this->wikipedia->loadMessages()->withoutSystemMessage()->withoutToolMessages()->getMessages();
     }
 
+    public function getConversationId(): string
+    {
+        return $this->wikipedia->getConversationId();
+    }
+
     public function getTopic(): string
     {
         return $this->wikipedia->getTopic();

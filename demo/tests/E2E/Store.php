@@ -96,6 +96,22 @@ final class Store
         return self::console('ai:store:index', self::INDEXER);
     }
 
+    /**
+     * Sets the store up and indexes it on demand, so that a test does not depend on someone having
+     * run the indexer beforehand.
+     *
+     * An existing index is left alone: the tests need *an* index, not a fresh one, and re-indexing
+     * would embed the whole blog through OpenAI again. StoreTest is the one rebuilding it.
+     */
+    public static function ensureIndexed(): void
+    {
+        self::setup();
+
+        if (0 === self::documents()) {
+            self::index();
+        }
+    }
+
     public static function retrieve(string $query, int $limit = 3): string
     {
         return self::console('ai:store:retrieve', self::RETRIEVER, $query, '--limit='.$limit);

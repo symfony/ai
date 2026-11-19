@@ -13,8 +13,8 @@ namespace App\Tests\E2E;
 
 /**
  * Verifies the profiler integration of the AI bundle itself: the toolbar block, and the sections of
- * the Symfony AI panel. The movie bot is used as example, because it exercises an agent, a tool, and
- * structured output in a single request.
+ * the Symfony AI panel. The blog bot is used as example, because it exercises an agent, a tool, and
+ * the vectorization of the search query in a single request.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
@@ -22,14 +22,20 @@ final class ProfilerTest extends E2ETestCase
 {
     public function testToolbarAndPanelReportTheAgentCall()
     {
-        $this->visit('/movies');
-        $this->chat('Tell me about Inception, do you have it in the collection?');
+        if (!Store::isAvailable()) {
+            $this->markTestSkipped('The database of the demo is not reachable, start it with "docker compose up -d".');
+        }
+
+        Store::ensureIndexed();
+
+        $this->visit('/blog');
+        $this->chat('What happened in the last week of Symfony?');
         $this->waitForBotMessage();
 
         // The toolbar is replaced with the one of the live component request, which called the agent.
         $this->client->waitForVisibility('.sf-toolbar-block-ai');
 
-        $this->assertSelectorTextContains('.sf-toolbar-block-ai .sf-toolbar-value', '3');
+        $toolbarCalls = $this->textOf('.sf-toolbar-block-ai .sf-toolbar-value');
         $this->assertSelectorExists('.sf-toolbar-block-ai a[href*="panel=ai"]');
 
         $panel = $this->openAiPanel(platformCalls: 3);
@@ -38,16 +44,17 @@ final class ProfilerTest extends E2ETestCase
         $this->assertSelectorTextContains('#collector-content', 'Tools');
         $this->assertSelectorTextContains('#collector-content', 'Tool Calls');
 
-        // The vectorization of the search query by the movie search is the third call.
-        $this->assertCount(3, $panel->platformCalls());
+        // Two calls of the agent and the vectorization of the search query - more if the model searches again.
+        $this->assertGreaterThanOrEqual(3, \count($panel->platformCalls()));
+        $this->assertStringContainsString((string) \count($panel->platformCalls()), $toolbarCalls);
         $calls = array_values(array_filter($panel->platformCalls(), static fn (array $call) => 'gpt-6-luna' === $call['model']));
-        $this->assertCount(2, $calls);
+        $this->assertGreaterThanOrEqual(2, \count($calls));
 
         // First call: the conversation, resulting in the tool call of the agent.
         $this->assertSame('gpt-6-luna', $calls[0]['model']);
         $this->assertStringContainsString('System:', $calls[0]['input']);
         $this->assertStringContainsString('User:', $calls[0]['input']);
-        $this->assertStringContainsString('movie_search', $calls[0]['options']);
+        $this->assertStringContainsString('similarity_search', $calls[0]['options']);
         $this->assertStringContainsString('Tool call', $calls[0]['result']);
 
         // Second call: the result of the tool is sent back to the model.
@@ -59,7 +66,7 @@ final class ProfilerTest extends E2ETestCase
         }
 
         // The tool of the agent, and the actual call of it, are listed in their own sections.
-        $panel->assertToolRegistered('movie_search');
+        $panel->assertToolRegistered('similarity_search');
         $this->assertSelectorTextContains('#collector-content', 'Arguments');
     }
 

@@ -128,7 +128,7 @@ final class ResearchHandler
      */
     private function publish(Research $research, string $block, array $context): void
     {
-        $html = $this->twig->load(self::TEMPLATE)->renderBlock($block, $context);
+        $html = $this->twig->load(self::TEMPLATE)->renderBlock($block, ['conversation' => $research->conversationId] + $context);
 
         $this->hub->publish(new Update($research->topic, $html));
     }
