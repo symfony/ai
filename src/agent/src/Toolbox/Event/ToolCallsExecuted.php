@@ -12,6 +12,7 @@
 namespace Symfony\AI\Agent\Toolbox\Event;
 
 use Symfony\AI\Agent\Toolbox\ToolResult;
+use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\ResultInterface;
 
 /**
@@ -26,7 +27,24 @@ final class ToolCallsExecuted
      */
     public function __construct(
         private readonly array $toolResults,
+        private MessageBag $messages = new MessageBag(),
+        private readonly string $agentName = 'agent',
     ) {
+    }
+
+    public function getAgentName(): string
+    {
+        return $this->agentName;
+    }
+
+    public function getMessages(): MessageBag
+    {
+        return $this->messages;
+    }
+
+    public function setMessages(MessageBag $messages): void
+    {
+        $this->messages = $messages;
     }
 
     public function hasResult(): bool
