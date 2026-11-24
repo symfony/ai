@@ -22,6 +22,8 @@ use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
 use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
+use Symfony\Component\Validator\Constraints\GroupSequence;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
@@ -31,9 +33,15 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  */
 final class ValidatorResultConverter implements ResultConverterInterface
 {
+    /**
+     * @param string|list<string>|GroupSequence|null                                          $groups
+     * @param (\Closure(ConstraintViolationListInterface, string|null): ResultInterface)|null $retry
+     */
     public function __construct(
         private readonly ResultConverterInterface $innerConverter,
         private readonly ValidatorInterface $validator,
+        private readonly string|array|GroupSequence|null $groups = null,
+        private readonly ?\Closure $retry = null,
     ) {
     }
 
@@ -49,7 +57,7 @@ final class ValidatorResultConverter implements ResultConverterInterface
         if ($innerResult instanceof StreamResult) {
             foreach ($innerResult->getListeners() as $listener) {
                 if ($listener instanceof PartialObjectStreamListener) {
-                    $listener->setValidator($this->validator);
+                    $listener->setValidator($this->validator, $this->groups);
                 }
             }
 
@@ -57,11 +65,17 @@ final class ValidatorResultConverter implements ResultConverterInterface
         }
 
         foreach ($this->collectObjectResults($innerResult) as $objectResult) {
-            $violations = $this->validator->validate($objectResult->getContent());
+            $violations = $this->validator->validate($objectResult->getContent(), null, $this->groups);
 
-            if (0 !== \count($violations)) {
+            if (0 === \count($violations)) {
+                continue;
+            }
+
+            if (null === $this->retry) {
                 throw new ValidationException($violations);
             }
+
+            return ($this->retry)($violations, $objectResult->getText());
         }
 
         return $innerResult;

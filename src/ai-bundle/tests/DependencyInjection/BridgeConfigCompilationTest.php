@@ -429,6 +429,7 @@ class BridgeConfigCompilationTest extends TestCase
     public static function provideServicesWithDuplicatedDefaults(): iterable
     {
         yield 'agent without tools' => [['agent' => ['test' => ['model' => 'test']]], 'ai.agent.test', [2, 3, 5, 6, 7, 8, 9, 10, 11]];
+        yield 'structured output validator' => [[], 'ai.platform.structured_output.validator_subscriber', [1]];
         yield 'mongodb store' => [['store' => ['mongodb' => ['test' => ['database' => 'db', 'index_name' => 'idx']]]], 'ai.store.mongodb.test', [4, 5, 6, 7, 8, 9]];
         yield 'mongodb store with null index fields' => [['store' => ['mongodb' => ['test' => ['database' => 'db', 'index_name' => 'idx', 'index_fields' => null]]]], 'ai.store.mongodb.test', [9]];
         yield 'pinecone store' => [['store' => ['pinecone' => ['test' => ['api_key' => 'key', 'index_name' => 'idx']]]], 'ai.store.pinecone.test', [4, 5, 6, 7, 8, 9]];

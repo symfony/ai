@@ -94,6 +94,23 @@ final class CachePlatformTest extends TestCase
         }
     }
 
+    public function testPlatformCachesTheRawResultTheResultWasConvertedFrom()
+    {
+        $result = new TextResult('accepted');
+        $result->setRawResult(new InMemoryRawResult(['answer' => 'accepted']));
+
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter($result), new InMemoryRawResult(['answer' => 'rejected']),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
+
+        $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+
+        $this->assertSame(['answer' => 'accepted'], $deferredResult->getRawResult()->getData());
+    }
+
     public function testPlatformCanReturnCachedResultWhenCalledTwiceWithMessageBag()
     {
         $platform = $this->createMock(PlatformInterface::class);
