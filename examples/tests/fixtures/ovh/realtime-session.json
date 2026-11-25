@@ -1,0 +1,67 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/gladia/v2/live",
+                "signature": "7b8131e2ee475a10d25086496a7755bb",
+                "signature_v2": "7767062aa195e3387efb3835b31b3610",
+                "headers": {
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": {
+                    "model": "solaria-3",
+                    "encoding": "wav/pcm",
+                    "sample_rate": 16000,
+                    "language_config": {
+                        "languages": [
+                            "en"
+                        ]
+                    }
+                }
+            },
+            "response": {
+                "status": 201,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "content-length": [
+                        "1306"
+                    ],
+                    "server": [
+                        "uvicorn"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=63072000; includeSubDomains"
+                    ],
+                    "x-gateway-instance": [
+                        "273a7d9203de"
+                    ],
+                    "x-frame-options": [
+                        "DENY"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "referrer-policy": [
+                        "no-referrer"
+                    ],
+                    "access-control-allow-origin": [
+                        "*"
+                    ],
+                    "access-control-expose-headers": [
+                        "ratelimit-limit,ratelimit-remaining,ratelimit-reset,retry-after"
+                    ],
+                    "via": [
+                        "1.1 kong/3.9.5"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\"id\":\"01a271dd-96e2-7005-9d97-80ce2d8223c3\",\"created_at\":\"2026-12-14T00:04:37.218Z\",\"url\":\"wss://oai.endpoints.kepler.ai.cloud.ovh.net/gladia/v2/live?token=redacted\"}"
+            }
+        }
+    ]
+}
