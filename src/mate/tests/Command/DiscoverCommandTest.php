@@ -202,6 +202,46 @@ PHP
         }
     }
 
+    public function testComposerModeReportsBrokenDiscoveryAsWarning()
+    {
+        $tempDir = sys_get_temp_dir().'/mate-discover-test-'.uniqid();
+        mkdir($tempDir.'/mate', 0755, true);
+
+        try {
+            file_put_contents($tempDir.'/mate/extensions.php', "<?php\nthrow new \\RuntimeException('broken extensions');\n");
+
+            $rootDir = $this->createConfiguration($this->fixturesDir.'/with-ai-mate-config', $tempDir);
+            $tester = new CommandTester($this->createCommand($rootDir));
+
+            $tester->execute(['--composer' => true]);
+
+            $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+            $this->assertStringContainsString('Extension discovery failed: broken extensions', $tester->getDisplay());
+        } finally {
+            $this->removeDirectory($tempDir);
+        }
+    }
+
+    public function testBrokenDiscoveryFailsWithoutComposerMode()
+    {
+        $tempDir = sys_get_temp_dir().'/mate-discover-test-'.uniqid();
+        mkdir($tempDir.'/mate', 0755, true);
+
+        try {
+            file_put_contents($tempDir.'/mate/extensions.php', "<?php\nthrow new \\RuntimeException('broken extensions');\n");
+
+            $rootDir = $this->createConfiguration($this->fixturesDir.'/with-ai-mate-config', $tempDir);
+            $tester = new CommandTester($this->createCommand($rootDir));
+
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage('broken extensions');
+
+            $tester->execute([]);
+        } finally {
+            $this->removeDirectory($tempDir);
+        }
+    }
+
     public function testDisplaysWarningWhenNoExtensionsFound()
     {
         $tempDir = sys_get_temp_dir().'/mate-discover-test-'.uniqid();

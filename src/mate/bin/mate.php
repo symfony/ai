@@ -51,8 +51,19 @@ try {
     $containerFactory = new ContainerFactory($root);
     $container = $containerFactory->create();
     $application = App::build($container, $commandName);
-} catch (ContainerCompilationException|PhpVersionMismatchException $e) {
-    // Thrown before the console exists, so report it here rather than as a stack trace.
+} catch (Throwable $e) {
+    // A failing boot must not abort the Composer script that calls discover.
+    if ('discover' === $commandName && in_array('--composer', $_SERVER['argv'] ?? [], true)) {
+        fwrite(\STDERR, 'AI Mate: Extension discovery failed: '.$e->getMessage().\PHP_EOL);
+
+        exit(0);
+    }
+
+    if (!$e instanceof ContainerCompilationException && !$e instanceof PhpVersionMismatchException) {
+        throw $e;
+    }
+
+    // Boot errors happen before the console exists, so report them here instead of as a stack trace.
     fwrite(\STDERR, \PHP_EOL.' [ERROR] '.$e->getMessage().\PHP_EOL.\PHP_EOL);
 
     exit(1);
