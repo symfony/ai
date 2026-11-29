@@ -13,15 +13,20 @@ namespace Symfony\AI\AiBundle\Tests\Profiler;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Agent\AgentInterface;
+use Symfony\AI\Agent\Execution\Execution;
+use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\MessageStore\TraceableMessageStore;
 use Symfony\AI\Agent\MockAgent;
 use Symfony\AI\Agent\Toolbox\Tool\Subagent;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
+use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\TraceableToolbox;
 use Symfony\AI\Agent\TraceableAgent;
 use Symfony\AI\AiBundle\Profiler\DataCollector;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
+use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Message\Content\Text;
@@ -30,6 +35,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Metadata\Metadata;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\ChoiceResult;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\JobResult;
@@ -460,6 +466,7 @@ class DataCollectorTest extends TestCase
             'input' => $messageBag,
             'options' => [],
             'called_at' => $clock->now(),
+            'agent' => '0',
         ], $dataCollector->getAgents()[0]);
     }
 
@@ -594,5 +601,169 @@ class DataCollectorTest extends TestCase
 
         $this->assertTrue($dataCollector->hasCalls());
         $this->assertSame([], $dataCollector->getPlatformCalls());
+    }
+
+    public function testCollectsDataForPlayableBinaryResult()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $traceablePlatform = new TraceablePlatform($platform);
+        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new BinaryResult('audio-bytes', 'audio/mpeg')), $this->createStub(RawResultInterface::class)));
+
+        $traceablePlatform->invoke('tts-1', 'Hello', ['voice' => 'coral'])->getResult();
+
+        $dataCollector = new DataCollector([$traceablePlatform], [], [], [], [], []);
+        $dataCollector->lateCollect();
+
+        $call = $dataCollector->getPlatformCalls()[0];
+        $this->assertSame('binary', $call['result_type']);
+        $this->assertSame([
+            'mime_type' => 'audio/mpeg',
+            'size' => 11,
+            'data_uri' => 'data:audio/mpeg;base64,'.base64_encode('audio-bytes'),
+        ], $call['result']);
+    }
+
+    public function testDoesNotKeepDataOfNonPlayableBinaryResult()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $traceablePlatform = new TraceablePlatform($platform);
+        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new BinaryResult('%PDF-1.7', 'application/pdf')), $this->createStub(RawResultInterface::class)));
+
+        $traceablePlatform->invoke('pdf-model', 'Render')->getResult();
+
+        $dataCollector = new DataCollector([$traceablePlatform], [], [], [], [], []);
+        $dataCollector->lateCollect();
+
+        $this->assertSame([
+            'mime_type' => 'application/pdf',
+            'size' => 8,
+            'data_uri' => null,
+        ], $dataCollector->getPlatformCalls()[0]['result']);
+    }
+
+    public function testLinksToolResultsToThePlatformCallRequestingThem()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $traceablePlatform = new TraceablePlatform($platform);
+        $weatherCall = new ToolCall('call_1', 'weather', ['city' => 'Berlin']);
+        $calendarCall = new ToolCall('call_2', 'calendar', ['day' => 'today']);
+        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new ToolCallResult([$weatherCall, $calendarCall])), $this->createStub(RawResultInterface::class)));
+
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'result of '.$toolCall->getName()));
+        $traceableToolbox = new TraceableToolbox($toolbox);
+
+        $traceablePlatform->invoke('gpt-4o', new MessageBag(Message::ofUser('Weather?')))->getResult();
+        $weatherResult = $traceableToolbox->execute($weatherCall);
+        $unrelatedResult = $traceableToolbox->execute(new ToolCall('call_3', 'clock'));
+
+        $dataCollector = new DataCollector([$traceablePlatform], [$traceableToolbox], [], [], [], []);
+        $dataCollector->lateCollect();
+
+        $this->assertSame(['call_1' => $weatherResult], $dataCollector->getPlatformCalls()[0]['tool_results']);
+        $this->assertSame([$weatherResult, $unrelatedResult], $dataCollector->getToolCalls());
+    }
+
+    public function testCountsMessagesAlreadySentWithAnEarlierPlatformCall()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $traceablePlatform = new TraceablePlatform($platform);
+        $platform->method('invoke')->willReturnCallback(fn (): DeferredResult => new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
+
+        $firstRound = new MessageBag(Message::forSystem('You are helpful.'), Message::ofUser('Weather?'));
+        $secondRound = $firstRound->with(Message::ofAssistant('Let me check.'))->with(Message::ofUser('In Berlin.'));
+        $otherConversation = new MessageBag(Message::forSystem('You are helpful.'), Message::ofUser('Time?'));
+
+        $traceablePlatform->invoke('gpt-4o', $firstRound);
+        $traceablePlatform->invoke('gpt-4o', $secondRound);
+        $traceablePlatform->invoke('gpt-4o', $otherConversation);
+        $traceablePlatform->invoke('tts-1', 'Answer');
+
+        $dataCollector = new DataCollector([$traceablePlatform], [], [], [], [], []);
+        $dataCollector->lateCollect();
+
+        $this->assertSame([0, 2, 0, 0], array_column($dataCollector->getPlatformCalls(), 'known_messages'));
+    }
+
+    public function testAttributesPlatformCallsToTheAgentCallsTheyWereMadeIn()
+    {
+        $callerStack = new CallerStack();
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturnCallback(fn (): DeferredResult => new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
+        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+
+        $conference = $this->createStub(AgentInterface::class);
+        $conference->method('getName')->willReturn('conference');
+        $conference->method('call')->willReturnCallback(static fn (): Execution => new Execution(static function () use ($traceablePlatform): \Generator {
+            yield new ResultUpdate($traceablePlatform->invoke('gpt-4o', 'Doctrine?')->getResult());
+        }));
+        $traceableConference = new TraceableAgent($conference, callerStack: $callerStack);
+
+        $default = $this->createStub(AgentInterface::class);
+        $default->method('getName')->willReturn('default');
+        $default->method('call')->willReturnCallback(static fn (): Execution => new Execution(static function () use ($traceablePlatform, $traceableConference): \Generator {
+            $traceablePlatform->invoke('gpt-4o', 'Which talks?')->getResult();
+            $traceableConference->call('Doctrine?')->getContent();
+
+            yield new ResultUpdate($traceablePlatform->invoke('gpt-4o', 'Summarize')->getResult());
+        }));
+        $traceableDefault = new TraceableAgent($default, callerStack: $callerStack);
+
+        $traceablePlatform->invoke('whisper-1', 'audio')->getResult();
+        $traceableDefault->call('Which talks?')->getContent();
+
+        $dataCollector = new DataCollector([$traceablePlatform], [], [], [], ['ai.agent.default' => $traceableDefault, 'ai.agent.conference' => $traceableConference], []);
+        $dataCollector->lateCollect();
+
+        $default = ['agent' => 'ai.agent.default', 'run' => 1];
+        $conference = ['agent' => 'ai.agent.conference', 'run' => 2];
+        $this->assertSame([[], [$default], [$default, $conference], [$default]], array_column($dataCollector->getPlatformCalls(), 'callers'));
+        $this->assertSame(['ai.agent.default', 'ai.agent.conference'], array_column($dataCollector->getAgents(), 'agent'));
+    }
+
+    public function testKeepsTheNameOfAnAgentThatIsNotTraced()
+    {
+        $callerStack = new CallerStack();
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
+        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+
+        $callerStack->within(['agent' => 'untraced', 'call' => 0], static fn (): DeferredResult => $traceablePlatform->invoke('gpt-4o', 'Hello'));
+
+        $dataCollector = new DataCollector([$traceablePlatform], [], [], [], [], []);
+        $dataCollector->lateCollect();
+
+        $this->assertSame([['agent' => 'untraced', 'run' => null]], $dataCollector->getPlatformCalls()[0]['callers']);
+    }
+
+    public function testCollectsWhatTheAgentsUse()
+    {
+        $dependencies = [
+            'agents' => ['ai.agent.main' => ['platforms' => ['ai.platform.openai'], 'tools' => ['clock' => null], 'stores' => []]],
+            'toolboxes' => ['ai.toolbox.main' => ['clock' => null]],
+            'unassigned_tools' => ['weather'],
+        ];
+
+        $dataCollector = new DataCollector([], [], [], [], [], [], $dependencies);
+        $this->assertSame([], $dataCollector->getDependencies());
+
+        $dataCollector->lateCollect();
+
+        $this->assertSame($dependencies, $dataCollector->getDependencies());
+    }
+
+    public function testRecordsThePlatformOfEachCall()
+    {
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
+        $openAi = new TraceablePlatform($platform);
+        $anthropic = new TraceablePlatform($platform);
+        $openAi->invoke('gpt-4o', 'Hello');
+        $anthropic->invoke('claude-sonnet', 'Hello');
+
+        $dataCollector = new DataCollector(['ai.platform.openai' => $openAi, 'ai.platform.anthropic' => $anthropic], [], [], [], [], []);
+        $dataCollector->lateCollect();
+
+        $this->assertSame(['ai.platform.openai', 'ai.platform.anthropic'], array_column($dataCollector->getPlatformCalls(), 'platform'));
     }
 }
