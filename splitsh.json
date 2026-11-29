@@ -81,6 +81,7 @@
         "ai-type-safe-platform": "src/platform/src/Bridge/TypeSafe",
         "ai-venice-platform": "src/platform/src/Bridge/Venice",
         "ai-vertex-ai-platform": "src/platform/src/Bridge/VertexAi",
+        "ai-asset-feed-platform": "src/platform/src/Bridge/AssetFeed",
         "ai-voyage-platform": "src/platform/src/Bridge/Voyage",
         "ai-store": {
             "prefixes": [{ "from": "src/store", "to": "", "excludes": ["src/Bridge"] }]

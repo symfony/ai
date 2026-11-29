@@ -63,6 +63,7 @@ To use a specific AI platform, install the corresponding bridge package:
 | Venice              | `symfony/ai-venice-platform`              |
 | Google Vertex AI    | `symfony/ai-vertex-ai-platform`           |
 | Voyage              | `symfony/ai-voyage-platform`              |
+| AssetFeed           | `symfony/ai-asset-feed-platform`          |
 
 **This repository is a READ-ONLY sub-tree split**. See
 https://github.com/symfony/ai to create issues or submit pull requests.
