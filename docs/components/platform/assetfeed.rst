@@ -4,7 +4,7 @@ AssetFeed
 AssetFeed offers an embedding model, ``assetfeed/assetfeed-embed-v1``, and a reranking model,
 ``assetfeed/assetfeed-rerank-v1``. The bridge supports both.
 
-For more information, see the `AssetFeed embeddings`_ and `AssetFeed reranker`_ pages.
+Model details: `AssetFeed embeddings`_ and `AssetFeed reranker`_.
 
 Setup
 -----
@@ -28,7 +28,7 @@ Embedding example::
 
     $vectors = $result->asVectors();
 
-The model accepts up to 64 inputs per request. The following options are supported:
+The embedding model accepts up to 64 inputs per request. The following options are supported:
 
 * ``dimensions``: the size of the returned vectors, one of ``1024``, ``512`` or ``256``
 * ``input_type``: ``query`` for search queries or ``document`` for the texts you index; queries are truncated at
@@ -59,13 +59,13 @@ Reranking example::
         echo $entry->getIndex().': '.$entry->getScore().\PHP_EOL;
     }
 
-The reranker takes up to 100 documents per request and truncates each document at 4096 tokens. Use the ``top_n``
+The reranker takes up to 100 texts per request and truncates each text at 4096 tokens. Use the ``top_n``
 option to limit the number of results.
 
 Data Handling
 -------------
 
-Embeddings, reranker and OCR requests are covered by the `inference data policy`_: requests paid for with free-plan
+Embeddings and reranker requests are covered by the `inference data policy`_: requests paid for with free-plan
 credits may be stored for up to 24 months and used to train AssetFeed models.
 
 Examples
