@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Bridge\Generic\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Generic\Factory;
 use Symfony\AI\Platform\Bridge\Generic\ModelCatalog;
@@ -20,6 +21,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallStart;
+use Symfony\AI\Platform\Result\Stream\Delta\ToolInputDelta;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\Test\Replay\AbstractBridgeReplayTestCase;
@@ -83,10 +85,13 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
         $this->assertSame('stop', $result->getResult()->getMetadata()->get('finish_reason')->getRaw());
     }
 
-    public function testStreamingParallelToolCallsWithoutIndex()
+    /**
+     * @param list<array{string, string}> $expectedDeltas
+     */
+    #[DataProvider('parallelToolCallsWithoutIndexProvider')]
+    public function testStreamingParallelToolCallsWithoutIndex(string $cassette, array $expectedDeltas)
     {
-        // Recorded from Gemini's OpenAI-compatible endpoint: each parallel call arrives whole in its own chunk, without tool_calls[].index.
-        $platform = $this->platformForCassette('gemini_openai_parallel_tool_calls');
+        $platform = $this->platformForCassette($cassette);
 
         $result = $platform->invoke('gemini-3.5-flash', new MessageBag(Message::ofUser('What is the weather in Paris and Tokyo?')), ['stream' => true]);
 
@@ -94,6 +99,9 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
 
         $starts = array_values(array_filter($deltas, static fn ($delta): bool => $delta instanceof ToolCallStart));
         $this->assertSame(['call_4234484', 'call_4234487'], array_map(static fn (ToolCallStart $start): string => $start->getId(), $starts));
+
+        $inputs = array_values(array_filter($deltas, static fn ($delta): bool => $delta instanceof ToolInputDelta));
+        $this->assertSame($expectedDeltas, array_map(static fn (ToolInputDelta $delta): array => [$delta->getId(), $delta->getPartialJson()], $inputs));
 
         $completed = array_values(array_filter($deltas, static fn ($delta): bool => $delta instanceof ToolCallComplete));
         $this->assertCount(1, $completed);
@@ -104,6 +112,21 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
         $this->assertSame(['city' => 'Paris'], $toolCalls[0]->getArguments());
         $this->assertSame('call_4234487', $toolCalls[1]->getId());
         $this->assertSame(['city' => 'Tokyo'], $toolCalls[1]->getArguments());
+    }
+
+    public static function parallelToolCallsWithoutIndexProvider(): iterable
+    {
+        yield 'Gemini recording' => ['gemini_openai_parallel_tool_calls', [
+            ['call_4234484', '{"city":"Paris"}'],
+            ['call_4234487', '{"city":"Tokyo"}'],
+        ]];
+
+        yield 'synthetic interleaved fragments' => ['openai_compatible_interleaved_tool_calls', [
+            ['call_4234484', '{"city":'],
+            ['call_4234487', '{"city":'],
+            ['call_4234484', '"Paris"}'],
+            ['call_4234487', '"Tokyo"}'],
+        ]];
     }
 
     public function testStreamingUsageIsNotCountedTwice()

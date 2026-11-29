@@ -333,7 +333,8 @@ trait CompletionsConversionTrait
      * Maps each `delta.tool_calls` entry of a chunk to its tool call slot, and whether it starts that call.
      *
      * Only a non-empty id that differs from the slot's id starts a call: Qwen / DashScope repeat the id as "" on
-     * continuations. Without `index` (Gemini's OpenAI-compatible endpoint) a new id or a name starts the next slot.
+     * continuations. Without `index`, a known id selects its slot and a new id or a name opens the next one.
+     * An argument-only fragment without an id or index falls back to the last opened slot.
      *
      * @param array<int, array<string, mixed>> $toolCalls Already-accumulated tool calls (before this chunk)
      * @param array<string, mixed>             $data
@@ -353,13 +354,12 @@ trait CompletionsConversionTrait
                 $slot = $toolCall['index'];
                 $starts = '' !== $id && $id !== ($ids[$slot] ?? null);
             } else {
-                if ('' !== $id) {
-                    $starts = null === $last || $id !== $ids[$last];
-                } else {
-                    $starts = '' !== ($toolCall['function']['name'] ?? '');
-                }
+                $knownSlot = '' !== $id ? array_search($id, $ids, true) : false;
+                $starts = false === $knownSlot && ('' !== $id || '' !== ($toolCall['function']['name'] ?? ''));
 
-                if ($starts) {
+                if (false !== $knownSlot) {
+                    $slot = $knownSlot;
+                } elseif ($starts) {
                     $slot = null === $last ? 0 : max(array_keys($ids)) + 1;
                 } else {
                     $slot = $last ?? 0;
