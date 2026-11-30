@@ -147,7 +147,7 @@ Supported Models & Platforms
   * `Vertex AI Text Embeddings`_ with `Vertex AI`_
   * `OpenAI's Text Embeddings`_ with `OpenAI`_, `Azure`_, `OpenRouter`_ and `Eden AI`_ as Platform
   * `Voyage's Embeddings`_ with `Voyage`_ as Platform
-  * `AssetFeed's Embeddings`_ with `AssetFeed`_ as Platform
+  * `AssetFeed's Embeddings`_ with `AssetFeed`_ as Platform, see :doc:`platform/assetfeed`
   * `Venice's Embeddings`_ with `Venice`_ as Platform
   * `Mistral Embed`_ with `Mistral`_ and `OpenRouter`_ as Platform
   * `Qwen`_ with `OpenRouter`_ as Platform
@@ -166,7 +166,7 @@ Supported Models & Platforms
   * Fireworks' reranking models with `Fireworks`_ as Platform
   * Llama-Rank reranking models with `Together`_ as Platform (dedicated endpoint required)
   * `Voyage's Reranking`_ with `Voyage`_ as Platform
-  * `AssetFeed's Reranking`_ with `AssetFeed`_ as Platform
+  * `AssetFeed's Reranking`_ with `AssetFeed`_ as Platform, see :doc:`platform/assetfeed`
 * **Voice Models**
   * `ElevenLabs TTS`_ with `ElevenLabs`_ as Platform
   * `ElevenLabs STT`_ with `ElevenLabs`_ as Platform
