@@ -1,6 +1,13 @@
 CHANGELOG
 =========
 
+1.0
+---
+
+ * Add `ProviderRegistry::getCompletionsPath()` and `getEmbeddingsPath()`, returning the Generic bridge paths that match
+   `getApiBaseUrl()`, so providers whose base URL already ends with a version (e.g. `https://openrouter.ai/api/v1`) are not
+   called on `/v1/v1/chat/completions`
+
 0.10
 ----
 
