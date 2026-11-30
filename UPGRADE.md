@@ -385,6 +385,12 @@ MCP Bundle
 Platform
 --------
 
+ * The Anthropic result converter throws `Exception\ContentFilterException` when a response stops with the `refusal`
+   stop reason before any text, buffered or streamed. Before, a buffered response threw a generic
+   `Exception\RuntimeException` ("Response does not contain any content.") or returned its thinking alone, and a
+   streamed one ended without content. A refusal after the text started still returns the partial text with the
+   `CONTENT_FILTER` finish reason.
+
  * `MessageBag` is immutable. `add()`, `prepend()` and `removeSystemMessage()` have been removed, use the methods
    returning a copy instead, and `replace()` returns a copy as well:
 

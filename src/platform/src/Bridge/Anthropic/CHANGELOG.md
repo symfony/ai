@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Throw `ContentFilterException` when a response is refused before any text
  * Add a prompt-caching breakpoint on the previous user message to keep cache hits across agent loop turns
 
 0.14
