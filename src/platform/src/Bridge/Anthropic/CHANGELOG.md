@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add `claude-fable-5-2` to the model catalog
  * Add a prompt-caching breakpoint on the previous user message to keep cache hits across agent loop turns
 
 0.14
