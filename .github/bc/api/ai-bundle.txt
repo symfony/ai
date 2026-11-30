@@ -29,7 +29,7 @@ Symfony\AI\AiBundle\Mcp\ConnectionToolset::callTool(): public function callTool(
 Symfony\AI\AiBundle\Mcp\ConnectionToolset::getName(): public function getName(): string
 Symfony\AI\AiBundle\Mcp\ConnectionToolset::getTools(): public function getTools(): array
 Symfony\AI\AiBundle\Profiler\DataCollector: final class extends Symfony\Bundle\FrameworkBundle\DataCollector\AbstractDataCollector implements Symfony\Component\HttpKernel\DataCollector\LateDataCollectorInterface
-Symfony\AI\AiBundle\Profiler\DataCollector::__construct(): public function __construct(iterable $platforms, iterable $toolboxes, iterable $toolSources, iterable $messageStores, iterable $agents, iterable $stores)
+Symfony\AI\AiBundle\Profiler\DataCollector::__construct(): public function __construct(iterable $platforms, iterable $toolboxes, iterable $toolSources, iterable $messageStores, iterable $agents, iterable $stores, array $dependencies = [])
 Symfony\AI\AiBundle\Profiler\DataCollector::collect(): public function collect(Symfony\Component\HttpFoundation\Request $request, Symfony\Component\HttpFoundation\Response $response, Throwable|null $exception = null): void
 Symfony\AI\AiBundle\Profiler\DataCollector::getAgents(): public function getAgents(): array
 Symfony\AI\AiBundle\Profiler\DataCollector::getConfiguredAgents(): public function getConfiguredAgents(): array
@@ -37,6 +37,7 @@ Symfony\AI\AiBundle\Profiler\DataCollector::getConfiguredMessageStores(): public
 Symfony\AI\AiBundle\Profiler\DataCollector::getConfiguredPlatforms(): public function getConfiguredPlatforms(): array
 Symfony\AI\AiBundle\Profiler\DataCollector::getConfiguredStores(): public function getConfiguredStores(): array
 Symfony\AI\AiBundle\Profiler\DataCollector::getConfiguredToolboxes(): public function getConfiguredToolboxes(): array
+Symfony\AI\AiBundle\Profiler\DataCollector::getDependencies(): public function getDependencies(): array
 Symfony\AI\AiBundle\Profiler\DataCollector::getMessages(): public function getMessages(): array
 Symfony\AI\AiBundle\Profiler\DataCollector::getName(): public function getName(): string
 Symfony\AI\AiBundle\Profiler\DataCollector::getPlatformCalls(): public function getPlatformCalls(): array

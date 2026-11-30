@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlainConverter;
@@ -304,5 +305,20 @@ final class TraceablePlatformTest extends TestCase
         $deferredResult->getResult();
 
         $this->assertCount(1, $event->getPeriods());
+    }
+
+    public function testCallIsAttributedToTheCallersInProgress()
+    {
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new TextResult('Hi')), $this->createStub(RawResultInterface::class)));
+        $callerStack = new CallerStack();
+        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $agent = ['agent' => 'conference', 'call' => 0];
+
+        $traceablePlatform->invoke('gpt-4o', 'Outside');
+        $callerStack->within($agent, static fn (): DeferredResult => $traceablePlatform->invoke('gpt-4o', 'Inside'));
+
+        $this->assertSame([], $traceablePlatform->getCalls()[0]['callers']);
+        $this->assertSame([$agent], $traceablePlatform->getCalls()[1]['callers']);
     }
 }
