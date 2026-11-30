@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Bridge\Anthropic;
 
 use Symfony\AI\Platform\Exception\AuthenticationException;
 use Symfony\AI\Platform\Exception\BadRequestException;
+use Symfony\AI\Platform\Exception\ContentFilterException;
 use Symfony\AI\Platform\Exception\ExceedContextSizeException;
 use Symfony\AI\Platform\Exception\IncompleteStreamException;
 use Symfony\AI\Platform\Exception\MalformedToolCallException;
@@ -112,6 +113,11 @@ class ResultConverter implements ResultConverterInterface
             }
 
             throw new RuntimeException(\sprintf('API Error [%s]: "%s"', $type, $message));
+        }
+
+        // A refusal before any text leaves nothing to return, so report it like the other filtered responses
+        if ('refusal' === ($data['stop_reason'] ?? null) && !\in_array('text', array_column($data['content'] ?? [], 'type'), true)) {
+            throw self::refusalException();
         }
 
         if (!isset($data['content']) || [] === $data['content']) {
@@ -257,6 +263,11 @@ class ResultConverter implements ResultConverterInterface
         return \is_string($content['content']['error_code'] ?? null) ? $content['content']['error_code'] : null;
     }
 
+    private static function refusalException(): ContentFilterException
+    {
+        return new ContentFilterException('Anthropic declined to generate a response (stop reason "refusal").');
+    }
+
     private static function maxOutputTokensException(mixed $outputTokens): MaxOutputTokensException
     {
         $limit = \is_int($outputTokens) ? \sprintf('the maximum of %d output tokens', $outputTokens) : 'the output token limit';
@@ -297,6 +308,7 @@ class ResultConverter implements ResultConverterInterface
         $currentThinkingSignature = null;
         $inMessage = false;
         $stopReason = null;
+        $hasText = false;
         $outputTokens = null;
         // Only message_start names the model; carry it so the message_delta usage reports it too.
         $model = null;
@@ -350,6 +362,7 @@ class ResultConverter implements ResultConverterInterface
 
             // Handle text content deltas
             if ('content_block_delta' === $type && isset($data['delta']['text'])) {
+                $hasText = true;
                 yield new TextDelta($data['delta']['text']);
                 continue;
             }
@@ -512,6 +525,10 @@ class ResultConverter implements ResultConverterInterface
 
                 if ('max_tokens' === $stopReason) {
                     throw self::maxOutputTokensException($outputTokens);
+                }
+
+                if ('refusal' === $stopReason && !$hasText) {
+                    throw self::refusalException();
                 }
 
                 // A turn stopping on `pause_turn` ends after the call block, its result arriving
