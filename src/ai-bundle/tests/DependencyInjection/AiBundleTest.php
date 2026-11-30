@@ -11464,6 +11464,9 @@ class AiBundleTest extends TestCase
                     'typesafe' => [
                         'api_key' => 'typesafe_key_full',
                     ],
+                    'assetfeed' => [
+                        'api_key' => 'assetfeed_key_full',
+                    ],
                     'voyage' => [
                         'api_key' => 'voyage_key_full',
                     ],

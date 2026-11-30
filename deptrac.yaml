@@ -281,6 +281,10 @@ deptrac:
       collectors:
         - type: classLike
           value: Symfony\\AI\\Platform\\Bridge\\VertexAi\\.*
+    - name: AssetFeedPlatform
+      collectors:
+        - type: classLike
+          value: Symfony\\AI\\Platform\\Bridge\\AssetFeed\\.*
     - name: VoyagePlatform
       collectors:
         - type: classLike
@@ -590,6 +594,8 @@ deptrac:
     VertexAiPlatform:
       - PlatformComponent
       - GeminiPlatform
+    AssetFeedPlatform:
+      - PlatformComponent
     VoyagePlatform:
       - PlatformComponent
     StoreComponent:

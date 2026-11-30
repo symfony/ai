@@ -147,6 +147,7 @@ Supported Models & Platforms
   * `Vertex AI Text Embeddings`_ with `Vertex AI`_
   * `OpenAI's Text Embeddings`_ with `OpenAI`_, `Azure`_, `OpenRouter`_ and `Eden AI`_ as Platform
   * `Voyage's Embeddings`_ with `Voyage`_ as Platform
+  * `AssetFeed's Embeddings`_ with `AssetFeed`_ as Platform, see :doc:`platform/assetfeed`
   * `Venice's Embeddings`_ with `Venice`_ as Platform
   * `Mistral Embed`_ with `Mistral`_ and `OpenRouter`_ as Platform
   * `Qwen`_ with `OpenRouter`_ as Platform
@@ -165,6 +166,7 @@ Supported Models & Platforms
   * Fireworks' reranking models with `Fireworks`_ as Platform
   * Llama-Rank reranking models with `Together`_ as Platform (dedicated endpoint required)
   * `Voyage's Reranking`_ with `Voyage`_ as Platform
+  * `AssetFeed's Reranking`_ with `AssetFeed`_ as Platform, see :doc:`platform/assetfeed`
 * **Voice Models**
   * `ElevenLabs TTS`_ with `ElevenLabs`_ as Platform
   * `ElevenLabs STT`_ with `ElevenLabs`_ as Platform
@@ -1608,6 +1610,7 @@ Code Examples
 
 * `Embeddings with OpenAI`_
 * `Embeddings with Voyage`_
+* `Embeddings with AssetFeed`_
 * `Multimodal embeddings with Voyage`_
 * `Embeddings with Venice`_
 * `Embeddings with Mistral`_
@@ -2383,6 +2386,7 @@ Code Examples
 * `Higgsfield Text-to-Image`_
 * `Higgsfield Image-to-Video`_
 * `Voyage Rerank`_
+* `AssetFeed Rerank`_
 
 .. note::
 
@@ -2436,6 +2440,9 @@ Code Examples
 .. _`Voyage's Embeddings`: https://docs.voyageai.com/docs/embeddings
 .. _`Voyage's Reranking`: https://docs.voyageai.com/docs/reranker
 .. _`Voyage`: https://www.voyageai.com/
+.. _`AssetFeed's Embeddings`: https://assetfeed.com/models/embeddings
+.. _`AssetFeed's Reranking`: https://assetfeed.com/models/reranker
+.. _`AssetFeed`: https://assetfeed.com/models
 .. _`TypeSafe's Jev`: https://docs.typesafe.ai/models
 .. _`TypeSafe`: https://typesafe.ai/
 .. _`Mistral Embed`: https://www.mistral.ai/
@@ -2467,6 +2474,7 @@ Code Examples
 .. _`OCR with Mistral (binary)`: https://github.com/symfony/ai/blob/main/examples/mistral/ocr-binary.php
 .. _`Embeddings with OpenAI`: https://github.com/symfony/ai/blob/main/examples/openai/embeddings.php
 .. _`Embeddings with Voyage`: https://github.com/symfony/ai/blob/main/examples/voyage/text-embeddings.php
+.. _`Embeddings with AssetFeed`: https://github.com/symfony/ai/blob/main/examples/assetfeed/text-embeddings.php
 .. _`Multimodal embeddings with Voyage`: https://github.com/symfony/ai/blob/main/examples/voyage/multimodal-embeddings.php
 .. _`Embeddings with Mistral`: https://github.com/symfony/ai/blob/main/examples/mistral/embeddings.php
 .. _`Structured Output with PHP class`: https://github.com/symfony/ai/blob/main/examples/openai/structured-output-math.php
@@ -2487,6 +2495,7 @@ Code Examples
 .. _`Fireworks Embeddings`: https://github.com/symfony/ai/blob/main/examples/fireworks/embeddings.php
 .. _`Fireworks Rerank`: https://github.com/symfony/ai/blob/main/examples/fireworks/rerank.php
 .. _`Voyage Rerank`: https://github.com/symfony/ai/blob/main/examples/voyage/rerank.php
+.. _`AssetFeed Rerank`: https://github.com/symfony/ai/blob/main/examples/assetfeed/rerank.php
 .. _`Fireworks Token Metadata`: https://github.com/symfony/ai/blob/main/examples/fireworks/token-metadata.php
 .. _`Together`: https://www.together.ai/
 .. _`Together Chat`: https://github.com/symfony/ai/blob/main/examples/together/chat.php

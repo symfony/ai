@@ -42,6 +42,7 @@
         "ai-albert-platform": "src/platform/src/Bridge/Albert",
         "ai-amazee-ai-platform": "src/platform/src/Bridge/AmazeeAi",
         "ai-anthropic-platform": "src/platform/src/Bridge/Anthropic",
+        "ai-asset-feed-platform": "src/platform/src/Bridge/AssetFeed",
         "ai-azure-platform": "src/platform/src/Bridge/Azure",
         "ai-bedrock-platform": "src/platform/src/Bridge/Bedrock",
         "ai-cache-platform": "src/platform/src/Bridge/Cache",

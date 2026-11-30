@@ -536,6 +536,7 @@ class BridgeConfigCompilationTest extends TestCase
         yield 'albert' => ['albert', ['api_key' => 'k', 'base_url' => 'https://albert.example.com'], 'ai.platform.albert'];
         yield 'amazeeai' => ['amazeeai', ['api_key' => 'k', 'base_url' => 'https://amazeeai.example.com'], 'ai.platform.amazeeai'];
         yield 'anthropic' => ['anthropic', ['api_key' => 'k'], 'ai.platform.anthropic'];
+        yield 'assetfeed' => ['assetfeed', ['api_key' => 'k'], 'ai.platform.assetfeed'];
         yield 'azure' => ['azure', ['inst' => ['api_key' => 'k', 'base_url' => 'https://a.openai.azure.com/', 'deployment' => 'd', 'api_version' => 'v']], 'ai.platform.azure.inst'];
         yield 'bedrock' => ['bedrock', ['default' => []], 'ai.platform.bedrock.default'];
         yield 'bedrock mantle completions' => ['bedrock', ['default' => ['api' => 'completions', 'api_key' => 'k']], 'ai.platform.bedrock.default'];
