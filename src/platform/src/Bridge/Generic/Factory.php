@@ -39,8 +39,8 @@ class Factory
         ?EventDispatcherInterface $eventDispatcher = null,
         bool $supportsCompletions = true,
         bool $supportsEmbeddings = true,
-        string $completionsPath = '/v1/chat/completions',
-        string $embeddingsPath = '/v1/embeddings',
+        string $completionsPath = '/chat/completions',
+        string $embeddingsPath = '/embeddings',
         string $name = 'generic',
     ): ProviderInterface {
         $httpClient = $httpClient instanceof EventSourceHttpClient ? $httpClient : new EventSourceHttpClient($httpClient);
@@ -71,8 +71,8 @@ class Factory
         ?EventDispatcherInterface $eventDispatcher = null,
         bool $supportsCompletions = true,
         bool $supportsEmbeddings = true,
-        string $completionsPath = '/v1/chat/completions',
-        string $embeddingsPath = '/v1/embeddings',
+        string $completionsPath = '/chat/completions',
+        string $embeddingsPath = '/embeddings',
         string $name = 'generic',
         ?ModelRouterInterface $modelRouter = null,
     ): Platform {
