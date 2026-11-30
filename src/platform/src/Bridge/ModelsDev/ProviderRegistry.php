@@ -76,6 +76,22 @@ final class ProviderRegistry
         return null !== $api ? rtrim($api, '/') : null;
     }
 
+    /**
+     * Returns the Generic bridge "completionsPath" that matches the base URL from {@see getApiBaseUrl()}.
+     */
+    public function getCompletionsPath(string $providerId): string
+    {
+        return $this->hasVersionedApiBaseUrl($providerId) ? '/chat/completions' : '/v1/chat/completions';
+    }
+
+    /**
+     * Returns the Generic bridge "embeddingsPath" that matches the base URL from {@see getApiBaseUrl()}.
+     */
+    public function getEmbeddingsPath(string $providerId): string
+    {
+        return $this->hasVersionedApiBaseUrl($providerId) ? '/embeddings' : '/v1/embeddings';
+    }
+
     public function getProviderName(string $providerId): string
     {
         if (!isset($this->providers[$providerId])) {
@@ -105,5 +121,12 @@ final class ProviderRegistry
     public function getProviderIds(): array
     {
         return array_keys($this->providers);
+    }
+
+    private function hasVersionedApiBaseUrl(string $providerId): bool
+    {
+        $baseUrl = $this->getApiBaseUrl($providerId);
+
+        return null !== $baseUrl && 1 === preg_match('{/v\d+$}', $baseUrl);
     }
 }
