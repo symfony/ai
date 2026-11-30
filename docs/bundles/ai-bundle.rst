@@ -43,6 +43,8 @@ Advanced Example with Multiple Agents
         platform:
             anthropic:
                 api_key: '%env(ANTHROPIC_API_KEY)%'
+            assetfeed:
+                api_key: '%env(ASSETFEED_API_KEY)%'
             azure:
                 # multiple deployments possible
                 gpt_deployment:

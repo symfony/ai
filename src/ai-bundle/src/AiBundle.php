@@ -62,6 +62,7 @@ use Symfony\AI\McpBundle\Client\ServerConnectionInterface;
 use Symfony\AI\Platform\Bridge\Albert\Factory as AlbertFactory;
 use Symfony\AI\Platform\Bridge\AmazeeAi\Factory as AmazeeAiFactory;
 use Symfony\AI\Platform\Bridge\Anthropic\Factory as AnthropicFactory;
+use Symfony\AI\Platform\Bridge\AssetFeed\Factory as AssetFeedFactory;
 use Symfony\AI\Platform\Bridge\Azure\OpenAi\Factory as AzureOpenAiFactory;
 use Symfony\AI\Platform\Bridge\Bedrock\Factory as BedrockFactory;
 use Symfony\AI\Platform\Bridge\Bedrock\Mantle\Factory as BedrockMantleFactory;
@@ -1371,6 +1372,30 @@ final class AiBundle extends AbstractBundle
                     new Reference('event_dispatcher'),
                 ])
                 ->addTag('ai.platform', ['name' => 'typesafe']);
+
+            $container->setDefinition($platformId, $definition);
+
+            return;
+        }
+
+        if ('assetfeed' === $type) {
+            if (!ContainerBuilder::willBeAvailable('symfony/ai-asset-feed-platform', AssetFeedFactory::class, ['symfony/ai-bundle'])) {
+                throw new RuntimeException('AssetFeed platform configuration requires "symfony/ai-asset-feed-platform" package. Try running "composer require symfony/ai-asset-feed-platform".');
+            }
+
+            $platformId = 'ai.platform.assetfeed';
+            $definition = (new Definition(Platform::class))
+                ->setFactory(AssetFeedFactory::class.'::createPlatform')
+                ->setLazy(true)
+                ->addTag('proxy', ['interface' => PlatformInterface::class])
+                ->setArguments([
+                    $platform['api_key'],
+                    new Reference($platform['http_client'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.assetfeed')),
+                    null,
+                    new Reference('event_dispatcher'),
+                ])
+                ->addTag('ai.platform', ['name' => 'assetfeed']);
 
             $container->setDefinition($platformId, $definition);
 

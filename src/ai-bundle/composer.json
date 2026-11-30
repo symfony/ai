@@ -39,6 +39,7 @@
         "symfony/ai-albert-platform": "^1.0",
         "symfony/ai-amazee-ai-platform": "^1.0",
         "symfony/ai-anthropic-platform": "^1.0",
+        "symfony/ai-asset-feed-platform": "^1.0",
         "symfony/ai-azure-platform": "^1.0",
         "symfony/ai-azure-search-store": "^1.0",
         "symfony/ai-bedrock-platform": "^1.0",
