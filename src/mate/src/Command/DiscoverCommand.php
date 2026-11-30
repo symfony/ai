@@ -72,6 +72,22 @@ class DiscoverCommand extends Command
             return Command::SUCCESS;
         }
 
+        if (!$composerMode) {
+            return $this->discover($io, false);
+        }
+
+        // A Composer script that calls discover must not abort composer install when discovery breaks.
+        try {
+            return $this->discover($io, true);
+        } catch (\Throwable $e) {
+            $io->getErrorStyle()->writeln('<comment>AI Mate:</comment> Extension discovery failed: '.$e->getMessage());
+
+            return Command::SUCCESS;
+        }
+    }
+
+    private function discover(SymfonyStyle $io, bool $composerMode): int
+    {
         $extensions = $this->extensionDiscovery->discover();
         $rootProjectExtension = $this->extensionDiscovery->discoverRootProject();
 
