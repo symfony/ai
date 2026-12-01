@@ -25,7 +25,7 @@ use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
- * @author Michael Ryaboy <michael@context.dev>
+ * @author Michael Ryaboy
  */
 final class ContextDevTest extends TestCase
 {

@@ -16,7 +16,7 @@ use Symfony\AI\Platform\Result\ToolCall;
 require_once dirname(__DIR__).'/bootstrap.php';
 
 $toolbox = new Toolbox([new ContextDev(http_client(), env('CONTEXT_DEV_API_KEY'))], logger: logger());
-$result = $toolbox->execute(new ToolCall('search', 'context_search', ['query' => 'Symfony Messenger documentation']));
+$result = $toolbox->execute(new ToolCall('search', 'context_search', ['query' => 'site:symfony.com/doc/current/ Messenger component messages transports', 'numResults' => 3]));
 
 echo json_encode($result->getResult(), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR).\PHP_EOL.\PHP_EOL;
 

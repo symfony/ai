@@ -12,8 +12,7 @@
     ],
     "authors": [
         {
-            "name": "Michael Ryaboy",
-            "email": "michael@context.dev"
+            "name": "Michael Ryaboy"
         },
         {
             "name": "Symfony Community",
