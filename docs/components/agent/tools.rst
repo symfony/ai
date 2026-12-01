@@ -46,6 +46,22 @@ Searches the web and extracts content using the `Tavily`_ AI search service.
 
 `Tavily Example`_
 
+Context.dev
+~~~~~~~~~~~
+
+Searches the web with query-relevant Highlights using `Context.dev`_. Highlights
+are returned as result descriptions and recorded as sources, together with each
+page's title and URL. Set ``CONTEXT_DEV_API_KEY`` to your API key; calls consume
+Context.dev API credits.
+
+.. code-block:: terminal
+
+    $ composer require symfony/ai-context-dev-tool
+
+`Context.dev Example`_ demonstrates executing the tool directly through the toolbox.
+Unavailable Highlights are labelled in the description. Incomplete searches and
+API errors raise an exception.
+
 Scraper
 ~~~~~~~
 
@@ -236,6 +252,8 @@ See :doc:`/components/agent` for a full RAG integration example.
 .. _`SerpApi Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/serpapi.php
 .. _`Tavily`: https://tavily.com/
 .. _`Tavily Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/tavily.php
+.. _`Context.dev`: https://context.dev/
+.. _`Context.dev Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/context-dev.php
 .. _`Firecrawl`: https://www.firecrawl.dev/
 .. _`Firecrawl Search Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/firecrawl-search.php
 .. _`Firecrawl Scrape Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/firecrawl-scrape.php
