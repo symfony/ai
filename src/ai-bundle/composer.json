@@ -52,6 +52,7 @@
         "symfony/ai-cloudflare-message-store": "^1.0",
         "symfony/ai-cloudflare-store": "^1.0",
         "symfony/ai-cohere-platform": "^1.0",
+        "symfony/ai-context-dev-tool": "dev-main",
         "symfony/ai-decart-platform": "^1.0",
         "symfony/ai-decision-platform": "^1.0",
         "symfony/ai-deep-seek-platform": "^1.0",
@@ -145,5 +146,11 @@
             "name": "symfony/ai",
             "url": "https://github.com/symfony/ai"
         }
-    }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../agent/src/Bridge/ContextDev"
+        }
+    ]
 }
