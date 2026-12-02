@@ -57,6 +57,7 @@ use Symfony\AI\Platform\Bridge\Fireworks\Factory as FireworksFactory;
 use Symfony\AI\Platform\Bridge\Higgsfield\Factory as HiggsfieldFactory;
 use Symfony\AI\Platform\Bridge\HuggingFace\Factory as HuggingFaceFactory;
 use Symfony\AI\Platform\Bridge\MiniMax\Factory as MiniMaxFactory;
+use Symfony\AI\Platform\Bridge\Mistral\Factory as MistralFactory;
 use Symfony\AI\Platform\Bridge\Ollama\Factory as OllamaFactory;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory as OpenAiFactory;
 use Symfony\AI\Platform\Bridge\OpenAi\Gpt;
@@ -6656,6 +6657,30 @@ class AiBundleTest extends TestCase
         $arguments = $container->getDefinition('ai.platform.mistral')->getArguments();
 
         $this->assertSame('https://api.eu.mistral.ai', $arguments[7]);
+    }
+
+    public function testMistralRegistersItsJobClient()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'mistral' => [
+                        'api_key' => 'mistral-test-key',
+                        'base_url' => 'https://api.eu.mistral.ai',
+                    ],
+                ],
+            ],
+        ]);
+
+        $definition = $container->getDefinition('ai.platform.job_client.mistral');
+
+        $this->assertSame([MistralFactory::class, 'createJobClient'], $definition->getFactory());
+        $this->assertSame('mistral-test-key', $definition->getArgument(0));
+        $this->assertSame('https://api.eu.mistral.ai', $definition->getArgument(2));
+        $this->assertCount(3, $definition->getArguments());
+        $this->assertSame([['key' => 'mistral']], $definition->getTag('ai.platform.job_client'));
+
+        $this->assertTrue($container->hasAlias(JobClientInterface::class.' $mistral'));
     }
 
     public function testTogetherPlatformConfiguration()
