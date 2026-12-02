@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Register the Mistral job client as `ai.platform.job_client.mistral`, tagged and autowired by argument name, so a stored batch handle can be resolved from a worker
  * Allow `prefix: ''` on an `mcp_server` tool to expose the remote tool names as the server advertises them
  * Autoconfigure services with the `#[AsTool]` attribute on public methods
  * Register `ModelOverrideInputProcessor` for every agent, so the `model` option of `AgentInterface::call()` selects the model of that call
