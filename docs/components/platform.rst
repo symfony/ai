@@ -172,6 +172,8 @@ Supported Models & Platforms
   * `Cartesia STT`_ with `Cartesia`_ as Platform
   * `Deepgram TTS`_ with `Deepgram`_ as Platform
   * `Deepgram STT`_ with `Deepgram`_ as Platform
+  * `Gradium TTS`_ with `Gradium`_ as Platform
+  * `Gradium STT`_ with `Gradium`_ as Platform
   * `Mistral Voxtral TTS`_ with `Mistral`_ as Platform
   * Text-to-speech and speech-to-text with `Together`_ as Platform
   * `Ollama TTS`_ with `Ollama`_ as Platform
@@ -180,6 +182,7 @@ Supported Models & Platforms
   * Multi-provider TTS and STT with `Eden AI`_ as Platform
 
   For complete Deepgram setup and usage guide (TTS + STT), see :doc:`platform/deepgram`.
+  For complete Gradium setup and usage guide (TTS + STT), see :doc:`platform/gradium`.
 * **Image/Video Models**
   * `Decart T2I`_ with `Decart`_  as Platform
   * `Decart T2V`_ with `Decart`_  as Platform
@@ -2409,6 +2412,9 @@ Code Examples
 .. _`ElevenLabs STT`: https://elevenlabs.io/speech-to-text
 .. _`ElevenLabs TTS`: https://elevenlabs.io/text-to-speech
 .. _`Fireworks`: https://fireworks.ai/
+.. _`Gradium`: https://gradium.ai/
+.. _`Gradium STT`: https://docs.gradium.ai/guides/speech-to-text
+.. _`Gradium TTS`: https://docs.gradium.ai/guides/text-to-speech
 .. _`Higgsfield`: https://higgsfield.ai/
 .. _`LiteLLM example`: https://github.com/symfony/ai/blob/main/examples/litellm/chat.php
 .. _`Meta's Llama`: https://www.llama.com/

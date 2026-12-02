@@ -66,6 +66,7 @@
         "symfony/ai-fireworks-platform": "^1.0",
         "symfony/ai-gemini-platform": "^1.0",
         "symfony/ai-generic-platform": "^1.0",
+        "symfony/ai-gradium-platform": "^1.0",
         "symfony/ai-higgsfield-platform": "^1.0",
         "symfony/ai-hugging-face-platform": "^1.0",
         "symfony/ai-lm-studio-platform": "^1.0",

@@ -47,6 +47,8 @@ use Symfony\AI\Platform\Bridge\ElevenLabs\Contract\ElevenLabsContract;
 use Symfony\AI\Platform\Bridge\Gemini\Contract\GeminiContract;
 use Symfony\AI\Platform\Bridge\Gemini\ModelCatalog as GeminiModelCatalog;
 use Symfony\AI\Platform\Bridge\Generic\FallbackModelCatalog as GenericFallbackModelCatalog;
+use Symfony\AI\Platform\Bridge\Gradium\Contract\GradiumContract;
+use Symfony\AI\Platform\Bridge\Gradium\ModelCatalog as GradiumModelCatalog;
 use Symfony\AI\Platform\Bridge\Higgsfield\Contract\HiggsfieldContract;
 use Symfony\AI\Platform\Bridge\HuggingFace\Contract\HuggingFaceContract;
 use Symfony\AI\Platform\Bridge\HuggingFace\ModelCatalog as HuggingFaceModelCatalog;
@@ -113,6 +115,8 @@ return static function (ContainerConfigurator $container): void {
             ->factory([ElevenLabsContract::class, 'create'])
         ->set('ai.platform.contract.gemini', Contract::class)
             ->factory([GeminiContract::class, 'create'])
+        ->set('ai.platform.contract.gradium', Contract::class)
+            ->factory([GradiumContract::class, 'create'])
         ->set('ai.platform.contract.huggingface', Contract::class)
             ->factory([HuggingFaceContract::class, 'create'])
         ->set('ai.platform.contract.minimax', Contract::class)
@@ -147,6 +151,7 @@ return static function (ContainerConfigurator $container): void {
         ->set('ai.platform.model_catalog.edenai', EdenAiModelCatalog::class)
         ->set('ai.platform.model_catalog.gemini', GeminiModelCatalog::class)
         ->set('ai.platform.model_catalog.generic', GenericFallbackModelCatalog::class)
+        ->set('ai.platform.model_catalog.gradium', GradiumModelCatalog::class)
         ->set('ai.platform.model_catalog.huggingface', HuggingFaceModelCatalog::class)
         ->set('ai.platform.model_catalog.lmstudio', LmStudioModelCatalog::class)
         ->set('ai.platform.model_catalog.minimax', MiniMaxModelCatalog::class)
