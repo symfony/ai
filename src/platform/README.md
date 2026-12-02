@@ -42,6 +42,7 @@ To use a specific AI platform, install the corresponding bridge package:
 | Fireworks           | `symfony/ai-fireworks-platform`           |
 | Generic             | `symfony/ai-generic-platform`             |
 | Google Gemini       | `symfony/ai-gemini-platform`              |
+| Gradium             | `symfony/ai-gradium-platform`             |
 | Higgsfield          | `symfony/ai-higgsfield-platform`          |
 | Hugging Face        | `symfony/ai-hugging-face-platform`        |
 | LM Studio           | `symfony/ai-lm-studio-platform`           |

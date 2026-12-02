@@ -82,6 +82,7 @@ use Symfony\AI\Platform\Bridge\Failover\FailoverPlatformFactory;
 use Symfony\AI\Platform\Bridge\Fireworks\Factory as FireworksFactory;
 use Symfony\AI\Platform\Bridge\Gemini\Factory as GeminiFactory;
 use Symfony\AI\Platform\Bridge\Generic\Factory as GenericFactory;
+use Symfony\AI\Platform\Bridge\Gradium\Factory as GradiumFactory;
 use Symfony\AI\Platform\Bridge\Higgsfield\Factory as HiggsfieldFactory;
 use Symfony\AI\Platform\Bridge\Higgsfield\HiggsfieldJobClient;
 use Symfony\AI\Platform\Bridge\HuggingFace\Factory as HuggingFaceFactory;
@@ -812,6 +813,32 @@ final class AiBundle extends AbstractBundle
 
                 $container->setDefinition($platformId, $definition);
             }
+
+            return;
+        }
+
+        if ('gradium' === $type) {
+            if (!ContainerBuilder::willBeAvailable('symfony/ai-gradium-platform', GradiumFactory::class, ['symfony/ai-bundle'])) {
+                throw new RuntimeException('Gradium platform configuration requires "symfony/ai-gradium-platform" package. Try running "composer require symfony/ai-gradium-platform".');
+            }
+
+            $platformId = 'ai.platform.gradium';
+            $definition = (new Definition(Platform::class))
+                ->setFactory(GradiumFactory::class.'::createPlatform')
+                ->setLazy(true)
+                ->setArguments([
+                    $platform['endpoint'],
+                    $platform['api_key'] ?? null,
+                    new Reference($platform['http_client']),
+                    new Reference('ai.platform.contract.gradium'),
+                    new Reference('event_dispatcher'),
+                ])
+                ->setArgument('$modelCatalog', $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.gradium')))
+                ->addTag('proxy', ['interface' => PlatformInterface::class])
+                ->addTag('ai.platform.speech', ['name' => $type])
+                ->addTag('ai.platform', ['name' => $type]);
+
+            $container->setDefinition($platformId, $definition);
 
             return;
         }

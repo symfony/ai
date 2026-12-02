@@ -1,0 +1,56 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.gradium.ai/api/speech/tts",
+                "signature": "499832289e7bb9bbde8bfca2d63e93d8",
+                "signature_v2": "a67b0d41d98d10d0a2a539dafea8efaa",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "x-api-key": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"output_format\":\"wav\",\"text\":\"The first move is what sets everything in motion.\",\"voice_id\":\"KWJiFWu2O9nMPYcR\",\"model_name\":\"default\",\"only_audio\":true}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "audio/wav"
+                    ],
+                    "referrer-policy": [
+                        "strict-origin-when-cross-origin"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "vary": [
+                        "Origin"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "x-frame-options": [
+                        "DENY"
+                    ],
+                    "x-gradium-residency": [
+                        "none"
+                    ],
+                    "x-gradium-session-id": [
+                        "hkOLkPcq3bA"
+                    ],
+                    "x-xss-protection": [
+                        "1; mode=block"
+                    ]
+                },
+                "body_format": "binary",
+                "body": null,
+                "body_size": 322604
+            }
+        }
+    ]
+}

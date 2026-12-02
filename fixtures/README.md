@@ -4,6 +4,7 @@ For testing multi-modal features, the repository contains binary media content, 
 
 * `fixtures/accordion.jpg`: Jefferson Lucena, Creative Commons, see [pexels.com](https://www.pexels.com/photo/man-playing-accordion-10153219/)
 * `fixtures/audio.mp3`: davidbain, Creative Commons, see [freesound.org](https://freesound.org/people/davidbain/sounds/136777/)
+* `fixtures/audio.wav`: WAV (16 kHz, 16-bit, mono) conversion of `fixtures/audio.mp3`, same owner and license
 * `fixtures/document.pdf`: Chem8240ja, Public Domain, see [Wikipedia](https://en.m.wikipedia.org/wiki/File:Re_example.pdf)
 * `fixtures/image.jpg`: Chris F., Creative Commons, see [pexels.com](https://www.pexels.com/photo/blauer-und-gruner-elefant-mit-licht-1680755/)
 * `fixtures/invoice.pdf`: Symfony AI contributors, MIT, synthetic invoice of fictional companies, authored for this repository

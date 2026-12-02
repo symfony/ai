@@ -61,6 +61,7 @@
         "ai-fireworks-platform": "src/platform/src/Bridge/Fireworks",
         "ai-gemini-platform": "src/platform/src/Bridge/Gemini",
         "ai-generic-platform": "src/platform/src/Bridge/Generic",
+        "ai-gradium-platform": "src/platform/src/Bridge/Gradium",
         "ai-higgsfield-platform": "src/platform/src/Bridge/Higgsfield",
         "ai-hugging-face-platform": "src/platform/src/Bridge/HuggingFace",
         "ai-lm-studio-platform": "src/platform/src/Bridge/LmStudio",

@@ -54,6 +54,7 @@ use Symfony\AI\Platform\Bridge\ElevenLabs\Factory as ElevenLabsFactory;
 use Symfony\AI\Platform\Bridge\Failover\FailoverPlatform;
 use Symfony\AI\Platform\Bridge\Failover\FailoverPlatformFactory;
 use Symfony\AI\Platform\Bridge\Fireworks\Factory as FireworksFactory;
+use Symfony\AI\Platform\Bridge\Gradium\Factory as GradiumFactory;
 use Symfony\AI\Platform\Bridge\Higgsfield\Factory as HiggsfieldFactory;
 use Symfony\AI\Platform\Bridge\HuggingFace\Factory as HuggingFaceFactory;
 use Symfony\AI\Platform\Bridge\MiniMax\Factory as MiniMaxFactory;
@@ -6182,6 +6183,60 @@ class AiBundleTest extends TestCase
         $this->assertSame([['name' => 'deepgram']], $definition->getTag('ai.platform'));
     }
 
+    public function testGradiumPlatformCanBeConfigured()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'gradium' => [
+                        'api_key' => 'foo',
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->assertTrue($container->hasDefinition('ai.platform.gradium'));
+
+        $definition = $container->getDefinition('ai.platform.gradium');
+        $this->assertSame([GradiumFactory::class, 'createPlatform'], $definition->getFactory());
+        $this->assertTrue($definition->isLazy());
+
+        $this->assertCount(6, $definition->getArguments());
+        $this->assertSame('https://api.gradium.ai/api/', $definition->getArgument(0));
+        $this->assertSame('foo', $definition->getArgument(1));
+        $this->assertInstanceOf(Reference::class, $definition->getArgument(2));
+        $this->assertSame('http_client', (string) $definition->getArgument(2));
+        $this->assertInstanceOf(Reference::class, $definition->getArgument(3));
+        $this->assertSame('ai.platform.contract.gradium', (string) $definition->getArgument(3));
+        $this->assertInstanceOf(Reference::class, $definition->getArgument(4));
+        $this->assertSame('event_dispatcher', (string) $definition->getArgument(4));
+        $this->assertInstanceOf(Reference::class, $definition->getArgument('$modelCatalog'));
+        $this->assertSame('ai.platform.model_catalog.gradium', (string) $definition->getArgument('$modelCatalog'));
+
+        $this->assertSame([['interface' => PlatformInterface::class]], $definition->getTag('proxy'));
+        $this->assertSame([['name' => 'gradium']], $definition->getTag('ai.platform.speech'));
+        $this->assertSame([['name' => 'gradium']], $definition->getTag('ai.platform'));
+    }
+
+    public function testGradiumPlatformCanUseRegionalEndpointAndScopedHttpClient()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'gradium' => [
+                        'endpoint' => 'https://eu.api.gradium.ai/api/',
+                        'http_client' => 'custom_scoped',
+                    ],
+                ],
+            ],
+        ]);
+
+        $definition = $container->getDefinition('ai.platform.gradium');
+        $this->assertSame('https://eu.api.gradium.ai/api/', $definition->getArgument(0));
+        $this->assertNull($definition->getArgument(1));
+        $this->assertSame('custom_scoped', (string) $definition->getArgument(2));
+    }
+
     public function testFailoverPlatformCanBeCreated()
     {
         $container = $this->buildContainer([
@@ -11424,6 +11479,10 @@ class AiBundleTest extends TestCase
                     ],
                     'gemini' => [
                         'api_key' => 'gemini_key_full',
+                    ],
+                    'gradium' => [
+                        'api_key' => 'gradium_key_full',
+                        'endpoint' => 'https://eu.api.gradium.ai/api/',
                     ],
                     'huggingface' => [
                         'api_key' => 'huggingface_key_full',

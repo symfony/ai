@@ -1,0 +1,56 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.gradium.ai/api/speech/tts",
+                "signature": "cf6ee09665b381e974f32dda36cdbe20",
+                "signature_v2": "5c5d2d680e0ede9509fa1b61aac6c858",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "x-api-key": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"output_format\":\"wav\",\"text\":\"Hello world, this is Gradium speaking through Symfony AI.\",\"voice_id\":\"Bla6SbVMczYnOhfK\",\"model_name\":\"default\",\"only_audio\":true}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "audio/wav"
+                    ],
+                    "referrer-policy": [
+                        "strict-origin-when-cross-origin"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "vary": [
+                        "Origin"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "x-frame-options": [
+                        "DENY"
+                    ],
+                    "x-gradium-residency": [
+                        "none"
+                    ],
+                    "x-gradium-session-id": [
+                        "VoVPJ05V4nY"
+                    ],
+                    "x-xss-protection": [
+                        "1; mode=block"
+                    ]
+                },
+                "body_format": "binary",
+                "body": null,
+                "body_size": 376364
+            }
+        }
+    ]
+}
