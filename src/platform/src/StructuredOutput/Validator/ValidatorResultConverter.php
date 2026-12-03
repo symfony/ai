@@ -13,6 +13,8 @@ namespace Symfony\AI\Platform\StructuredOutput\Validator;
 
 use Symfony\AI\Platform\Exception\ValidationException;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\Result\ChoiceResult;
+use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
@@ -54,15 +56,12 @@ final class ValidatorResultConverter implements ResultConverterInterface
             return $innerResult;
         }
 
-        if (!$innerResult instanceof ObjectResult) {
-            return $innerResult;
-        }
+        foreach ($this->collectObjectResults($innerResult) as $objectResult) {
+            $violations = $this->validator->validate($objectResult->getContent());
 
-        $structure = $innerResult->getContent();
-        $violations = $this->validator->validate($structure);
-
-        if (0 !== \count($violations)) {
-            throw new ValidationException($violations);
+            if (0 !== \count($violations)) {
+                throw new ValidationException($violations);
+            }
         }
 
         return $innerResult;
@@ -71,5 +70,23 @@ final class ValidatorResultConverter implements ResultConverterInterface
     public function getTokenUsageExtractor(): ?TokenUsageExtractorInterface
     {
         return $this->innerConverter->getTokenUsageExtractor();
+    }
+
+    /**
+     * @return iterable<ObjectResult>
+     */
+    private function collectObjectResults(ResultInterface $result): iterable
+    {
+        if ($result instanceof ObjectResult) {
+            yield $result;
+
+            return;
+        }
+
+        if ($result instanceof MultiPartResult || $result instanceof ChoiceResult) {
+            foreach ($result->getContent() as $part) {
+                yield from $this->collectObjectResults($part);
+            }
+        }
     }
 }
