@@ -1,0 +1,17 @@
+---------------------------------------------------------------------------
+
+by ineersa at 2026-11-17T03:03:50Z
+
+Added examples/agent/toolcall-amp.php with one shared AmpHttpClient and a sequential comparison. The example is live-only because the existing FIFO cassette helper cannot faithfully replay concurrent requests. Bundle configuration support can remain a separate follow-up.
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-11-21T20:13:00Z
+
+@ineersa The `Public API` check fails because the API snapshot is outdated. Please run `php .github/bc/bc.php dump` and commit the result.
+
+---------------------------------------------------------------------------
+
+by ineersa at 2026-11-22T00:09:28Z
+
+Updated the API snapshot with `php .github/bc/bc.php dump`. It now includes AmpToolExecutor and its two public methods.
