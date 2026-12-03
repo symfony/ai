@@ -896,7 +896,8 @@ The index is created by ``setup()``::
 .. note::
 
     The store returns the values and all metadata of the matches, so Vectorize
-    accepts a ``limit`` of 50 at most. A larger ``limit`` throws an exception.
+    accepts a ``limit`` of 50 at most, and ``findSimilar()`` of 49, as its query
+    also fetches the document itself. A larger ``limit`` throws an exception.
     Without ``limit``, Vectorize returns 5 matches.
 
 S3 Vectors

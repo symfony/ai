@@ -50,7 +50,7 @@ final class TestStore implements StoreInterface
         $this->documents = [];
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         foreach ($this->documents as $document) {
             if ($id === (string) $document->getId()) {

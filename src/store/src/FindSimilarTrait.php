@@ -28,7 +28,7 @@ trait FindSimilarTrait
      */
     public function findSimilar(string $id, array $options = []): iterable
     {
-        $document = $this->find($id);
+        $document = $this->find($id, $options);
 
         if (null === $document) {
             return [];

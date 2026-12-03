@@ -70,9 +70,9 @@ final class CombinedStore implements StoreInterface
         }
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
-        return $this->vectorStore->find($id);
+        return $this->vectorStore->find($id, $options);
     }
 
     public function findSimilar(string $id, array $options = []): iterable

@@ -135,7 +135,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         } while ($batchSize === \count($items->ids));
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $collection = $this->client->getOrCreateCollection($this->collectionName);
 
