@@ -52,6 +52,23 @@ final class TokenUsageExtractorTest extends TestCase
         $this->assertSame('foo', $tokenUsage->getModel());
     }
 
+    public function testItExtractsEmbeddingTokenUsage()
+    {
+        $extractor = new TokenUsageExtractor();
+        $result = new InMemoryRawResult([
+            'model' => 'qwen3-embedding:0.6b',
+            'embeddings' => [[0.1, 0.2], [0.3, 0.4]],
+            'prompt_eval_count' => 7,
+        ]);
+
+        $tokenUsage = $extractor->extract($result);
+
+        $this->assertInstanceOf(TokenUsage::class, $tokenUsage);
+        $this->assertSame(7, $tokenUsage->getPromptTokens());
+        $this->assertNull($tokenUsage->getCompletionTokens());
+        $this->assertSame('qwen3-embedding:0.6b', $tokenUsage->getModel());
+    }
+
     public function testItExtractsCachedPromptTokens()
     {
         $extractor = new TokenUsageExtractor();
