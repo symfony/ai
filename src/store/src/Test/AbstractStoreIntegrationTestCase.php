@@ -36,6 +36,7 @@ abstract class AbstractStoreIntegrationTestCase extends TestCase
     private const DOCUMENT_ID_3 = '123e4567-e89b-12d3-a456-426614174000';
     private const DOCUMENT_ID_WITHOUT_TEXT = '9a1f0c2e-7b3d-4e5a-8c6f-2d4b6a8c0e1f';
     private const UNKNOWN_DOCUMENT_ID = '5d3c8f0a-1e2b-4c6d-9a7f-0b8e6d4c2a1f';
+    private const NON_UUID_DOCUMENT_ID = 'not-a-uuid';
 
     private static ?StoreInterface $store = null;
 
@@ -259,6 +260,13 @@ abstract class AbstractStoreIntegrationTestCase extends TestCase
     }
 
     #[Depends('testAddDocuments')]
+    public function testFindDocumentWithAnIdThatIsNotAUuid()
+    {
+        $this->assertNull(self::$store->find(self::NON_UUID_DOCUMENT_ID));
+        $this->assertCount(0, iterator_to_array(self::$store->findSimilar(self::NON_UUID_DOCUMENT_ID), false));
+    }
+
+    #[Depends('testAddDocuments')]
     public function testFindSimilarDocuments()
     {
         $ids = [];
@@ -286,6 +294,7 @@ abstract class AbstractStoreIntegrationTestCase extends TestCase
     #[Depends('testCountDocumentsAfterInsert')]
     #[Depends('testFindDocument')]
     #[Depends('testFindUnknownDocument')]
+    #[Depends('testFindDocumentWithAnIdThatIsNotAUuid')]
     #[Depends('testFindSimilarDocuments')]
     #[Depends('testFindSimilarDocumentsToAnUnknownDocument')]
     public function testRemoveDocuments()

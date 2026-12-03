@@ -104,7 +104,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->request('POST', 'sql', \sprintf('DELETE %s;', $this->table));
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $rows = $this->fetchRows(\sprintf(
             'SELECT id, %s, _metadata FROM %s:%s;',

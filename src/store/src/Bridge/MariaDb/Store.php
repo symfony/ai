@@ -207,7 +207,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->getConnection()->exec(\sprintf('TRUNCATE TABLE %s', $this->tableName));
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $statement = $this->getConnection()->prepare(
             \sprintf(

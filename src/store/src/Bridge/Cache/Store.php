@@ -124,7 +124,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->cache->save($cacheItem);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $documents = $this->getDocuments();
 

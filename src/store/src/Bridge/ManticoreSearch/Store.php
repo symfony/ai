@@ -141,7 +141,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->request('cli', \sprintf('TRUNCATE TABLE %s', $this->table));
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $documents = $this->request('search', [
             'table' => $this->table,

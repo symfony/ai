@@ -126,11 +126,16 @@ final class Store implements ManagedStoreInterface, StoreInterface
         } while (0 !== $successful);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $response = $this->sendRequest('GET', \sprintf('v1/objects/%s/%s', $this->collection, rawurlencode($id)), []);
 
         if (404 === $response->getStatusCode()) {
+            return null;
+        }
+
+        // 601 is the code of an id in path that is not a uuid, which no object can have
+        if (422 === $response->getStatusCode() && 601 === ($response->toArray(false)['code'] ?? null)) {
             return null;
         }
 

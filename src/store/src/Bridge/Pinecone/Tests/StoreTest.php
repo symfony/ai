@@ -183,11 +183,37 @@ final class StoreTest extends TestCase
         $this->assertCount(0, $document->getMetadata());
     }
 
+    public function testFindFetchesFromTheNamespaceOption()
+    {
+        $store = $this->createStore([new JsonMockResponse([
+            'vectors' => ['vector-id' => ['id' => 'vector-id', 'values' => [0.1, 0.2, 0.3]]],
+        ])], namespace: 'test-namespace');
+
+        $store->find('vector-id', ['namespace' => 'other-namespace']);
+
+        $this->assertSame(self::INDEX_HOST.'/vectors/fetch?ids=vector-id&namespace=other-namespace', $this->requests[0]['url']);
+    }
+
     public function testFindReturnsNullForAnUnknownId()
     {
         $store = $this->createStore([new JsonMockResponse(['vectors' => new \stdClass(), 'usage' => ['readUnits' => 1]])]);
 
         $this->assertNull($store->find('unknown-id'));
+    }
+
+    public function testFindSimilarLooksTheDocumentUpInTheNamespaceOption()
+    {
+        $store = $this->createStore([
+            new JsonMockResponse([
+                'vectors' => ['vector-id' => ['id' => 'vector-id', 'values' => [0.1, 0.2, 0.3]]],
+            ]),
+            new JsonMockResponse(['matches' => []]),
+        ], namespace: 'test-namespace');
+
+        iterator_to_array($store->findSimilar('vector-id', ['namespace' => 'other-namespace']), false);
+
+        $this->assertSame(self::INDEX_HOST.'/vectors/fetch?ids=vector-id&namespace=other-namespace', $this->requests[0]['url']);
+        $this->assertSame('other-namespace', $this->requests[1]['body']['namespace']);
     }
 
     public function testFindSimilarLeavesTheDocumentOut()

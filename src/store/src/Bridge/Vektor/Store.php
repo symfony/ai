@@ -122,7 +122,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->setup();
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         // Vektor has no get-by-id operation, so its files are read under the shared lock its Searcher takes
         $lock = fopen(Config::getLockFile(), 'c');

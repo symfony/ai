@@ -104,7 +104,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->request('DELETE', \sprintf('indexes/%s/documents', $this->indexName), []);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $response = $this->httpClient->request('GET', \sprintf('indexes/%s/documents/%s', $this->indexName, rawurlencode($id)), [
             'query' => ['retrieveVectors' => 'true'],

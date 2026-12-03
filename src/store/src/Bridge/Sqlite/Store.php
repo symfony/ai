@@ -207,7 +207,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $statement = $this->getConnection()->prepare(\sprintf(
             'SELECT id, vector, metadata FROM %s WHERE id = :id',

@@ -111,19 +111,27 @@ final class Store implements ManagedStoreInterface, StoreInterface
         );
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
-        $response = $this->request('POST', \sprintf('collections/%s/points', $this->collectionName), [
-            'ids' => [$id],
-            'with_payload' => true,
-            'with_vector' => true,
+        $response = $this->httpClient->request('POST', \sprintf('collections/%s/points', $this->collectionName), [
+            'json' => [
+                'ids' => [$id],
+                'with_payload' => true,
+                'with_vector' => true,
+            ],
         ]);
 
-        if ([] === $response['result']) {
+        // a point id is an unsigned integer or a uuid, so no point has another id
+        if (400 === $response->getStatusCode() && str_contains($response->toArray(false)['status']['error'] ?? '', 'is not a valid point ID')) {
             return null;
         }
 
-        return $this->convertToVectorDocument($response['result'][0]);
+        $result = $response->toArray()['result'];
+        if ([] === $result) {
+            return null;
+        }
+
+        return $this->convertToVectorDocument($result[0]);
     }
 
     public function supports(string $queryClass): bool

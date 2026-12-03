@@ -146,10 +146,13 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->deleteVectors(['deleteAll' => true]);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    /**
+     * @param array{namespace?: string} $options
+     */
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $query = ['ids' => $id];
-        if (null !== $namespace = $this->namespace()) {
+        if (null !== $namespace = $this->namespace($options)) {
             $query['namespace'] = $namespace;
         }
 
@@ -185,8 +188,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             'includeValues' => $options['includeValues'] ?? false,
         ];
 
-        $namespace = $options['namespace'] ?? $this->namespace;
-        if (null !== $namespace && '' !== $namespace) {
+        if (null !== $namespace = $this->namespace($options)) {
             $payload['namespace'] = $namespace;
         }
 
@@ -242,13 +244,17 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->request('POST', $this->indexUrl().'/vectors/delete', $payload);
     }
 
-    private function namespace(): ?string
+    /**
+     * @param array{namespace?: string} $options
+     */
+    private function namespace(array $options = []): ?string
     {
-        if (null === $this->namespace || '' === $this->namespace) {
+        $namespace = $options['namespace'] ?? $this->namespace;
+        if (null === $namespace || '' === $namespace) {
             return null;
         }
 
-        return $this->namespace;
+        return $namespace;
     }
 
     private function controlPlaneUrl(): string

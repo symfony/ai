@@ -157,7 +157,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         // "fields" returns the vector on every version, while "_source" leaves it out since Elasticsearch 9.2
         $hits = $this->searchHits([

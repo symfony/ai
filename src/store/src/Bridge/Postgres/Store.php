@@ -37,6 +37,8 @@ final class Store implements ManagedStoreInterface, StoreInterface
     private const IDENTIFIER_BYTE_LIMIT = 63;
     private const SEARCH_TSV_COLUMN = 'search_tsv';
     private const TEXT_GIN_INDEX_SUFFIX = '_search_tsv_gin';
+    // The uuid input syntax of Postgres: querying with another id fails, and aborts the current transaction
+    private const UUID_PATTERN = '/^(\{)?[0-9a-f]{4}(?:-?[0-9a-f]{4}){7}(?(1)\})$/iD';
 
     private ?\PDO $connection = null;
     private string $dsn;
@@ -204,8 +206,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->getConnection()->exec(\sprintf('TRUNCATE TABLE "%s"', $this->tableName));
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
+        if (!preg_match(self::UUID_PATTERN, $id)) {
+            return null;
+        }
+
         $statement = $this->getConnection()->prepare(\sprintf(
             'SELECT id, "%s" AS embedding, metadata FROM "%s" WHERE id = :id',
             $this->vectorFieldName,
@@ -234,6 +240,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function findSimilar(string $id, array $options = []): iterable
     {
+        if (!preg_match(self::UUID_PATTERN, $id)) {
+            return [];
+        }
+
         $vector = \sprintf('(SELECT "%s" FROM "%s" WHERE id = :source_id)', $this->vectorFieldName, $this->tableName);
 
         return $this->queryNearest($vector, ['source_id' => $id], [$vector.' IS NOT NULL', 'id != :source_id'], $options);

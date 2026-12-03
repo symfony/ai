@@ -4,12 +4,13 @@ Symfony\AI\Store\Bridge\MariaDb\Metric::Cosine: case
 Symfony\AI\Store\Bridge\MariaDb\Metric::Distance: case
 Symfony\AI\Store\Bridge\MariaDb\Metric::Euclidean: case
 Symfony\AI\Store\Bridge\MariaDb\Metric::getComparisonFunction(): public function getComparisonFunction(): string
-Symfony\AI\Store\Bridge\MariaDb\Store: final class implements Symfony\AI\Store\ManagedStoreInterface, Symfony\AI\Store\StoreInterface
+Symfony\AI\Store\Bridge\MariaDb\Store: final class implements Symfony\AI\Store\ManagedStoreInterface, Symfony\AI\Store\StoreInterface uses Symfony\AI\Store\FindSimilarTrait
 Symfony\AI\Store\Bridge\MariaDb\Store::__construct(): public function __construct(PDO|string $connection, string $tableName, string $indexName, string $vectorFieldName, Symfony\AI\Store\Bridge\MariaDb\Metric $metric = \Symfony\AI\Store\Bridge\MariaDb\Metric::Euclidean, int $dimensions = 1536, array $connectionOptions = [])
 Symfony\AI\Store\Bridge\MariaDb\Store::add(): public function add(Symfony\AI\Store\Document\VectorDocumentInterface|array $documents): void
 Symfony\AI\Store\Bridge\MariaDb\Store::clear(): public function clear(array $options = []): void
 Symfony\AI\Store\Bridge\MariaDb\Store::count(): public function count(): int
 Symfony\AI\Store\Bridge\MariaDb\Store::drop(): public function drop(array $options = []): void
+Symfony\AI\Store\Bridge\MariaDb\Store::find(): public function find(string $id, array $options = []): Symfony\AI\Store\Document\VectorDocumentInterface|null
 Symfony\AI\Store\Bridge\MariaDb\Store::fromDbal(): public static function fromDbal(Doctrine\DBAL\Connection $connection, string $tableName, string $indexName = 'embedding', string $vectorFieldName = 'embedding', Symfony\AI\Store\Bridge\MariaDb\Metric $metric = \Symfony\AI\Store\Bridge\MariaDb\Metric::Euclidean, int $dimensions = 1536): self
 Symfony\AI\Store\Bridge\MariaDb\Store::fromPdo(): public static function fromPdo(PDO $connection, string $tableName, string $indexName = 'embedding', string $vectorFieldName = 'embedding', Symfony\AI\Store\Bridge\MariaDb\Metric $metric = \Symfony\AI\Store\Bridge\MariaDb\Metric::Euclidean, int $dimensions = 1536): self
 Symfony\AI\Store\Bridge\MariaDb\Store::query(): public function query(Symfony\AI\Store\Query\QueryInterface $query, array $options = []): iterable

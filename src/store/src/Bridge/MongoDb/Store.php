@@ -198,7 +198,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->getCollection()->deleteMany([]);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $result = $this->getCollection()->findOne(['_id' => $id], ['typeMap' => self::TYPE_MAP]);
 

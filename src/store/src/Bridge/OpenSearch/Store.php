@@ -158,7 +158,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $response = $this->httpClient->request('GET', \sprintf('%s/_doc/%s', $this->indexName, rawurlencode($id)));
 

@@ -152,7 +152,7 @@ final class Store implements StoreInterface
         }
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $response = $this->httpClient->request(
             'GET',
@@ -165,6 +165,11 @@ final class Store implements StoreInterface
                 ],
             ]
         );
+
+        // 22P02 is raised by an id that does not cast to the type of the id column, so no record has it
+        if (400 === $response->getStatusCode() && '22P02' === (json_decode($response->getContent(false), true)['code'] ?? null)) {
+            return null;
+        }
 
         if ($response->getStatusCode() >= 400) {
             throw new RuntimeException('Supabase find failed: '.$response->getContent(false));
