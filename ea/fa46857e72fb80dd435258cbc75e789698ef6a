@@ -1,0 +1,33 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-11-18T21:25:00Z
+
+Thanks for working on this @lazerg! Applying `limit` to the merged list and letting the text match change the ranking is right - but I'm afraid the weighting proposed in #2976 doesn't hold up with real embeddings. Their cosine distances sit in a narrow band (between 0.29 and 0.57 for all 20 movies in `hybrid-reranking.out`), while the text part is 0 or 1 - so a single keyword hit outweighs any vector difference and `semanticRatio` barely changes anything.
+
+---
+
+* Ran the PR's store with six of those movies at their fixture distances, query `crime family mafia`:
+  ```
+  0.0 to 0.85  Godfather > Gladiator > Reservoir Dogs > Kill Bill > Spirited Away > Jurassic Park
+  0.88         Godfather > Reservoir Dogs > Gladiator > Kill Bill > Spirited Away > Jurassic Park
+  1.0          Godfather > Reservoir Dogs > Kill Bill > Spirited Away > Gladiator > Jurassic Park
+  ```
+  Gladiator only matches "family" ("murdered his family") and jumps from #11 to #2 in the updated fixture.
+* `Retriever` defaults to 0.5, so that's the order every InMemory user gets now: keyword matches first, everything else after.
+* The new test can't catch it - with orthogonal vectors (distance 0 and 1) both scales line up.
+* How about normalizing both parts first, sth like:
+  ```php
+  $vectorDistance = ($doc->getScore() - $minDistance) / ($maxDistance - $minDistance);
+  $textDistance = 1.0 - $matchedTexts / \count($query->getTexts());
+  ```
+  On the same data Gladiator then falls behind Reservoir Dogs & Kill Bill from 0.5 on. Weighted RRF like in the [SQLite store](https://github.com/symfony/ai/blob/af31630a9e3402e053751266cf1cd7e2b792b6d2/src/store/src/Bridge/Sqlite/Store.php#L401) would work as well - scores get relative to the result set either way.
+* With `semanticRatio: 0.0` all documents come back, while [Postgres keeps the keyword filter](https://github.com/symfony/ai/blob/af31630a9e3402e053751266cf1cd7e2b792b6d2/src/store/src/Bridge/Postgres/Store.php#L340) for exactly that case (#2894).
+* The [Cache store](https://github.com/symfony/ai/blob/af31630a9e3402e053751266cf1cd7e2b792b6d2/src/store/src/Bridge/Cache/Store.php#L272) still has the old calculation - could easily be a follow up.
+
+WDYT?
+
+---------------------------------------------------------------------------
+
+by lazerg at 2026-11-19T03:50:01Z
+
+Thanks, you're right that the raw scores didn't hold up. I pushed 0fe04c02: vector distances are now min-max normalized and the text part is the share of query texts matched, so `semanticRatio` actually shifts the ranking. `semanticRatio: 0.0` keeps only keyword matches again, like Postgres. I left the Cache store for a follow-up PR.
