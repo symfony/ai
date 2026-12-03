@@ -1,0 +1,7 @@
+---------------------------------------------------------------------------
+
+by nicolas-grekas at 2026-10-27T21:10:36Z
+
+Thanks for the review, comments addressed.
+
+I also made the container fail to compile when a tool has `#[IsGranted]` and SecurityBundle is not enabled. Before, such a tool was silently left without any check.
