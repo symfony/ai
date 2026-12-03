@@ -15,6 +15,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Exception\ValidationException;
 use Symfony\AI\Platform\Result\Stream\Delta\PartialObjectDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\StructuredOutput\Serializer;
 use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
@@ -125,6 +127,20 @@ final class PartialObjectStreamListenerTest extends TestCase
         $this->assertSame('Berlin', $city->name);
         $this->assertSame(3500000, $city->population);
         $this->assertSame('{"name":"Berlin","population":3500000}', $final->getText());
+    }
+
+    public function testRoundEndingInAToolCallProducesNoFinalObject()
+    {
+        $listener = new PartialObjectStreamListener(new Serializer(), City::class);
+        $generator = (static function (): \Generator {
+            yield new TextDelta('Let me look up the city first.');
+            yield new ToolCallComplete([new ToolCall('call_1', 'lookup_city', ['name' => 'Berlin'])]);
+        })();
+        $stream = new StreamResult($generator, [$listener]);
+
+        iterator_to_array($stream->getContent(), false);
+
+        $this->assertNull($listener->getFinalObjectResult());
     }
 
     public function testValidatorRunsOnlyOnFinalObject()

@@ -18,6 +18,8 @@ use Symfony\AI\Platform\Result\Stream\AbstractStreamListener;
 use Symfony\AI\Platform\Result\Stream\CompleteEvent;
 use Symfony\AI\Platform\Result\Stream\Delta\PartialObjectDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
+use Symfony\AI\Platform\Result\Stream\Delta\ToolCallStart;
 use Symfony\AI\Platform\Result\Stream\DeltaEvent;
 use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
@@ -42,6 +44,7 @@ final class PartialObjectStreamListener extends AbstractStreamListener
 {
     private string $buffer = '';
     private ?string $lastHash = null;
+    private bool $hasToolCall = false;
     private ?ObjectResult $finalObjectResult = null;
     private ?ValidationException $validationException = null;
     private ?ValidatorInterface $validator = null;
@@ -76,6 +79,12 @@ final class PartialObjectStreamListener extends AbstractStreamListener
     public function onDelta(DeltaEvent $event): void
     {
         $delta = $event->getDelta();
+
+        if ($delta instanceof ToolCallStart || $delta instanceof ToolCallComplete) {
+            $this->hasToolCall = true;
+
+            return;
+        }
 
         if (!$delta instanceof TextDelta) {
             return;
@@ -115,7 +124,8 @@ final class PartialObjectStreamListener extends AbstractStreamListener
 
     public function onComplete(CompleteEvent $event): void
     {
-        if ('' === $this->buffer) {
+        // a round that ends in a tool call carries no answer yet, its text is narration
+        if ('' === $this->buffer || $this->hasToolCall) {
             return;
         }
 
