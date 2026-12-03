@@ -345,14 +345,14 @@ final class CombinedStoreTest extends TestCase
         $document = new VectorDocument('doc', new Vector([0.1, 0.2, 0.3]));
 
         $vectorStore = $this->createMock(StoreInterface::class);
-        $vectorStore->expects($this->once())->method('find')->with($document->getId())->willReturn($document);
+        $vectorStore->expects($this->once())->method('find')->with($document->getId(), ['foo' => 'bar'])->willReturn($document);
 
         $textStore = $this->createMock(StoreInterface::class);
         $textStore->expects($this->never())->method('find');
 
         $store = new CombinedStore($vectorStore, $textStore);
 
-        $this->assertSame($document, $store->find($document->getId()));
+        $this->assertSame($document, $store->find($document->getId(), ['foo' => 'bar']));
     }
 
     public function testFindSimilarDelegatesToVectorStore()

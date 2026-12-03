@@ -116,11 +116,12 @@ final class TraceableStoreTest extends TestCase
 
         $traceableStore = new TraceableStore($store, $clock);
 
-        $this->assertSame($document, $traceableStore->find($document->getId()));
+        $this->assertSame($document, $traceableStore->find($document->getId(), ['foo' => 'bar']));
         $this->assertEquals([
             [
                 'method' => 'find',
                 'ids' => $document->getId(),
+                'options' => ['foo' => 'bar'],
                 'called_at' => $clock->now(),
             ],
         ], $traceableStore->getCalls());
@@ -171,7 +172,7 @@ final class TraceableStoreTest extends TestCase
             {
             }
 
-            public function find(string $id): ?VectorDocumentInterface
+            public function find(string $id, array $options = []): ?VectorDocumentInterface
             {
                 return null;
             }
@@ -245,7 +246,7 @@ final class TraceableStoreTest extends TestCase
             {
             }
 
-            public function find(string $id): ?VectorDocumentInterface
+            public function find(string $id, array $options = []): ?VectorDocumentInterface
             {
                 return null;
             }

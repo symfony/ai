@@ -50,7 +50,7 @@ final class ArrayStore implements StoreInterface
         $this->documents = [];
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         return $this->documents[$id] ?? null;
     }

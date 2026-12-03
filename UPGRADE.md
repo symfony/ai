@@ -709,7 +709,7 @@ Store
    +
         // ...
    +
-   +    public function find(string $id): ?VectorDocumentInterface
+   +    public function find(string $id, array $options = []): ?VectorDocumentInterface
    +    {
    +        return $this->connection->findDocument($id);
    +    }

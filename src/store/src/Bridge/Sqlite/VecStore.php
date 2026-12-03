@@ -253,7 +253,7 @@ final class VecStore implements ManagedStoreInterface, StoreInterface
         }
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         return $this->loadDocumentsByIds([$id])[$id] ?? null;
     }
