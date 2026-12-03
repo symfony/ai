@@ -1802,7 +1802,7 @@ final class AiBundle extends AbstractBundle
             $toolboxId = 'ai.toolbox.'.$agentName.'.mcp.'.$suffix;
             $container->setDefinition($toolboxId, new Definition(McpToolbox::class, [
                 new Reference($toolsetId),
-                $server['prefix'] ?? '',
+                $server['prefix'] ?? null,
                 new Reference('logger', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
                 new Reference('event_dispatcher', ContainerInterface::NULL_ON_INVALID_REFERENCE),
             ]))

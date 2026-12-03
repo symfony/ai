@@ -77,6 +77,14 @@ Agent
    +$name = $model instanceof Model ? $model->getName() : $model;
    ```
 
+ * The `$prefix` argument of `Bridge\Mcp\McpToolbox` is nullable and defaults to `null`. `null` prefixes the remote
+   tool names with `<server>_` as before, an empty string now leaves them unchanged instead of selecting the default:
+
+   ```diff
+   -$toolbox = new McpToolbox($toolset, '');
+   +$toolbox = new McpToolbox($toolset);
+   ```
+
 AI Bundle
 ---------
 

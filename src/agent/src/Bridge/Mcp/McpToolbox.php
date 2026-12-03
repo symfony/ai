@@ -45,12 +45,12 @@ final class McpToolbox extends AbstractToolbox implements ResetInterface
     private ?\DateTimeImmutable $retryListingAt = null;
 
     /**
-     * @param string $prefix     Prefixes every remote tool name, defaults to "<server>_"
-     * @param int    $retryAfter Seconds a server whose tools could not be listed is skipped before it is asked again
+     * @param ?string $prefix     Prefixes every remote tool name: "<server>_" when null (the default), none when ""
+     * @param int     $retryAfter Seconds a server whose tools could not be listed is skipped before it is asked again
      */
     public function __construct(
         private readonly ToolsetInterface $toolset,
-        private readonly string $prefix = '',
+        private readonly ?string $prefix = null,
         LoggerInterface $logger = new NullLogger(),
         ?EventDispatcherInterface $eventDispatcher = null,
         private readonly int $retryAfter = 60,
@@ -81,7 +81,7 @@ final class McpToolbox extends AbstractToolbox implements ResetInterface
             return [];
         }
 
-        $prefix = '' !== $this->prefix ? $this->prefix : $this->toolset->getName().'_';
+        $prefix = $this->prefix ?? $this->toolset->getName().'_';
 
         $toolsMetadata = [];
         foreach ($remoteTools as $remote) {

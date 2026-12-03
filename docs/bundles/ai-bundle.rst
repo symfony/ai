@@ -1286,6 +1286,9 @@ bundles share one connection:
                 tools:
                     - { mcp_server: 'research.filesystem' } # tools reach the model as "filesystem_<name>", change it with "prefix"
 
+The prefix keeps the tools of several servers apart. Set ``prefix: ''`` to expose the names as the server
+advertises them, e.g. when the agent gets the tools of a single server and a prompt or an evaluation names them.
+
 The list stays explicit: an agent listing only ``mcp_server`` entries gets only the tools of those
 servers. To offer local tools next to them, list those tools as well. A server that cannot be reached
 contributes no tools; lower its ``init_timeout`` and ``max_retries`` to notice that sooner.

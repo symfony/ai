@@ -64,6 +64,13 @@ final class McpToolboxTest extends TestCase
         $this->assertSame('fs.echo', $toolbox->getTools()[0]->getName());
     }
 
+    public function testEmptyPrefixLeavesTheRemoteNamesUnchanged()
+    {
+        $toolbox = new McpToolbox(new StaticToolset(tools: [$this->remoteTool('echo')]), '');
+
+        $this->assertSame('echo', $toolbox->getTools()[0]->getName());
+    }
+
     public function testToolWithoutArgumentsHasNoParameters()
     {
         $toolset = new StaticToolset(tools: [

@@ -613,7 +613,7 @@ class AiBundleTest extends TestCase
         $localToolbox = $container->getDefinition('ai.toolbox.research.mcp.filesystem.local');
         $this->assertSame(McpToolbox::class, $localToolbox->getClass());
         $this->assertSame('ai.toolbox.research.mcp_toolset.filesystem.local', (string) $localToolbox->getArgument(0));
-        $this->assertSame('', $localToolbox->getArgument(1));
+        $this->assertNull($localToolbox->getArgument(1));
         $this->assertSame([['method' => 'reset']], $localToolbox->getTag('kernel.reset'));
 
         $searchToolset = $container->getDefinition('ai.toolbox.research.mcp_toolset.web.search');
@@ -670,6 +670,22 @@ class AiBundleTest extends TestCase
                 ],
             ],
         ]);
+    }
+
+    public function testEmptyPrefixExposesTheRemoteToolNamesUnchanged()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'research' => [
+                        'model' => 'gpt-4o-mini',
+                        'tools' => [['mcp_server' => 'filesystem.local', 'prefix' => '']],
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->assertSame('', $container->getDefinition('ai.toolbox.research.mcp.filesystem.local')->getArgument(1));
     }
 
     public function testAListOfOnlyMcpServersInjectsNoTaggedTools()
