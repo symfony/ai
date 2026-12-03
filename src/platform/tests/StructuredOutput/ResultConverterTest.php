@@ -23,6 +23,8 @@ use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
+use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\StructuredOutput\ResultConverter;
 use Symfony\AI\Platform\StructuredOutput\Serializer;
 use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
@@ -282,6 +284,20 @@ final class ResultConverterTest extends TestCase
         $this->assertInstanceOf(ObjectResult::class, $parts[1]);
         $this->assertInstanceOf(SomeStructure::class, $parts[1]->getContent());
         $this->assertSame('data', $parts[1]->getContent()->some);
+    }
+
+    public function testConvertMultiPartResultWithToolCallLeavesNarrationUntouched()
+    {
+        $narration = new TextResult('Let me read the file first.');
+        $toolCall = new ToolCallResult([new ToolCall('call_1', 'read_file', ['path' => 'README.md'])]);
+        $multiPart = new MultiPartResult([$narration, $toolCall]);
+
+        $innerConverter = new PlainConverter($multiPart);
+        $converter = new ResultConverter($innerConverter, new Serializer(), SomeStructure::class);
+
+        $result = $converter->convert(new InMemoryRawResult());
+
+        $this->assertSame($multiPart, $result);
     }
 
     public function testConvertMultiPartResultWithoutTextResultIsUntouched()
