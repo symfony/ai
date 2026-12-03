@@ -371,7 +371,7 @@ final class StoreTest extends TestCase
         $this->assertNull($store->find('123e4567-e89b-12d3-a456-426614174000'));
     }
 
-    public function testStoreCannotFindOnInvalidResponse()
+    public function testStoreReturnsNullWhenFindingAnIdThatIsNotAUuid()
     {
         $httpClient = new MockHttpClient([
             new JsonMockResponse([
@@ -384,10 +384,25 @@ final class StoreTest extends TestCase
 
         $store = new Store($httpClient, 'test');
 
+        $this->assertNull($store->find('foo'));
+    }
+
+    public function testStoreCannotFindOnInvalidResponse()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'error' => [['message' => 'has multi-tenancy enabled, but request was without tenant']],
+            ], [
+                'http_code' => 422,
+            ]),
+        ], 'http://127.0.0.1:8080');
+
+        $store = new Store($httpClient, 'test');
+
         $this->expectException(ClientException::class);
-        $this->expectExceptionMessage('HTTP 422 returned for "http://127.0.0.1:8080/v1/objects/test/foo".');
+        $this->expectExceptionMessage('HTTP 422 returned for "http://127.0.0.1:8080/v1/objects/test/123e4567-e89b-12d3-a456-426614174000".');
         $this->expectExceptionCode(422);
-        $store->find('foo');
+        $store->find('123e4567-e89b-12d3-a456-426614174000');
     }
 
     public function testStoreCanFindSimilarDocuments()

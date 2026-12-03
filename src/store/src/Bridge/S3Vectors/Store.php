@@ -212,7 +212,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         } while ([] !== $keys);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $result = $this->client->getVectors([
             'vectorBucketName' => $this->vectorBucketName,

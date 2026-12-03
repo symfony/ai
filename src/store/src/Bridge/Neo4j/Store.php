@@ -112,7 +112,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         ]);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $response = $this->request('POST', \sprintf('db/%s/query/v2', $this->databaseName), [
             'statement' => \sprintf('MATCH (n:%s {id: $id}) RETURN n LIMIT 1', $this->nodeName),

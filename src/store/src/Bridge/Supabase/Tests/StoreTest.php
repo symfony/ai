@@ -407,6 +407,19 @@ class StoreTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testFindReturnsNullForAnIdThatDoesNotCastToTheIdColumn()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse([
+            'code' => '22P02',
+            'details' => null,
+            'hint' => null,
+            'message' => 'invalid input syntax for type uuid: "not-a-uuid"',
+        ], ['http_code' => 400]));
+        $store = $this->createStore($httpClient);
+
+        $this->assertNull($store->find('not-a-uuid'));
+    }
+
     public function testFindThrowsExceptionOnHttpError()
     {
         $httpClient = new MockHttpClient(new MockResponse('Find failed', ['http_code' => 400]));

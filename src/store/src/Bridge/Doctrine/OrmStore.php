@@ -125,7 +125,7 @@ final class OrmStore implements StoreInterface
     /**
      * Returns null as well for an entity without a vector.
      */
-    public function find(string $id): ?EntityVectorDocument
+    public function find(string $id, array $options = []): ?EntityVectorDocument
     {
         $entity = $this->entityManager->find($this->entityClass, $id);
 

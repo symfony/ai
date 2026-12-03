@@ -174,7 +174,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         try {
             $json = $this->redis->rawCommand('JSON.GET', $this->keyPrefix.$id, '$');

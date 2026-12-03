@@ -84,7 +84,7 @@ final class Store implements ManagedStoreInterface, StoreInterface, ResetInterfa
         $this->documents = [];
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         // documents added again under the same id are kept, the last one is the current version
         foreach (array_reverse($this->documents) as $document) {

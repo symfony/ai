@@ -136,7 +136,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         ]);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         // entities/get does not escape the ids it puts in its filter, so a quote or a backslash would break the lookup
         $documents = $this->request('POST', 'v2/vectordb/entities/query', [

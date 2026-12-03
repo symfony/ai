@@ -101,7 +101,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->execute('POST', 'TRUNCATE TABLE {{ table }}');
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         // an id that is not a UUID matches no row instead of failing the query
         $results = $this

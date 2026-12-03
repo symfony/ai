@@ -404,6 +404,40 @@ final class StoreTest extends TestCase
         $this->assertNull($store->find('123e4567-e89b-12d3-a456-426614174000'));
     }
 
+    public function testStoreReturnsNullWhenFindingAnIdThatIsNotAPointId()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'status' => ['error' => 'Format error in JSON body: value not-a-uuid is not a valid point ID, valid values are either an unsigned integer or a UUID at line 1 column 22'],
+                'time' => 0.0,
+            ], [
+                'http_code' => 400,
+            ]),
+        ], 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+
+        $this->assertNull($store->find('not-a-uuid'));
+    }
+
+    public function testStoreCannotFindOnBadRequest()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'status' => ['error' => 'Bad request: something else went wrong'],
+                'time' => 0.0,
+            ], [
+                'http_code' => 400,
+            ]),
+        ], 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+
+        $this->expectException(ClientException::class);
+        $this->expectExceptionMessage('HTTP 400 returned for "http://127.0.0.1:6333/collections/test/points".');
+        $store->find('123e4567-e89b-12d3-a456-426614174000');
+    }
+
     public function testStoreCannotFindOnInvalidResponse()
     {
         $httpClient = new MockHttpClient([

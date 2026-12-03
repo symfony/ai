@@ -65,15 +65,16 @@ final class TraceableStore implements StoreInterface, ManagedStoreInterface, Res
         $this->store->add($documents);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $this->calls[] = [
             'method' => 'find',
             'ids' => $id,
+            'options' => $options,
             'called_at' => $this->clock->now(),
         ];
 
-        return $this->store->find($id);
+        return $this->store->find($id, $options);
     }
 
     public function findSimilar(string $id, array $options = []): iterable

@@ -352,7 +352,7 @@ This leads to a store implementing the following methods, where :class:`Symfony\
             // Implementation to remove all documents from the store
         }
 
-        public function find(string $id): ?VectorDocumentInterface
+        public function find(string $id, array $options = []): ?VectorDocumentInterface
         {
             // Implementation to read a document, with its vector, by id
             return null;
@@ -448,8 +448,10 @@ and there are no similar documents to a document the store does not have::
     $documents = $store->findSimilar((string) $product->getId(), ['limit' => 5]);
 
 It accepts the same options as a vector query of the store, and the ``limit`` option does not count the document
-itself. Most stores look the document up with ``find()`` and then run a vector query on its vector, while the
-Postgres store reads the vector in the same SQL query as the neighbors.
+itself. Without it, the default limit of the store applies, and the document may count in it: pass ``limit`` to
+get an exact number of neighbors. Most stores look the document up with ``find()``, with the same options, and
+then run a vector query on its vector, while the Postgres store reads the vector in the same SQL query as the
+neighbors.
 
 Counting documents
 ------------------

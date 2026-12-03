@@ -496,6 +496,16 @@ final class StoreTest extends TestCase
         $this->assertSame('other-id', $results[0]->getId());
     }
 
+    public function testFindSimilarThrowsWhenTheLimitLeavesNoRoomForTheDocument()
+    {
+        $store = new Store(new MockHttpClient(), 'random');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The "limit" option must not exceed 49, 50 given.');
+
+        $store->findSimilar('vector-id', ['limit' => 50]);
+    }
+
     public function testStoreSupportsVectorQuery()
     {
         $store = new Store(new MockHttpClient(), 'test_index');

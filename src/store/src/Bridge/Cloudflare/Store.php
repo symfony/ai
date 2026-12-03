@@ -31,9 +31,14 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
-    use FindSimilarTrait;
+    use FindSimilarTrait {
+        findSimilar as private findSimilarByVectorQuery;
+    }
 
     private const BATCH_SIZE = 1000;
+
+    // Vectorize caps "topK" at 50 when returning values or all metadata
+    private const MAX_LIMIT = 50;
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -161,7 +166,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         } while (null !== $cursor);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $response = $this->request('POST', \sprintf('vectorize/v2/indexes/%s/get_by_ids', $this->index), [
             'ids' => [$id],
@@ -182,6 +187,19 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
 
         return $this->convertToVectorDocument($vector);
+    }
+
+    /**
+     * @param array{limit?: positive-int} $options
+     */
+    public function findSimilar(string $id, array $options = []): iterable
+    {
+        // the vector query fetches one more document, as the document itself is left out
+        if (isset($options['limit']) && $options['limit'] >= self::MAX_LIMIT) {
+            throw new InvalidArgumentException(\sprintf('The "limit" option must not exceed %d, %d given.', self::MAX_LIMIT - 1, $options['limit']));
+        }
+
+        return $this->findSimilarByVectorQuery($id, $options);
     }
 
     public function supports(string $queryClass): bool
@@ -206,9 +224,8 @@ final class Store implements ManagedStoreInterface, StoreInterface
         ];
 
         if (isset($options['limit'])) {
-            // Vectorize caps "topK" at 50 when returning values or all metadata
-            if ($options['limit'] > 50) {
-                throw new InvalidArgumentException(\sprintf('The "limit" option must not exceed 50, %d given.', $options['limit']));
+            if ($options['limit'] > self::MAX_LIMIT) {
+                throw new InvalidArgumentException(\sprintf('The "limit" option must not exceed %d, %d given.', self::MAX_LIMIT, $options['limit']));
             }
 
             $payload['topK'] = $options['limit'];

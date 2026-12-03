@@ -1145,6 +1145,41 @@ final class StoreTest extends TestCase
         $this->assertNull($store->find('123e4567-e89b-12d3-a456-426614174000'));
     }
 
+    public function testFindReturnsNullForAnIdThatIsNotAUuid()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $pdo->expects($this->never())->method('prepare');
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $this->assertNull($store->find('foo'));
+    }
+
+    public function testFindAcceptsEveryUuidSpellingOfPostgres()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $statement = $this->createMock(\PDOStatement::class);
+
+        $pdo->expects($this->exactly(3))->method('prepare')->willReturn($statement);
+        $statement->method('fetch')->willReturn(false);
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $store->find('123E4567-E89B-12D3-A456-426614174000');
+        $store->find('{123e4567e89b12d3a456426614174000}');
+        $store->find('123e-4567-e89b-12d3-a456-4266-1417-4000');
+    }
+
+    public function testFindSimilarReturnsNothingForAnIdThatIsNotAUuid()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $pdo->expects($this->never())->method('prepare');
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $this->assertSame([], iterator_to_array($store->findSimilar('foo')));
+    }
+
     public function testFindSimilarRanksByTheVectorOfTheDocumentInASingleQuery()
     {
         $pdo = $this->createMock(\PDO::class);

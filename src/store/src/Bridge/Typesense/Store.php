@@ -31,7 +31,12 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
-    use FindSimilarTrait;
+    use FindSimilarTrait {
+        findSimilar as private findSimilarByVectorQuery;
+    }
+
+    // the hits are capped by "per_page", which defaults to 10 and can't exceed 250
+    private const MAX_LIMIT = 250;
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -112,7 +117,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->request('DELETE', \sprintf('collections/%s/documents?truncate=true', $this->collection), []);
     }
 
-    public function find(string $id): ?VectorDocumentInterface
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $response = $this->httpClient->request('GET', \sprintf('collections/%s/documents/%s', $this->collection, rawurlencode($id)));
 
@@ -124,6 +129,19 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
 
         return $this->convertToVectorDocument(['document' => $response->toArray()]);
+    }
+
+    /**
+     * @param array{limit?: positive-int} $options
+     */
+    public function findSimilar(string $id, array $options = []): iterable
+    {
+        // the vector query fetches one more document, as the document itself is left out
+        if (isset($options['limit']) && $options['limit'] >= self::MAX_LIMIT) {
+            throw new InvalidArgumentException(\sprintf('The "limit" option must not exceed %d, %d given.', self::MAX_LIMIT - 1, $options['limit']));
+        }
+
+        return $this->findSimilarByVectorQuery($id, $options);
     }
 
     public function supports(string $queryClass): bool
@@ -144,9 +162,8 @@ final class Store implements ManagedStoreInterface, StoreInterface
             throw new InvalidArgumentException('The "limit" option must be an integer.');
         }
 
-        // the hits are capped by "per_page", which defaults to 10 and can't exceed 250
-        if ($k > 250) {
-            throw new InvalidArgumentException(\sprintf('The "limit" option must not exceed 250, %d given.', $k));
+        if ($k > self::MAX_LIMIT) {
+            throw new InvalidArgumentException(\sprintf('The "limit" option must not exceed %d, %d given.', self::MAX_LIMIT, $k));
         }
 
         $search = [
