@@ -20,12 +20,16 @@ use Symfony\AI\Platform\Platform;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
+$registry = new ProviderRegistry();
+
 $platform = new Platform([
     GenericFactory::createProvider(
-        baseUrl: (new ProviderRegistry())->getApiBaseUrl('deepseek'),
+        baseUrl: $registry->getApiBaseUrl('deepseek'),
         apiKey: env('DEEPSEEK_API_KEY'),
         httpClient: http_client(),
         modelCatalog: new ModelCatalog('deepseek'),
+        completionsPath: $registry->getCompletionsPath('deepseek'),
+        embeddingsPath: $registry->getEmbeddingsPath('deepseek'),
         name: 'deepseek',
     ),
     AnthropicFactory::createProvider(env('ANTHROPIC_API_KEY'), http_client(), new ModelCatalog('anthropic')),
