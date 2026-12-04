@@ -26,6 +26,7 @@ final class ModelCatalogTest extends ModelCatalogTestCase
         yield 'MiniMax-M2.5' => ['MiniMax-M2.5', MiniMax::class, [Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING]];
         yield 'MiniMax-M2.7' => ['MiniMax-M2.7', MiniMax::class, [Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING]];
         yield 'MiniMax-M3' => ['MiniMax-M3', MiniMax::class, [Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING]];
+        yield 'MiniMax-M4' => ['MiniMax-M4', MiniMax::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::INPUT_VIDEO, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING]];
         yield 'speech-2.8-hd' => ['speech-2.8-hd', MiniMax::class, [Capability::TEXT_TO_SPEECH, Capability::TEXT_TO_SPEECH_ASYNC]];
         yield 'speech-2.8-turbo' => ['speech-2.8-turbo', MiniMax::class, [Capability::TEXT_TO_SPEECH, Capability::TEXT_TO_SPEECH_ASYNC]];
         yield 'speech-2.6-hd' => ['speech-2.6-hd', MiniMax::class, [Capability::TEXT_TO_SPEECH, Capability::TEXT_TO_SPEECH_ASYNC]];

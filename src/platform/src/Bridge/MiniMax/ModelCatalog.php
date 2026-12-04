@@ -66,6 +66,16 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STREAMING,
                 ],
             ],
+            'MiniMax-M4' => [
+                'class' => MiniMax::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::INPUT_IMAGE,
+                    Capability::INPUT_VIDEO,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                ],
+            ],
             'speech-2.8-hd' => [
                 'class' => MiniMax::class,
                 'capabilities' => [
