@@ -49,6 +49,8 @@ final class AiAssertionsTest extends WebTestCase
         // registered - even on a request that called no agent at all.
         self::assertToolRegistered('similarity_search');
         self::assertToolRegistered('movie_search');
+        self::assertToolRegistered('search_by_director');
+        self::assertToolRegistered('search_by_actor');
         self::assertToolRegistered('symfony_blog');
     }
 }
