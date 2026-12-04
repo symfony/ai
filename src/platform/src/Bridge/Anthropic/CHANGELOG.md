@@ -5,6 +5,7 @@ CHANGELOG
 ---
 
  * Add a prompt-caching breakpoint on the previous user message to keep cache hits across agent loop turns
+ * Pass the error `code` and `type` of a 400 response to `BadRequestException`
 
 0.14
 ----

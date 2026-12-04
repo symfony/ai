@@ -68,13 +68,17 @@ class ResultConverter implements ResultConverterInterface
         }
 
         if (400 === $response->getStatusCode()) {
-            $errorMessage = json_decode($response->getContent(false), true)['error']['message'] ?? 'Bad Request';
+            $error = json_decode($response->getContent(false), true)['error'] ?? [];
+            $errorMessage = $error['message'] ?? 'Bad Request';
 
             if (str_contains($errorMessage, 'prompt is too long')) {
                 throw new ExceedContextSizeException($errorMessage);
             }
 
-            throw new BadRequestException($errorMessage);
+            $errorCode = $error['code'] ?? null;
+            $errorType = $error['type'] ?? null;
+
+            throw new BadRequestException($errorMessage, \is_string($errorCode) ? $errorCode : null, \is_string($errorType) ? $errorType : null);
         }
 
         if (429 === $response->getStatusCode()) {

@@ -5,6 +5,7 @@ CHANGELOG
 ---
 
  * Add `Factory::createModelCatalog()` to build the API-based catalog on its own, e.g. to wrap it in a `CachedModelCatalog`
+ * Pass the error `code` and `type` of a 400 or 422 response to `BadRequestException`
 
 0.14
 ----

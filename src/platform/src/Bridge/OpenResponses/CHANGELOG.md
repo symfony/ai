@@ -6,6 +6,7 @@ CHANGELOG
 
  * Keep the phase of an answer (e.g. `final_answer`) on the result and replay it with the text on the next turn
  * Report `commentary` phase messages as `CommentaryResult` and commentary deltas instead of as part of the answer, and replay them with their phase on the next turn
+ * Pass the error `code` and `type` of a 400 response to `BadRequestException`
 
 0.14
 ----
