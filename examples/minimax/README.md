@@ -1,7 +1,7 @@
 # MiniMax Examples
 
 [MiniMax](https://platform.minimax.io) exposes several modalities through a single platform bridge:
-chat (with streaming and token usage), text-to-speech (synchronous and asynchronous), image
+chat (with streaming, token usage, image and video input), text-to-speech (synchronous and asynchronous), image
 generation, music generation and video generation.
 
 Set `MINI_MAX_API_KEY` in `examples/.env.local` before running the examples.
@@ -12,6 +12,13 @@ Set `MINI_MAX_API_KEY` in `examples/.env.local` before running the examples.
 php minimax/chat.php
 php minimax/chat-as-stream.php
 php minimax/chat-with-token-usage.php
+```
+
+`MiniMax-M4` also accepts images and video:
+
+```bash
+php minimax/image-input.php
+php minimax/video-input.php
 ```
 
 ## Text-to-speech
