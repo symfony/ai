@@ -48,6 +48,29 @@ Symfony\AI\Platform\Bridge\Mistral\Llm\TokenUsageExtractor::extract(): public fu
 Symfony\AI\Platform\Bridge\Mistral\Mistral: final class extends Symfony\AI\Platform\Model
 Symfony\AI\Platform\Bridge\Mistral\ModelCatalog: final class extends Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog
 Symfony\AI\Platform\Bridge\Mistral\ModelCatalog::__construct(): public function __construct(array $additionalModels = [])
+Symfony\AI\Platform\Bridge\Mistral\Moderation: final class extends Symfony\AI\Platform\Model
+Symfony\AI\Platform\Bridge\Mistral\Moderation\ModelClient: final class implements Symfony\AI\Platform\ModelClientInterface uses Symfony\AI\Platform\JsonBodyEncodingTrait
+Symfony\AI\Platform\Bridge\Mistral\Moderation\ModelClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $apiKey, string $baseUrl = 'https://api.mistral.ai')
+Symfony\AI\Platform\Bridge\Mistral\Moderation\ModelClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult
+Symfony\AI\Platform\Bridge\Mistral\Moderation\ModelClient::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
+Symfony\AI\Platform\Bridge\Mistral\Moderation\ResultConverter: final class implements Symfony\AI\Platform\ResultConverterInterface uses Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait
+Symfony\AI\Platform\Bridge\Mistral\Moderation\ResultConverter::convert(): public function convert(Symfony\AI\Platform\Result\RawResultInterface $result, array $options = []): Symfony\AI\Platform\Result\ObjectResult
+Symfony\AI\Platform\Bridge\Mistral\Moderation\ResultConverter::getTokenUsageExtractor(): public function getTokenUsageExtractor(): Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface
+Symfony\AI\Platform\Bridge\Mistral\Moderation\ResultConverter::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\ModerationResult: final class
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\ModerationResult::__construct(): public function __construct(array $verdicts, string $id, string $model)
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\ModerationResult::getFlaggedCategories(): public function getFlaggedCategories(): array
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\ModerationResult::getId(): public function getId(): string
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\ModerationResult::getModel(): public function getModel(): string
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\ModerationResult::getVerdicts(): public function getVerdicts(): array
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\ModerationResult::isFlagged(): public function isFlagged(): bool
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\Verdict: final class
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\Verdict::__construct(): public function __construct(array $categories, array $scores)
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\Verdict::getCategories(): public function getCategories(): array
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\Verdict::getFlaggedCategories(): public function getFlaggedCategories(): array
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\Verdict::getScore(): public function getScore(string $category): float|null
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\Verdict::getScores(): public function getScores(): array
+Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\Verdict::isFlagged(): public function isFlagged(): bool
 Symfony\AI\Platform\Bridge\Mistral\Ocr: final class extends Symfony\AI\Platform\Model
 Symfony\AI\Platform\Bridge\Mistral\Ocr\ModelClient: final class implements Symfony\AI\Platform\ModelClientInterface
 Symfony\AI\Platform\Bridge\Mistral\Ocr\ModelClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $apiKey, string $baseUrl = 'https://api.mistral.ai')
