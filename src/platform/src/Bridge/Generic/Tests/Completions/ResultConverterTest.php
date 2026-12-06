@@ -884,6 +884,52 @@ class ResultConverterTest extends TestCase
         $this->assertSame(['city' => 'Beijing'], $completed[0]->getArguments());
     }
 
+    public function testStreamingTextPrecedesTheToolCallOfTheSameChunk()
+    {
+        $events = [
+            ['choices' => [['index' => 0, 'delta' => ['reasoning_content' => 'I need the weather.']]]],
+            ['choices' => [['index' => 0, 'delta' => [
+                'content' => 'Let me check',
+                'tool_calls' => [
+                    ['index' => 0, 'id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'get_weather', 'arguments' => '{"city":"Beijing"}']],
+                ],
+            ]]]],
+            ['choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'tool_calls']]],
+        ];
+
+        $streamResult = (new ResultConverter())->convert(new InMemoryRawResult([], $events, $this->httpResponseStub()), ['stream' => true]);
+        $this->assertInstanceOf(StreamResult::class, $streamResult);
+
+        $this->assertSame([
+            ThinkingDelta::class,
+            ThinkingComplete::class,
+            TextDelta::class,
+            ToolCallStart::class,
+            ToolInputDelta::class,
+            ToolCallComplete::class,
+            MetadataDelta::class,
+        ], array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($streamResult->getContent(), false)));
+    }
+
+    public function testStreamingEmptyToolCallsDoNotSplitTheReasoning()
+    {
+        $events = [
+            ['choices' => [['index' => 0, 'delta' => ['reasoning_content' => 'I need ', 'tool_calls' => []]]]],
+            ['choices' => [['index' => 0, 'delta' => ['reasoning_content' => 'the weather.', 'tool_calls' => []]]]],
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['index' => 0, 'id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'get_weather', 'arguments' => '{"city":"Beijing"}']],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'tool_calls']]],
+        ];
+
+        $streamResult = (new ResultConverter())->convert(new InMemoryRawResult([], $events, $this->httpResponseStub()), ['stream' => true]);
+        $this->assertInstanceOf(StreamResult::class, $streamResult);
+
+        $thinkingCompletes = array_values(array_filter(iterator_to_array($streamResult->getContent(), false), static fn (DeltaInterface $delta): bool => $delta instanceof ThinkingComplete));
+        $this->assertCount(1, $thinkingCompletes);
+        $this->assertSame('I need the weather.', $thinkingCompletes[0]->getThinking());
+    }
+
     public function testStreamingToolCallsWithEmptyStringIdOnContinuationChunks()
     {
         // Some OpenAI-compatible providers (e.g. Alibaba Cloud Qwen / DashScope) send the tool-call
