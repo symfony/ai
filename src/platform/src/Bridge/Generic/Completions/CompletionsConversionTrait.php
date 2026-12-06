@@ -89,7 +89,16 @@ trait CompletionsConversionTrait
 
             yield from $this->yieldChunkMetadata($data);
 
+            $delta = $data['choices'][0]['delta'] ?? [];
+            $reasoning = yield from $this->yieldContentDeltas($delta, $reasoning);
+
             if ($this->streamIsToolCall($data)) {
+                // ToolCallStart closes the listener's open thinking part; a later completion would repeat the reasoning.
+                if ('' !== $reasoning && [] !== $delta['tool_calls']) {
+                    yield new ThinkingComplete($reasoning);
+                    $reasoning = '';
+                }
+
                 yield from $this->yieldToolCallDeltas($toolCalls, $data);
                 $toolCalls = $this->convertStreamToToolCalls($toolCalls, $data);
             }
@@ -102,8 +111,6 @@ trait CompletionsConversionTrait
                 $sawToolCallComplete = true;
                 yield new ToolCallComplete(array_map($this->convertToolCall(...), $toolCalls));
             }
-
-            $reasoning = yield from $this->yieldContentDeltas($data['choices'][0]['delta'] ?? [], $reasoning);
         }
 
         if ('' !== $reasoning) {
