@@ -241,6 +241,11 @@ compiled container. Classes that are not registered as services (for example exc
 For fully custom registration logic you can implement ``Mcp\Server\Capability\Registry\Loader\LoaderInterface``;
 implementations are autoconfigured with the ``mcp.loader`` tag and run when the server is built.
 
+Building a server still turns every registered capability into its protocol definition, which resolves
+each handler through reflection. Outside of debug mode, the bundle stores the finished definitions in
+the ``cache.system`` pool and reuses them on the following requests. The cache entry is keyed on the
+registered capabilities, so it needs no manual invalidation.
+
 Exposing capabilities
 .....................
 

@@ -9,6 +9,8 @@ CHANGELOG
  * Bind handshake-era sessions to the user identifier of the authenticated user, or to the `mcp.principal`
    request attribute
  * Add support for `#[IsGranted]` on tools called over HTTP, checked by Symfony before the MCP server runs
+ * Cache the built tools, prompts, resources and resource templates of each server in `cache.system` instead of
+   reflecting every handler when a server is built, unless `kernel.debug` is enabled
 
 0.15
 ----
