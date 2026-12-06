@@ -55,6 +55,7 @@ use Symfony\AI\McpBundle\Command\DebugCommand;
 use Symfony\AI\McpBundle\Command\McpCommand;
 use Symfony\AI\McpBundle\Controller\McpController;
 use Symfony\AI\McpBundle\DependencyInjection\McpAppPass;
+use Symfony\AI\McpBundle\DependencyInjection\McpCachePass;
 use Symfony\AI\McpBundle\DependencyInjection\McpPass;
 use Symfony\AI\McpBundle\Exception\LogicException;
 use Symfony\AI\McpBundle\Http\MiddlewareFactory;
@@ -143,9 +144,11 @@ final class McpBundle extends AbstractBundle
     public function build(ContainerBuilder $container): void
     {
         // McpAppPass runs before McpPass so the bound app-renderer handler services it creates are
-        // included in the handler service locators McpPass builds.
+        // included in the handler service locators McpPass builds. McpCachePass runs last so it can
+        // move all element registrations, app elements included, into the cached loader.
         $container->addCompilerPass(new McpAppPass(), priority: 10);
         $container->addCompilerPass(new McpPass());
+        $container->addCompilerPass(new McpCachePass(), priority: -10);
     }
 
     /**
