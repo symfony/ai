@@ -18,6 +18,7 @@ Symfony\AI\Platform\Capability::OUTPUT_IMAGE: case
 Symfony\AI\Platform\Capability::OUTPUT_STREAMING: case
 Symfony\AI\Platform\Capability::OUTPUT_STRUCTURED: case
 Symfony\AI\Platform\Capability::OUTPUT_TEXT: case
+Symfony\AI\Platform\Capability::OUTPUT_VIDEO: case
 Symfony\AI\Platform\Capability::REALTIME_SESSION: case
 Symfony\AI\Platform\Capability::RERANKING: case
 Symfony\AI\Platform\Capability::SPEECH_TO_TEXT: case

@@ -258,6 +258,35 @@ final class ModelApiCatalogTest extends TestCase
         $this->assertContains(Capability::OUTPUT_IMAGE, $model->getCapabilities());
     }
 
+    public function testGetModelWithVideoOutputModality()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'data' => [
+                    [
+                        'id' => 'google/gemini-omni-1.2-flash',
+                        'architecture' => [
+                            'input_modalities' => ['text'],
+                            'output_modalities' => ['text', 'video'],
+                        ],
+                    ],
+                ],
+            ]),
+            new JsonMockResponse([
+                'data' => [],
+            ]),
+            new JsonMockResponse([
+                'data' => [],
+            ]),
+        ]);
+
+        $catalog = new ModelApiCatalog($httpClient);
+        $model = $catalog->getModel('google/gemini-omni-1.2-flash');
+
+        $this->assertContains(Capability::OUTPUT_TEXT, $model->getCapabilities());
+        $this->assertContains(Capability::OUTPUT_VIDEO, $model->getCapabilities());
+    }
+
     public function testPresetModelStillWorksWithApiCatalog()
     {
         $httpClient = new MockHttpClient([
