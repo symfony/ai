@@ -20,6 +20,11 @@ parameters:
             identifier: 'symfonyAi.forbidNativeException'
             path: tests/*
             reportUnmatched: false
+        -
+            # the test hands an object to a parameter documented as string|iterable<string>|null, newer PHPStan versions do not report it
+            identifier: argument.type
+            path: tests/Indexer/SourceIndexerTest.php
+            reportUnmatched: false
 
 services:
     - # Conditionally enabled by bleeding edge in phpstan/phpstan-phpunit 2.x
