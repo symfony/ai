@@ -302,6 +302,15 @@ AI Bundle
    +            default: ~
    ```
 
+ * Every platform accepts several named instances. The flat configuration stays valid and is read as the instance
+   `default`, but the container changes for code that reads it:
+
+   * `ai.platform.<type>` is an alias of `ai.platform.<type>.default`. `$container->getDefinition('ai.platform.openai')`
+     throws, use `findDefinition()` or the id `ai.platform.openai.default`. Compiler passes that read the definition by
+     the old id have to do the same. `platform: 'ai.platform.openai'` in an agent keeps working.
+   * The service of the `default` instance carries two `ai.platform` tags, `openai.default` first and `openai` second.
+     Code that reads `$tags[0]['name']` sees `openai.default`.
+
 Chat
 ----
 
