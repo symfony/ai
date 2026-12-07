@@ -1,0 +1,21 @@
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-10-31T18:30:45Z
+
+@chr-hertel I like this change, but please have a closer look.
+
+---------------------------------------------------------------------------
+
+by VincentLanglet at 2026-11-16T13:20:10Z
+
+Hi @wachterjohannes @chr-hertel
+
+Could you review/gives some feedback. I'd like avoid multiple rebase/conflicts.
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-11-16T13:44:18Z
+
+Sounds good to me - I initially differentiated for providers who don't need it, but streamlining makes sense and even OpenAI, Gemini, Mistral, etc. support multiple endpoints or other reasons 👍
+
+edit: reviews later
