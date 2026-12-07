@@ -1,0 +1,75 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-10-22T21:51:51Z
+
+Really like the idea and it's another proof that the plain array is getting a bit annoying ... `unset` all over :thinking:
+
+Since with #2622 we started to streamline some options, and will continue with #2714, i'm wondering if we should demote basically _everything else_ to a `provider_options` / `PlatformOptions::PROVIDER_OPTIONS` key cc @symfony/ai WDYT?
+
+```php
+$result = $this->platform->invoke($model, $input, [
+    PlatformOptions::TEMPERATURE => 0,
+    PlatformOptions::HTTP_OPTIONS => ['timeout' => 60],
+    PlatformOptions::PROVIDER_OPTIONS => ['something_specific' => 'abc'],
+    PlatformOptions::RESPONSE_FORMAT => MathReasoning::class,
+]);
+```
+or is that too annoying?
+
+---
+
+PS: needs a rebase, please
+
+---------------------------------------------------------------------------
+
+by VincentLanglet at 2026-10-23T08:02:40Z
+
+> Since with #2622 we started to streamline some options, and will continue with #2714, i'm wondering if we should demote basically _everything else_ to a `provider_options` / `PlatformOptions::PROVIDER_OPTIONS` key cc @symfony/ai WDYT?
+
+I think this is a good idea indeed because it should avoid having to unset values every time.
+
+> PS: needs a rebase, please
+
+Done
+
+---------------------------------------------------------------------------
+
+by VincentLanglet at 2026-10-23T13:14:59Z
+
+> * `HuggingFace\Pipeline\ModelClient` forwards all options as `parameters`, so `http_options` ends up in the request body (checked: `{"inputs":"hello","parameters":{"http_options":{"max_duration":30}}}`) and is not applied. `Voyage\Reranker\ModelClient` and `Ollama\DecisionModelClient` ignore it silently.
+> * The job clients of EdenAi, Higgsfield, MiniMax and Venice do not read it either, while the docs say every bridge calling its provider over HTTP supports it. Please cover them or narrow the sentence.
+
+I added a new commit with theses feedbacks @wachterjohannes
+
+---------------------------------------------------------------------------
+
+by VincentLanglet at 2026-10-26T07:17:07Z
+
+> Two clients still send `http_options` in the request body instead of applying it:
+>
+> * `Perplexity\ModelClient` does `array_merge($options, $payload)` into the body.
+> * `HuggingFace\ModelClient` (not the Pipeline one) puts all remaining options into `json.parameters`.
+
+I checked and I think it's already supported and tested @wachterjohannes.
+
+  - Perplexity: no change needed. Perplexity\ModelClient inherits request() from OpenResponses\ModelClient, which removes http_options before calling createBody(). So the array_merge($options, …) there never sees it. The existing testHttpOptionsAreSentWithTheRequest already asserts the exact body ({"preset":"fast","messages":[…]}) and that max_duration is applied.
+
+  - HuggingFace: there is no HuggingFace\ModelClient, only Pipeline\ModelClient and Completions\ModelClient. The Pipeline one was the client that put options into parameters, and the "Review" commit already fixes it. Completions delegates to the Generic client, which already handles the option.
+
+  - Albert: no change needed. Its factory only uses the Generic Completions and Embeddings clients, which already handle it.
+
+  - OpenAI batch: fixed. submitBatch() passed all options, http_options included, to createBody(), so they landed in the body of every JSONL line. Gpt/ModelClient.php now removes http_options together with batch. That matches the docs, which say the batch path ignores the option. In testItSubmitsABatchOfInputsInsteadOfOneRequest, the comment said HTTP options were left out but the test never passed any. It now passes http_options and asserts they don't appear in the batch body.
+
+---------------------------------------------------------------------------
+
+by VincentLanglet at 2026-11-16T13:36:41Z
+
+If I understand I need to wait for https://github.com/symfony/ai/pull/2957 first and solve the conflict after ?
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-11-16T13:46:48Z
+
+> If I understand I need to wait for [#2957](https://github.com/symfony/ai/pull/2957) first and solve the conflict after ?
+
+exactly - was a bit reluctant yesterday to merge it in already, #2957 doesn't feel 100% right yet
