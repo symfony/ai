@@ -44,6 +44,10 @@ jobs:
                   working-directory: ${{ matrix.app.directory }}
                   composer-options: '--no-scripts'
 
+            # Composer plugins ignore --no-scripts: the Mate one rewrites the demo's agent instructions for the released extensions
+            - name: Discard files rewritten by Composer plugins
+              run: git checkout -- .
+
             - name: Update importmap
               uses: chr-hertel/symfony-asset-mapper-update@61e0023f4f04a1b9ce184377149ed1171009656a # 1.0.1
               with:
