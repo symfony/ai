@@ -48,8 +48,8 @@ final class ModelCatalogTest extends ModelCatalogTestCase
             ],
         ];
 
-        yield 'google/gemini-2.5-flash structured' => [
-            'google/gemini-2.5-flash',
+        yield 'google/gemini-3.5-flash structured' => [
+            'google/gemini-3.5-flash',
             CompletionsModel::class,
             [
                 Capability::OUTPUT_STREAMING,
