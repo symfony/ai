@@ -48,8 +48,11 @@ final class ResultConverter implements ResultConverterInterface
         }
 
         if (400 === $response->getStatusCode()) {
-            $errorMessage = json_decode($response->getContent(false), true)['error']['message'] ?? 'Bad Request';
-            throw new BadRequestException($errorMessage);
+            $error = json_decode($response->getContent(false), true)['error'] ?? [];
+            $errorCode = $error['code'] ?? null;
+            $errorType = $error['type'] ?? null;
+
+            throw new BadRequestException($error['message'] ?? 'Bad Request', providerCode: \is_string($errorCode) ? $errorCode : null, errorType: \is_string($errorType) ? $errorType : null);
         }
 
         if (429 === $response->getStatusCode()) {

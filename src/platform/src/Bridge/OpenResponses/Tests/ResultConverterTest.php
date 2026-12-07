@@ -1539,6 +1539,27 @@ final class ResultConverterTest extends TestCase
         $converter->convert(new RawHttpResult($httpResponse));
     }
 
+    public function testKeepsTheProviderErrorCodeAndTypeOnBadRequest()
+    {
+        $httpResponse = $this->createStub(ResponseInterface::class);
+        $httpResponse->method('getStatusCode')->willReturn(400);
+        $httpResponse->method('getContent')->willReturn(json_encode([
+            'error' => [
+                'message' => 'Invalid value.',
+                'type' => 'invalid_request_error',
+                'code' => 'invalid_value',
+            ],
+        ]));
+
+        try {
+            (new ResultConverter())->convert(new RawHttpResult($httpResponse));
+            $this->fail('Expected BadRequestException.');
+        } catch (BadRequestException $e) {
+            $this->assertSame('invalid_value', $e->getProviderCode());
+            $this->assertSame('invalid_request_error', $e->getErrorType());
+        }
+    }
+
     public function testThrowsBadRequestExceptionOnBadRequestResponseWithNoResponseBody()
     {
         $converter = new ResultConverter();
