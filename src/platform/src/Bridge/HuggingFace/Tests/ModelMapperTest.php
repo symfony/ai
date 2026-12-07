@@ -23,13 +23,14 @@ use Symfony\AI\Platform\Bridge\HuggingFace\TextToImage;
 use Symfony\AI\Platform\Capability;
 
 /**
+ * @phpstan-import-type ChatModel from ModelMapper
  * @phpstan-import-type HubModel from ModelMapper
  */
 final class ModelMapperTest extends TestCase
 {
     public function testMapsChatModelWithFeaturesOfAllLiveProviders()
     {
-        $definition = ModelMapper::map(self::chatModel());
+        $definition = ModelMapper::map(self::hubChatModel(), chatModel: self::routerChatModel());
 
         $this->assertSame(Completions::class, $definition['class'] ?? null);
         $this->assertSame([
@@ -43,7 +44,28 @@ final class ModelMapperTest extends TestCase
 
     public function testMapsChatModelWithFeaturesOfTheGivenProviderOnly()
     {
-        $definition = ModelMapper::map(self::chatModel(), 'novita');
+        $definition = ModelMapper::map(self::hubChatModel(), 'novita', self::routerChatModel());
+
+        $this->assertSame(Completions::class, $definition['class'] ?? null);
+        $this->assertSame([Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING], $definition['capabilities'] ?? null);
+    }
+
+    public function testIgnoresFeaturesOfProvidersTheHubDoesNotList()
+    {
+        $definition = ModelMapper::map(self::hubChatModel(), chatModel: [
+            'id' => 'meta-llama/Llama-3.1-8B-Instruct',
+            'providers' => [
+                ['provider' => 'novita', 'status' => 'live', 'supports_tools' => false, 'supports_structured_output' => false],
+                ['provider' => 'cerebras', 'status' => 'live', 'supports_tools' => true, 'supports_structured_output' => true],
+            ],
+        ]);
+
+        $this->assertSame([Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING], $definition['capabilities'] ?? null);
+    }
+
+    public function testMapsChatModelWithoutFeaturesWhenTheRouterDoesNotListIt()
+    {
+        $definition = ModelMapper::map(self::hubChatModel());
 
         $this->assertSame(Completions::class, $definition['class'] ?? null);
         $this->assertSame([Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING], $definition['capabilities'] ?? null);
@@ -51,12 +73,12 @@ final class ModelMapperTest extends TestCase
 
     public function testIgnoresProvidersThatAreNotLive()
     {
-        $this->assertNull(ModelMapper::map(self::chatModel(), 'groq'));
+        $this->assertNull(ModelMapper::map(self::hubChatModel(), 'groq', self::routerChatModel()));
     }
 
     public function testReturnsNullForProviderThatDoesNotServeTheModel()
     {
-        $this->assertNull(ModelMapper::map(self::chatModel(), 'cerebras'));
+        $this->assertNull(ModelMapper::map(self::hubChatModel(), 'cerebras', self::routerChatModel()));
     }
 
     public function testAddsImageInputForImageTextToTextModels()
@@ -155,17 +177,34 @@ final class ModelMapperTest extends TestCase
     /**
      * @return HubModel
      */
-    private static function chatModel(): array
+    private static function hubChatModel(): array
     {
         return [
             'id' => 'meta-llama/Llama-3.1-8B-Instruct',
             'pipeline_tag' => 'text-generation',
             'inferenceProviderMapping' => [
-                ['provider' => 'novita', 'status' => 'live', 'task' => 'conversational', 'type' => 'single-model', 'features' => ['structuredOutput' => false, 'toolCalling' => false]],
-                ['provider' => 'nscale', 'status' => 'live', 'task' => 'conversational', 'type' => 'single-model', 'features' => ['structuredOutput' => true, 'toolCalling' => false]],
-                ['provider' => 'featherless-ai', 'status' => 'live', 'task' => 'conversational', 'type' => 'single-model', 'features' => null],
-                ['provider' => 'deepinfra', 'status' => 'live', 'task' => 'conversational', 'type' => 'single-model', 'features' => ['structuredOutput' => false, 'toolCalling' => true]],
-                ['provider' => 'groq', 'status' => 'error', 'task' => 'conversational', 'type' => 'single-model', 'features' => ['structuredOutput' => true, 'toolCalling' => true]],
+                ['provider' => 'novita', 'status' => 'live', 'task' => 'conversational', 'type' => 'single-model'],
+                ['provider' => 'nscale', 'status' => 'live', 'task' => 'conversational', 'type' => 'single-model'],
+                ['provider' => 'featherless-ai', 'status' => 'live', 'task' => 'conversational', 'type' => 'single-model'],
+                ['provider' => 'deepinfra', 'status' => 'live', 'task' => 'conversational', 'type' => 'single-model'],
+                ['provider' => 'groq', 'status' => 'error', 'task' => 'conversational', 'type' => 'single-model'],
+            ],
+        ];
+    }
+
+    /**
+     * @return ChatModel
+     */
+    private static function routerChatModel(): array
+    {
+        return [
+            'id' => 'meta-llama/Llama-3.1-8B-Instruct',
+            'providers' => [
+                ['provider' => 'novita', 'status' => 'live', 'supports_tools' => false, 'supports_structured_output' => false],
+                ['provider' => 'nscale', 'status' => 'live', 'supports_tools' => false, 'supports_structured_output' => true],
+                ['provider' => 'featherless-ai', 'status' => 'live'],
+                ['provider' => 'deepinfra', 'status' => 'live', 'supports_tools' => true, 'supports_structured_output' => false],
+                ['provider' => 'groq', 'status' => 'error', 'supports_tools' => true, 'supports_structured_output' => true],
             ],
         ];
     }

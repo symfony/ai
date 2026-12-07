@@ -22,12 +22,21 @@ use Symfony\AI\Platform\Model;
  *     status: string,
  *     task: string,
  *     type?: string,
- *     features?: array{toolCalling?: bool, structuredOutput?: bool}|null,
  * }
  * @phpstan-type HubModel array{
  *     id: string,
  *     pipeline_tag?: string|null,
  *     inferenceProviderMapping?: list<ProviderMapping>|array<string, ProviderMapping>|null,
+ * }
+ * @phpstan-type ChatProvider array{
+ *     provider: string,
+ *     status: string,
+ *     supports_tools?: bool,
+ *     supports_structured_output?: bool,
+ * }
+ * @phpstan-type ChatModel array{
+ *     id: string,
+ *     providers: list<ChatProvider>,
  * }
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -62,20 +71,21 @@ final class ModelMapper
     }
 
     /**
-     * @param HubModel $model
-     * @param ?string  $provider Only consider chat completion on this inference provider, any provider when null
+     * @param HubModel       $model
+     * @param ?string        $provider  Only consider chat completion on this inference provider, any provider when null
+     * @param ChatModel|null $chatModel The model in the router listing, which holds the features of each chat provider
      *
      * @return array{class: class-string<Model>, capabilities: list<Capability>}|null null if the model is not served by a supported task
      */
-    public static function map(array $model, ?string $provider = null): ?array
+    public static function map(array $model, ?string $provider = null, ?array $chatModel = null): ?array
     {
-        $chatMappings = [];
+        $chatProviders = [];
         $pipelineTask = null;
 
         foreach (self::getLiveMappings($model) as $mappingProvider => $mapping) {
             if ('conversational' === $mapping['task']) {
                 if (null === $provider || $provider === $mappingProvider) {
-                    $chatMappings[] = $mapping;
+                    $chatProviders[] = $mappingProvider;
                 }
 
                 continue;
@@ -87,8 +97,8 @@ final class ModelMapper
             }
         }
 
-        if ([] !== $chatMappings) {
-            return ['class' => Completions::class, 'capabilities' => self::getChatCapabilities($model, $chatMappings)];
+        if ([] !== $chatProviders) {
+            return ['class' => Completions::class, 'capabilities' => self::getChatCapabilities($model, $chatProviders, $chatModel)];
         }
 
         if (null !== $pipelineTask) {
@@ -116,12 +126,13 @@ final class ModelMapper
     }
 
     /**
-     * @param HubModel              $model
-     * @param list<ProviderMapping> $mappings
+     * @param HubModel       $model
+     * @param list<string>   $providers
+     * @param ChatModel|null $chatModel
      *
      * @return list<Capability>
      */
-    private static function getChatCapabilities(array $model, array $mappings): array
+    private static function getChatCapabilities(array $model, array $providers, ?array $chatModel): array
     {
         $capabilities = [Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING];
 
@@ -129,13 +140,16 @@ final class ModelMapper
             $capabilities[] = Capability::INPUT_IMAGE;
         }
 
-        $features = array_map(static fn (array $mapping): array => $mapping['features'] ?? [], $mappings);
+        $chatProviders = array_filter(
+            $chatModel['providers'] ?? [],
+            static fn (array $chatProvider): bool => 'live' === $chatProvider['status'] && \in_array($chatProvider['provider'], $providers, true),
+        );
 
-        if (\in_array(true, array_column($features, 'toolCalling'), true)) {
+        if (\in_array(true, array_column($chatProviders, 'supports_tools'), true)) {
             $capabilities[] = Capability::TOOL_CALLING;
         }
 
-        if (\in_array(true, array_column($features, 'structuredOutput'), true)) {
+        if (\in_array(true, array_column($chatProviders, 'supports_structured_output'), true)) {
             $capabilities[] = Capability::OUTPUT_STRUCTURED;
         }
 
