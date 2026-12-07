@@ -58,12 +58,13 @@ final class ModelApiCatalog extends AbstractModelCatalog
         if (!$this->modelsAreListed) {
             // Task pipelines run on hf-inference only, listed apart so they don't crowd chat models out of the limit
             $listedProviders = null === $this->provider ? ['all'] : array_unique([$this->provider, Provider::HF_INFERENCE]);
+            $chatModels = $this->apiClient->listChatModels();
 
             foreach ($listedProviders as $listedProvider) {
                 $filters = ['inference_provider' => $listedProvider, 'sort' => 'downloads'];
 
                 foreach ($this->apiClient->listModels($filters, self::LISTING_LIMIT) as $hubModel) {
-                    $definition = ModelMapper::map($hubModel, $this->provider);
+                    $definition = ModelMapper::map($hubModel, $this->provider, $chatModels[$hubModel['id']] ?? null);
 
                     if (null !== $definition) {
                         $this->models[$hubModel['id']] ??= $definition;
@@ -87,7 +88,15 @@ final class ModelApiCatalog extends AbstractModelCatalog
         // routers probe every provider, so unknown models are asked for on each invocation
         if (!isset($this->unknownModelIds[$modelId])) {
             $hubModel = $this->apiClient->findModel($modelId);
-            $definition = null !== $hubModel ? ModelMapper::map($hubModel, $this->provider) : null;
+
+            if (null !== $hubModel) {
+                $definition = ModelMapper::map($hubModel, $this->provider);
+
+                // the router only lists chat models
+                if (Completions::class === ($definition['class'] ?? null)) {
+                    $definition = ModelMapper::map($hubModel, $this->provider, $this->apiClient->getChatModel($modelId));
+                }
+            }
         }
 
         if (null === $definition) {

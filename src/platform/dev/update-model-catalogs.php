@@ -19,10 +19,11 @@
  * The OpenRouter bridge is sourced from the OpenRouter API, reusing the modality mapping already in
  * Symfony\AI\Platform\Bridge\OpenRouter\ModelApiCatalog.
  *
- * The HuggingFace bridge is sourced from the Hugging Face Hub API, reusing the task and capability
- * mapping of Symfony\AI\Platform\Bridge\HuggingFace\ModelMapper. Its list is rewritten instead of
- * merged, since models frequently go offline on Hugging Face Inference Providers. Pinned models are
- * always looked up, so they stay listed while they are served, even outside the most downloaded ones.
+ * The HuggingFace bridge is sourced from the Hugging Face Hub API and the chat model listing of its
+ * router, reusing the task and capability mapping of Symfony\AI\Platform\Bridge\HuggingFace\ModelMapper.
+ * Its list is rewritten instead of merged, since models frequently go offline on Hugging Face
+ * Inference Providers. Pinned models are always looked up, so they stay listed while they are
+ * served, even outside the most downloaded ones.
  *
  * Hand-curated entries win. Only OpenRouter removes models missing from its complete catalog.
  * Capability corrections stay manual. The content between the "// STATIC LIST START" and
@@ -262,6 +263,7 @@ function fetchOpenRouter(HttpClientInterface $http): array
 function fetchHuggingFace(HttpClientInterface $http): array
 {
     $apiClient = new HuggingFaceApiClient($http);
+    $chatModels = $apiClient->listChatModels();
     $models = [];
 
     foreach (['text-generation', 'image-text-to-text'] as $pipelineTag) {
@@ -271,7 +273,7 @@ function fetchHuggingFace(HttpClientInterface $http): array
                 static fn (array $mapping): bool => !in_array($mapping['provider'] ?? null, HUGGINGFACE_EXCLUDED_PROVIDERS, true),
             );
 
-            $definition = HuggingFaceModelMapper::map($model);
+            $definition = HuggingFaceModelMapper::map($model, chatModel: $chatModels[$model['id']] ?? null);
             if (HuggingFaceCompletions::class === ($definition['class'] ?? null)) {
                 $models[$model['id']] = $definition;
             }
@@ -282,7 +284,7 @@ function fetchHuggingFace(HttpClientInterface $http): array
         $filters = ['inference_provider' => 'hf-inference', 'pipeline_tag' => $task, 'sort' => 'downloads'];
 
         foreach ($apiClient->listModels($filters, HUGGINGFACE_MODELS_PER_PIPELINE) as $model) {
-            $definition = HuggingFaceModelMapper::map($model);
+            $definition = HuggingFaceModelMapper::map($model, chatModel: $chatModels[$model['id']] ?? null);
             if (null !== $definition) {
                 $models[$model['id']] ??= $definition;
             }
@@ -295,7 +297,7 @@ function fetchHuggingFace(HttpClientInterface $http): array
             continue;
         }
 
-        $definition = HuggingFaceModelMapper::map($model);
+        $definition = HuggingFaceModelMapper::map($model, chatModel: $chatModels[$modelId] ?? null);
         if (null !== $definition) {
             $models[$modelId] ??= $definition;
         }

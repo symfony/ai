@@ -30,6 +30,7 @@ Hugging Face Documentation
  * [OpenAI-compatible chat completions endpoint](https://huggingface.co/docs/inference-providers/index#alternative-openai-compatible-chat-completions-endpoint-chat-only)
  * [Function calling](https://huggingface.co/docs/inference-providers/guides/function-calling)
  * [Hub API: listing models](https://huggingface.co/docs/hub/en/api#get-apimodels)
+ * [Router: listing chat models with the features of each provider](https://huggingface.co/docs/inference-providers/hub-api#list-openai-compatible-models)
  * [Authentication / access tokens](https://huggingface.co/docs/hub/en/security-tokens)
 
 Model Discovery

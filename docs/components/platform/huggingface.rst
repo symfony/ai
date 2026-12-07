@@ -138,8 +138,8 @@ Model Catalog
 
 The default ``ModelCatalog`` lists the chat models of the inference providers and the most
 downloaded models of each task. It doesn't send any request. The list is generated from the
-Hugging Face Hub API and updated regularly. The capabilities of a chat model combine the features of all providers that
-serve it.
+Hugging Face Hub API and the chat model listing of its router, and updated regularly. The
+capabilities of a chat model combine the features of all providers that serve it.
 
 To use any other model, resolve models through the Hugging Face Hub API with the
 ``ModelApiCatalog``::
@@ -154,10 +154,10 @@ To use any other model, resolve models through the Hugging Face Hub API with the
 
     $platform = Factory::createPlatform('hf_your_api_key_here', Provider::NSCALE, $httpClient, $modelCatalog);
 
-The ``ModelApiCatalog`` sends one request per model and keeps the result for the lifetime of
-the catalog. It only returns chat models that the configured provider serves, with the
-features of this provider. If the Hub doesn't serve the model for a supported task, it throws
-a :class:`Symfony\\AI\\Platform\\Exception\\ModelNotFoundException`.
+The ``ModelApiCatalog`` looks each model up in the Hub API and in the chat models of the router,
+and keeps the result for the lifetime of the catalog. It only returns chat models that the
+configured provider serves, with the features of this provider. If the Hub doesn't serve the
+model for a supported task, it throws a :class:`Symfony\\AI\\Platform\\Exception\\ModelNotFoundException`.
 
 In the AI Bundle, enable the ``api`` option of the platform's ``model_catalog``, see
 :ref:`ai-bundle-model-catalog`:

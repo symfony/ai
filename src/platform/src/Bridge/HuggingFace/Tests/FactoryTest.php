@@ -174,6 +174,10 @@ final class FactoryTest extends TestCase
             $requestedUrls[] = $url;
             $headers = $options['normalized_headers'] ?? [];
 
+            if ('https://router.huggingface.co/v1/models' === $url) {
+                return new JsonMockResponse(['data' => []]);
+            }
+
             return new JsonMockResponse([]);
         });
 
@@ -181,9 +185,9 @@ final class FactoryTest extends TestCase
 
         $this->assertInstanceOf(ModelApiCatalog::class, $catalog);
         $this->assertSame([], $catalog->getModels());
-        $this->assertNotSame([], $requestedUrls);
-        $this->assertStringStartsWith('https://huggingface.co/api/models?', $requestedUrls[0]);
-        $this->assertStringContainsString('inference_provider=nscale', $requestedUrls[0]);
+        $this->assertCount(3, $requestedUrls);
+        $this->assertStringStartsWith('https://huggingface.co/api/models?', $requestedUrls[1]);
+        $this->assertStringContainsString('inference_provider=nscale', $requestedUrls[1]);
         $this->assertSame(['Authorization: Bearer secret'], $headers['authorization'] ?? []);
     }
 
