@@ -157,6 +157,10 @@ deptrac:
       collectors:
         - type: classLike
           value: Symfony\\AI\\Platform\\Bridge\\Cohere\\.*
+    - name: CursorPlatform
+      collectors:
+        - type: classLike
+          value: Symfony\\AI\\Platform\\Bridge\\Cursor\\.*
     - name: DecartPlatform
       collectors:
         - type: classLike
@@ -503,6 +507,8 @@ deptrac:
     CodexPlatform:
       - PlatformComponent
     CoherePlatform:
+      - PlatformComponent
+    CursorPlatform:
       - PlatformComponent
     DecartPlatform:
       - PlatformComponent

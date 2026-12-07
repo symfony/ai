@@ -6729,6 +6729,32 @@ class AiBundleTest extends TestCase
         $this->assertSame('my_custom_http_client', (string) $arguments[2]);
     }
 
+    public function testCursorConfiguration()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'cursor' => [
+                        'binary' => '/usr/local/bin/cursor-agent',
+                        'workspace' => '/var/workspace',
+                        'timeout' => 60.0,
+                        'environment' => ['CURSOR_API_KEY' => 'key'],
+                    ],
+                ],
+            ],
+        ]);
+
+        $arguments = $container->getDefinition('ai.platform.cursor')->getArguments();
+
+        $this->assertNull($arguments[0]);
+        $this->assertSame('/usr/local/bin/cursor-agent', $arguments[1]);
+        $this->assertSame('/var/workspace', $arguments[2]);
+        $this->assertSame(60.0, $arguments[3]);
+        $this->assertSame(['CURSOR_API_KEY' => 'key'], $arguments[4]);
+        $this->assertSame('ai.platform.model_catalog.cursor', (string) $arguments[5]);
+        $this->assertSame('http_client', (string) $arguments[11]);
+    }
+
     public function testTransformersPhpConfiguration()
     {
         $container = $this->buildContainer([
