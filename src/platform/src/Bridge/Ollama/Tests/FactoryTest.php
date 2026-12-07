@@ -145,6 +145,22 @@ final class FactoryTest extends TestCase
         $this->assertSame('Hello', $result->asText());
     }
 
+    public function testRequestsStayBelowAnEndpointPathPrefix()
+    {
+        $urls = [];
+        $httpClient = new MockHttpClient(function (string $method, string $url) use (&$urls): JsonMockResponse {
+            $urls[] = $url;
+
+            return str_ends_with($url, '/api/show')
+                ? new JsonMockResponse(['capabilities' => ['embedding']])
+                : new JsonMockResponse(['embeddings' => [[0.1, 0.2]]]);
+        });
+
+        Factory::createPlatform('https://host/ollama', httpClient: $httpClient)->invoke('nomic-embed-text', 'ping')->asVectors();
+
+        $this->assertSame(['https://host/ollama/api/show', 'https://host/ollama/api/embed'], $urls);
+    }
+
     public function testItGeneratesSpeechWithASpeechModel()
     {
         $httpClient = new MockHttpClient([
