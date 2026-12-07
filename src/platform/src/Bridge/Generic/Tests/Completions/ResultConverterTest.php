@@ -763,6 +763,39 @@ class ResultConverterTest extends TestCase
         $this->assertSame(['city' => 'Beijing'], $completed[0]->getArguments());
     }
 
+    public function testStreamingReasoningIsCompletedBeforeAToolCallWithoutContent()
+    {
+        $converter = new ResultConverter();
+
+        $events = [
+            ['choices' => [['index' => 0, 'delta' => ['reasoning_content' => 'I should call']]]],
+            ['choices' => [['index' => 0, 'delta' => ['reasoning_content' => ' the tool.']]]],
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [['index' => 0, 'id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'echo', 'arguments' => '']]]]]]],
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [['index' => 0, 'function' => ['arguments' => '{"text":"hi"}']]]]]]],
+            ['choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'tool_calls']]],
+        ];
+
+        $raw = new InMemoryRawResult([], $events, $this->httpResponseStub());
+        $streamResult = $converter->convert($raw, ['stream' => true]);
+
+        $this->assertInstanceOf(StreamResult::class, $streamResult);
+
+        $chunks = [];
+        foreach ($streamResult->getContent() as $part) {
+            $chunks[] = $part;
+        }
+
+        // The reasoning is completed exactly once, and before the tool call starts, so the rebuilt
+        // message is [Thinking, ToolCall] instead of [Thinking, ToolCall, Thinking].
+        $thinkingCompletes = array_values(array_filter($chunks, static fn ($c) => $c instanceof ThinkingComplete));
+        $this->assertCount(1, $thinkingCompletes);
+        $this->assertSame('I should call the tool.', $thinkingCompletes[0]->getThinking());
+
+        $completeIndex = array_key_first(array_filter($chunks, static fn ($c) => $c instanceof ThinkingComplete));
+        $startIndex = array_key_first(array_filter($chunks, static fn ($c) => $c instanceof ToolCallStart));
+        $this->assertLessThan($startIndex, $completeIndex);
+    }
+
     public function testStreamingToolCallsWithEmptyStringIdOnContinuationChunks()
     {
         // Some OpenAI-compatible providers (e.g. Alibaba Cloud Qwen / DashScope) send the tool-call
