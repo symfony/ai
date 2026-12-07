@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by ineersa at 2026-11-16T16:33:41Z
+
+Combined the stored-vector and GIN changes here; mixed hybrid search now reuses the stored text vector rather than reparsing each document. This includes an UPGRADE.md entry, so could a maintainer add the `BC Break` label? I do not have permission to set it.
