@@ -216,20 +216,23 @@ final class StreamResultTest extends TestCase
             yield new TextDelta('chunk2');
         })());
 
-        $capturedDeltas = [];
-        $result->addListener(new class($capturedDeltas) extends AbstractStreamListener {
-            /** @param array<DeltaInterface> $capturedDeltas */
-            public function __construct(private array &$capturedDeltas) /* @phpstan-ignore property.onlyWritten */
+        /** @var \ArrayObject<int, DeltaInterface> $captured */
+        $captured = new \ArrayObject();
+        $result->addListener(new class($captured) extends AbstractStreamListener {
+            /** @param \ArrayObject<int, DeltaInterface> $captured */
+            public function __construct(private \ArrayObject $captured)
             {
             }
 
             public function onDelta(DeltaEvent $event): void
             {
-                $this->capturedDeltas[] = $event->getDelta();
+                $this->captured->append($event->getDelta());
             }
         });
 
         iterator_to_array($result->getContent());
+
+        $capturedDeltas = $captured->getArrayCopy();
 
         $this->assertCount(2, $capturedDeltas);
         $this->assertInstanceOf(TextDelta::class, $capturedDeltas[0]);
