@@ -219,7 +219,7 @@ final class StreamResultTest extends TestCase
         $capturedDeltas = [];
         $result->addListener(new class($capturedDeltas) extends AbstractStreamListener {
             /** @param array<DeltaInterface> $capturedDeltas */
-            public function __construct(private array &$capturedDeltas) /* @phpstan-ignore property.onlyWritten */
+            public function __construct(private array &$capturedDeltas)
             {
             }
 

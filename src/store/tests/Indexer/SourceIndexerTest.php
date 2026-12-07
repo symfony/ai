@@ -167,7 +167,7 @@ final class SourceIndexerTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('SourceIndexer expects a string or iterable of strings');
 
-        $indexer->index(new TextDocument(Uuid::v4()->toString(), 'Test content')); /* @phpstan-ignore argument.type */
+        $indexer->index(new TextDocument(Uuid::v4()->toString(), 'Test content'));
     }
 
     public function testIndexThrowsExceptionForNonStringInIterable()
