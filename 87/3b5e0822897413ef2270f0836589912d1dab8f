@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by mateuscmtropical at 2026-12-04T12:30:42Z
+
+Thanks for the review. I renamed `getErrorCode()` to `getProviderCode()`, so it no longer clashes with #2807. I can change the name again if @chr-hertel prefers another one. The other throw sites now pass the code and the type too, with a test for each. The branch is also rebased on `main`.
