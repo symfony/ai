@@ -172,6 +172,27 @@ class ResultConverterTest extends TestCase
         yield 'server error' => [503, '{"error":{"message":{"detail":[{"msg":"x"}]}}}', ServerException::class, 'Server error (HTTP 503).'];
     }
 
+    #[DataProvider('provideErrorsWithCodeAndType')]
+    public function testKeepsTheProviderErrorCodeAndTypeOnBadRequest(string $body, int $statusCode)
+    {
+        try {
+            (new ResultConverter())->convert(new RawHttpResult($this->createResponse($body, $statusCode)));
+            $this->fail('Expected BadRequestException.');
+        } catch (BadRequestException $e) {
+            $this->assertSame('invalid_value', $e->getProviderCode());
+            $this->assertSame('invalid_request_error', $e->getErrorType());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function provideErrorsWithCodeAndType(): iterable
+    {
+        yield 'nested' => ['{"error":{"message":"Invalid input","type":"invalid_request_error","code":"invalid_value"}}', 400];
+        yield 'top level' => ['{"message":"Invalid input","type":"invalid_request_error","code":"invalid_value"}', 404];
+    }
+
     private function createResponse(string $body, int $statusCode): ResponseInterface
     {
         return (new MockHttpClient(new MockResponse($body, ['http_code' => $statusCode])))->request('POST', 'https://api.example.com/v1/embeddings');

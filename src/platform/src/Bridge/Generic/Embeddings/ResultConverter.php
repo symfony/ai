@@ -50,7 +50,10 @@ class ResultConverter implements ResultConverterInterface
         if (400 === $response->getStatusCode() || 404 === $response->getStatusCode()) {
             $error = json_decode($response->getContent(false), true);
             $errorMessage = $error['error']['message'] ?? $error['message'] ?? null;
-            throw new BadRequestException(\is_string($errorMessage) ? $errorMessage : 'Bad Request');
+            $errorCode = $error['error']['code'] ?? $error['code'] ?? null;
+            $errorType = $error['error']['type'] ?? $error['type'] ?? null;
+
+            throw new BadRequestException(\is_string($errorMessage) ? $errorMessage : 'Bad Request', providerCode: \is_string($errorCode) ? $errorCode : null, errorType: \is_string($errorType) ? $errorType : null);
         }
 
         if (429 === $response->getStatusCode()) {
