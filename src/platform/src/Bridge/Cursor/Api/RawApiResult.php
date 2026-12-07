@@ -87,7 +87,7 @@ final class RawApiResult implements RawResultInterface
             $data = \is_array($data) ? $data : [];
 
             if ('error' === $type) {
-                throw new RuntimeException(\sprintf('Cursor agent error "%s": %s', $data['code'] ?? 'unknown', $data['message'] ?? 'no message'));
+                throw new RuntimeException(\sprintf('Cursor agent error "%s": "%s"', $data['code'] ?? 'unknown', $data['message'] ?? 'no message'));
             }
 
             if (\in_array($data['status'] ?? null, self::ENDED_BADLY, true)) {
