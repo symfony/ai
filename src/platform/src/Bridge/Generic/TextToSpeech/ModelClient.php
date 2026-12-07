@@ -20,7 +20,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * This generic implementation is based on OpenAI's speech endpoint, which many local and hosted servers
- * (Kokoro-FastAPI, LocalAI, Speaches, VoiceStudio, ...) implement as well. The response body is the raw audio.
+ * (Kokoro-FastAPI, LocalAI, VoiceStudio, ...) implement as well. The response body is the raw audio.
  *
  * Options like "voice", "response_format", "speed" or "instructions" are passed through as they are, since
  * the accepted values depend on the server.

@@ -17,7 +17,7 @@ use Symfony\AI\Platform\Message\Content\Text;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
-// Any server implementing OpenAI's POST /v1/audio/speech, e.g. Kokoro-FastAPI, LocalAI, Speaches or VoiceStudio
+// Any server implementing OpenAI's POST /v1/audio/speech, e.g. Kokoro-FastAPI, LocalAI or VoiceStudio
 $platform = Factory::createPlatform(
     env('GENERIC_TTS_HOST_URL'),
     httpClient: http_client(),

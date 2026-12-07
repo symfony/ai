@@ -217,7 +217,7 @@ This requires to configure a :class:`Symfony\\AI\\Platform\\Bridge\\Generic\\Mod
 see `LiteLLM example`_ for more details.
 
 Servers that implement OpenAI's speech endpoint (``POST /v1/audio/speech``), like `Kokoro-FastAPI`_,
-`LocalAI`_, `Speaches`_ or `VoiceStudio`_, can be used for text to speech by enabling it on the factory and
+`LocalAI`_ or `VoiceStudio`_, can be used for text to speech by enabling it on the factory and
 registering a :class:`Symfony\\AI\\Platform\\Bridge\\Generic\\TextToSpeechModel`::
 
     use Symfony\AI\Platform\Bridge\Generic\Factory;
@@ -2448,7 +2448,6 @@ Code Examples
 .. _`LiteLLM example`: https://github.com/symfony/ai/blob/main/examples/litellm/chat.php
 .. _`Kokoro-FastAPI`: https://github.com/remsky/Kokoro-FastAPI
 .. _`LocalAI`: https://localai.io
-.. _`Speaches`: https://speaches.ai
 .. _`VoiceStudio`: https://github.com/debpalash/VoiceStudio
 .. _`Meta's Llama`: https://www.llama.com/
 .. _`Ollama`: https://ollama.com/
