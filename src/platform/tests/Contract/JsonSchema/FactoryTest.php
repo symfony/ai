@@ -22,6 +22,7 @@ use Symfony\AI\Platform\Contract\JsonSchema\Factory;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleBackedEnum;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\GroupedDto;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MapPropertyDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MathReasoning;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\PolymorphicType\ListOfPolymorphicTypesDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\SchemaAttributeValuesDto;
@@ -562,5 +563,27 @@ final class FactoryTest extends TestCase
         $actual = $this->factory->buildProperties(GroupedDto::class, ['serializer_groups' => ['read', 'write']]);
 
         $this->assertSame(['name', 'age', 'slug'], array_keys($actual['properties']));
+    }
+
+    public function testBuildPropertiesWithStringKeyedMap()
+    {
+        $expected = [
+            'type' => 'object',
+            'properties' => [
+                'labels' => [
+                    'type' => 'object',
+                    'additionalProperties' => ['type' => 'string'],
+                ],
+                'tags' => [
+                    'type' => 'array',
+                    'items' => ['type' => 'string'],
+                ],
+            ],
+            'additionalProperties' => false,
+        ];
+
+        $actual = $this->factory->buildProperties(MapPropertyDto::class);
+
+        $this->assertSame($expected, $actual);
     }
 }
