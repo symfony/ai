@@ -40,7 +40,7 @@ final class RawProcessResult implements RawResultInterface
         $this->process->wait();
 
         if (!$this->process->isSuccessful()) {
-            throw new RuntimeException(\sprintf('Codex CLI process failed: "%s"', $this->process->getErrorOutput()));
+            throw $this->createFailureException();
         }
 
         $output = $this->process->getOutput();
@@ -161,8 +161,58 @@ final class RawProcessResult implements RawResultInterface
         }
 
         if (!$this->process->isSuccessful()) {
-            throw new RuntimeException(\sprintf('Codex CLI process failed: "%s"', $this->process->getErrorOutput()));
+            throw $this->createFailureException();
         }
+    }
+
+    private function createFailureException(): RuntimeException
+    {
+        $reason = $this->extractResultError() ?? trim($this->process->getErrorOutput());
+
+        if ('' === $reason) {
+            $reason = \sprintf('exit code %d', $this->process->getExitCode() ?? -1);
+        }
+
+        return new RuntimeException(\sprintf('Codex CLI process failed: "%s"', $reason));
+    }
+
+    /**
+     * Reads the failure reason from the JSON stream on stdout, where Codex reports it as a
+     * `turn.failed` (or `error`) event, rather than on stderr.
+     */
+    private function extractResultError(): ?string
+    {
+        foreach (array_reverse(explode(\PHP_EOL, $this->process->getOutput())) as $line) {
+            $line = trim($line);
+
+            if ('' === $line) {
+                continue;
+            }
+
+            $decoded = json_decode($line, true);
+
+            if (!\is_array($decoded)) {
+                continue;
+            }
+
+            if ('turn.failed' === ($decoded['type'] ?? null) && \is_array($decoded['error'] ?? null)) {
+                $message = $decoded['error']['message'] ?? null;
+
+                if (\is_string($message) && '' !== $message) {
+                    return $message;
+                }
+            }
+
+            if ('error' === ($decoded['type'] ?? null)) {
+                $message = $decoded['message'] ?? null;
+
+                if (\is_string($message) && '' !== $message) {
+                    return $message;
+                }
+            }
+        }
+
+        return null;
     }
 
     public function getObject(): Process
