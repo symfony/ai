@@ -16,6 +16,8 @@ use Symfony\AI\Platform\Bridge\Anthropic\Claude;
 use Symfony\AI\Platform\Bridge\ClaudeCode\ClaudeCode;
 use Symfony\AI\Platform\Bridge\ClaudeCode\Contract\MessageBagNormalizer;
 use Symfony\AI\Platform\Contract;
+use Symfony\AI\Platform\Exception\MissingModelSupportException;
+use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 
@@ -121,6 +123,20 @@ final class MessageBagNormalizerTest extends TestCase
     /**
      * @return array<string, mixed>
      */
+    public function testNormalizeRefusesAnImageInAUserMessage()
+    {
+        // The CLI prompt is text only; an image used to be dropped silently, so the model answered
+        // about an image it never received (symfony/ai#3043).
+        $messageBag = new MessageBag(
+            Message::ofUser('What is in this image?', new Image('binary', 'image/png')),
+        );
+
+        $this->expectException(MissingModelSupportException::class);
+        $this->expectExceptionMessage('does not support "image input"');
+
+        $this->normalize($messageBag);
+    }
+
     private function normalize(MessageBag $messageBag): array
     {
         $contract = Contract::create([new MessageBagNormalizer()]);

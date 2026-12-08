@@ -12,7 +12,9 @@
 namespace Symfony\AI\Platform\Bridge\Codex\Contract;
 
 use Symfony\AI\Platform\Bridge\Codex\Codex;
+use Symfony\AI\Platform\Contract;
 use Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer;
+use Symfony\AI\Platform\Exception\MissingModelSupportException;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Model;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
@@ -60,9 +62,18 @@ final class MessageBagNormalizer extends ModelContractNormalizer implements Norm
                 $lastUserTexts[] = $message['content'];
             } elseif (\is_array($message['content'])) {
                 foreach ($message['content'] as $block) {
-                    if ('text' === ($block['type'] ?? null)) {
+                    $type = $block['type'] ?? null;
+                    if ('text' === $type) {
                         $lastUserTexts[] = $block['text'];
+                        continue;
                     }
+
+                    // The CLI prompt is text only. Silently dropping an image or audio block made the
+                    // model answer about input it never received, so refuse it instead (symfony/ai#3043).
+                    $model = $context[Contract::CONTEXT_MODEL];
+                    throw 'input_audio' === $type
+                        ? MissingModelSupportException::forAudioInput($model)
+                        : MissingModelSupportException::forImageInput($model);
                 }
             }
 
