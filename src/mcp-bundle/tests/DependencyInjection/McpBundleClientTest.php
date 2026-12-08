@@ -355,6 +355,46 @@ final class McpBundleClientTest extends TestCase
         $this->buildContainer($this->config(['my.client' => ['servers' => ['github' => ['transport' => 'http', 'url' => 'https://example.com/mcp']]]]));
     }
 
+    public function testExplicitNullClientOptionsBehaveLikeOmittedKeys()
+    {
+        // Since symfony/config 7.2 a stringNode() normalizes an explicit null to "". The handler and
+        // http_client options are nullable service ids checked against null, so the documented reference
+        // config (which sets them to null) advertised the capabilities and built new Reference("")
+        // ("a dependency on a non-existent service \"\""). scalarNode() keeps the null (symfony/ai#3006).
+        $container = $this->buildContainer($this->config([
+            'research' => [
+                'roots' => null,
+                'sampling' => null,
+                'elicitation' => null,
+                'servers' => [
+                    'github' => ['transport' => 'http', 'url' => 'https://example.com/mcp', 'http_client' => null],
+                ],
+            ],
+        ]));
+
+        $builder = $container->getDefinition('mcp.client.research.server.github.builder');
+
+        $requestHandlerCalls = array_values(array_filter(
+            $builder->getMethodCalls(),
+            static fn (array $call): bool => 'addRequestHandler' === $call[0],
+        ));
+        $this->assertSame([], $requestHandlerCalls, 'an explicit null handler must not register a request handler');
+
+        $capabilitiesCalls = array_values(array_filter(
+            $builder->getMethodCalls(),
+            static fn (array $call): bool => 'setCapabilities' === $call[0],
+        ));
+        $capabilities = $capabilitiesCalls[0][1][0];
+        $this->assertInstanceOf(Definition::class, $capabilities);
+        $this->assertFalse($capabilities->getArgument(0), 'the "roots" capability must not be advertised for an explicit null');
+        $this->assertFalse($capabilities->getArgument(2), 'the "sampling" capability must not be advertised for an explicit null');
+        $this->assertFalse($capabilities->getArgument(3), 'the "elicitation" capability must not be advertised for an explicit null');
+
+        $httpClient = $container->getDefinition('mcp.client.research.server.github.transport')->getArgument(2);
+        $this->assertInstanceOf(Reference::class, $httpClient);
+        $this->assertSame('psr18.http_client', (string) $httpClient, 'an explicit null http_client must fall back to the PSR-18 client, not Reference("")');
+    }
+
     /**
      * @param array<string, array<string, mixed>> $clients
      *
