@@ -14,6 +14,7 @@ namespace Symfony\AI\AiBundle\DependencyInjection;
 use Symfony\AI\Agent\MessageStore\TraceableMessageStore;
 use Symfony\AI\Agent\Toolbox\TraceableToolbox;
 use Symfony\AI\Agent\TraceableAgent;
+use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\TraceablePlatform;
 use Symfony\AI\Store\TraceableStore;
 use Symfony\Component\Clock\ClockInterface;
@@ -33,12 +34,17 @@ final class DebugCompilerPass implements CompilerPassInterface
             return;
         }
 
+        $container->setDefinition('ai.traceable.caller_stack', new Definition(CallerStack::class))
+            ->addTag('kernel.reset', ['method' => 'reset']);
+        $callerStack = new Reference('ai.traceable.caller_stack');
+
         foreach (array_keys($container->findTaggedServiceIds('ai.platform')) as $platform) {
             $traceablePlatformDefinition = (new Definition(TraceablePlatform::class))
                 ->setDecoratedService($platform, priority: -1024)
                 ->setArguments([
                     new Reference('.inner'),
                     new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    $callerStack,
                 ])
                 ->addTag('ai.traceable_platform', ['name' => $platform])
                 ->addTag('kernel.reset', ['method' => 'reset']);
@@ -78,6 +84,7 @@ final class DebugCompilerPass implements CompilerPassInterface
                 ->setArguments([
                     new Reference('.inner'),
                     '$stopwatch' => new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    '$callerStack' => $callerStack,
                 ])
                 ->addTag('ai.traceable_agent', ['name' => $agent])
                 ->addTag('kernel.reset', ['method' => 'reset']);

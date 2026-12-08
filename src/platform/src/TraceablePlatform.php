@@ -22,11 +22,14 @@ use Symfony\Contracts\Service\ResetInterface;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  *
+ * @phpstan-import-type Caller from CallerStack
+ *
  * @phpstan-type PlatformCallData array{
  *     model: string,
  *     input: array<mixed>|string|object,
  *     options: array<string, mixed>,
  *     result: DeferredResult,
+ *     callers: list<Caller>,
  * }
  */
 final class TraceablePlatform implements PlatformInterface, ResetInterface
@@ -40,9 +43,13 @@ final class TraceablePlatform implements PlatformInterface, ResetInterface
      */
     private \WeakMap $resultCache;
 
+    /**
+     * @param CallerStack|null $callerStack attributes the calls to the agent calls in progress, internal to the profiler
+     */
     public function __construct(
         private readonly PlatformInterface $platform,
         private readonly ?Stopwatch $stopwatch = null,
+        private readonly ?CallerStack $callerStack = null,
     ) {
         $this->resultCache = new \WeakMap();
     }
@@ -87,6 +94,7 @@ final class TraceablePlatform implements PlatformInterface, ResetInterface
             'input' => \is_object($input) ? clone $input : $input,
             'options' => $options,
             'result' => $deferredResult,
+            'callers' => $this->callerStack?->getCallers() ?? [],
         ];
 
         return $deferredResult;
