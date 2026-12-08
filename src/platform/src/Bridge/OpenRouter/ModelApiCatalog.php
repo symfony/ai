@@ -106,6 +106,9 @@ final class ModelApiCatalog extends AbstractOpenRouterModelCatalog
                     case 'audio':
                         $capabilities[] = Capability::OUTPUT_AUDIO;
                         break;
+                    case 'video':
+                        $capabilities[] = Capability::OUTPUT_VIDEO;
+                        break;
                     default:
                         throw new InvalidArgumentException('Unknown model '.$outputModality.' output modality.', 1763717588);
                 }

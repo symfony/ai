@@ -52,15 +52,21 @@ final class ModelClient implements ModelClientInterface
      */
     public function request(BaseModel $model, array|string $payload, array $options = []): RawHttpResult
     {
+        /** @var array<string, mixed> $httpOptions */
+        $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
+        unset($options[PlatformOptions::HTTP_OPTIONS]);
+
         $isStream = $options['stream'] ?? false;
         $method = $isStream ? 'streamGenerateContent' : 'generateContent';
 
         $url = self::getEndpoint($this->location, $this->projectId, $model->getName(), $method);
 
-        $query = [];
+        $headers = ['Content-Type' => 'application/json'];
         if (null !== $this->apiKey) {
-            $query['key'] = $this->apiKey;
+            $headers['x-goog-api-key'] = $this->apiKey;
         }
+
+        $query = [];
         if ($isStream) {
             $query['alt'] = 'sse';
         }
@@ -126,10 +132,10 @@ final class ModelClient implements ModelClientInterface
                 'POST',
                 $url,
                 [
-                    'headers' => ['Content-Type' => 'application/json'],
+                    'headers' => $headers,
                     'body' => $this->encodeJsonBody(array_merge($options, $payload)),
                     'query' => $query,
-                ]
+                ] + $httpOptions
             )
         );
     }

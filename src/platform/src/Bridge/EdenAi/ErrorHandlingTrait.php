@@ -70,7 +70,7 @@ trait ErrorHandlingTrait
         }
 
         if (400 === $statusCode || 422 === $statusCode) {
-            throw new BadRequestException($message ?? 'Bad Request');
+            throw new BadRequestException($message ?? 'Bad Request', providerCode: $this->extractOpenAiErrorField($response, 'code'), errorType: $this->extractOpenAiErrorField($response, 'type'));
         }
 
         if (404 === $statusCode) {
@@ -90,6 +90,20 @@ trait ErrorHandlingTrait
         }
 
         throw new RuntimeException(\sprintf('Unexpected response code %d from Eden AI.', $statusCode));
+    }
+
+    /**
+     * Only the OpenAI-compatible shape has a code and a type.
+     */
+    private function extractOpenAiErrorField(ResponseInterface $response, string $field): ?string
+    {
+        try {
+            $value = $response->toArray(false)['error'][$field] ?? null;
+        } catch (DecodingExceptionInterface|TransportExceptionInterface) {
+            return null;
+        }
+
+        return \is_string($value) ? $value : null;
     }
 
     /**

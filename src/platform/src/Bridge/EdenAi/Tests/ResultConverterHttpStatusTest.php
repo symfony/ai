@@ -171,6 +171,20 @@ final class ResultConverterHttpStatusTest extends TestCase
     }
 
     #[DataProvider('converterProvider')]
+    public function testItKeepsTheCodeAndTypeOfOpenAiStyleErrors(ResultConverterInterface $converter)
+    {
+        try {
+            $converter->convert($this->rawResult([
+                'error' => ['message' => 'Invalid value', 'type' => 'invalid_request_error', 'code' => 'invalid_value'],
+            ], 400));
+            $this->fail(\sprintf('%s did not throw.', $converter::class));
+        } catch (BadRequestException $e) {
+            $this->assertSame('invalid_value', $e->getProviderCode());
+            $this->assertSame('invalid_request_error', $e->getErrorType());
+        }
+    }
+
+    #[DataProvider('converterProvider')]
     public function testItFallsBackWhenErrorBodyIsEmpty(ResultConverterInterface $converter)
     {
         $this->expectException(BadRequestException::class);

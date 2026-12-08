@@ -302,6 +302,15 @@ AI Bundle
    +            default: ~
    ```
 
+ * Every platform accepts several named instances. The flat configuration stays valid and is read as the instance
+   `default`, but the container changes for code that reads it:
+
+   * `ai.platform.<type>` is an alias of `ai.platform.<type>.default`. `$container->getDefinition('ai.platform.openai')`
+     throws, use `findDefinition()` or the id `ai.platform.openai.default`. Compiler passes that read the definition by
+     the old id have to do the same. `platform: 'ai.platform.openai'` in an agent keeps working.
+   * The service of the `default` instance carries two `ai.platform` tags, `openai.default` first and `openai` second.
+     Code that reads `$tags[0]['name']` sees `openai.default`.
+
 Chat
 ----
 
@@ -390,8 +399,20 @@ MCP Bundle
    upgrade, with HTTP `404`, and clients have to open a new session. The authenticated user takes precedence over the
    principal of an SDK access token.
 
+ * `cache.mcp.sessions` and `cache.mcp.notifications` are PSR-6 cache pools instead of PSR-16 services. Code that
+   injects them as `Psr\SimpleCache\CacheInterface` has to use `Psr\Cache\CacheItemPoolInterface`. Sessions and
+   notifications stored before the upgrade are lost once, because the pools use their own namespace. The bundle no
+   longer requires `psr/simple-cache`.
+
 Platform
 --------
+
+ * The Anthropic result converter throws `Exception\ContentFilterException` when a response stops with the `refusal`
+   stop reason before any text, buffered or streamed. Before, a buffered response threw a generic
+   `Exception\RuntimeException` ("Response does not contain any content.") or returned its thinking alone, and a
+   streamed one ended without content. A refusal that only carries a `tool_use` block throws as well, where the
+   tool call was returned before. A refusal after the text started still returns the partial text with the
+   `CONTENT_FILTER` finish reason.
 
  * `MessageBag` is immutable. `add()`, `prepend()` and `removeSystemMessage()` have been removed, use the methods
    returning a copy instead, and `replace()` returns a copy as well:
@@ -447,6 +468,19 @@ Platform
 
 Store
 -----
+
+ * Postgres text and hybrid queries now require a generated `search_tsv` column. Run `Store::setup()` once for
+   each existing table during the upgrade, before serving queries with the new version:
+
+   ```diff
+   +$store->setup();
+    $store->query($query);
+   ```
+
+   Adding the stored column backfills existing rows and takes a table lock; schedule this outside normal query
+   traffic for large stores. The `search_tsv` name is reserved and cannot be used for `vectorFieldName`.
+   Changing the configured language requires rebuilding the generated column; `setup()` leaves existing columns unchanged.
+   An expression index on `to_tsvector(...)` created by hand is not used anymore, because the queries read the column.
 
  * The Pinecone store no longer uses `probots-io/pinecone-php`, which pulls in the vulnerable `saloonphp/saloon` 3.x.
    `Bridge\Pinecone\Store` takes an `HttpClientInterface` and the API key instead of a `Probots\Pinecone\Client`.

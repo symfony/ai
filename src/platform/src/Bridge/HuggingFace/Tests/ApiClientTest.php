@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\HuggingFace\Tests;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\HuggingFace\ApiClient;
+use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Model;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -180,6 +181,55 @@ final class ApiClientTest extends TestCase
         $this->assertNull((new ApiClient($httpClient))->findModel('Qwen'));
         $this->assertCount(1, $requests);
         $this->assertStringContainsString('limit=1000', $requests[0]);
+    }
+
+    public function testListChatModelsIndexesTheRouterModelsById()
+    {
+        $requests = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url) use (&$requests): JsonMockResponse {
+            $requests[] = $url;
+
+            return new JsonMockResponse(['data' => [
+                ['id' => 'openai/gpt-oss-120b', 'providers' => [['provider' => 'cerebras', 'status' => 'live', 'supports_tools' => true]]],
+                ['id' => 'Qwen/Qwen3-32B', 'providers' => []],
+            ]]);
+        });
+
+        $chatModels = (new ApiClient($httpClient))->listChatModels();
+
+        $this->assertSame(['openai/gpt-oss-120b', 'Qwen/Qwen3-32B'], array_keys($chatModels));
+        $this->assertSame([['provider' => 'cerebras', 'status' => 'live', 'supports_tools' => true]], $chatModels['openai/gpt-oss-120b']['providers']);
+        $this->assertSame(['https://router.huggingface.co/v1/models'], $requests);
+    }
+
+    public function testGetChatModelReturnsTheRouterModel()
+    {
+        $requests = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url) use (&$requests): JsonMockResponse {
+            $requests[] = $url;
+
+            return new JsonMockResponse(['data' => ['id' => 'openai/gpt-oss-120b', 'providers' => []]]);
+        });
+
+        $this->assertSame(['id' => 'openai/gpt-oss-120b', 'providers' => []], (new ApiClient($httpClient))->getChatModel('openai/gpt-oss-120b'));
+        $this->assertSame(['https://router.huggingface.co/v1/models/openai/gpt-oss-120b'], $requests);
+    }
+
+    public function testGetChatModelReturnsNullForModelTheRouterDoesNotServe()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse(['error' => 'Chat completion model not found'], ['http_code' => 404]));
+
+        $this->assertNull((new ApiClient($httpClient))->getChatModel('BAAI/bge-small-en-v1.5'));
+    }
+
+    public function testGetChatModelThrowsOnError()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse(['error' => 'Rate limit reached'], ['http_code' => 429]));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Error fetching chat model "openai/gpt-oss-120b": "Rate limit reached"');
+
+        (new ApiClient($httpClient))->getChatModel('openai/gpt-oss-120b');
     }
 
     public function testSendsTheAccessToken()

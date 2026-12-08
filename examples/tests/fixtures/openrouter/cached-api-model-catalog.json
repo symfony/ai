@@ -102,9 +102,9 @@
         {
             "request": {
                 "method": "GET",
-                "url": "https://openrouter.ai/api/v1/models",
-                "signature": "b7bdcdbbeffb247ab10331cfb7ff4431",
-                "signature_v2": "60ed7f41694f7f741df972b2f432ef58",
+                "url": "https://openrouter.ai/api/v1/models?output_modalities=decisions",
+                "signature": "66a5992a1b592544ba075bab2e40997d",
+                "signature_v2": "50205b19a9f8520d749a2334a6d5c00b",
                 "body": "",
                 "headers": {
                     "accept": [

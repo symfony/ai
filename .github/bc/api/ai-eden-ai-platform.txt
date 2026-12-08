@@ -103,7 +103,7 @@ Symfony\AI\Platform\Bridge\EdenAi\Tts\ResultConverter::getTokenUsageExtractor():
 Symfony\AI\Platform\Bridge\EdenAi\Tts\ResultConverter::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
 Symfony\AI\Platform\Bridge\EdenAi\UniversalAi\FileUploader: final class uses Symfony\AI\Platform\Bridge\EdenAi\ErrorHandlingTrait
 Symfony\AI\Platform\Bridge\EdenAi\UniversalAi\FileUploader::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $baseUrl, string $apiKey, int|null $expiresInDays = null)
-Symfony\AI\Platform\Bridge\EdenAi\UniversalAi\FileUploader::upload(): public function upload(string $content, null|string $filename, string $mimeType): string
+Symfony\AI\Platform\Bridge\EdenAi\UniversalAi\FileUploader::upload(): public function upload(string $content, null|string $filename, string $mimeType, array $httpOptions = []): string
 Symfony\AI\Platform\Bridge\EdenAi\UniversalAi\ModelClient: final class implements Symfony\AI\Platform\ModelClientInterface uses Symfony\AI\Platform\Bridge\EdenAi\UniversalAi\UniversalAiPayloadTrait
 Symfony\AI\Platform\Bridge\EdenAi\UniversalAi\ModelClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $baseUrl, string $apiKey, Symfony\AI\Platform\Bridge\EdenAi\UniversalAi\FileUploader|null $fileUploader = null)
 Symfony\AI\Platform\Bridge\EdenAi\UniversalAi\ModelClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult

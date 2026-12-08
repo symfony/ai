@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Anthropic\ResultConverter;
 use Symfony\AI\Platform\Exception\BadRequestException;
+use Symfony\AI\Platform\Exception\ContentFilterException;
 use Symfony\AI\Platform\Exception\ExceedContextSizeException;
 use Symfony\AI\Platform\Exception\IncompleteStreamException;
 use Symfony\AI\Platform\Exception\MalformedToolCallException;
@@ -343,6 +344,95 @@ final class ResultConverterTest extends TestCase
         $this->expectExceptionMessage('reaching the maximum of 16000 output tokens');
 
         iterator_to_array($streamResult->getContent());
+    }
+
+    /**
+     * @param list<array<string, mixed>> $content
+     */
+    #[DataProvider('provideRefusalsBeforeAnyText')]
+    public function testConvertThrowsWhenRefusedBeforeAnyText(array $content)
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse(['stop_reason' => 'refusal', 'content' => $content]));
+        $httpResponse = $httpClient->request('POST', 'https://api.anthropic.com/v1/messages');
+
+        $this->expectException(ContentFilterException::class);
+        $this->expectExceptionMessage('Anthropic declined to generate a response (stop reason "refusal").');
+
+        (new ResultConverter())->convert(new RawHttpResult($httpResponse));
+    }
+
+    /**
+     * @return iterable<string, array{list<array<string, mixed>>}>
+     */
+    public static function provideRefusalsBeforeAnyText(): iterable
+    {
+        yield 'no content' => [[]];
+        yield 'thinking only' => [[['type' => 'thinking', 'thinking' => 'The request asks for', 'signature' => 'sig_abc123']]];
+        yield 'tool call only' => [[['type' => 'tool_use', 'id' => 'toolu_01ABC123', 'name' => 'get_weather', 'input' => ['city' => 'Berlin']]]];
+    }
+
+    public function testConvertKeepsPartialTextWhenRefusedAfterIt()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse([
+            'stop_reason' => 'refusal',
+            'content' => [['type' => 'text', 'text' => 'Here is']],
+        ]));
+        $httpResponse = $httpClient->request('POST', 'https://api.anthropic.com/v1/messages');
+
+        $result = (new ResultConverter())->convert(new RawHttpResult($httpResponse));
+
+        $this->assertInstanceOf(TextResult::class, $result);
+        $this->assertSame('Here is', $result->getContent());
+        $this->assertTrue($result->getMetadata()->get('finish_reason')->is(FinishReasonCase::CONTENT_FILTER));
+    }
+
+    public function testStreamingThrowsWhenRefusedBeforeAnyText()
+    {
+        $streamResult = (new ResultConverter())->convert($this->createRawResult([
+            ['type' => 'message_start', 'message' => ['id' => 'msg_123', 'type' => 'message', 'role' => 'assistant', 'content' => []]],
+            ['type' => 'message_delta', 'delta' => ['stop_reason' => 'refusal'], 'usage' => ['output_tokens' => 0]],
+            ['type' => 'message_stop'],
+        ]), ['stream' => true]);
+
+        $this->expectException(ContentFilterException::class);
+        $this->expectExceptionMessage('Anthropic declined to generate a response (stop reason "refusal").');
+
+        iterator_to_array($streamResult->getContent(), false);
+    }
+
+    public function testStreamingThrowsWhenRefusedAfterAToolCallWithoutText()
+    {
+        $streamResult = (new ResultConverter())->convert($this->createRawResult([
+            ['type' => 'message_start', 'message' => ['id' => 'msg_123', 'type' => 'message', 'role' => 'assistant', 'content' => []]],
+            ['type' => 'content_block_start', 'index' => 0, 'content_block' => ['type' => 'tool_use', 'id' => 'toolu_01ABC123', 'name' => 'get_weather']],
+            ['type' => 'content_block_delta', 'index' => 0, 'delta' => ['type' => 'input_json_delta', 'partial_json' => '{"city":"Berlin"}']],
+            ['type' => 'content_block_stop', 'index' => 0],
+            ['type' => 'message_delta', 'delta' => ['stop_reason' => 'refusal'], 'usage' => ['output_tokens' => 5]],
+            ['type' => 'message_stop'],
+        ]), ['stream' => true]);
+
+        $this->expectException(ContentFilterException::class);
+
+        iterator_to_array($streamResult->getContent(), false);
+    }
+
+    public function testStreamingKeepsPartialTextWhenRefusedAfterIt()
+    {
+        $streamResult = (new ResultConverter())->convert($this->createRawResult([
+            ['type' => 'message_start', 'message' => ['id' => 'msg_123', 'type' => 'message', 'role' => 'assistant', 'content' => []]],
+            ['type' => 'content_block_start', 'index' => 0, 'content_block' => ['type' => 'text', 'text' => '']],
+            ['type' => 'content_block_delta', 'index' => 0, 'delta' => ['type' => 'text_delta', 'text' => 'Here is']],
+            ['type' => 'content_block_stop', 'index' => 0],
+            ['type' => 'message_delta', 'delta' => ['stop_reason' => 'refusal'], 'usage' => ['output_tokens' => 3]],
+            ['type' => 'message_stop'],
+        ]), ['stream' => true]);
+
+        $deltas = iterator_to_array($streamResult->getContent(), false);
+        $finishReason = array_values(array_filter($deltas, static fn ($delta) => $delta instanceof MetadataDelta && 'finish_reason' === $delta->getKey()));
+
+        $this->assertEquals(new TextDelta('Here is'), array_values(array_filter($deltas, static fn ($delta) => $delta instanceof TextDelta))[0]);
+        $this->assertCount(1, $finishReason);
+        $this->assertTrue($finishReason[0]->getValue()->is(FinishReasonCase::CONTENT_FILTER));
     }
 
     public function testStreamingThrowsClearExceptionForMalformedToolCallArguments()

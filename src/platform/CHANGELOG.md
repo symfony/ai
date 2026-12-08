@@ -5,10 +5,13 @@ CHANGELOG
 ---
 
  * Add the Cursor bridge, using the Cloud Agents API or the local `cursor-agent` CLI
+ * Add `getProviderCode()` and `getErrorType()` to `BadRequestException`, read from the error body by `HttpStatusErrorHandlingTrait`, so a provider error that is worth a retry (e.g. Groq's `tool_use_failed`) can be told apart without parsing the message
+ * Add `Capability::OUTPUT_VIDEO`
  * Add the status code and the request URL, without its query and credentials, to the message of the exceptions `HttpStatusErrorHandlingTrait` throws
  * Throw a `BadRequestException` on HTTP 422 in `HttpStatusErrorHandlingTrait` and read the `detail` of FastAPI error bodies, which Mistral sends for validation errors
  * Add the serving provider to `InvocationEvent` and `ResultEvent`, as `ResultConvertedEvent` and `ResultErrorEvent` already have it, so a listener can attribute these events to the provider serving the call
  * Stream the string answers of `Test\MockPlatformFactory` word by word when the invocation has the `stream` option
+ * Add `PlatformOptions::HTTP_OPTIONS`, the options of the HTTP request sent to the provider for a single invocation, like `timeout` or `max_duration`, supported by every model client calling its provider over HTTP
  * Add a `$phase` argument and `getPhase()` to `Message\Content\Text`, `Result\TextResult` and `Result\Stream\Delta\TextDelta`, so the phase a provider tagged a text with survives into the next turn
  * Add `Serializer\MessageNormalizer` and `Serializer\MessageBagNormalizer` for persisting messages and message bags losslessly, including ids, metadata and all content types; objects in the metadata keep their type, the platform's token usage and finish reason are handled directly and other objects are handed to the serializer; `addedAt` is derived from the message id instead of the time of normalization
  * Add `MessageBag::forId()`, taking strings as user messages, and `MessageBag::withId()`

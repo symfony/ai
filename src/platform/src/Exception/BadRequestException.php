@@ -16,4 +16,29 @@ namespace Symfony\AI\Platform\Exception;
  */
 class BadRequestException extends RuntimeException
 {
+    public function __construct(
+        string $message = '',
+        int $code = 0,
+        ?\Throwable $previous = null,
+        private readonly ?string $providerCode = null,
+        private readonly ?string $errorType = null,
+    ) {
+        parent::__construct($message, $code, $previous);
+    }
+
+    /**
+     * The machine-readable code the provider sent with the error, e.g. "tool_use_failed" on Groq.
+     */
+    public function getProviderCode(): ?string
+    {
+        return $this->providerCode;
+    }
+
+    /**
+     * The error type the provider sent with the error, e.g. "invalid_request_error".
+     */
+    public function getErrorType(): ?string
+    {
+        return $this->errorType;
+    }
 }

@@ -170,17 +170,12 @@ final class TypeInfoDescriber implements ObjectDescriberInterface, PropertyDescr
 
         $cases = $reflection->getCases();
         $values = [];
-        $backingType = $reflection->getBackingType();
 
         foreach ($cases as $case) {
             $values[] = $case->getBackingValue();
         }
 
-        if (null === $backingType) {
-            throw new InvalidArgumentException(\sprintf('Backed enum "%s" has no backing type.', $enumClassName));
-        }
-
-        $typeName = $backingType->getName();
+        $typeName = (string) $reflection->getBackingType();
         $jsonType = 'string' === $typeName ? 'string' : ('int' === $typeName ? 'integer' : 'string');
 
         return [

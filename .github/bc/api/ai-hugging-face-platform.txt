@@ -2,8 +2,10 @@
 Symfony\AI\Platform\Bridge\HuggingFace\ApiClient: final class
 Symfony\AI\Platform\Bridge\HuggingFace\ApiClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface|null $httpClient = null, null|string $apiKey = null)
 Symfony\AI\Platform\Bridge\HuggingFace\ApiClient::findModel(): public function findModel(string $modelId): array|null
+Symfony\AI\Platform\Bridge\HuggingFace\ApiClient::getChatModel(): public function getChatModel(string $modelId): array|null
 Symfony\AI\Platform\Bridge\HuggingFace\ApiClient::getModel(): public function getModel(string $modelId): array
 Symfony\AI\Platform\Bridge\HuggingFace\ApiClient::getModels(): public function getModels(null|string $provider = null, null|string $task = null, null|string $search = null, bool $warm = false): array
+Symfony\AI\Platform\Bridge\HuggingFace\ApiClient::listChatModels(): public function listChatModels(): array
 Symfony\AI\Platform\Bridge\HuggingFace\ApiClient::listModels(): public function listModels(array $filters = [], int|null $limit = null): iterable
 Symfony\AI\Platform\Bridge\HuggingFace\Classification: final class extends Symfony\AI\Platform\Bridge\HuggingFace\Pipeline
 Symfony\AI\Platform\Bridge\HuggingFace\Classification\ResultConverter: final class implements Symfony\AI\Platform\ResultConverterInterface uses Symfony\AI\Platform\Bridge\HuggingFace\Pipeline\ResponseHandlingTrait
@@ -54,7 +56,7 @@ Symfony\AI\Platform\Bridge\HuggingFace\ModelCatalog: final class extends Symfony
 Symfony\AI\Platform\Bridge\HuggingFace\ModelCatalog::__construct(): public function __construct(array $additionalModels = [])
 Symfony\AI\Platform\Bridge\HuggingFace\ModelMapper: final class
 Symfony\AI\Platform\Bridge\HuggingFace\ModelMapper::getPipelineTasks(): public static function getPipelineTasks(): array
-Symfony\AI\Platform\Bridge\HuggingFace\ModelMapper::map(): public static function map(array $model, null|string $provider = null): array|null
+Symfony\AI\Platform\Bridge\HuggingFace\ModelMapper::map(): public static function map(array $model, null|string $provider = null, array|null $chatModel = null): array|null
 Symfony\AI\Platform\Bridge\HuggingFace\ObjectDetection: final class extends Symfony\AI\Platform\Bridge\HuggingFace\Pipeline
 Symfony\AI\Platform\Bridge\HuggingFace\ObjectDetection\ResultConverter: final class implements Symfony\AI\Platform\ResultConverterInterface uses Symfony\AI\Platform\Bridge\HuggingFace\Pipeline\ResponseHandlingTrait
 Symfony\AI\Platform\Bridge\HuggingFace\ObjectDetection\ResultConverter::convert(): public function convert(Symfony\AI\Platform\Result\RawHttpResult|Symfony\AI\Platform\Result\RawResultInterface $result, array $options = []): Symfony\AI\Platform\Result\ObjectResult

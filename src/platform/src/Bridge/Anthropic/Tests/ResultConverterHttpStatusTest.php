@@ -54,6 +54,26 @@ final class ResultConverterHttpStatusTest extends TestCase
         $converter->convert(new RawHttpResult($httpResponse));
     }
 
+    public function testKeepsTheErrorTypeOnBadRequest()
+    {
+        $httpResponse = $this->createStub(ResponseInterface::class);
+        $httpResponse->method('getStatusCode')->willReturn(400);
+        $httpResponse->method('getContent')->willReturn(json_encode([
+            'error' => [
+                'message' => 'max_tokens is required',
+                'type' => 'invalid_request_error',
+            ],
+        ]));
+
+        try {
+            (new ResultConverter())->convert(new RawHttpResult($httpResponse));
+            $this->fail('Expected BadRequestException.');
+        } catch (BadRequestException $e) {
+            $this->assertNull($e->getProviderCode());
+            $this->assertSame('invalid_request_error', $e->getErrorType());
+        }
+    }
+
     public function testThrowsBadRequestExceptionOnBadRequestResponseWithNoResponseBody()
     {
         $converter = new ResultConverter();

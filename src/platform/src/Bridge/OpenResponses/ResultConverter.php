@@ -105,7 +105,8 @@ class ResultConverter implements ResultConverterInterface
         }
 
         if (400 === $response->getStatusCode()) {
-            $errorCode = json_decode($response->getContent(false), true)['error']['code'] ?? null;
+            $error = json_decode($response->getContent(false), true)['error'] ?? [];
+            $errorCode = $error['code'] ?? null;
             $errorMessage = $this->extractErrorMessage($response) ?? 'Bad Request';
 
             if ('context_length_exceeded' === $errorCode
@@ -115,7 +116,9 @@ class ResultConverter implements ResultConverterInterface
                 throw new ExceedContextSizeException($errorMessage);
             }
 
-            throw new BadRequestException($errorMessage);
+            $errorType = $error['type'] ?? null;
+
+            throw new BadRequestException($errorMessage, providerCode: \is_string($errorCode) ? $errorCode : null, errorType: \is_string($errorType) ? $errorType : null);
         }
 
         if (429 === $response->getStatusCode()) {

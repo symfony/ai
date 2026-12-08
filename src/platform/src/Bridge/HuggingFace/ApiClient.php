@@ -18,6 +18,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
+ * @phpstan-import-type ChatModel from ModelMapper
  * @phpstan-import-type HubModel from ModelMapper
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -26,6 +27,7 @@ final class ApiClient
 {
     private const MODELS_URL = 'https://huggingface.co/api/models';
     private const PAGE_SIZE = 1000;
+    private const ROUTER_MODELS_URL = 'https://router.huggingface.co/v1/models';
 
     private readonly HttpClientInterface $httpClient;
 
@@ -96,7 +98,7 @@ final class ApiClient
     }
 
     /**
-     * Looks a model up in the model listing, which unlike the model endpoint includes the features of each provider.
+     * Looks a model up in the model listing.
      *
      * @return HubModel|null
      */
@@ -150,6 +152,42 @@ final class ApiClient
             $url = $this->getNextPageUrl($response);
             $query = [];
         } while (null !== $url);
+    }
+
+    /**
+     * Lists the chat completion models of the router, with the features of each provider serving them.
+     *
+     * @return array<string, ChatModel> indexed by model ID
+     */
+    public function listChatModels(): array
+    {
+        $data = $this->request(self::ROUTER_MODELS_URL, [])->toArray(false);
+
+        if (isset($data['error'])) {
+            throw new RuntimeException(\sprintf('Error fetching chat models: "%s"', $data['error']));
+        }
+
+        return array_column($data['data'], null, 'id');
+    }
+
+    /**
+     * @return ChatModel|null null if the router does not serve the model for chat completion
+     */
+    public function getChatModel(string $modelId): ?array
+    {
+        $response = $this->request(self::ROUTER_MODELS_URL.'/'.$modelId, []);
+
+        if (404 === $response->getStatusCode()) {
+            return null;
+        }
+
+        $data = $response->toArray(false);
+
+        if (isset($data['error'])) {
+            throw new RuntimeException(\sprintf('Error fetching chat model "%s": "%s"', $modelId, $data['error']));
+        }
+
+        return $data['data'];
     }
 
     /**
