@@ -115,6 +115,11 @@ class ResultConverter implements ResultConverterInterface
         return 1 === \count($choices) ? $choices[0] : new ChoiceResult($choices);
     }
 
+    public function getTokenUsageExtractor(): ?TokenUsageExtractorInterface
+    {
+        return new TokenUsageExtractor();
+    }
+
     /**
      * Reads a human-readable message from an error response body, accepting the nested
      * {"error":{"message":...}}, the top-level {"message":...} and {"detail":...} shapes, and a
@@ -136,10 +141,5 @@ class ResultConverter implements ResultConverterInterface
         $message = $body['error']['message'] ?? $body['message'] ?? $body['detail'] ?? null;
 
         return \is_string($message) ? $message : null;
-    }
-
-    public function getTokenUsageExtractor(): ?TokenUsageExtractorInterface
-    {
-        return new TokenUsageExtractor();
     }
 }
