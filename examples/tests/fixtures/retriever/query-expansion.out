@@ -6,7 +6,7 @@ with related terms, and PostQueryEvent to rerank with a cross-encoder.
 Original query: "gangster"
 
 --- Without Query Expansion ---
-  1. Pulp Fiction (Score: 0.028446)
+  1. Pulp Fiction (Score: 0.032018)
   2. Reservoir Dogs (Score: 0.016393)
   3. Kill Bill: Vol. 1 (Score: 0.016129)
   4. The Godfather (Score: 0.015873)
