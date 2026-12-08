@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Exception\AuthenticationException;
 use Symfony\AI\Platform\Exception\BadRequestException;
 use Symfony\AI\Platform\Exception\ContentFilterException;
 use Symfony\AI\Platform\Exception\ExceedContextSizeException;
+use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
@@ -48,19 +49,21 @@ class ResultConverter implements ResultConverterInterface
         $response = $result->getObject();
 
         if (401 === $response->getStatusCode()) {
-            $error = json_decode($response->getContent(false), true);
-            // Some gateways report the reason under "detail", which is not always a string.
-            $errorMessage = $error['error']['message'] ?? $error['message'] ?? $error['detail'] ?? null;
-            throw new AuthenticationException(\is_string($errorMessage) ? $errorMessage : 'Authentication failed.');
+            throw new AuthenticationException($this->extractErrorMessage($response->getContent(false)) ?? 'Authentication failed.');
         }
 
-        if (400 === $response->getStatusCode()) {
+        if (403 === $response->getStatusCode()) {
+            throw new AuthenticationException($this->extractErrorMessage($response->getContent(false)) ?? 'Access forbidden.');
+        }
+
+        if (404 === $response->getStatusCode()) {
+            throw new ModelNotFoundException($this->extractErrorMessage($response->getContent(false)) ?? 'The requested resource was not found.');
+        }
+
+        if (400 === $response->getStatusCode() || 422 === $response->getStatusCode()) {
             $error = json_decode($response->getContent(false), true);
             $errorCode = $error['error']['code'] ?? $error['code'] ?? null;
-            $errorMessage = $error['error']['message'] ?? $error['message'] ?? null;
-            if (!\is_string($errorMessage)) {
-                $errorMessage = 'Bad Request';
-            }
+            $errorMessage = $this->extractErrorMessage($response->getContent(false)) ?? 'Bad Request';
 
             if ('context_length_exceeded' === $errorCode || preg_match('/context[_ ]length[_ ]exceeded/i', $errorMessage)) {
                 throw new ExceedContextSizeException($errorMessage);
@@ -72,15 +75,11 @@ class ResultConverter implements ResultConverterInterface
         }
 
         if (429 === $response->getStatusCode()) {
-            $error = json_decode($response->getContent(false), true);
-            $errorMessage = $error['error']['message'] ?? $error['message'] ?? null;
-            throw new RateLimitExceededException(null, \is_string($errorMessage) ? $errorMessage : null);
+            throw new RateLimitExceededException(null, $this->extractErrorMessage($response->getContent(false)));
         }
 
         if (($code = $response->getStatusCode()) >= 500) {
-            $error = json_decode($response->getContent(false), true);
-            $errorMessage = $error['error']['message'] ?? $error['message'] ?? null;
-            throw new ServerException($code, \is_string($errorMessage) ? $errorMessage : null);
+            throw new ServerException($code, $this->extractErrorMessage($response->getContent(false)));
         }
 
         if ($options['stream'] ?? false) {
@@ -98,6 +97,12 @@ class ResultConverter implements ResultConverterInterface
         }
 
         if (isset($data['error'])) {
+            // A plain string error (e.g. Text Generation Inference's {"error": "..."}) would otherwise
+            // be read as an array and lost, leaving the placeholder message Error "-"-- (-): "-".
+            if (\is_string($data['error'])) {
+                throw new RuntimeException(\sprintf('Error: "%s".', $data['error']));
+            }
+
             throw new RuntimeException(\sprintf('Error "%s"-%s (%s): "%s".', $data['error']['code'] ?? '-', $data['error']['type'] ?? '-', $data['error']['param'] ?? '-', $data['error']['message'] ?? '-'));
         }
 
@@ -108,6 +113,29 @@ class ResultConverter implements ResultConverterInterface
         $choices = array_map($this->convertChoice(...), $data['choices']);
 
         return 1 === \count($choices) ? $choices[0] : new ChoiceResult($choices);
+    }
+
+    /**
+     * Reads a human-readable message from an error response body, accepting the nested
+     * {"error":{"message":...}}, the top-level {"message":...} and {"detail":...} shapes, and a
+     * plain string {"error":"..."} (as Text Generation Inference's ErrorResponse returns). A body
+     * that is not JSON, or carries no string message, yields null so the caller uses its default.
+     */
+    private function extractErrorMessage(string $content): ?string
+    {
+        $body = json_decode($content, true);
+
+        if (!\is_array($body)) {
+            return null;
+        }
+
+        if (\is_string($body['error'] ?? null)) {
+            return $body['error'];
+        }
+
+        $message = $body['error']['message'] ?? $body['message'] ?? $body['detail'] ?? null;
+
+        return \is_string($message) ? $message : null;
     }
 
     public function getTokenUsageExtractor(): ?TokenUsageExtractorInterface
