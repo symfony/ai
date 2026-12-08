@@ -71,9 +71,7 @@ final class MessageBagNormalizer extends ModelContractNormalizer implements Norm
                     // The CLI prompt is text only. Silently dropping an image or audio block made the
                     // model answer about input it never received, so refuse it instead (symfony/ai#3043).
                     $model = $context[Contract::CONTEXT_MODEL];
-                    throw 'input_audio' === $type
-                        ? MissingModelSupportException::forAudioInput($model)
-                        : MissingModelSupportException::forImageInput($model);
+                    throw 'input_audio' === $type ? MissingModelSupportException::forAudioInput($model) : MissingModelSupportException::forImageInput($model);
                 }
             }
 

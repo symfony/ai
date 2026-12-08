@@ -120,10 +120,7 @@ final class MessageBagNormalizerTest extends TestCase
         $this->assertSame("The task: FIRST\n\nThe diff: SECOND", $result['prompt']);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function testNormalizeRefusesAnImageInAUserMessage()
+    public function testNormalizeRefusesAnImageInAUserMessage(): void
     {
         // The CLI prompt is text only; an image used to be dropped silently, so the model answered
         // about an image it never received (symfony/ai#3043).
@@ -137,6 +134,9 @@ final class MessageBagNormalizerTest extends TestCase
         $this->normalize($messageBag);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function normalize(MessageBag $messageBag): array
     {
         $contract = Contract::create([new MessageBagNormalizer()]);
