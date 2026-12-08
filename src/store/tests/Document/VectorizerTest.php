@@ -31,6 +31,87 @@ use Symfony\Component\Uid\Uuid;
 #[TestDox('Tests for the Vectorizer class')]
 final class VectorizerTest extends TestCase
 {
+    /**
+     * @param list<int|string> $keys
+     */
+    #[DataProvider('provideBatchKeys')]
+    public function testKeyedDocumentsKeepTheirMatchingVectors(array $keys)
+    {
+        $documents = [
+            new TextDocument('doc-a', 'First content', new Metadata(['source' => 'a'])),
+            new TextDocument('doc-b', 'Second content', new Metadata(['source' => 'b', Metadata::KEY_TEXT => 'Existing text'])),
+        ];
+        $vectors = [new Vector([0.1, 0.2]), new Vector([0.3, 0.4])];
+        $platform = PlatformTestHandler::createPlatform(new VectorResult($vectors));
+        $vectorizer = new Vectorizer($platform, 'text-embedding-3-small', includeText: true);
+
+        $results = $vectorizer->vectorize(array_combine($keys, $documents));
+
+        $this->assertSame([0, 1], array_keys($results));
+        foreach ($documents as $position => $document) {
+            $this->assertSame($document->getId(), $results[$position]->getId());
+            $this->assertSame($vectors[$position], $results[$position]->getVector());
+            $this->assertSame($document->getMetadata(), $results[$position]->getMetadata());
+        }
+        $this->assertSame('First content', $results[0]->getMetadata()->getText());
+        $this->assertSame('Existing text', $results[1]->getMetadata()->getText());
+    }
+
+    /**
+     * @param list<int|string> $keys
+     */
+    #[DataProvider('provideBatchKeys')]
+    public function testKeyedDocumentsSendAListOfContents(array $keys)
+    {
+        $documents = [new TextDocument('doc-a', 'First content'), new TextDocument('doc-b', 'Second content')];
+        $vectors = [new Vector([0.1, 0.2]), new Vector([0.3, 0.4])];
+        $options = ['dimensions' => 2];
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())
+            ->method('invoke')
+            ->with('text-embedding-3-small', $this->identicalTo(['First content', 'Second content']), $options)
+            ->willReturn(new DeferredResult(new PlainConverter(new VectorResult($vectors)), $this->createStub(RawResultInterface::class)));
+
+        $vectorizer = new Vectorizer($platform, 'text-embedding-3-small');
+        $results = $vectorizer->vectorize(array_combine($keys, $documents), $options);
+
+        $this->assertSame($vectors[0], $results[0]->getVector());
+        $this->assertSame($vectors[1], $results[1]->getVector());
+    }
+
+    /**
+     * @param list<int|string> $keys
+     */
+    #[DataProvider('provideBatchKeys')]
+    public function testKeyedStringsSendAListAfterStringableConversion(array $keys)
+    {
+        $secondValue = $this->createStub(\Stringable::class);
+        $secondValue->method('__toString')->willReturn('Second content');
+        $values = array_combine($keys, ['First content', $secondValue]);
+        $vectors = [new Vector([0.1, 0.2]), new Vector([0.3, 0.4])];
+        $options = ['dimensions' => 2];
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())
+            ->method('invoke')
+            ->with('text-embedding-3-small', $this->identicalTo(['First content', 'Second content']), $options)
+            ->willReturn(new DeferredResult(new PlainConverter(new VectorResult($vectors)), $this->createStub(RawResultInterface::class)));
+
+        $vectorizer = new Vectorizer($platform, 'text-embedding-3-small');
+
+        $this->assertSame($vectors, $vectorizer->vectorize($values, $options));
+    }
+
+    /**
+     * @return iterable<string, array{list<int|string>}>
+     */
+    public static function provideBatchKeys(): iterable
+    {
+        yield 'list' => [[0, 1]];
+        yield 'filtered' => [[1, 3]];
+        yield 'named' => [['first', 'second']];
+        yield 'reordered' => [[1, 0]];
+    }
+
     public function testVectorizeDocumentsUsesSingleBatchedInvoke()
     {
         $documents = [

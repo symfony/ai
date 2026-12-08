@@ -42,6 +42,7 @@ final class Vectorizer implements VectorizerInterface
             return [];
         }
 
+        $values = array_values($values);
         $firstElement = reset($values);
         if ($firstElement instanceof DocumentInterface) {
             $this->validateArray($values, DocumentInterface::class);
