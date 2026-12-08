@@ -535,6 +535,21 @@ class McpBundleTest extends TestCase
         $this->assertSame(5.0, $definition->getArgument(1));
     }
 
+    public function testSessionLockWithAnExplicitNullFactoryStaysAFileLock()
+    {
+        // An explicit "factory: null" must behave like an omitted key. A stringNode() coerced it to ""
+        // (symfony/config 7.2+), so "null !== ''" built a SymfonyLockSessionLock with a Reference("")
+        // instead of the file lock (symfony/ai#3006).
+        $container = $this->buildContainer($this->config(['editors' => ['session' => [
+            'store' => 'file',
+            'lock' => ['factory' => null, 'timeout' => 5.0],
+        ]]]));
+
+        $definition = $container->getDefinition('mcp.server.editors.session.lock');
+        $this->assertSame(FileSessionLock::class, $definition->getClass(), 'an explicit null lock factory must keep the file lock, not reference service ""');
+        $this->assertSame('%kernel.cache_dir%/mcp-sessions/editors', $definition->getArgument(0));
+    }
+
     public function testSessionLockUsesALockFactoryForASharedStore()
     {
         $container = $this->buildContainer($this->config(['editors' => ['session' => [
