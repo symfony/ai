@@ -29,6 +29,8 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  */
 final class ResultConverterTest extends TestCase
 {
+    private MockHttpClient $client;
+
     public function testReturnsTheResultOfTheRunWithItsUsage()
     {
         $result = $this->invoke($this->events());
@@ -83,6 +85,37 @@ final class ResultConverterTest extends TestCase
         $this->assertSame(['Hmm'], $blocks);
     }
 
+    public function testEndsTheStreamWhenTheTurnEndsIfAsked()
+    {
+        $result = $this->invoke($this->eventsWithTheEndOfTheTurn(), ['stream' => true, 'wait_for_result' => false]);
+
+        $this->assertSame(['Hello', ' there'], $this->text($result));
+        $this->assertSame('bc-1', $result->getMetadata()->get('session_id'));
+        // The run is not over, so its usage is not final: the request for it is not sent.
+        $this->assertFalse($result->getMetadata()->has('token_usage'));
+        $this->assertSame(2, $this->client->getRequestsCount());
+    }
+
+    public function testWaitsForTheResultByDefault()
+    {
+        $result = $this->invoke($this->eventsWithTheEndOfTheTurn(), ['stream' => true]);
+
+        $this->assertSame(['Hello', ' there'], $this->text($result));
+        $this->assertInstanceOf(TokenUsageInterface::class, $result->getMetadata()->get('token_usage'));
+        $this->assertSame(3, $this->client->getRequestsCount());
+    }
+
+    public function testWaitsForTheResultWhenTheTurnEndsWithoutText()
+    {
+        $result = $this->invoke([
+            $this->event('interaction_update', ['type' => 'turn-ended']),
+            $this->event('result', ['runId' => 'run-1', 'status' => 'FINISHED', 'text' => 'Hello']),
+            $this->event('done', []),
+        ], ['stream' => true, 'wait_for_result' => false]);
+
+        $this->assertSame(['Hello'], $this->text($result));
+        $this->assertInstanceOf(TokenUsageInterface::class, $result->getMetadata()->get('token_usage'));
+    }
     public function testKeepsTheAnswerWhenTheUsageIsUnavailable()
     {
         $result = $this->invoke($this->events(), [], new JsonMockResponse([], ['http_code' => 404]));
@@ -120,13 +153,45 @@ final class ResultConverterTest extends TestCase
      */
     private function invoke(array $events, array $options = [], ?JsonMockResponse $usage = null): DeferredResult
     {
-        $platform = Factory::createPlatform('key', httpClient: new MockHttpClient([
+        $this->client = new MockHttpClient([
             new JsonMockResponse(['agent' => ['id' => 'bc-1'], 'run' => ['id' => 'run-1']], ['http_code' => 201]),
             new MockResponse($events, ['response_headers' => ['content-type' => 'text/event-stream']]),
             $usage ?? new JsonMockResponse(['runs' => [['id' => 'run-1', 'usage' => ['inputTokens' => 10, 'outputTokens' => 2]]]]),
-        ]));
+        ]);
 
-        return $platform->invoke('auto', 'Hi', $options);
+        return Factory::createPlatform('key', httpClient: $this->client)->invoke('auto', 'Hi', $options);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function text(DeferredResult $result): array
+    {
+        $text = [];
+        foreach ($result->asStream() as $delta) {
+            if ($delta instanceof TextDelta) {
+                $text[] = $delta->getText();
+            }
+        }
+
+        return $text;
+    }
+
+    /**
+     * The agent ends its turn as soon as its text is sent, and the run finishes a few seconds later.
+     *
+     * @return list<string>
+     */
+    private function eventsWithTheEndOfTheTurn(): array
+    {
+        return [
+            $this->event('assistant', ['text' => 'Hello']),
+            $this->event('assistant', ['text' => ' there']),
+            $this->event('interaction_update', ['type' => 'turn-ended']),
+            $this->event('status', ['runId' => 'run-1', 'status' => 'FINISHED']),
+            $this->event('result', ['runId' => 'run-1', 'status' => 'FINISHED', 'text' => 'Hello there']),
+            $this->event('done', []),
+        ];
     }
 
     /**

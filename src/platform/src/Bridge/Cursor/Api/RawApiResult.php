@@ -68,6 +68,7 @@ final class RawApiResult implements RawResultInterface
 
     /**
      * Yields the events, each with its name under "type", and stops at "done".
+     * The "type" of an "interaction_update" is under "update".
      */
     public function getDataStream(): \Generator
     {
@@ -92,6 +93,12 @@ final class RawApiResult implements RawResultInterface
 
             if (\in_array($data['status'] ?? null, self::ENDED_BADLY, true)) {
                 throw new RuntimeException(\sprintf('The Cursor agent run ended with status "%s".', $data['status']));
+            }
+
+            // An update of the interaction has its own "type", such as "turn-ended", which must not hide the name of the event.
+            if ('interaction_update' === $type && isset($data['type'])) {
+                $data['update'] = $data['type'];
+                unset($data['type']);
             }
 
             yield ['type' => $type] + $data;

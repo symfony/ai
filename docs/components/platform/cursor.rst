@@ -67,6 +67,11 @@ Options
 ``mode``
     ``agent`` or ``plan`` with the API, ``ask`` (the default) or ``plan`` with the CLI.
 
+``wait_for_result``
+    With the API and ``stream``, the run goes on for a few seconds after the last word of the agent. Set this option to
+    ``false`` to end the stream when the agent ends its turn instead, so that the answer is complete sooner. The
+    token usage of the run is not reported then.
+
 Symfony Integration
 -------------------
 

@@ -37,6 +37,13 @@ final class ResultConverter implements ResultConverterInterface
         return $model instanceof Cursor;
     }
 
+    /**
+     * Supported options: "stream", and "wait_for_result" (true by default).
+     *
+     * A run keeps going a few seconds after the last word of the agent. With "wait_for_result" set to false, a stream
+     * ends when the agent ends its turn instead, so that the answer is complete sooner. The run is not over then,
+     * and its token usage is not reported.
+     */
     public function convert(RawResultInterface $result, array $options = []): ResultInterface
     {
         if (!$result instanceof RawApiResult) {
@@ -44,7 +51,7 @@ final class ResultConverter implements ResultConverterInterface
         }
 
         if ($options['stream'] ?? false) {
-            return new StreamResult($this->convertStream($result));
+            return new StreamResult($this->convertStream($result, (bool) ($options['wait_for_result'] ?? true)));
         }
 
         $data = $result->getData();
@@ -60,13 +67,25 @@ final class ResultConverter implements ResultConverterInterface
         return new TokenUsageExtractor();
     }
 
-    private function convertStream(RawApiResult $result): \Generator
+    private function convertStream(RawApiResult $result, bool $waitForResult): \Generator
     {
         $thinking = null;
         $sentText = false;
         $completed = false;
+        $turnEnded = false;
 
         foreach ($result->getDataStream() as $event) {
+            // Without text, the answer is in the result of the run: the stream cannot end before it.
+            if (!$waitForResult && $sentText && 'interaction_update' === $event['type'] && 'turn-ended' === ($event['update'] ?? null)) {
+                if (null !== $thinking) {
+                    yield new ThinkingComplete($thinking);
+                }
+
+                $turnEnded = true;
+
+                break;
+            }
+
             if ('thinking' === $event['type']) {
                 if (null === $thinking) {
                     $thinking = '';
@@ -103,13 +122,14 @@ final class ResultConverter implements ResultConverterInterface
             }
         }
 
-        if (!$completed) {
+        if (!$completed && !$turnEnded) {
             throw new IncompleteStreamException('The Cursor API stream ended before the result of the run.');
         }
 
         yield new MetadataDelta('session_id', $result->getSessionId());
 
-        if ([] !== $usage = $result->getUsage()) {
+        // The usage of a run that is still going is not final.
+        if (!$turnEnded && [] !== $usage = $result->getUsage()) {
             yield CliTokenUsageExtractor::fromUsage($usage);
         }
     }
