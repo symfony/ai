@@ -34,6 +34,7 @@ use Symfony\AI\Store\StoreInterface;
  */
 final class VecStore implements ManagedStoreInterface, StoreInterface
 {
+    use DocumentJsonTrait;
     use PdoConnectionTrait;
 
     private const RRF_K = 60;
@@ -164,8 +165,8 @@ final class VecStore implements ManagedStoreInterface, StoreInterface
                 $deleteStatement->execute();
 
                 $insertStatement->bindValue(':id', $id);
-                $insertStatement->bindValue(':embedding', json_encode($document->getVector()->getData()));
-                $insertStatement->bindValue(':metadata', json_encode($metadata));
+                $insertStatement->bindValue(':embedding', $this->encodeJson($id, 'vector', $document->getVector()->getData()));
+                $insertStatement->bindValue(':metadata', $this->encodeJson($id, 'metadata', $metadata));
                 $insertStatement->execute();
 
                 $ftsDeleteStatement->bindValue(':id', $id);
@@ -309,7 +310,7 @@ final class VecStore implements ManagedStoreInterface, StoreInterface
             $document = new VectorDocument(
                 id: $row['id'],
                 vector: $query->getVector(),
-                metadata: new Metadata(json_decode($row['metadata'] ?? '{}', true)),
+                metadata: new Metadata($this->decodeMetadata($row['id'], $row['metadata'])),
                 score: (float) $row['distance'],
             );
 
@@ -498,7 +499,7 @@ final class VecStore implements ManagedStoreInterface, StoreInterface
             $documents[$row['id']] = new VectorDocument(
                 id: $row['id'],
                 vector: new Vector(array_values(unpack('f*', $row['embedding']))),
-                metadata: new Metadata(json_decode($row['metadata'] ?? '{}', true)),
+                metadata: new Metadata($this->decodeMetadata($row['id'], $row['metadata'])),
             );
         }
 

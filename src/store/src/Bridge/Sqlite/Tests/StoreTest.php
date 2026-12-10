@@ -12,6 +12,7 @@
 namespace Symfony\AI\Store\Bridge\Sqlite\Tests;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\Sqlite\Store;
@@ -129,6 +130,96 @@ final class StoreTest extends TestCase
         // FTS should also be updated (old deleted, new inserted)
         $result = $pdo->query('SELECT COUNT(*) FROM test_vectors_fts');
         $this->assertSame(1, (int) $result->fetchColumn());
+    }
+
+    public function testAddRollsBackWhenMetadataCannotBeEncoded()
+    {
+        $store = new Store($this->createPdo(), 'test_vectors');
+        $store->setup();
+
+        try {
+            $store->add([
+                new VectorDocument('doc-1', new Vector([0.1, 0.2, 0.3]), new Metadata(['author' => 'Cafe'])),
+                new VectorDocument('doc-2', new Vector([0.4, 0.5, 0.6]), new Metadata(['author' => "\xB1\x31"])),
+            ]);
+            $this->fail('Adding metadata that is not valid UTF-8 should fail.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertSame('The "metadata" of the document "doc-2" cannot be encoded to JSON: "Malformed UTF-8 characters, possibly incorrectly encoded".', $e->getMessage());
+        }
+
+        $this->assertSame(0, $store->count());
+    }
+
+    #[DataProvider('provideNonFiniteFloats')]
+    public function testAddRollsBackWhenVectorCannotBeEncoded(float $value)
+    {
+        $store = new Store($this->createPdo(), 'test_vectors');
+        $store->setup();
+
+        try {
+            $store->add([
+                new VectorDocument('doc-1', new Vector([0.1, 0.2, 0.3])),
+                new VectorDocument('doc-2', new Vector([0.4, $value, 0.6])),
+            ]);
+            $this->fail('Adding a vector that cannot be encoded to JSON should fail.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertSame('The "vector" of the document "doc-2" cannot be encoded to JSON: "Inf and NaN cannot be JSON encoded".', $e->getMessage());
+        }
+
+        $this->assertSame(0, $store->count());
+    }
+
+    /**
+     * @return iterable<string, array{float}>
+     */
+    public static function provideNonFiniteFloats(): iterable
+    {
+        yield 'NAN' => [\NAN];
+        yield 'INF' => [\INF];
+    }
+
+    public function testQueryReadsEmptyStoredMetadataAsEmptyMetadata()
+    {
+        $pdo = $this->createPdo();
+        $store = new Store($pdo, 'test_vectors');
+        $store->setup();
+        $store->add(new VectorDocument('doc-1', new Vector([1.0, 0.0, 0.0]), new Metadata(['name' => 'first'])));
+
+        $statement = $pdo->prepare('INSERT INTO test_vectors (id, vector, metadata) VALUES (:id, :vector, :metadata)');
+        $statement->execute(['id' => 'doc-2', 'vector' => '[0.0,1.0,0.0]', 'metadata' => '']);
+
+        $results = iterator_to_array($store->query(new VectorQuery(new Vector([1.0, 0.0, 0.0]))));
+
+        $this->assertCount(2, $results);
+        $this->assertSame('doc-1', $results[0]->getId());
+        $this->assertSame(['name' => 'first'], $results[0]->getMetadata()->getArrayCopy());
+        $this->assertSame('doc-2', $results[1]->getId());
+        $this->assertSame([], $results[1]->getMetadata()->getArrayCopy());
+    }
+
+    #[DataProvider('provideUndecodableMetadata')]
+    public function testQueryThrowsWhenStoredMetadataCannotBeDecoded(string $metadata)
+    {
+        $pdo = $this->createPdo();
+        $store = new Store($pdo, 'test_vectors');
+        $store->setup();
+
+        $statement = $pdo->prepare('INSERT INTO test_vectors (id, vector, metadata) VALUES (:id, :vector, :metadata)');
+        $statement->execute(['id' => 'doc-1', 'vector' => '[0.1,0.2,0.3]', 'metadata' => $metadata]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The stored metadata of the document "doc-1" is not a JSON object.');
+
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideUndecodableMetadata(): iterable
+    {
+        yield 'invalid JSON' => ['{"name":'];
+        yield 'JSON scalar' => ['42'];
     }
 
     public function testRemoveWithSingleId()
