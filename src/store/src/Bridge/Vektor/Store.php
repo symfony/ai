@@ -22,6 +22,7 @@ use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
+use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
@@ -81,6 +82,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
         foreach ($documents as $document) {
             $this->validateId((string) $document->getId());
+            $this->validateMetadata($document);
         }
 
         $indexer = new Indexer();
@@ -163,12 +165,22 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
     }
 
+    private function validateMetadata(VectorDocumentInterface $document): void
+    {
+        // Vektor 2.0.2+ writes the vector before encoding its metadata, so a failure there leaves it without metadata
+        try {
+            json_encode($document->getMetadata()->getArrayCopy(), \JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new RuntimeException(\sprintf('Cannot encode the metadata of document "%s" to JSON: "%s".', $document->getId(), $e->getMessage()), previous: $e);
+        }
+    }
+
     /**
      * @param array{
      *     id: string,
      *     score: float,
      *     vector: float[],
-     *     metadata: mixed[],
+     *     metadata: mixed[]|null,
      * } $data
      */
     private function convertToVectorDocument(array $data): VectorDocumentInterface
@@ -179,6 +191,6 @@ final class Store implements ManagedStoreInterface, StoreInterface
             ? new NullVector()
             : new Vector($data['vector']);
 
-        return new VectorDocument($id, $vector, new Metadata($data['metadata']), $data['score'] ?? null);
+        return new VectorDocument($id, $vector, new Metadata($data['metadata'] ?? []), $data['score'] ?? null);
     }
 }
