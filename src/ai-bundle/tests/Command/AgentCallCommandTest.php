@@ -27,6 +27,7 @@ use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
@@ -91,6 +92,34 @@ final class AgentCallCommandTest extends TestCase
         $this->assertStringContainsString('Goodbye!', $output);
     }
 
+    public function testCommandPrintsTheAnswerAsPlainText()
+    {
+        $agent = new MockAgent([
+            'Hello' => "See the <href=https://example.com/login>refund portal</>\e]52;c;aGVsbG8=\x07 <fg=unknown>now</>\r\x7F\0 \xC2\x9B2J \x9B2J\tend\nsee \\<b> here\e[2J",
+            'Thanks' => static fn (MessageBag $messages): string => \sprintf('You sent %d messages.', \count($messages)),
+        ]);
+
+        $command = new AgentCallCommand($this->createServiceLocator(['test' => $agent]));
+        $application = self::createApplication($command);
+
+        $commandTester = new CommandTester($command);
+        $commandTester->setInputs(['Hello', 'Thanks', 'exit']);
+        $commandTester->execute(['agent' => 'test'], ['decorated' => true]);
+
+        $output = $commandTester->getDisplay();
+        $this->assertStringNotContainsString('Error', $output);
+        $this->assertStringContainsString('You sent 3 messages.', $output);
+
+        // the first answer only, as console decorates the other blocks with its own sequences
+        $this->assertSame(1, preg_match('/^Assistant:\n(.*?)\n\n You:/ms', preg_replace('/\e\[[0-9;]*m/', '', $output), $matches));
+        $answer = $matches[1];
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]|\xC2[\x80-\x9F]/', $answer);
+        $this->assertTrue(mb_check_encoding($answer, 'UTF-8'));
+        $this->assertStringContainsString('See the <href=https://example.com/login>refund portal</>]52;c;aGVsbG8= <fg=unknown>now</> 2J ', $answer);
+        $this->assertStringContainsString("2J\tend\nsee \\<b> here[2J", $answer);
+    }
+
     public function testCommandHandlesQuitCommand()
     {
         $agent = $this->createMock(AgentInterface::class);
@@ -142,6 +171,31 @@ final class AgentCallCommandTest extends TestCase
 
         // Check that error is displayed
         $this->assertStringContainsString('Error: API error', $output);
+    }
+
+    public function testCommandPrintsTheErrorAsPlainText()
+    {
+        $restoreIniSettings = self::showStringArgumentsInTraces();
+
+        try {
+            $agent = $this->createStub(AgentInterface::class);
+            $agent->method('call')->willThrowException(self::createExceptionWithTags());
+
+            $command = new AgentCallCommand($this->createServiceLocator(['test' => $agent]));
+            $application = self::createApplication($command);
+
+            $commandTester = new CommandTester($command);
+            $commandTester->setInputs(['Hello', 'exit']);
+            $commandTester->execute(['agent' => 'test'], ['verbosity' => OutputInterface::VERBOSITY_VERBOSE]);
+        } finally {
+            $restoreIniSettings();
+        }
+
+        $output = $commandTester->getDisplay();
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $output);
+        $this->assertStringContainsString('Error: Quota <fg=unknown>exceeded</>]52;c;aGVsbG8=[2J', $output);
+        $this->assertStringContainsString("('<fg=unknown>now...')", $output);
     }
 
     public function testInitializeMethodSelectsCorrectAgent()
@@ -209,5 +263,27 @@ final class AgentCallCommandTest extends TestCase
         return new Execution(static function () use ($result): \Generator {
             yield new ResultUpdate($result);
         });
+    }
+
+    private static function createExceptionWithTags(): RuntimeException
+    {
+        // the argument shows up in the trace
+        return (static fn (string $answer): RuntimeException => new RuntimeException("Quota <fg=unknown>exceeded</>\e]52;c;aGVsbG8=\x07\e[2J"))('<fg=unknown>now</>');
+    }
+
+    /**
+     * Like the development php.ini.
+     *
+     * @return \Closure(): void the function that restores the previous settings
+     */
+    private static function showStringArgumentsInTraces(): \Closure
+    {
+        $ignoreArgs = ini_set('zend.exception_ignore_args', '0');
+        $stringParamMaxLength = ini_set('zend.exception_string_param_max_len', '15');
+
+        return static function () use ($ignoreArgs, $stringParamMaxLength): void {
+            ini_set('zend.exception_ignore_args', $ignoreArgs);
+            ini_set('zend.exception_string_param_max_len', $stringParamMaxLength);
+        };
     }
 }
