@@ -348,7 +348,7 @@ final class McpPassTest extends TestCase
         $container->setDefinition(TimeTool::class, (new Definition(TimeTool::class))->addTag('mcp.tool', ['method' => 'getCurrentTime']));
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('"App\\Typo\\" under "mcp.servers.default.registry"');
+        $this->expectExceptionMessage('The following MCP element patterns do not match any registered service: "App\\Typo\\" under "mcp.servers.default.registry". Elements');
 
         (new McpPass())->process($container);
     }

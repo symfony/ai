@@ -281,7 +281,7 @@ final class McpPass implements CompilerPassInterface
             $unused,
         );
 
-        throw new LogicException(\sprintf('The following MCP element patterns do not match any registered service: "%s". Elements are collected from container services carrying an MCP attribute, so check for a typo or make sure the class is registered as a service.', implode(', ', $messages)));
+        throw new LogicException(\sprintf('The following MCP element patterns do not match any registered service: %s. Elements are collected from container services carrying an MCP attribute, so check for a typo or make sure the class is registered as a service.', implode(', ', $messages)));
     }
 
     /**
