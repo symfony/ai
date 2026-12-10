@@ -79,6 +79,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $documents = [$documents];
         }
 
+        foreach ($documents as $document) {
+            $this->validateId((string) $document->getId());
+        }
+
         $indexer = new Indexer();
 
         foreach ($documents as $document) {
@@ -94,6 +98,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
     {
         if (\is_string($ids)) {
             $ids = [$ids];
+        }
+
+        foreach ($ids as $id) {
+            $this->validateId($id);
         }
 
         $indexer = new Indexer();
@@ -141,6 +149,18 @@ final class Store implements ManagedStoreInterface, StoreInterface
         // Vektor has no count operation, but the vector file only yields the entries
         // that are not soft-deleted, so scanning it gives the exact document count
         return iterator_count((new VectorFile())->scan());
+    }
+
+    private function validateId(string $id): void
+    {
+        // Vektor pads ids with NUL bytes to a fixed size and trims them when reading them back
+        if (str_contains($id, "\0")) {
+            throw new InvalidArgumentException(\sprintf('The Vektor store does not support NUL bytes in ids, "%s" given.', str_replace("\0", '\0', $id)));
+        }
+
+        if (\strlen($id) > Config::VECTOR_ID_SIZE) {
+            throw new InvalidArgumentException(\sprintf('The Vektor store supports ids of at most %d bytes, "%s" has %d.', Config::VECTOR_ID_SIZE, $id, \strlen($id)));
+        }
     }
 
     /**
