@@ -22,6 +22,7 @@ use Symfony\AI\Store\Exception\RuntimeException;
  * Loads RST documentation files by following toctree directives and splitting at section boundaries.
  *
  * Files already loaded are skipped.
+ * Toctree entries resolving outside the directory of the source file are skipped.
  *
  * @author Johannes Wachter <johannes@sulu.io>
  */
@@ -49,9 +50,15 @@ final class RstToctreeLoader implements LoaderInterface
             throw new InvalidArgumentException('RstToctreeLoader requires a file path as source, null given.');
         }
 
+        $rootDir = \dirname($source);
+        $realRootDir = realpath($rootDir);
+        if (false === $realRootDir) {
+            throw new RuntimeException(\sprintf('File "%s" does not exist.', $source));
+        }
+
         $loadedFiles = [];
 
-        yield from $this->processFile($source, 0, \dirname($source), $loadedFiles);
+        yield from $this->processFile($source, 0, $rootDir, $realRootDir, $loadedFiles);
     }
 
     /**
@@ -59,7 +66,7 @@ final class RstToctreeLoader implements LoaderInterface
      *
      * @return iterable<DocumentInterface>
      */
-    private function processFile(string $path, int $depth, string $rootDir, array &$loadedFiles): iterable
+    private function processFile(string $path, int $depth, string $rootDir, string $realRootDir, array &$loadedFiles): iterable
     {
         if (!file_exists($path) || false === $realPath = realpath($path)) {
             throw new RuntimeException(\sprintf('File "%s" does not exist.', $path));
@@ -87,15 +94,15 @@ final class RstToctreeLoader implements LoaderInterface
             return;
         }
 
-        foreach ($this->parseToctreeEntries($content, \dirname($path), $realPath, $rootDir) as $entryPath) {
-            yield from $this->processFile($entryPath, $depth + 1, $rootDir, $loadedFiles);
+        foreach ($this->parseToctreeEntries($content, \dirname($path), $realPath, $rootDir, $realRootDir) as $entryPath) {
+            yield from $this->processFile($entryPath, $depth + 1, $rootDir, $realRootDir, $loadedFiles);
         }
     }
 
     /**
      * @return list<string>
      */
-    private function parseToctreeEntries(string $content, string $baseDir, string $realPath, string $rootDir): array
+    private function parseToctreeEntries(string $content, string $baseDir, string $realPath, string $rootDir, string $realRootDir): array
     {
         $lines = explode(\PHP_EOL, $content);
         $count = \count($lines);
@@ -161,6 +168,11 @@ final class RstToctreeLoader implements LoaderInterface
                                         continue;
                                     }
 
+                                    if (!$this->isFileInsideRoot($globPath, $realRootDir)) {
+                                        $this->rejectEntryOutsideRoot($entryPath, $globPath, $rootDir);
+                                        continue;
+                                    }
+
                                     if (!\in_array($globPath, $entries, true)) {
                                         $entries[] = $globPath;
                                     }
@@ -176,6 +188,13 @@ final class RstToctreeLoader implements LoaderInterface
                                     'entry' => $entryPath,
                                     'path' => $pattern,
                                 ]);
+
+                                ++$i;
+                                continue;
+                            }
+
+                            if (!$this->isFileInsideRoot($pattern, $realRootDir)) {
+                                $this->rejectEntryOutsideRoot($entryPath, $pattern, $rootDir);
 
                                 ++$i;
                                 continue;
@@ -197,5 +216,27 @@ final class RstToctreeLoader implements LoaderInterface
         }
 
         return $entries;
+    }
+
+    private function isFileInsideRoot(string $path, string $realRootDir): bool
+    {
+        $realPath = realpath($path);
+
+        return false !== $realPath
+            && is_file($realPath)
+            && str_starts_with($realPath, rtrim($realRootDir, \DIRECTORY_SEPARATOR).\DIRECTORY_SEPARATOR);
+    }
+
+    private function rejectEntryOutsideRoot(string $entryPath, string $path, string $rootDir): void
+    {
+        if ($this->throwOnMissingEntry) {
+            throw new RuntimeException(\sprintf('Toctree entry "%s" resolved to "%s" which is not a file inside the documentation root "%s".', $entryPath, $path, $rootDir));
+        }
+
+        $this->logger->warning('Skipping toctree entry "{entry}" — resolved to "{path}" which is not a file inside the documentation root "{root}".', [
+            'entry' => $entryPath,
+            'path' => $path,
+            'root' => $rootDir,
+        ]);
     }
 }

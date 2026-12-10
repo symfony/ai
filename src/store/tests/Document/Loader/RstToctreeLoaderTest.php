@@ -413,6 +413,69 @@ final class RstToctreeLoaderTest extends TestCase
         return $documents;
     }
 
+    public function testLoadSkipsEntriesOutsideTheRootDirectory()
+    {
+        $this->createTreeWithOutsideFiles(".. toctree::\n\n    intro\n    ../outside\n    /../outside\n    ../docs-other/page\n    linked-file\n    linked-dir/page\n");
+        $logger = $this->createWarningCollector();
+
+        $loader = new RstToctreeLoader(logger: $logger);
+        $documents = iterator_to_array($loader->load($this->tempDir.'/docs/index.rst'), false);
+
+        $this->assertSame(['Index', 'Intro'], $this->titlesOf($documents));
+        $this->assertCount(5, $logger->warnings);
+        foreach ($logger->warnings as $warning) {
+            $this->assertStringContainsString('not a file inside the documentation root', $warning);
+        }
+    }
+
+    public function testLoadSkipsGlobMatchesOutsideTheRootDirectory()
+    {
+        $this->createTreeWithOutsideFiles(".. toctree::\n    :glob:\n\n    intro\n    ../*\n    linked-dir/*\n");
+        $logger = $this->createWarningCollector();
+
+        $loader = new RstToctreeLoader(logger: $logger);
+        $documents = iterator_to_array($loader->load($this->tempDir.'/docs/index.rst'), false);
+
+        $this->assertSame(['Index', 'Intro'], $this->titlesOf($documents));
+        $this->assertCount(2, $logger->warnings);
+    }
+
+    public function testLoadThrowsForEntryOutsideTheRootDirectory()
+    {
+        $this->createTreeWithOutsideFiles(".. toctree::\n\n    ../outside\n");
+
+        $loader = new RstToctreeLoader(throwOnMissingEntry: true);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Toctree entry "../outside" resolved to "'.$this->tempDir.'/docs/../outside.rst" which is not a file inside the documentation root "'.$this->tempDir.'/docs".');
+        iterator_to_array($loader->load($this->tempDir.'/docs/index.rst'), false);
+    }
+
+    public function testLoadFollowsEntriesResolvingInsideTheRootDirectory()
+    {
+        $this->fs->dumpFile($this->tempDir.'/docs/index.rst', "Index\n=====\n\n.. toctree::\n\n    guide/index\n    setup-link\n");
+        $this->fs->dumpFile($this->tempDir.'/docs/intro.rst', "Intro\n=====\n\nInside the root.\n");
+        $this->fs->dumpFile($this->tempDir.'/docs/guide/index.rst', "Guide\n=====\n\n.. toctree::\n\n    ../intro\n");
+        $this->fs->dumpFile($this->tempDir.'/docs/guide/setup.rst', "Setup\n=====\n\nInside the root.\n");
+        $this->fs->symlink('guide/setup.rst', $this->tempDir.'/docs/setup-link.rst');
+        $this->fs->symlink($this->tempDir.'/docs', $this->tempDir.'/docs-link');
+
+        $loader = new RstToctreeLoader(throwOnMissingEntry: true);
+        $documents = iterator_to_array($loader->load($this->tempDir.'/docs-link/index.rst'), false);
+
+        $this->assertSame(['Guide', 'Index', 'Intro', 'Setup'], $this->titlesOf($documents));
+    }
+
+    private function createTreeWithOutsideFiles(string $toctree): void
+    {
+        $this->fs->dumpFile($this->tempDir.'/outside.rst', "Outside\n=======\n\nOutside the root.\n");
+        $this->fs->dumpFile($this->tempDir.'/docs-other/page.rst', "Sibling\n=======\n\nOutside the root.\n");
+        $this->fs->dumpFile($this->tempDir.'/docs/intro.rst', "Intro\n=====\n\nInside the root.\n");
+        $this->fs->dumpFile($this->tempDir.'/docs/index.rst', "Index\n=====\n\n".$toctree);
+        $this->fs->symlink('../outside.rst', $this->tempDir.'/docs/linked-file.rst');
+        $this->fs->symlink('../docs-other', $this->tempDir.'/docs/linked-dir');
+    }
+
     /**
      * @return AbstractLogger&object{warnings: list<string>}
      */
