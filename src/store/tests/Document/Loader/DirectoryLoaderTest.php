@@ -143,6 +143,32 @@ final class DirectoryLoaderTest extends TestCase
         $this->assertSame(['UPPER.MD', 'alpha.md', 'beta.md'], $basenames);
     }
 
+    public function testSkipsSymlinksResolvingOutsideTheDirectory()
+    {
+        $this->fs->dumpFile($this->directory.'/nested-other/delta.md', "# Delta\n\nDelta content.\n");
+        $this->fs->symlink('../alpha.md', $this->directory.'/nested/alpha-link.md');
+        $this->fs->symlink('../nested-other/delta.md', $this->directory.'/nested/delta-link.md');
+        $this->fs->symlink('..', $this->directory.'/nested/parent');
+
+        $loader = new DirectoryLoader(['md' => new MarkdownLoader()]);
+
+        $documents = iterator_to_array($loader->load($this->directory.'/nested'), false);
+
+        $this->assertSame(['Gamma'], $this->titlesOf($documents));
+    }
+
+    public function testFollowsSymlinksResolvingInsideTheDirectory()
+    {
+        $this->fs->symlink('gamma.md', $this->directory.'/nested/gamma-link.md');
+        $this->fs->symlink($this->directory.'/nested', $this->directory.'/nested-link');
+
+        $loader = new DirectoryLoader(['md' => new MarkdownLoader()]);
+
+        $documents = iterator_to_array($loader->load($this->directory.'/nested-link'), false);
+
+        $this->assertSame(['Gamma', 'Gamma'], $this->titlesOf($documents));
+    }
+
     public function testConstructorThrowsOnEmptyLoaders()
     {
         $this->expectException(InvalidArgumentException::class);
@@ -159,6 +185,16 @@ final class DirectoryLoaderTest extends TestCase
         $this->expectExceptionMessage('DirectoryLoader requires an existing directory as source, "null" given.');
 
         iterator_to_array($loader->load(), false);
+    }
+
+    public function testLoadThrowsWhenSourceIsEmpty()
+    {
+        $loader = new DirectoryLoader(['md' => new MarkdownLoader()]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('DirectoryLoader requires an existing directory as source, "" given.');
+
+        iterator_to_array($loader->load(''), false);
     }
 
     public function testLoadThrowsWhenSourceIsNotADirectory()
