@@ -12,6 +12,8 @@ CHANGELOG
  * Add support for PSR-6 pools in `servers.<name>.session.cache_pool` and `servers.<name>.subscriptions.cache_pool`;
    `cache.mcp.sessions` and `cache.mcp.notifications` are now cache pools of their own, children of `cache.app`, and
    `psr/simple-cache` is no longer required
+ * Cache the built tools, prompts, resources and resource templates of each server in `cache.system` instead of
+   reflecting every handler when a server is built, unless `kernel.debug` is enabled
 
 0.15
 ----
