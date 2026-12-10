@@ -21,6 +21,8 @@ use Symfony\AI\Store\Exception\RuntimeException;
 /**
  * Loads RST documentation files by following toctree directives and splitting at section boundaries.
  *
+ * Files already loaded are skipped.
+ *
  * @author Johannes Wachter <johannes@sulu.io>
  */
 final class RstToctreeLoader implements LoaderInterface
@@ -47,17 +49,31 @@ final class RstToctreeLoader implements LoaderInterface
             throw new InvalidArgumentException('RstToctreeLoader requires a file path as source, null given.');
         }
 
-        yield from $this->processFile($source, 0, \dirname($source));
+        $loadedFiles = [];
+
+        yield from $this->processFile($source, 0, \dirname($source), $loadedFiles);
     }
 
     /**
+     * @param array<string, true> $loadedFiles real paths of the files already loaded
+     *
      * @return iterable<DocumentInterface>
      */
-    private function processFile(string $path, int $depth, string $rootDir): iterable
+    private function processFile(string $path, int $depth, string $rootDir, array &$loadedFiles): iterable
     {
-        if (!file_exists($path)) {
+        if (!file_exists($path) || false === $realPath = realpath($path)) {
             throw new RuntimeException(\sprintf('File "%s" does not exist.', $path));
         }
+
+        if (isset($loadedFiles[$realPath])) {
+            $this->logger->warning('Skipping toctree entry resolved to "{path}" which is already loaded.', [
+                'path' => $path,
+            ]);
+
+            return;
+        }
+
+        $loadedFiles[$realPath] = true;
 
         $content = file_get_contents($path);
 
@@ -71,15 +87,15 @@ final class RstToctreeLoader implements LoaderInterface
             return;
         }
 
-        foreach ($this->parseToctreeEntries($content, \dirname($path), $rootDir) as $entryPath) {
-            yield from $this->processFile($entryPath, $depth + 1, $rootDir);
+        foreach ($this->parseToctreeEntries($content, \dirname($path), $realPath, $rootDir) as $entryPath) {
+            yield from $this->processFile($entryPath, $depth + 1, $rootDir, $loadedFiles);
         }
     }
 
     /**
      * @return list<string>
      */
-    private function parseToctreeEntries(string $content, string $baseDir, string $rootDir): array
+    private function parseToctreeEntries(string $content, string $baseDir, string $realPath, string $rootDir): array
     {
         $lines = explode(\PHP_EOL, $content);
         $count = \count($lines);
@@ -140,6 +156,11 @@ final class RstToctreeLoader implements LoaderInterface
                             if (false !== $globbed) {
                                 sort($globbed);
                                 foreach ($globbed as $globPath) {
+                                    // Like Sphinx, a glob never matches the document it is in
+                                    if (realpath($globPath) === $realPath) {
+                                        continue;
+                                    }
+
                                     if (!\in_array($globPath, $entries, true)) {
                                         $entries[] = $globPath;
                                     }
