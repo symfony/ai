@@ -129,21 +129,15 @@ final class StoreTest extends TestCase
         self::createStore($client)->remove([]);
     }
 
-    public function testRemoveWithFilter()
+    public function testRemoveRejectsOptions()
     {
         $client = $this->createMock(S3VectorsClient::class);
+        $client->expects($this->never())->method('deleteVectors');
 
-        $filter = ['category' => 'test'];
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
 
-        $client->expects($this->once())
-            ->method('deleteVectors')
-            ->with($this->callback(static function ($input) use ($filter) {
-                return 'test-bucket' === $input['vectorBucketName']
-                    && 'test-index' === $input['indexName']
-                    && $input['filter'] === $filter;
-            }));
-
-        self::createStore($client)->remove(['id-1'], ['filter' => $filter]);
+        self::createStore($client)->remove(['id-1'], ['filter' => ['category' => 'test']]);
     }
 
     public function testClearListsAndDeletesAllVectors()
