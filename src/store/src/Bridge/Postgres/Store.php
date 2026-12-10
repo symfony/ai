@@ -286,7 +286,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
     }
 
     /**
-     * @param array{limit?: positive-int} $options
+     * @param array{limit?: positive-int, where?: string, params?: array<string, mixed>} $options
      *
      * @return iterable<VectorDocumentInterface>
      */
@@ -306,11 +306,21 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $tsqueryExpression = implode(' || ', $tsqueryParts); // OR operator in PostgreSQL
         $tsvectorExpression = $this->getTsvectorColumnReference();
 
+        $whereClauses = [\sprintf('%s @@ (%s)', $tsvectorExpression, $tsqueryExpression)];
+
+        if (isset($options['where'])) {
+            $whereClauses[] = '('.$options['where'].')';
+        }
+
+        if (isset($options['params'])) {
+            $params = array_merge($params, $options['params']);
+        }
+
         $sql = \sprintf(<<<SQL
             SELECT id, "%s" AS embedding, metadata,
                    ts_rank(%s, %s) AS score
             FROM "%s"
-            WHERE %s @@ (%s)
+            WHERE %s
             ORDER BY score DESC
             LIMIT %d
             SQL,
@@ -318,8 +328,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $tsvectorExpression,
             $tsqueryExpression,
             $this->tableName,
-            $tsvectorExpression,
-            $tsqueryExpression,
+            implode(' AND ', $whereClauses),
             $options['limit'] ?? 5,
         );
 

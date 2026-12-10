@@ -1019,6 +1019,62 @@ final class StoreTest extends TestCase
         $this->assertCount(0, $results);
     }
 
+    public function testQueryWithTextQueryWhereAndParams()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $statement = $this->createMock(\PDOStatement::class);
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $expectedQuery = "SELECT id, \"embedding\" AS embedding, metadata,
+                   ts_rank(\"search_tsv\", plainto_tsquery('english', :search_text_0) || plainto_tsquery('english', :search_text_1)) AS score
+            FROM \"embeddings_table\"
+            WHERE \"search_tsv\" @@ (plainto_tsquery('english', :search_text_0) || plainto_tsquery('english', :search_text_1))
+              AND (metadata->>'tenant' = :tenant OR metadata->>'public' = 'true')
+            ORDER BY score DESC
+            LIMIT 5";
+
+        $pdo->expects($this->once())
+            ->method('prepare')
+            ->with($this->callback(function ($sql) use ($expectedQuery) {
+                $this->assertSame($this->normalizeQuery($expectedQuery), $this->normalizeQuery($sql));
+
+                return true;
+            }))
+            ->willReturn($statement);
+
+        $statement->expects($this->exactly(3))
+            ->method('bindValue')
+            ->willReturnCallback(function (string $param, mixed $value): bool {
+                static $callCount = 0;
+                ++$callCount;
+
+                match ($callCount) {
+                    1 => $this->assertSame([':search_text_0', 'invoice'], [$param, $value]),
+                    2 => $this->assertSame([':search_text_1', 'receipt'], [$param, $value]),
+                    3 => $this->assertSame([':tenant', 'acme'], [$param, $value]),
+                    default => $this->fail('Unexpected bindValue call'),
+                };
+
+                return true;
+            });
+
+        $statement->expects($this->once())
+            ->method('execute');
+
+        $statement->expects($this->once())
+            ->method('fetchAll')
+            ->with(\PDO::FETCH_ASSOC)
+            ->willReturn([]);
+
+        $results = iterator_to_array($store->query(new TextQuery(['invoice', 'receipt']), [
+            'where' => "metadata->>'tenant' = :tenant OR metadata->>'public' = 'true'",
+            'params' => ['tenant' => 'acme'],
+        ]));
+
+        $this->assertCount(0, $results);
+    }
+
     public function testQueryWithHybridQuery()
     {
         $pdo = $this->createMock(\PDO::class);
