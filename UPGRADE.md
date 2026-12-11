@@ -469,6 +469,12 @@ Platform
 Store
 -----
 
+ * `Document\Loader\RssFeedLoader` derives the id of each item from the feed URL and the item's guid, or its link
+   without a guid, so that items of different feeds never share an id. A guid that is a UUID is no longer used as the
+   id. All ids change, the `id` metadata too, and changing the URL of a feed changes the ids of its items. Documents
+   indexed before keep their old id, so indexing a feed again adds its items a second time: remove them first, or
+   clear the store with `ai:store:clear` and index all its sources again.
+
  * Postgres text and hybrid queries now require a generated `search_tsv` column. Run `Store::setup()` once for
    each existing table during the upgrade, before serving queries with the new version:
 
