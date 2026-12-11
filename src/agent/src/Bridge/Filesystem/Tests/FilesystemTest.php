@@ -584,6 +584,121 @@ class FilesystemTest extends TestCase
         $this->assertSame('Path "link.txt" is outside the allowed base path.', $result);
     }
 
+    /**
+     * @return iterable<string, array{string, array<string, string>}>
+     */
+    public static function provideWritingToolCalls(): iterable
+    {
+        yield 'write' => ['filesystem_write', ['content' => 'changed']];
+        yield 'append' => ['filesystem_append', ['content' => 'changed']];
+        yield 'copy' => ['filesystem_copy', ['source' => 'sample.txt']];
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     */
+    #[DataProvider('provideWritingToolCalls')]
+    public function testWritingThroughSymlinkToExistingFileOutsideBasePathIsRefused(string $tool, array $arguments)
+    {
+        $outsidePath = sys_get_temp_dir().'/filesystem_outside_'.uniqid();
+        $this->symfonyFilesystem->dumpFile($outsidePath.'/existing.txt', 'original');
+        $this->symfonyFilesystem->symlink($outsidePath.'/existing.txt', $this->tempPath.'/live.txt');
+
+        try {
+            $result = $this->executeToolCall($tool, $this->targetArguments($arguments, 'live.txt'));
+
+            $this->assertSame('Path "live.txt" is a symbolic link.', $result);
+            $this->assertSame('original', file_get_contents($outsidePath.'/existing.txt'));
+        } finally {
+            $this->symfonyFilesystem->remove($outsidePath);
+        }
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     */
+    #[DataProvider('provideWritingToolCalls')]
+    public function testWritingThroughDanglingSymlinkIsRefused(string $tool, array $arguments)
+    {
+        $outsidePath = sys_get_temp_dir().'/filesystem_outside_'.uniqid();
+        $this->symfonyFilesystem->mkdir($outsidePath);
+        $this->symfonyFilesystem->symlink($outsidePath.'/created.txt', $this->tempPath.'/dangling.txt');
+
+        try {
+            $result = $this->executeToolCall($tool, $this->targetArguments($arguments, 'dangling.txt'));
+
+            $this->assertSame('Path "dangling.txt" is a symbolic link.', $result);
+            $this->assertFileDoesNotExist($outsidePath.'/created.txt');
+        } finally {
+            $this->symfonyFilesystem->remove($outsidePath);
+        }
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     */
+    #[DataProvider('provideWritingToolCalls')]
+    public function testWritingBelowSymlinkedDirectoryLeavingBasePathIsRefused(string $tool, array $arguments)
+    {
+        $outsidePath = sys_get_temp_dir().'/filesystem_outside_'.uniqid();
+        $this->symfonyFilesystem->mkdir($outsidePath);
+        $this->symfonyFilesystem->symlink($outsidePath, $this->tempPath.'/linkdir');
+
+        try {
+            $result = $this->executeToolCall($tool, $this->targetArguments($arguments, 'linkdir/new.txt'));
+
+            $this->assertSame('Path "linkdir/new.txt" is outside the allowed base path.', $result);
+            $this->assertFileDoesNotExist($outsidePath.'/new.txt');
+        } finally {
+            $this->symfonyFilesystem->remove($outsidePath);
+        }
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     */
+    #[DataProvider('provideWritingToolCalls')]
+    public function testWritingThroughSymlinkInsideBasePathIsRefused(string $tool, array $arguments)
+    {
+        $this->symfonyFilesystem->symlink($this->tempPath.'/sample.txt', $this->tempPath.'/inside.txt');
+
+        $result = $this->executeToolCall($tool, $this->targetArguments($arguments, 'inside.txt'));
+
+        $this->assertSame('Path "inside.txt" is a symbolic link.', $result);
+        $this->assertStringContainsString('Hello, World!', file_get_contents($this->tempPath.'/sample.txt'));
+    }
+
+    public function testSymlinkInsideBasePathCanStillBeRead()
+    {
+        $this->symfonyFilesystem->symlink($this->tempPath.'/sample.txt', $this->tempPath.'/inside.txt');
+
+        $this->assertStringContainsString('Hello, World!', $this->createFilesystem()->read('inside.txt'));
+    }
+
+    public function testWriteCreatesRegularFile()
+    {
+        $this->createFilesystem()->write('regular.txt', 'content');
+
+        $this->assertSame('content', file_get_contents($this->tempPath.'/regular.txt'));
+        $this->assertFalse(is_link($this->tempPath.'/regular.txt'));
+    }
+
+    public function testMkdirAndMoveToSymlinkLeavingBasePathAreRefused()
+    {
+        $outsidePath = sys_get_temp_dir().'/filesystem_outside_'.uniqid();
+        $this->symfonyFilesystem->mkdir($outsidePath);
+        $this->symfonyFilesystem->symlink($outsidePath, $this->tempPath.'/linkdir');
+        $this->symfonyFilesystem->symlink($outsidePath.'/created.txt', $this->tempPath.'/dangling.txt');
+
+        try {
+            $this->assertSame('Path "linkdir" is a symbolic link.', $this->executeToolCall('filesystem_mkdir', ['path' => 'linkdir']));
+            $this->assertSame('Path "dangling.txt" is a symbolic link.', $this->executeToolCall('filesystem_move', ['source' => 'sample.txt', 'destination' => 'dangling.txt']));
+            $this->assertFileExists($this->tempPath.'/sample.txt');
+        } finally {
+            $this->symfonyFilesystem->remove($outsidePath);
+        }
+    }
+
     public function testModelIsNotToldTheServerPathOfAMissingBasePath()
     {
         $filesystem = new Filesystem($this->symfonyFilesystem, $this->tempPath.'/missing');
@@ -591,6 +706,18 @@ class FilesystemTest extends TestCase
         $result = $this->executeToolCall('filesystem_read', ['path' => $this->tempPath.'/sample.txt'], $filesystem);
 
         $this->assertSame('The base path of the filesystem does not exist.', $result);
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     *
+     * @return array<string, string>
+     */
+    private function targetArguments(array $arguments, string $target): array
+    {
+        return isset($arguments['source'])
+            ? $arguments + ['destination' => $target]
+            : $arguments + ['path' => $target];
     }
 
     /**
