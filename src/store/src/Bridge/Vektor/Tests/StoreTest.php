@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Store\Bridge\Vektor\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\Vektor\Store;
@@ -155,5 +156,56 @@ final class StoreTest extends TestCase
         $this->assertCount(2, $store);
 
         $store->drop();
+    }
+
+    #[DataProvider('provideUnsupportedIds')]
+    public function testAddRejectsUnsupportedIdsBeforeWritingAnyDocument(string $id, string $message)
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+
+        try {
+            $store->add([
+                new VectorDocument('doc-1', new Vector([1.0, 0.0, 0.0])),
+                new VectorDocument($id, new Vector([0.0, 1.0, 0.0])),
+            ]);
+            $this->fail('An unsupported id must be rejected.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertSame($message, $e->getMessage());
+        }
+
+        $this->assertCount(0, $store);
+
+        $store->drop();
+    }
+
+    #[DataProvider('provideUnsupportedIds')]
+    public function testRemoveRejectsUnsupportedIdsBeforeRemovingAnyDocument(string $id, string $message)
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+        $store->add(new VectorDocument('doc-1', new Vector([1.0, 0.0, 0.0])));
+
+        try {
+            $store->remove(['doc-1', $id]);
+            $this->fail('An unsupported id must be rejected.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertSame($message, $e->getMessage());
+        }
+
+        $this->assertCount(1, $store);
+
+        $store->drop();
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideUnsupportedIds(): iterable
+    {
+        yield 'trailing NUL byte' => ["doc-1\0", 'The Vektor store does not support NUL bytes in ids, "doc-1\0" given.'];
+        yield 'NUL byte in the middle' => ["doc\0-1", 'The Vektor store does not support NUL bytes in ids, "doc\0-1" given.'];
+        yield 'more than 36 bytes' => [str_repeat('a', 37), \sprintf('The Vektor store supports ids of at most 36 bytes, "%s" has 37.', str_repeat('a', 37))];
+        yield 'more than 36 bytes in fewer characters' => [str_repeat('é', 19), \sprintf('The Vektor store supports ids of at most 36 bytes, "%s" has 38.', str_repeat('é', 19))];
     }
 }
