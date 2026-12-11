@@ -150,14 +150,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
         ]);
     }
 
-    /**
-     * @param string|array<string> $ids
-     * @param array{
-     *     filter?: array<string, mixed>,
-     * } $options
-     */
     public function remove(string|array $ids, array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if (\is_string($ids)) {
             $ids = [$ids];
         }
@@ -166,17 +164,11 @@ final class Store implements ManagedStoreInterface, StoreInterface
             return;
         }
 
-        $deleteInput = [
+        $this->client->deleteVectors([
             'vectorBucketName' => $this->vectorBucketName,
             'indexName' => $this->indexName,
             'keys' => $ids,
-        ];
-
-        if (isset($options['filter'])) {
-            $deleteInput['filter'] = $options['filter'];
-        }
-
-        $this->client->deleteVectors($deleteInput);
+        ]);
     }
 
     /**

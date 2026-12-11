@@ -496,6 +496,14 @@ Store
    +$store = new Store(HttpClient::create(), $apiKey, 'my-index', indexHost: $indexHost);
    ```
 
+ * The S3 Vectors `Store::remove()` throws an `InvalidArgumentException` when it receives options. Its `filter` option
+   was ignored, since `DeleteVectors` deletes by key only, so pass only the ids to delete:
+
+   ```diff
+   -$store->remove($ids, ['filter' => ['category' => 'documentation']]);
+   +$store->remove($ids);
+   ```
+
  * `Document\EmbeddableDocumentInterface` is renamed to `Document\DocumentInterface`:
 
    ```diff
