@@ -11,12 +11,15 @@
 
 namespace Symfony\AI\Store\Bridge\Vektor\Tests;
 
+use Centamiv\Vektor\Services\Indexer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\Vektor\Store;
+use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
+use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Uid\Uuid;
@@ -207,5 +210,41 @@ final class StoreTest extends TestCase
         yield 'NUL byte in the middle' => ["doc\0-1", 'The Vektor store does not support NUL bytes in ids, "doc\0-1" given.'];
         yield 'more than 36 bytes' => [str_repeat('a', 37), \sprintf('The Vektor store supports ids of at most 36 bytes, "%s" has 37.', str_repeat('a', 37))];
         yield 'more than 36 bytes in fewer characters' => [str_repeat('é', 19), \sprintf('The Vektor store supports ids of at most 36 bytes, "%s" has 38.', str_repeat('é', 19))];
+    }
+
+    public function testAddRejectsMetadataThatCannotBeEncodedBeforeWritingAnyDocument()
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+
+        try {
+            $store->add([
+                new VectorDocument('doc-1', new Vector([1.0, 0.0, 0.0])),
+                new VectorDocument('doc-2', new Vector([0.0, 0.0, 1.0]), new Metadata(['title' => "\xB1\x31"])),
+            ]);
+            $this->fail('Metadata that cannot be encoded to JSON must be rejected.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Cannot encode the metadata of document "doc-2" to JSON: "Malformed UTF-8 characters, possibly incorrectly encoded".', $e->getMessage());
+            $this->assertInstanceOf(\JsonException::class, $e->getPrevious());
+        }
+
+        $this->assertCount(0, $store);
+
+        $store->drop();
+    }
+
+    public function testQueryReturnsEmptyMetadataForAVectorWithoutMetadata()
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+        (new Indexer())->insert('doc-1', [1.0, 0.0, 0.0]);
+
+        $documents = iterator_to_array($store->query(new VectorQuery(new Vector([1.0, 0.0, 0.0]))), false);
+
+        $this->assertCount(1, $documents);
+        $this->assertSame('doc-1', $documents[0]->getId());
+        $this->assertSame([], $documents[0]->getMetadata()->getArrayCopy());
+
+        $store->drop();
     }
 }
