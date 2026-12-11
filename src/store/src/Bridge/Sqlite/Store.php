@@ -31,6 +31,7 @@ use Symfony\AI\Store\StoreInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use DocumentJsonTrait;
     use PdoConnectionTrait;
 
     private const RRF_K = 60;
@@ -123,8 +124,8 @@ final class Store implements ManagedStoreInterface, StoreInterface
                 $metadata = $document->getMetadata()->getArrayCopy();
 
                 $statement->bindValue(':id', $id);
-                $statement->bindValue(':vector', json_encode($document->getVector()->getData()));
-                $statement->bindValue(':metadata', json_encode($metadata));
+                $statement->bindValue(':vector', $this->encodeJson($id, 'vector', $document->getVector()->getData()));
+                $statement->bindValue(':metadata', $this->encodeJson($id, 'metadata', $metadata));
                 $statement->execute();
 
                 $ftsDeleteStatement->bindValue(':id', $id);
@@ -314,7 +315,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $documents[$row['id']] = new VectorDocument(
                 id: $row['id'],
                 vector: new Vector(json_decode($row['vector'], true)),
-                metadata: new Metadata(json_decode($row['metadata'] ?? '{}', true)),
+                metadata: new Metadata($this->decodeMetadata($row['id'], $row['metadata'])),
             );
         }
 
@@ -446,7 +447,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $documents[] = new VectorDocument(
                 id: $row['id'],
                 vector: new Vector(json_decode($row['vector'], true)),
-                metadata: new Metadata(json_decode($row['metadata'] ?? '{}', true)),
+                metadata: new Metadata($this->decodeMetadata($row['id'], $row['metadata'])),
             );
         }
 
