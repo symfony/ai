@@ -14,14 +14,25 @@ namespace Symfony\AI\Agent\Bridge\Filesystem\Tests;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Filesystem\Exception\PathSecurityException;
 use Symfony\AI\Agent\Bridge\Filesystem\PathValidator;
+use Symfony\Component\Filesystem\Filesystem as SymfonyFilesystem;
 
 class PathValidatorTest extends TestCase
 {
     private string $fixturesPath;
 
+    /**
+     * @var list<string>
+     */
+    private array $sandboxes = [];
+
     protected function setUp(): void
     {
         $this->fixturesPath = __DIR__.'/Fixtures';
+    }
+
+    protected function tearDown(): void
+    {
+        (new SymfonyFilesystem())->remove($this->sandboxes);
     }
 
     public function testValidateExistingFile()
@@ -268,5 +279,91 @@ class PathValidatorTest extends TestCase
             @rmdir($base);
             @rmdir(\dirname($base));
         }
+    }
+
+    public function testValidateThrowsOnLiveSymlinkWithMustExistFalse()
+    {
+        $base = $this->createSandbox();
+        symlink($base.'/../outside/existing.txt', $base.'/live.txt');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Path "live.txt" is a symbolic link.');
+
+        (new PathValidator($base, [], [], []))->validate('live.txt', mustExist: false);
+    }
+
+    public function testValidateThrowsOnDanglingSymlinkWithMustExistFalse()
+    {
+        $base = $this->createSandbox();
+        symlink($base.'/../outside/created.txt', $base.'/dangling.txt');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Path "dangling.txt" is a symbolic link.');
+
+        (new PathValidator($base, [], [], []))->validate('dangling.txt', mustExist: false);
+    }
+
+    public function testValidateDirectoryThrowsOnSymlinkWithMustExistFalse()
+    {
+        $base = $this->createSandbox();
+        symlink($base.'/../outside', $base.'/linkdir');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Path "linkdir" is a symbolic link.');
+
+        (new PathValidator($base, [], [], []))->validateDirectory('linkdir', mustExist: false);
+    }
+
+    public function testValidateThrowsOnNewFileBelowSymlinkedDirectory()
+    {
+        $base = $this->createSandbox();
+        symlink($base.'/../outside', $base.'/linkdir');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('outside the allowed base path');
+
+        (new PathValidator($base, [], [], []))->validate('linkdir/new.txt', mustExist: false);
+    }
+
+    public function testValidateThrowsOnSymlinkInsideBasePathWithMustExistFalse()
+    {
+        $base = $this->createSandbox();
+        file_put_contents($base.'/target.txt', 'target');
+        symlink($base.'/target.txt', $base.'/inside.txt');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Path "inside.txt" is a symbolic link.');
+
+        (new PathValidator($base, [], [], []))->validate('inside.txt', mustExist: false);
+    }
+
+    public function testValidateAllowsReadingSymlinkInsideBasePath()
+    {
+        $base = $this->createSandbox();
+        file_put_contents($base.'/target.txt', 'target');
+        symlink($base.'/target.txt', $base.'/inside.txt');
+
+        $this->assertSame(realpath($base.'/target.txt'), (new PathValidator($base, [], [], []))->validate('inside.txt'));
+    }
+
+    public function testValidateAllowsNewFileWithMustExistFalse()
+    {
+        $base = $this->createSandbox();
+
+        $this->assertSame(realpath($base).'/new.txt', (new PathValidator($base, [], [], []))->validate('new.txt', mustExist: false));
+    }
+
+    /**
+     * Creates "base" with a sibling "outside" directory and returns the path of "base".
+     */
+    private function createSandbox(): string
+    {
+        $root = sys_get_temp_dir().'/'.uniqid('fsdemo_', true);
+        mkdir($root.'/base', 0o777, true);
+        mkdir($root.'/outside');
+        file_put_contents($root.'/outside/existing.txt', 'outside');
+        $this->sandboxes[] = $root;
+
+        return $root.'/base';
     }
 }
