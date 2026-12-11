@@ -12,19 +12,30 @@
 namespace Symfony\AI\Store\Tests\Document\Loader;
 
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
 use Symfony\AI\Store\Document\DocumentInterface;
 use Symfony\AI\Store\Document\Loader\RstToctreeLoader;
 use Symfony\AI\Store\Document\TextDocument;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class RstToctreeLoaderTest extends TestCase
 {
     private string $fixturesDir;
+    private Filesystem $fs;
+    private string $tempDir;
 
     protected function setUp(): void
     {
         $this->fixturesDir = __DIR__.'/Fixtures/rst';
+        $this->fs = new Filesystem();
+        $this->tempDir = sys_get_temp_dir().'/rst-toctree-loader-'.uniqid();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->fs->remove($this->tempDir);
     }
 
     public function testLoadRequiresSource()
@@ -43,6 +54,15 @@ final class RstToctreeLoaderTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('File "/nonexistent/file.rst" does not exist.');
         iterator_to_array($loader->load('/nonexistent/file.rst'), false);
+    }
+
+    public function testLoadThrowsForEmptySource()
+    {
+        $loader = new RstToctreeLoader();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('File "" does not exist.');
+        iterator_to_array($loader->load(''), false);
     }
 
     public function testLoadSimpleFlatRst()
@@ -348,5 +368,84 @@ final class RstToctreeLoaderTest extends TestCase
         } finally {
             unlink($tempFile);
         }
+    }
+
+    public function testLoadExcludesCurrentFileFromGlobMatches()
+    {
+        $this->fs->dumpFile($this->tempDir.'/index.rst', "Index\n=====\n\n.. toctree::\n    :glob:\n\n    *\n    components/index\n");
+        $this->fs->dumpFile($this->tempDir.'/intro.rst', "Intro\n=====\n\nIntroduction.\n");
+        $this->fs->dumpFile($this->tempDir.'/components/index.rst', "Components\n==========\n\n.. toctree::\n    :glob:\n\n    *\n");
+        $this->fs->dumpFile($this->tempDir.'/components/form.rst', "Form\n====\n\nThe Form component.\n");
+        $logger = $this->createWarningCollector();
+
+        $documents = $this->loadAtMost(new RstToctreeLoader(logger: $logger), $this->tempDir.'/index.rst', 10);
+
+        $this->assertSame(['Components', 'Form', 'Index', 'Intro'], $this->titlesOf($documents));
+        $this->assertSame([], $logger->warnings);
+    }
+
+    public function testLoadSkipsFilesAlreadyLoadedThroughACycle()
+    {
+        $this->fs->dumpFile($this->tempDir.'/index.rst', "Index\n=====\n\n.. toctree::\n\n    a\n");
+        $this->fs->dumpFile($this->tempDir.'/a.rst', "Page A\n======\n\n.. toctree::\n\n    b\n    a\n");
+        $this->fs->dumpFile($this->tempDir.'/b.rst', "Page B\n======\n\n.. toctree::\n\n    index\n    ./a\n");
+        $logger = $this->createWarningCollector();
+
+        $documents = $this->loadAtMost(new RstToctreeLoader(logger: $logger), $this->tempDir.'/index.rst', 10);
+
+        $this->assertSame(['Index', 'Page A', 'Page B'], $this->titlesOf($documents));
+        $this->assertCount(3, $logger->warnings);
+    }
+
+    /**
+     * @return list<DocumentInterface>
+     */
+    private function loadAtMost(RstToctreeLoader $loader, string $source, int $limit): array
+    {
+        $documents = [];
+        foreach ($loader->load($source) as $document) {
+            $documents[] = $document;
+            if (\count($documents) >= $limit) {
+                break;
+            }
+        }
+
+        return $documents;
+    }
+
+    /**
+     * @return AbstractLogger&object{warnings: list<string>}
+     */
+    private function createWarningCollector(): AbstractLogger
+    {
+        return new class extends AbstractLogger {
+            /**
+             * @var list<string>
+             */
+            public array $warnings = [];
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                if ('warning' === $level) {
+                    $this->warnings[] = (string) $message;
+                }
+            }
+        };
+    }
+
+    /**
+     * @param list<DocumentInterface> $documents
+     *
+     * @return list<string>
+     */
+    private function titlesOf(array $documents): array
+    {
+        $titles = array_map(
+            static fn (DocumentInterface $doc): string => $doc->getMetadata()->getTitle() ?? '',
+            $documents,
+        );
+        sort($titles);
+
+        return $titles;
     }
 }
