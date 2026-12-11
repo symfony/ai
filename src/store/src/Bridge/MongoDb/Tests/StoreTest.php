@@ -771,6 +771,24 @@ final class StoreTest extends TestCase
         $store->remove($uuid->toString());
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $client = $this->createMock(Client::class);
+        $client->expects($this->never())->method('getCollection');
+
+        $store = new Store(
+            $client,
+            'test-db',
+            'test-collection',
+            'test-index',
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
+    }
+
     public function testRemoveMultipleDocuments()
     {
         $collection = $this->createMock(Collection::class);

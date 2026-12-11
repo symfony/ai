@@ -569,6 +569,16 @@ Store
 
    The Pinecone and S3 Vectors stores no longer require a dimension, it defaults to 1536.
 
+ * The `remove()` method of the AzureSearch, ChromaDb, ClickHouse, Cloudflare, Doctrine ORM, Elasticsearch,
+   ManticoreSearch, MariaDB, Meilisearch, Milvus, MongoDB, Neo4j, OpenSearch, Postgres, Qdrant, Redis, SQLite
+   (`Store` and `VecStore`), Supabase, SurrealDB, Vektor and Weaviate stores throws an `InvalidArgumentException` when
+   it receives options. They were ignored before, so pass only the ids to delete:
+
+   ```diff
+   -$store->remove($ids, ['foo' => 'bar']);
+   +$store->remove($ids);
+   ```
+
  * The Redis `Store::setup()` creates an index with 1536 dimensions instead of 3072. Pass `dimensions: 3072`
    to keep the previous size, for example for Gemini embeddings. Existing indexes are kept.
 
