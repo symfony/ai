@@ -11,6 +11,8 @@ Symfony\AI\Store\Bridge\Postgres\Store::add(): public function add(Symfony\AI\St
 Symfony\AI\Store\Bridge\Postgres\Store::clear(): public function clear(array $options = []): void
 Symfony\AI\Store\Bridge\Postgres\Store::count(): public function count(): int
 Symfony\AI\Store\Bridge\Postgres\Store::drop(): public function drop(array $options = []): void
+Symfony\AI\Store\Bridge\Postgres\Store::find(): public function find(string $id, array $options = []): Symfony\AI\Store\Document\VectorDocumentInterface|null
+Symfony\AI\Store\Bridge\Postgres\Store::findSimilar(): public function findSimilar(string $id, array $options = []): iterable
 Symfony\AI\Store\Bridge\Postgres\Store::query(): public function query(Symfony\AI\Store\Query\QueryInterface $query, array $options = []): iterable
 Symfony\AI\Store\Bridge\Postgres\Store::remove(): public function remove(array|string $ids, array $options = []): void
 Symfony\AI\Store\Bridge\Postgres\Store::setup(): public function setup(array $options = []): void
