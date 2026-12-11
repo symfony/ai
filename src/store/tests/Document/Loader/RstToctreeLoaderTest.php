@@ -397,22 +397,6 @@ final class RstToctreeLoaderTest extends TestCase
         $this->assertCount(3, $logger->warnings);
     }
 
-    /**
-     * @return list<DocumentInterface>
-     */
-    private function loadAtMost(RstToctreeLoader $loader, string $source, int $limit): array
-    {
-        $documents = [];
-        foreach ($loader->load($source) as $document) {
-            $documents[] = $document;
-            if (\count($documents) >= $limit) {
-                break;
-            }
-        }
-
-        return $documents;
-    }
-
     public function testLoadSkipsEntriesOutsideTheRootDirectory()
     {
         $this->createTreeWithOutsideFiles(".. toctree::\n\n    intro\n    ../outside\n    /../outside\n    ../docs-other/page\n    linked-file\n    linked-dir/page\n");
@@ -464,6 +448,22 @@ final class RstToctreeLoaderTest extends TestCase
         $documents = iterator_to_array($loader->load($this->tempDir.'/docs-link/index.rst'), false);
 
         $this->assertSame(['Guide', 'Index', 'Intro', 'Setup'], $this->titlesOf($documents));
+    }
+
+    /**
+     * @return list<DocumentInterface>
+     */
+    private function loadAtMost(RstToctreeLoader $loader, string $source, int $limit): array
+    {
+        $documents = [];
+        foreach ($loader->load($source) as $document) {
+            $documents[] = $document;
+            if (\count($documents) >= $limit) {
+                break;
+            }
+        }
+
+        return $documents;
     }
 
     private function createTreeWithOutsideFiles(string $toctree): void
