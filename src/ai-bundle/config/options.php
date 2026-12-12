@@ -165,6 +165,7 @@ return static function (DefinitionConfigurator $configurator): void {
                     ->append($importPlatform('platform/cartesia'))
                     ->append($importPlatform('platform/cerebras'))
                     ->append($importPlatform('platform/cohere'))
+                    ->append($importPlatform('platform/cursor'))
                     ->append($importPlatform('platform/decart'))
                     ->append($importPlatform('platform/deepgram'))
                     ->append($importPlatform('platform/deepseek'))

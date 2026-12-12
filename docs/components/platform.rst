@@ -142,6 +142,7 @@ Supported Models & Platforms
   * `Venice's Models`_ with `Venice`_ as Platform
   * `LiteLLM`_ as unified Platform
   * Fireworks' hosted models (e.g. Kimi K2, DeepSeek V3.1) with `Fireworks`_ as Platform
+  * Models of a Cursor account with `Cursor`_ as Platform, see :doc:`platform/cursor`
 * **Embeddings Models**
   * `Gemini Text Embeddings`_ with `Google`_ and `OpenRouter`_
   * `Vertex AI Text Embeddings`_ with `Vertex AI`_
@@ -2416,6 +2417,7 @@ Code Examples
 .. _`Cartesia`: https://cartesia.ai/
 .. _`Cartesia STT`: https://cartesia.ai/ink
 .. _`Cartesia TTS`: https://cartesia.ai/sonic
+.. _`Cursor`: https://cursor.com/
 .. _`Decart`: https://decart.ai/
 .. _`Decart T2I`: https://platform.decart.ai/models/lucy-image
 .. _`Decart T2V`: https://platform.decart.ai/models/lucy

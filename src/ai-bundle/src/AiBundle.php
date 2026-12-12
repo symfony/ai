@@ -70,6 +70,7 @@ use Symfony\AI\Platform\Bridge\Cache\ResultNormalizer;
 use Symfony\AI\Platform\Bridge\Cartesia\Factory as CartesiaFactory;
 use Symfony\AI\Platform\Bridge\Cerebras\Factory as CerebrasFactory;
 use Symfony\AI\Platform\Bridge\Cohere\Factory as CohereFactory;
+use Symfony\AI\Platform\Bridge\Cursor\Factory as CursorFactory;
 use Symfony\AI\Platform\Bridge\Decart\Factory as DecartFactory;
 use Symfony\AI\Platform\Bridge\Deepgram\Factory as DeepgramFactory;
 use Symfony\AI\Platform\Bridge\DeepSeek\Factory as DeepSeekFactory;
@@ -1360,6 +1361,38 @@ final class AiBundle extends AbstractBundle
                     new Reference('event_dispatcher'),
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
+
+            $container->setDefinition($platformId, $definition);
+
+            return;
+        }
+
+        if ('cursor' === $type) {
+            if (!ContainerBuilder::willBeAvailable('symfony/ai-cursor-platform', CursorFactory::class, ['symfony/ai-bundle'])) {
+                throw new RuntimeException('Cursor platform configuration requires "symfony/ai-cursor-platform" package. Try running "composer require symfony/ai-cursor-platform".');
+            }
+
+            $platformId = 'ai.platform.cursor';
+            $definition = (new Definition(Platform::class))
+                ->setFactory(CursorFactory::class.'::createPlatform')
+                ->setLazy(true)
+                ->addTag('proxy', ['interface' => PlatformInterface::class])
+                ->setArguments([
+                    $platform['api_key'],
+                    $platform['binary'],
+                    $platform['workspace'],
+                    $platform['timeout'],
+                    $platform['environment'],
+                    $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.cursor')),
+                    null, // $contract, defaults to CursorContract::create() inside the factory
+                    new Reference('event_dispatcher'),
+                    new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    'cursor',
+                    null, // $modelRouter
+                    new Reference($platform['http_client'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                ])
+                ->addTag('ai.platform', ['name' => 'cursor'])
+                ->addTag('monolog.logger', ['channel' => 'ai']);
 
             $container->setDefinition($platformId, $definition);
 
