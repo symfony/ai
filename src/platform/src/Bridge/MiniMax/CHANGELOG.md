@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+1.0
+---
+
+ * Add support for MiniMax-M4 chat with image and video inputs
+
 0.14
 ----
 

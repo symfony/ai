@@ -133,6 +133,9 @@ Supported Models & Platforms
   * `Meta's Llama`_ with `Azure`_, `Ollama`_, `Replicate`_, `AWS Bedrock`_ and `OpenRouter`_ as Platform
   * `Gemini`_ with `Google`_, `Vertex AI`_, `OpenRouter`_ and `Eden AI`_ as Platform
   * `Vertex AI Gen AI`_ with `Vertex AI`_ as Platform
+  * ``MiniMax-M4`` with MiniMax as Platform for chat with text, images and video. To select a
+    thinking depth, pass ``reasoning_effort`` as an invocation option (``low``, ``medium``,
+    ``high``, ``xhigh`` or ``max``). MiniMax defaults to ``max``.
   * `DeepSeek's R1`_ with `OpenRouter`_ as Platform
   * `Amazon's Nova`_ with `AWS Bedrock`_ as Platform
   * `Mistral's Mistral`_ with `Mistral`_, `OpenRouter`_ and `Eden AI`_ as Platform
