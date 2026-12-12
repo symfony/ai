@@ -15,6 +15,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Codex\Codex;
 use Symfony\AI\Platform\Bridge\Codex\Contract\MessageBagNormalizer;
 use Symfony\AI\Platform\Contract;
+use Symfony\AI\Platform\Exception\MissingModelSupportException;
+use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Model;
@@ -116,6 +118,20 @@ final class MessageBagNormalizerTest extends TestCase
         $result = $this->normalize($messageBag);
 
         $this->assertSame("The task: FIRST\n\nThe diff: SECOND", $result['prompt']);
+    }
+
+    public function testNormalizeRefusesAnImageInAUserMessage(): void
+    {
+        // The CLI prompt is text only; an image used to be dropped silently, so the model answered
+        // about an image it never received (symfony/ai#3043).
+        $messageBag = new MessageBag(
+            Message::ofUser('What is in this image?', new Image('binary', 'image/png')),
+        );
+
+        $this->expectException(MissingModelSupportException::class);
+        $this->expectExceptionMessage('does not support "image input"');
+
+        $this->normalize($messageBag);
     }
 
     /**
