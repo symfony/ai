@@ -1,0 +1,30 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "d58ddccbdfb9fd57f299a3d195eb154f",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"model\":\"gpt-5-mini\",\"input\":[{\"role\":\"user\",\"content\":\"What is the purpose of an ant?\"}]}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\"id\":\"resp_multiple_content_parts\",\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"id\":\"msg_1\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"Ants help their colony. \",\"annotations\":[{\"type\":\"url_citation\",\"url\":\"https://example.com/ants/colony\",\"title\":\"Ant colonies\",\"start_index\":0,\"end_index\":22}]},{\"type\":\"output_text\",\"text\":\"They also aerate soil.\",\"annotations\":[{\"type\":\"url_citation\",\"url\":\"https://example.com/ants/soil\",\"title\":\"Ants and soil\",\"start_index\":0,\"end_index\":22}]}],\"phase\":\"final_answer\"}],\"usage\":{\"input_tokens\":10,\"output_tokens\":12,\"total_tokens\":22}}"
+            }
+        }
+    ]
+}
