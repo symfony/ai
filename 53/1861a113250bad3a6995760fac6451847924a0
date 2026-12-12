@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by lazerg at 2026-12-12T11:46:01Z
+
+The Fabbot failure is about the exception message in `McpPass::assertPatternsAreUsed()`, which came from #3090 and is not part of my change.
