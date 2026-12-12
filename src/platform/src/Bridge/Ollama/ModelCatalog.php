@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Bridge\Ollama;
 
+use Symfony\AI\Platform\Bridge\Ollama\Exception\UnsupportedCapabilityException;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
@@ -88,7 +89,7 @@ final class ModelCatalog extends AbstractModelCatalog
                 'vision' => Capability::INPUT_IMAGE,
                 'audio' => Capability::INPUT_AUDIO,
                 'insert' => Capability::FILL_IN_THE_MIDDLE,
-                default => throw new InvalidArgumentException(\sprintf('The "%s" capability is not supported', $capability)),
+                default => throw new UnsupportedCapabilityException(\sprintf('The "%s" capability is not supported', $capability)),
             },
             $payload['capabilities'],
         );
@@ -122,19 +123,23 @@ final class ModelCatalog extends AbstractModelCatalog
             return [];
         }
 
-        return array_merge(...array_map(
-            function (array $model): array {
+        $catalog = [];
+        foreach ($models['models'] as $model) {
+            try {
                 $retrievedModel = $this->getModel($model['name']);
+            } catch (UnsupportedCapabilityException) {
+                // One model whose capabilities the bridge cannot represent (e.g. an image-generation
+                // model running on /api/generate) must not break the listing of all the others.
+                continue;
+            }
 
-                return [
-                    $retrievedModel->getName() => [
-                        'class' => $retrievedModel::class,
-                        'capabilities' => $retrievedModel->getCapabilities(),
-                    ],
-                ];
-            },
-            $models['models'],
-        ));
+            $catalog[$retrievedModel->getName()] = [
+                'class' => $retrievedModel::class,
+                'capabilities' => $retrievedModel->getCapabilities(),
+            ];
+        }
+
+        return $catalog;
     }
 
     private function extractErrorMessage(ResponseInterface $response): ?string

@@ -126,6 +126,51 @@ final class OllamaApiCatalogTest extends TestCase
         (new ModelCatalog($httpClient))->getModel('foo');
     }
 
+    public function testGetModelsSkipsAModelWithAnUnsupportedCapability()
+    {
+        // One installed image-generation model (capabilities: ["image"], served on /api/generate)
+        // must not break the whole listing: getModels() skips the model it cannot represent and
+        // returns the others, while getModel() still rejects it (symfony/ai#3021).
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse(['models' => [
+                ['name' => 'qwen3:8b', 'details' => []],
+                ['name' => 'x/z-image-turbo', 'details' => []],
+            ]]),
+            new JsonMockResponse(['capabilities' => ['completion', 'tools']]),
+            new JsonMockResponse(['capabilities' => ['image']]),
+        ], 'http://127.0.0.1:11434');
+
+        $models = (new ModelCatalog($httpClient))->getModels();
+
+        $this->assertArrayHasKey('qwen3:8b', $models);
+        $this->assertArrayNotHasKey('x/z-image-turbo', $models);
+    }
+
+    public function testGetModelsReturnsAnEmptyListWhenNoModelIsInstalled()
+    {
+        // A fresh Ollama with nothing pulled lists no model; getModels() returns an empty catalog
+        // and never queries /api/show (only the /api/tags response is mocked here).
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse(['models' => []]),
+        ], 'http://127.0.0.1:11434');
+
+        $this->assertSame([], (new ModelCatalog($httpClient))->getModels());
+    }
+
+    public function testGetModelsPropagatesAListingErrorInsteadOfSkipping()
+    {
+        // A failure to list the models (here a 500 from /api/tags, e.g. an Ollama too old to expose
+        // the endpoint) is a real error, not a model the bridge cannot represent, so it must surface
+        // rather than be swallowed into an empty list.
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse(['error' => 'server too old'], ['http_code' => 500]),
+        ], 'http://127.0.0.1:11434');
+
+        $this->expectException(RuntimeException::class);
+
+        (new ModelCatalog($httpClient))->getModels();
+    }
+
     public function testModelCatalogCanReturnEmbeddingModelsFromApi()
     {
         $httpClient = new MockHttpClient([
