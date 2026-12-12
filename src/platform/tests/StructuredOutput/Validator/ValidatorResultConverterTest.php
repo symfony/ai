@@ -14,8 +14,10 @@ namespace Symfony\AI\Platform\Tests\StructuredOutput\Validator;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Exception\ValidationException;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
+use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\StructuredOutput\Validator\ValidatorResultConverter;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\UserWithConstraints;
@@ -62,6 +64,26 @@ final class ValidatorResultConverterTest extends TestCase
         $rawResult = $this->createMock(RawResultInterface::class);
         $innerConverter->method('convert')
             ->willReturn(new ObjectResult($invalidUser));
+
+        $this->expectException(ValidationException::class);
+        $converter->convert($rawResult, []);
+    }
+
+    public function testConvertThrowsOnValidationErrorInsideMultiPartResult()
+    {
+        $validator = Validation::createValidatorBuilder()
+            ->enableAttributeMapping()
+            ->getValidator();
+
+        $innerConverter = $this->createMock(ResultConverterInterface::class);
+        $converter = new ValidatorResultConverter($innerConverter, $validator);
+
+        $invalidUser = new UserWithConstraints();
+        $invalidUser->id = -1; // Violates Positive constraint
+
+        $rawResult = $this->createMock(RawResultInterface::class);
+        $innerConverter->method('convert')
+            ->willReturn(new MultiPartResult([new ThinkingResult('Thinking…'), new ObjectResult($invalidUser)]));
 
         $this->expectException(ValidationException::class);
         $converter->convert($rawResult, []);
