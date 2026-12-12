@@ -113,7 +113,8 @@ final class CachePlatform implements PlatformInterface
 
             return [
                 'result' => $this->serializer->normalize($result),
-                'raw_data' => $deferredResult->getRawResult()->getData(),
+                // With a failover, the result may come from another request than the first one
+                'raw_data' => ($result->getRawResult() ?? $deferredResult->getRawResult())->getData(),
                 'metadata' => $result->getMetadata()->all(),
                 'cached_at' => $this->clock->now()->getTimestamp(),
                 'cache_key' => $cacheKey,

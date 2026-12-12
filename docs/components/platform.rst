@@ -2041,7 +2041,9 @@ This platform can also be configured when using the bundle::
 
 .. note::
 
-    ``FailoverPlatform`` reacts to runtime errors by falling back to the next platform.
+    ``FailoverPlatform`` reacts to runtime errors by falling back to the next platform, including those
+    that only show up when the result is read, e.g. a rate limit. The next platform is not asked when
+    a stream breaks off, or when the answer was filtered, cut at the output limit or failed the validation.
     For catalog-based routing (e.g. sending ``gpt-4o`` to OpenAI and ``claude-*`` to Anthropic
     in the same ``Platform`` instance), see `Providers and Multi-Provider Platforms`_.
 
