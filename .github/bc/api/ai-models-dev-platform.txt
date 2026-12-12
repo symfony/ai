@@ -9,6 +9,8 @@ Symfony\AI\Platform\Bridge\ModelsDev\ProviderRegistry: final class
 Symfony\AI\Platform\Bridge\ModelsDev\ProviderRegistry::__construct(): public function __construct(null|string $dataPath = null)
 Symfony\AI\Platform\Bridge\ModelsDev\ProviderRegistry::getApiBaseUrl(): public function getApiBaseUrl(string $providerId): null|string
 Symfony\AI\Platform\Bridge\ModelsDev\ProviderRegistry::getCatalog(): public function getCatalog(string $providerId): Symfony\AI\Platform\Bridge\ModelsDev\ModelCatalog|null
+Symfony\AI\Platform\Bridge\ModelsDev\ProviderRegistry::getCompletionsPath(): public function getCompletionsPath(string $providerId): string
+Symfony\AI\Platform\Bridge\ModelsDev\ProviderRegistry::getEmbeddingsPath(): public function getEmbeddingsPath(string $providerId): string
 Symfony\AI\Platform\Bridge\ModelsDev\ProviderRegistry::getProviderIds(): public function getProviderIds(): array
 Symfony\AI\Platform\Bridge\ModelsDev\ProviderRegistry::getProviderName(): public function getProviderName(string $providerId): string
 Symfony\AI\Platform\Bridge\ModelsDev\ProviderRegistry::has(): public function has(string $providerId): bool

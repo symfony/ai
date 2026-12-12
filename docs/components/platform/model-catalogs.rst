@@ -164,7 +164,7 @@ Combining Providers in One Platform
 Because each provider is just a regular bridge backed by a models.dev catalog, you can compose
 several into a single ``Platform`` and let it route by model name. ``ProviderRegistry`` resolves
 the API base URL for OpenAI-compatible providers, including ones models.dev does not publish
-directly::
+directly, and the completions and embeddings paths that match it::
 
     use Symfony\AI\Platform\Bridge\Anthropic\Factory as AnthropicFactory;
     use Symfony\AI\Platform\Bridge\Generic\Factory as GenericFactory;
@@ -179,6 +179,8 @@ directly::
             baseUrl: $registry->getApiBaseUrl('deepseek'),
             apiKey: $_ENV['DEEPSEEK_API_KEY'],
             modelCatalog: new ModelCatalog('deepseek'),
+            completionsPath: $registry->getCompletionsPath('deepseek'),
+            embeddingsPath: $registry->getEmbeddingsPath('deepseek'),
             name: 'deepseek',
         ),
         AnthropicFactory::createProvider(
