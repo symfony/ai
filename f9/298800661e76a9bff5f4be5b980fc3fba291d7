@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by lyrixx at 2026-12-11T15:37:57Z
+
+Good catch, fixed. The trace printed with `-v` goes through `ConsoleText` too: `text()` doesn't escape anything, so a tag in a string argument could make the command fail.
