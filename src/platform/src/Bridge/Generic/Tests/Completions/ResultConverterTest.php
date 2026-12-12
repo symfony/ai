@@ -807,6 +807,47 @@ class ResultConverterTest extends TestCase
         $this->assertSame(['city' => 'Beijing'], $completed[0]->getArguments());
     }
 
+    public function testStreamingToolCallWithTheNameArrivingInALaterChunk()
+    {
+        // A provider may send the id chunk without a name and carry the name on a later chunk (the Hugging
+        // Face router has been seen doing this, symfony/ai#3007). The name must be read defensively — an
+        // unchecked read warned "Undefined array key name" and stopped the stream — and captured so the
+        // finished tool call is never nameless, even though continuation chunks otherwise only add arguments.
+        $converter = new ResultConverter();
+
+        $events = [
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['id' => 'call_1', 'type' => 'function', 'index' => 0],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['id' => '', 'type' => 'function', 'index' => 0, 'function' => ['name' => 'get_weather']],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['id' => '', 'type' => 'function', 'index' => 0, 'function' => ['arguments' => '{"city":"Paris"}']],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'tool_calls']]],
+        ];
+
+        $streamResult = $converter->convert(new InMemoryRawResult([], $events, $this->httpResponseStub()), ['stream' => true]);
+
+        $chunks = [];
+        foreach ($streamResult->getContent() as $part) {
+            $chunks[] = $part;
+        }
+
+        $toolCallStarts = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolCallStart));
+        $this->assertCount(1, $toolCallStarts, 'the id chunk without a name must still start exactly one tool call');
+        $this->assertSame('call_1', $toolCallStarts[0]->getId());
+
+        $toolCallCompletes = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolCallComplete));
+        $this->assertCount(1, $toolCallCompletes);
+        $completed = $toolCallCompletes[0]->getToolCalls();
+        $this->assertCount(1, $completed);
+        $this->assertSame('call_1', $completed[0]->getId());
+        $this->assertSame('get_weather', $completed[0]->getName(), 'the name from the later chunk must reach the finished tool call');
+        $this->assertSame(['city' => 'Paris'], $completed[0]->getArguments());
+    }
+
     public function testStreamingToolInputDeltasIncludeTheArgumentsOfTheStartChunk()
     {
         // llama.cpp sends the opening "{" in the chunk that carries the id and the name

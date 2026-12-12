@@ -198,9 +198,17 @@ trait CompletionsConversionTrait
                 // initialize tool call
                 $toolCalls[$index] = [
                     'id' => $toolCall['id'],
-                    'function' => $toolCall['function'],
+                    'function' => $toolCall['function'] ?? [],
                 ];
                 continue;
+            }
+
+            // The name usually rides the id chunk, but some providers send the id first and the name in a
+            // later chunk. Capture it the first time it appears so the finished tool call is never nameless.
+            if (isset($toolCall['function']['name']) && '' !== $toolCall['function']['name']
+                && '' === ($toolCalls[$index]['function']['name'] ?? '')
+            ) {
+                $toolCalls[$index]['function']['name'] = $toolCall['function']['name'];
             }
 
             // add arguments delta to tool call
@@ -232,7 +240,7 @@ trait CompletionsConversionTrait
 
             if (isset($toolCall['id']) && '' !== $toolCall['id']) {
                 $id = $toolCall['id'];
-                $name = $toolCall['function']['name'];
+                $name = $toolCall['function']['name'] ?? '';
                 yield new ToolCallStart($id, $name);
             }
 
@@ -320,13 +328,13 @@ trait CompletionsConversionTrait
             try {
                 $arguments = json_decode($toolCall['function']['arguments'], true, flags: \JSON_THROW_ON_ERROR);
             } catch (\JsonException $e) {
-                throw new MalformedToolCallException(\sprintf('Model returned malformed JSON arguments for the "%s" tool: "%s"', $toolCall['function']['name'], $e->getMessage()), 0, $e);
+                throw new MalformedToolCallException(\sprintf('Model returned malformed JSON arguments for the "%s" tool: "%s"', $toolCall['function']['name'] ?? '', $e->getMessage()), 0, $e);
             }
         } else {
             $arguments = [];
         }
 
-        return new ToolCall($toolCall['id'], $toolCall['function']['name'], $arguments);
+        return new ToolCall($toolCall['id'], $toolCall['function']['name'] ?? '', $arguments);
     }
 
     private function isRateLimitError(mixed $code, mixed $type): bool
