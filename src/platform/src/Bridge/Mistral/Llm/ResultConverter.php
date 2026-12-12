@@ -13,12 +13,16 @@ namespace Symfony\AI\Platform\Bridge\Mistral\Llm;
 
 use Symfony\AI\Platform\Bridge\Generic\Completions\CompletionsConversionTrait;
 use Symfony\AI\Platform\Bridge\Generic\Completions\FinishReasonMapper;
+use Symfony\AI\Platform\Bridge\Mistral\Batch\JobClient;
 use Symfony\AI\Platform\Bridge\Mistral\Mistral;
 use Symfony\AI\Platform\Exception\ExceedContextSizeException;
+use Symfony\AI\Platform\Exception\ExceptionInterface;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\ChoiceResult;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
+use Symfony\AI\Platform\Result\JobResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
@@ -41,6 +45,14 @@ final class ResultConverter implements ResultConverterInterface
         convertChoice as private convertOpenAiChoice;
     }
     use HttpStatusErrorHandlingTrait;
+
+    /**
+     * @param string $provider the name stamped onto the handles of the batches this converter starts
+     */
+    public function __construct(
+        private readonly string $provider = 'mistral',
+    ) {
+    }
 
     public function supports(Model $model): bool
     {
@@ -70,12 +82,27 @@ final class ResultConverter implements ResultConverterInterface
             throw new RuntimeException(\sprintf('Unexpected response code %d: "%s"', $code, $httpResponse->getContent(false)));
         }
 
+        // A batched invocation is answered with the batch Mistral created, not with what it will produce.
+        if ($options[ModelClient::BATCH] ?? false) {
+            return $this->startBatch($result);
+        }
+
         if ($options['stream'] ?? false) {
             return new StreamResult($this->convertStream($result));
         }
 
-        $data = $result->getData();
+        return $this->convertData($result->getData());
+    }
 
+    /**
+     * Converts an already decoded response body, e.g. one line of a finished batch's result file.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @throws ExceptionInterface
+     */
+    public function convertData(array $data): ResultInterface
+    {
         if (!isset($data['choices'])) {
             throw new RuntimeException('Response does not contain choices.');
         }
@@ -162,6 +189,24 @@ final class ResultConverter implements ResultConverterInterface
             1 === \count($results) ? $results[0] : new MultiPartResult($results),
             FinishReasonMapper::map($choice['finish_reason'] ?? null),
         );
+    }
+
+    /**
+     * Mistral accepted the batch, so the invocation produces a reference to it rather than a result;
+     * resolving it is the job of {@see JobClient}.
+     */
+    private function startBatch(RawResultInterface|RawHttpResult $result): JobResult
+    {
+        $id = $result->getData()['id'] ?? null;
+
+        if (!\is_string($id) || '' === $id) {
+            throw new RuntimeException('The Mistral response does not contain a batch identifier.');
+        }
+
+        return new JobResult(new JobHandle($id, [
+            'kind' => JobClient::KIND,
+            'endpoint' => ModelClient::PATH,
+        ], $this->provider, JobClient::DEFAULT_MAX_DURATION, JobClient::DEFAULT_POLL_INTERVAL));
     }
 
     /**
