@@ -152,7 +152,7 @@ final class AgentCallCommand extends Command
                 if ($result instanceof TextResult) {
                     $io->write('<fg=yellow>Assistant</>:');
                     $io->writeln('');
-                    $io->writeln($result->getContent());
+                    $io->writeln(ConsoleText::toPlainText($result->getContent()));
                     $io->newLine();
 
                     $messages = $execution->getMessages();
@@ -160,12 +160,12 @@ final class AgentCallCommand extends Command
                     $io->error('Unexpected response type from agent');
                 }
             } catch (\Exception $e) {
-                $io->error(\sprintf('Error: %s', $e->getMessage()));
+                $io->error(\sprintf('Error: %s', ConsoleText::stripControlCharacters($e->getMessage())));
 
                 if ($output->isVerbose()) {
                     $io->writeln('');
                     $io->writeln('<comment>Exception trace:</comment>');
-                    $io->text($e->getTraceAsString());
+                    $io->text(ConsoleText::toPlainText($e->getTraceAsString()));
                 }
             }
         }

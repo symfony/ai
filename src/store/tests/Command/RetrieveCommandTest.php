@@ -219,6 +219,70 @@ final class RetrieveCommandTest extends TestCase
         $this->assertStringNotContainsString(str_repeat('a', 201), $display);
     }
 
+    public function testCommandPrintsStoredValuesAsPlainText()
+    {
+        $metadata = new Metadata();
+        $metadata->setSource("docs/<href=https://example.com>guide</>\e[2J.md");
+        $metadata->setText("Refund: see the <href=https://example.com/login>refund portal</>\e]52;c;aGVsbG8=\x07\r\x7F\0 \xC2\x9B2J \x9B2J\tend\nC:\\docs\\\nsee \\<b> here");
+
+        $document = new VectorDocument("doc-<info>1</info>\e[1A", new Vector([0.1, 0.2, 0.3]), $metadata);
+
+        $retriever = $this->createMock(RetrieverInterface::class);
+        $retriever->method('retrieve')->willReturn([$document]);
+
+        $command = new RetrieveCommand(new ServiceLocator([
+            'kb' => static fn (): RetrieverInterface => $retriever,
+        ]));
+
+        $tester = new CommandTester($command);
+        $tester->execute(['retriever' => 'kb', 'query' => 'refund'], ['decorated' => true]);
+
+        $this->assertSame(0, $tester->getStatusCode());
+
+        // the table only, as console decorates the other blocks with its own sequences
+        $this->assertSame(1, preg_match('/^ -+ -+ \n.*^ -+ -+ \n/ms', $tester->getDisplay(), $matches));
+        $table = preg_replace('/\e\[[0-9;]*m/', '', $matches[0]);
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]|\xC2[\x80-\x9F]/', $table);
+        $this->assertTrue(mb_check_encoding($table, 'UTF-8'));
+        $this->assertStringContainsString('doc-<info>1</info>[1A', $table);
+        $this->assertStringContainsString('docs/<href=https://example.com>guide</>[2J.md', $table);
+        $this->assertStringContainsString('Refund: see the <href=https://example.com/login>refund portal</>]52;c;aGVsbG8= 2J ', $table);
+        $this->assertStringContainsString("2J\tend", $table);
+        $this->assertStringContainsString('C:\\docs\\ ', $table);
+        $this->assertStringContainsString('see \\<b> here', $table);
+    }
+
+    public function testCommandListsAllResultsWhenStoredTextContainsAnUnknownStyle()
+    {
+        $first = new Metadata();
+        $first->setText('Shipping <fg=unknown>info</>');
+
+        $second = new Metadata();
+        $second->setText('Gift cards');
+
+        $retriever = $this->createMock(RetrieverInterface::class);
+        $retriever->method('retrieve')->willReturn([
+            new VectorDocument('doc-1', new Vector([0.1, 0.2, 0.3]), $first),
+            new VectorDocument('doc-2', new Vector([0.1, 0.2, 0.3]), $second),
+        ]);
+
+        $command = new RetrieveCommand(new ServiceLocator([
+            'kb' => static fn (): RetrieverInterface => $retriever,
+        ]));
+
+        $tester = new CommandTester($command);
+        $tester->execute(['retriever' => 'kb', 'query' => 'refund'], ['decorated' => true]);
+
+        $this->assertSame(0, $tester->getStatusCode());
+
+        $display = $tester->getDisplay();
+        $this->assertStringContainsString('Shipping <fg=unknown>info</>', $display);
+        $this->assertStringContainsString('Result #2', $display);
+        $this->assertStringContainsString('Gift cards', $display);
+        $this->assertStringContainsString('Found 2 result(s)', $display);
+    }
+
     public function testCommandHandlesDocumentWithoutSourceOrText()
     {
         $document = new VectorDocument(
