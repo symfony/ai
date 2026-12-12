@@ -90,6 +90,13 @@ trait CompletionsConversionTrait
             yield from $this->yieldChunkMetadata($data);
 
             if ($this->streamIsToolCall($data)) {
+                // Close an open thinking part before the tool call starts, so the reasoning is one
+                // completed part before the call instead of being re-opened and emitted again at the end.
+                if ('' !== $reasoning) {
+                    yield new ThinkingComplete($reasoning);
+                    $reasoning = '';
+                }
+
                 yield from $this->yieldToolCallDeltas($toolCalls, $data);
                 $toolCalls = $this->convertStreamToToolCalls($toolCalls, $data);
             }
