@@ -48,8 +48,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             throw new InvalidArgumentException('No supported options.');
         }
 
-        Config::setDataDir($this->storagePath.'/vektor');
-        Config::setDimensions($this->dimensions);
+        $this->configure();
 
         if ($this->filesystem->exists($this->storagePath.'/vektor')) {
             return;
@@ -61,6 +60,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
     public function drop(array $options = []): void
     {
         if ($options['optimize'] ?? false) {
+            $this->configure();
             $optimizer = new Optimizer();
             $optimizer->run();
 
@@ -85,6 +85,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $this->validateMetadata($document);
         }
 
+        $this->configure();
         $indexer = new Indexer();
 
         foreach ($documents as $document) {
@@ -106,6 +107,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $this->validateId($id);
         }
 
+        $this->configure();
         $indexer = new Indexer();
 
         foreach ($ids as $id) {
@@ -132,6 +134,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             throw new UnsupportedQueryTypeException($query::class, $this);
         }
 
+        $this->configure();
         $searcher = new Searcher();
 
         $results = $searcher->search($query->getVector()->getData(), $options['limit'] ?? 10, true, true);
@@ -150,6 +153,8 @@ final class Store implements ManagedStoreInterface, StoreInterface
     {
         // Vektor has no count operation, but the vector file only yields the entries
         // that are not soft-deleted, so scanning it gives the exact document count
+        $this->configure();
+
         return iterator_count((new VectorFile())->scan());
     }
 
@@ -173,6 +178,15 @@ final class Store implements ManagedStoreInterface, StoreInterface
         } catch (\JsonException $e) {
             throw new RuntimeException(\sprintf('Cannot encode the metadata of document "%s" to JSON: "%s".', $document->getId(), $e->getMessage()), previous: $e);
         }
+    }
+
+    /**
+     * Vektor's configuration is shared by every store in the process.
+     */
+    private function configure(): void
+    {
+        Config::setDataDir($this->storagePath.'/vektor');
+        Config::setDimensions($this->dimensions);
     }
 
     /**

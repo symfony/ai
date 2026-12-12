@@ -144,6 +144,49 @@ final class StoreTest extends TestCase
         $store->drop();
     }
 
+    public function testStoresKeepTheirOwnDirectoryAndDimensions()
+    {
+        $directory = sys_get_temp_dir().'/vektor-'.Uuid::v4()->toRfc4122();
+        $first = new Store($directory.'/first', 3);
+        $second = new Store($directory.'/second', 4);
+        $firstId = Uuid::v4()->toRfc4122();
+        $secondId = Uuid::v4()->toRfc4122();
+        $removedId = Uuid::v4()->toRfc4122();
+
+        try {
+            $first->setup();
+            $second->setup();
+
+            $first->add(new VectorDocument($firstId, new Vector([0.1, 0.2, 0.3])));
+            $second->add([
+                new VectorDocument($secondId, new Vector([0.1, 0.2, 0.3, 0.4])),
+                new VectorDocument($removedId, new Vector([0.4, 0.3, 0.2, 0.1])),
+            ]);
+            $second->remove($removedId);
+
+            $this->assertCount(1, $first);
+            $this->assertCount(1, $second);
+            $firstResults = iterator_to_array($first->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
+            $secondResults = iterator_to_array($second->query(new VectorQuery(new Vector([0.1, 0.2, 0.3, 0.4]))));
+            $this->assertCount(1, $firstResults);
+            $this->assertCount(1, $secondResults);
+            $this->assertSame($firstId, $firstResults[0]->getId());
+            $this->assertSame($secondId, $secondResults[0]->getId());
+
+            $first->remove($firstId);
+            $this->assertCount(0, $first);
+            $this->assertCount(1, $second);
+            $secondContents = file_get_contents($directory.'/second/vektor/vector.bin');
+
+            $first->drop(['optimize' => true]);
+
+            $this->assertSame($secondContents, file_get_contents($directory.'/second/vektor/vector.bin'));
+            $this->assertCount(1, $second);
+        } finally {
+            (new Filesystem())->remove($directory);
+        }
+    }
+
     public function testCountReturnsDocumentCount()
     {
         $store = new Store(sys_get_temp_dir(), 3);
