@@ -30,13 +30,13 @@ final class TokenUsageExtractor implements TokenUsageExtractorInterface
 
         $payload = $rawResult->getData();
 
-        if (!isset($payload['prompt_eval_count'], $payload['eval_count'])) {
+        if (!isset($payload['prompt_eval_count']) || (!isset($payload['eval_count']) && !isset($payload['embeddings']))) {
             return null;
         }
 
         return new TokenUsage(
             promptTokens: $payload['prompt_eval_count'],
-            completionTokens: $payload['eval_count'],
+            completionTokens: $payload['eval_count'] ?? null,
             cachedTokens: $payload['prompt_eval_cached_count'] ?? null,
             model: $payload['model'] ?? null,
         );
