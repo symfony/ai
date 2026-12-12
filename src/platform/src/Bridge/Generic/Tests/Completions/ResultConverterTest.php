@@ -21,6 +21,7 @@ use Symfony\AI\Platform\Exception\ExceedContextSizeException;
 use Symfony\AI\Platform\Exception\IncompleteStreamException;
 use Symfony\AI\Platform\Exception\MalformedToolCallException;
 use Symfony\AI\Platform\Exception\MaxOutputTokensException;
+use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
@@ -644,13 +645,78 @@ class ResultConverterTest extends TestCase
     {
         $converter = new ResultConverter();
         $httpResponse = $this->createMock(ResponseInterface::class);
-        $httpResponse->method('getStatusCode')->willReturn(404);
-        $httpResponse->method('getContent')->willReturn('404 page not found');
+        $httpResponse->method('getStatusCode')->willReturn(418);
+        $httpResponse->method('getContent')->willReturn('I am a teapot');
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Unexpected response code 404: "404 page not found"');
+        $this->expectExceptionMessage('Unexpected response code 418: "I am a teapot"');
 
         $converter->convert(new RawHttpResult($httpResponse), ['stream' => true]);
+    }
+
+    public function testThrowsAuthenticationExceptionWithTheStringErrorMessageOnForbidden()
+    {
+        // TGI's ErrorResponse is a plain-string "error"; a 403 must keep that message, not drop it.
+        $converter = new ResultConverter();
+        $httpResponse = $this->createResponse('{"error":"You do not have access to this model."}', 403);
+
+        try {
+            $converter->convert(new RawHttpResult($httpResponse));
+            $this->fail('Expected an AuthenticationException to be thrown.');
+        } catch (AuthenticationException $e) {
+            $this->assertSame('You do not have access to this model.', $e->getMessage());
+        }
+    }
+
+    public function testThrowsModelNotFoundExceptionWithTheStringErrorMessage()
+    {
+        $converter = new ResultConverter();
+        $httpResponse = $this->createResponse('{"error":"Model gpt-does-not-exist not found."}', 404);
+
+        try {
+            $converter->convert(new RawHttpResult($httpResponse));
+            $this->fail('Expected a ModelNotFoundException to be thrown.');
+        } catch (ModelNotFoundException $e) {
+            $this->assertSame('Model gpt-does-not-exist not found.', $e->getMessage());
+        }
+    }
+
+    public function testThrowsModelNotFoundExceptionOnANonJsonNotFoundBody()
+    {
+        // A non-JSON 404 body (e.g. an HTML error page) must give a platform exception, not the raw
+        // JsonException that reading it as the success payload used to raise.
+        $converter = new ResultConverter();
+        $httpResponse = $this->createResponse('<html><body>404 Not Found</body></html>', 404);
+
+        $this->expectException(ModelNotFoundException::class);
+
+        $converter->convert(new RawHttpResult($httpResponse));
+    }
+
+    public function testThrowsBadRequestExceptionWithTheStringErrorMessageOnUnprocessableEntity()
+    {
+        $converter = new ResultConverter();
+        $httpResponse = $this->createResponse('{"error":"The tool parameters are invalid."}', 422);
+
+        try {
+            $converter->convert(new RawHttpResult($httpResponse));
+            $this->fail('Expected a BadRequestException to be thrown.');
+        } catch (BadRequestException $e) {
+            $this->assertSame('The tool parameters are invalid.', $e->getMessage());
+        }
+    }
+
+    public function testKeepsAStringErrorMessageFromA200Body()
+    {
+        // Some gateways answer 200 with a plain-string error body; it used to surface as the
+        // placeholder Error "-"-- (-): "-" instead of the real message.
+        $converter = new ResultConverter();
+        $httpResponse = $this->createResponse('{"error":"Upstream model returned an error."}', 200);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Error: "Upstream model returned an error."');
+
+        $converter->convert(new RawHttpResult($httpResponse));
     }
 
     public function testThrowsServerExceptionOnServerErrorStatus()
