@@ -11,11 +11,17 @@
 
 namespace Symfony\AI\Platform\Bridge\Failover\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Platform\Bridge\Failover\FailoverPlatform;
+use Symfony\AI\Platform\Exception\ContentFilterException;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Exception\MaxOutputTokensException;
+use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
+use Symfony\AI\Platform\Exception\ValidationException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\CompositeModelCatalog;
 use Symfony\AI\Platform\ModelCatalog\FallbackModelCatalog;
@@ -24,13 +30,23 @@ use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
+use Symfony\AI\Platform\Result\RawHttpResult;
+use Symfony\AI\Platform\Result\RawResultInterface;
+use Symfony\AI\Platform\Result\ResultInterface;
+use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\Test\MockPlatformFactory;
 use Symfony\Component\Clock\MonotonicClock;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\RateLimiter\LimiterInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
+use Symfony\Component\Validator\ConstraintViolationList;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class FailoverPlatformTest extends TestCase
 {
@@ -519,6 +535,210 @@ final class FailoverPlatformTest extends TestCase
 
         $this->assertSame('ok', $failoverPlatform->invoke('foo', 'foo')->asText());
         $this->assertSame('ok', $failoverPlatform->invoke('foo', 'foo')->asText());
+    }
+
+    public function testNextPlatformAnswersWhenReadingTheResultFails()
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')
+            ->with($this->anything(), $this->callback(static fn (array $context): bool => $context['exception'] instanceof RateLimitExceededException));
+
+        $failoverPlatform = new FailoverPlatform([
+            $this->createPlatformFailingOnRead(new RateLimitExceededException(30)),
+            MockPlatformFactory::createPlatform(static fn (): string => 'second answer'),
+        ], self::createRateLimiterFactory(), new MonotonicClock(), $logger);
+
+        $result = $failoverPlatform->invoke('foo', 'foo');
+
+        $this->assertSame('second answer', $result->asText());
+        $this->assertSame('second answer', $result->asText(), 'The platforms are asked once, not on every read.');
+    }
+
+    public function testNoPlatformIsAskedBeforeTheResultIsRead()
+    {
+        $secondPlatform = $this->createMock(PlatformInterface::class);
+        $secondPlatform->expects($this->never())->method('invoke');
+
+        $converter = $this->createMock(ResultConverterInterface::class);
+        $converter->expects($this->never())->method('convert');
+
+        $firstPlatform = $this->createStub(PlatformInterface::class);
+        $firstPlatform->method('invoke')->willReturn(new DeferredResult($converter, $rawResult = new InMemoryRawResult()));
+
+        $failoverPlatform = new FailoverPlatform([$firstPlatform, $secondPlatform], self::createRateLimiterFactory());
+
+        $this->assertSame($rawResult, $failoverPlatform->invoke('foo', 'foo')->getRawResult());
+    }
+
+    public function testFailuresOnInvokeAndOnReadReachTheLastPlatform()
+    {
+        $failingOnInvoke = $this->createMock(PlatformInterface::class);
+        $failingOnInvoke->expects($this->once())->method('invoke')->willThrowException(new RuntimeException('Connection refused.'));
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(3))->method('error');
+
+        $failoverPlatform = new FailoverPlatform([
+            $this->createPlatformFailingOnRead(new ServerException(503)),
+            $failingOnInvoke,
+            $this->createPlatformFailingOnRead(new RateLimitExceededException()),
+            MockPlatformFactory::createPlatform(static fn (): string => 'last answer'),
+        ], self::createRateLimiterFactory(), new MonotonicClock(), $logger);
+
+        $this->assertSame('last answer', $failoverPlatform->invoke('foo', 'foo')->asText());
+    }
+
+    public function testLastFailureIsThePreviousExceptionWhenReadingFromAllPlatformsFails()
+    {
+        $failure = new RateLimitExceededException(30);
+
+        $failoverPlatform = new FailoverPlatform([
+            $this->createPlatformFailingOnRead(new ServerException(503)),
+            $this->createPlatformFailingOnRead($failure),
+        ], self::createRateLimiterFactory());
+
+        $result = $failoverPlatform->invoke('foo', 'foo');
+
+        try {
+            $result->getResult();
+            $this->fail('Reading the result should fail.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('All platforms failed.', $exception->getMessage());
+            $this->assertSame($failure, $exception->getPrevious());
+        }
+    }
+
+    public function testStreamOfTheNextPlatformIsReadWhenTheFirstStreamCannotBeOpened()
+    {
+        $secondPlatform = $this->createStub(PlatformInterface::class);
+        $secondPlatform->method('invoke')->willReturnCallback(static fn (): DeferredResult => new DeferredResult(
+            new PlainConverter(new StreamResult((static function (): \Generator {
+                yield new TextDelta('second ');
+                yield new TextDelta('answer');
+            })())),
+            new InMemoryRawResult(),
+        ));
+
+        $failoverPlatform = new FailoverPlatform([
+            $this->createPlatformFailingOnRead(new RateLimitExceededException(30)),
+            $secondPlatform,
+        ], self::createRateLimiterFactory());
+
+        $text = '';
+        foreach ($failoverPlatform->invoke('foo', 'foo', ['stream' => true])->asTextStream() as $delta) {
+            $text .= $delta;
+        }
+
+        $this->assertSame('second answer', $text);
+    }
+
+    #[DataProvider('provideFailuresOfAnAnswer')]
+    public function testPlatformThatAnsweredIsNotReplaced(\Exception $failure)
+    {
+        $secondPlatform = $this->createMock(PlatformInterface::class);
+        $secondPlatform->expects($this->never())->method('invoke');
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())->method('error');
+
+        $failoverPlatform = new FailoverPlatform([
+            $this->createPlatformFailingOnRead($failure),
+            $secondPlatform,
+        ], self::createRateLimiterFactory(), new MonotonicClock(), $logger);
+
+        $this->expectExceptionObject($failure);
+        $failoverPlatform->invoke('foo', 'foo')->getResult();
+    }
+
+    /**
+     * @return iterable<string, array{\Exception}>
+     */
+    public static function provideFailuresOfAnAnswer(): iterable
+    {
+        yield 'cut at the output limit' => [new MaxOutputTokensException('Too long.')];
+        yield 'filtered content' => [new ContentFilterException('Filtered.')];
+        yield 'invalid structured output' => [new ValidationException(new ConstraintViolationList())];
+    }
+
+    public function testNextPlatformIsNotAskedWhenTheRequestIsCanceled()
+    {
+        $secondPlatform = $this->createMock(PlatformInterface::class);
+        $secondPlatform->expects($this->never())->method('invoke');
+
+        $response = (new MockHttpClient(new MockResponse('{}')))->request('GET', 'https://localhost');
+
+        $converter = $this->createStub(ResultConverterInterface::class);
+        $converter->method('convert')->willReturnCallback(static fn (RawResultInterface $result): ResultInterface => new TextResult($result->getObject()->getContent()));
+
+        $firstPlatform = $this->createStub(PlatformInterface::class);
+        $firstPlatform->method('invoke')->willReturn(new DeferredResult($converter, new RawHttpResult($response)));
+
+        $failoverPlatform = new FailoverPlatform([$firstPlatform, $secondPlatform], self::createRateLimiterFactory());
+
+        $result = $failoverPlatform->invoke('foo', 'foo');
+        $result->getRawResult()->getObject()->cancel();
+
+        $this->expectException(TransportExceptionInterface::class);
+        $result->getResult();
+    }
+
+    public function testMetadataOfTheFirstPlatformIsAvailableBeforeTheResultIsRead()
+    {
+        $deferredResult = new DeferredResult(new PlainConverter(new TextResult('foo')), new InMemoryRawResult());
+        $deferredResult->getMetadata()->add('cached', true);
+
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturn($deferredResult);
+
+        $result = (new FailoverPlatform([$platform], self::createRateLimiterFactory()))->invoke('foo', 'foo');
+
+        $this->assertTrue($result->getMetadata()->get('cached'));
+        $this->assertSame('foo', $result->asText());
+        $this->assertTrue($result->getMetadata()->get('cached'));
+    }
+
+    public function testSkippedPlatformIsAskedAgainWhenReadingFromTheOthersFails()
+    {
+        $calls = 0;
+        $firstPlatform = $this->createMock(PlatformInterface::class);
+        $firstPlatform->expects($this->exactly(2))->method('invoke')
+            ->willReturnCallback(static function () use (&$calls): DeferredResult {
+                if (1 === ++$calls) {
+                    throw new RuntimeException('The platform is down.');
+                }
+
+                return new DeferredResult(new PlainConverter(new TextResult('first answer')), new InMemoryRawResult());
+            });
+
+        $failoverPlatform = new FailoverPlatform([
+            $firstPlatform,
+            $this->createPlatformFailingOnRead(new RateLimitExceededException(30)),
+        ], new RateLimiterFactory([
+            'policy' => 'fixed_window',
+            'id' => 'failover',
+            'interval' => '1 hour',
+            'limit' => 1,
+        ], new InMemoryStorage()));
+
+        try {
+            $failoverPlatform->invoke('foo', 'foo')->getResult();
+            $this->fail('The first call must fail.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('All platforms failed.', $exception->getMessage());
+        }
+
+        $this->assertSame('first answer', $failoverPlatform->invoke('foo', 'foo')->asText());
+    }
+
+    private function createPlatformFailingOnRead(\Throwable $failure): PlatformInterface
+    {
+        $converter = $this->createStub(ResultConverterInterface::class);
+        $converter->method('convert')->willThrowException($failure);
+
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())->method('invoke')->willReturn(new DeferredResult($converter, new InMemoryRawResult()));
+
+        return $platform;
     }
 
     private static function createRateLimiterFactory(): RateLimiterFactoryInterface
