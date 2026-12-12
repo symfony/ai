@@ -245,6 +245,44 @@ final class RawProcessResultTest extends TestCase
         $rawResult->getData();
     }
 
+    public function testGetDataThrowsWithTurnFailedReasonFromStdout()
+    {
+        $jsonOutput = implode(\PHP_EOL, [
+            json_encode(['type' => 'turn.started']),
+            json_encode(['type' => 'error', 'message' => 'The model is not supported when using Codex with a ChatGPT account.']),
+            json_encode(['type' => 'turn.failed', 'error' => ['message' => 'The model is not supported when using Codex with a ChatGPT account.']]),
+        ]);
+
+        $process = new Process(['php', '-r', \sprintf('fwrite(STDERR, "Reading additional input from stdin...\n"); echo %s; exit(1);', escapeshellarg($jsonOutput))]);
+        $process->start();
+
+        $rawResult = new RawProcessResult($process);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The model is not supported when using Codex with a ChatGPT account.');
+
+        $rawResult->getData();
+    }
+
+    public function testGetDataStreamThrowsWithTurnFailedReasonFromStdout()
+    {
+        $jsonOutput = implode(\PHP_EOL, [
+            json_encode(['type' => 'turn.started']),
+            json_encode(['type' => 'turn.failed', 'error' => ['message' => 'The model is not supported when using Codex with a ChatGPT account.']]),
+        ]);
+
+        $process = new Process(['php', '-r', \sprintf('fwrite(STDERR, "Reading additional input from stdin...\n"); echo %s; exit(1);', escapeshellarg($jsonOutput))]);
+        $process->start();
+
+        $rawResult = new RawProcessResult($process);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The model is not supported when using Codex with a ChatGPT account.');
+
+        foreach ($rawResult->getDataStream() as $data) {
+        }
+    }
+
     public function testGetDataStreamYieldsJsonLines()
     {
         $lines = [
