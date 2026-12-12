@@ -23,6 +23,7 @@ use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\TokenUsage\TokenUsage;
 
 /**
  * @author Oskar Stark <oskarstark@googlemail.com>
@@ -342,5 +343,41 @@ final class ClaudeResultConverterTest extends TestCase
 
         $this->assertInstanceOf(TextResult::class, $result);
         $this->assertSame('Valid text content', $result->getContent());
+    }
+
+    #[TestDox('Extracts token usage from the Bedrock response body')]
+    public function testTokenUsageIsExtracted()
+    {
+        $invokeResponse = ResultMockFactory::create(InvokeModelResponse::class, [
+            'body' => json_encode([
+                'model' => 'claude-3-5-sonnet-20241022',
+                'content' => [
+                    [
+                        'type' => 'text',
+                        'text' => 'Hello, world!',
+                    ],
+                ],
+                'usage' => [
+                    'input_tokens' => 12,
+                    'output_tokens' => 7,
+                    'cache_creation_input_tokens' => 3,
+                    'cache_read_input_tokens' => 5,
+                ],
+            ]),
+        ]);
+        $rawResult = new RawBedrockResult($invokeResponse);
+
+        $extractor = (new ClaudeResultConverter())->getTokenUsageExtractor();
+
+        $this->assertNotNull($extractor);
+
+        $tokenUsage = $extractor->extract($rawResult);
+
+        $this->assertInstanceOf(TokenUsage::class, $tokenUsage);
+        $this->assertSame(12, $tokenUsage->getPromptTokens());
+        $this->assertSame(7, $tokenUsage->getCompletionTokens());
+        $this->assertSame(8, $tokenUsage->getCachedTokens());
+        $this->assertSame(3, $tokenUsage->getCacheCreationTokens());
+        $this->assertSame(5, $tokenUsage->getCacheReadTokens());
     }
 }
