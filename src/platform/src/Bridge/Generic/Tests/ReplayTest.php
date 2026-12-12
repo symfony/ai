@@ -12,9 +12,11 @@
 namespace Symfony\AI\Platform\Bridge\Generic\Tests;
 
 use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
+use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
 use Symfony\AI\Platform\Bridge\Generic\Factory;
 use Symfony\AI\Platform\Bridge\Generic\ModelCatalog;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\PlatformInterface;
@@ -128,9 +130,61 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
         $this->assertSame('clock', $toolCalls[0]->getName());
     }
 
+    public function testCompletionRateLimitWithHttpDate()
+    {
+        $platform = $this->platformForCassette('completion_rate_limit_http_date');
+
+        $exception = null;
+        try {
+            $platform->invoke('gpt-oss-120b', new MessageBag(Message::ofUser('Hello')))->getResult();
+        } catch (RateLimitExceededException $e) {
+            $exception = $e;
+        }
+
+        $this->assertNotNull($exception);
+        $this->assertNull($exception->getRetryAfter());
+        $this->assertSame('Rate limit exceeded. Too many requests.', $exception->getMessage());
+    }
+
+    public function testStreamingCompletionRateLimitWithHttpDate()
+    {
+        $platform = $this->platformForCassette('streaming_completion_rate_limit_http_date');
+
+        $exception = null;
+        try {
+            iterator_to_array($platform->invoke('gpt-oss-120b', new MessageBag(Message::ofUser('Hello')), ['stream' => true])->asStream());
+        } catch (RateLimitExceededException $e) {
+            $exception = $e;
+        }
+
+        $this->assertNotNull($exception);
+        $this->assertNull($exception->getRetryAfter());
+        $this->assertSame('Rate limit exceeded. Too many requests.', $exception->getMessage());
+    }
+
+    public function testEmbeddingRateLimitWithHttpDate()
+    {
+        $platform = $this->platformForCassette('embedding_rate_limit_http_date');
+
+        $exception = null;
+        try {
+            $platform->invoke('generic-embedding', 'Hello')->getResult();
+        } catch (RateLimitExceededException $e) {
+            $exception = $e;
+        }
+
+        $this->assertNotNull($exception);
+        $this->assertNull($exception->getRetryAfter());
+        $this->assertSame('Rate limit exceeded. Too many requests.', $exception->getMessage());
+    }
+
     protected function createPlatform(HttpClientInterface $httpClient): PlatformInterface
     {
         return Factory::createPlatform('http://127.0.0.1:8799', 'test-api-key', $httpClient, new ModelCatalog([
+            'generic-embedding' => [
+                'class' => EmbeddingsModel::class,
+                'capabilities' => [Capability::INPUT_TEXT, Capability::EMBEDDINGS],
+            ],
             'gpt-oss-120b' => [
                 'class' => CompletionsModel::class,
                 'capabilities' => [
