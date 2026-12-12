@@ -21,6 +21,10 @@ deptrac:
       collectors:
         - type: classLike
           value: Symfony\\AI\\Agent\\Bridge\\Clock\\.*
+    - name: ContextDevTool
+      collectors:
+        - type: classLike
+          value: Symfony\\AI\\Agent\\Bridge\\ContextDev\\.*
     - name: FilesystemTool
       collectors:
         - type: classLike
@@ -411,6 +415,9 @@ deptrac:
       - PlatformComponent
     ClockTool:
       - AgentComponent
+    ContextDevTool:
+      - AgentComponent
+      - PlatformComponent
     FilesystemTool:
       - AgentComponent
     FirecrawlTool:
