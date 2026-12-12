@@ -262,6 +262,16 @@ final class StoreTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(new MockHttpClient(), 'foo');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
+    }
+
     public function testStoreThrowsExceptionWhenBulkRemovalFails()
     {
         $httpClient = new MockHttpClient([

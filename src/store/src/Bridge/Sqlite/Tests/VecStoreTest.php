@@ -85,6 +85,16 @@ final class VecStoreTest extends TestCase
         $this->assertSame(1, $store->count());
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $store = new VecStore(new \PDO('sqlite::memory:'), 'test_vectors', Metric::Cosine, 3);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('doc-1', ['foo' => 'bar']);
+    }
+
     public function testRemoveWithEmptyArray()
     {
         $pdo = $this->createPdo();

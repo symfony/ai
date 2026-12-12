@@ -58,6 +58,19 @@ final class StoreTest extends TestCase
         $store->add($document);
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $redis = $this->createMock(\Redis::class);
+        $redis->expects($this->never())->method('del');
+
+        $store = new Store($redis, 'test_index', 'vector:');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
+    }
+
     public function testAddMultipleDocuments()
     {
         $redis = $this->createMock(\Redis::class);

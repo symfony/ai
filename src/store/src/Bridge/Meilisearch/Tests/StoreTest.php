@@ -403,6 +403,16 @@ final class StoreTest extends TestCase
         $store->remove('doc-id-1');
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(new MockHttpClient(), 'test');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
+    }
+
     public function testStoreCanRemoveSingleId()
     {
         $httpClient = new MockHttpClient([
