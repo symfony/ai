@@ -31,6 +31,7 @@ To use a specific AI platform, install the corresponding bridge package:
 | Claude Code         | `symfony/ai-claude-code-platform`         |
 | Codex               | `symfony/ai-codex-platform`               |
 | Cohere              | `symfony/ai-cohere-platform`              |
+| Cursor              | `symfony/ai-cursor-platform`              |
 | Decart              | `symfony/ai-decart-platform`              |
 | Decision            | `symfony/ai-decision-platform`            |
 | Deepgram            | `symfony/ai-deepgram-platform`            |

@@ -50,6 +50,7 @@
         "ai-claude-code-platform": "src/platform/src/Bridge/ClaudeCode",
         "ai-codex-platform": "src/platform/src/Bridge/Codex",
         "ai-cohere-platform": "src/platform/src/Bridge/Cohere",
+        "ai-cursor-platform": "src/platform/src/Bridge/Cursor",
         "ai-decart-platform": "src/platform/src/Bridge/Decart",
         "ai-decision-platform": "src/platform/src/Bridge/Decision",
         "ai-deepgram-platform": "src/platform/src/Bridge/Deepgram",

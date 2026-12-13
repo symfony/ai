@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add the Cursor bridge, using the Cloud Agents API or the local `cursor-agent` CLI
  * Add `getProviderCode()` and `getErrorType()` to `BadRequestException`, read from the error body by `HttpStatusErrorHandlingTrait`, so a provider error that is worth a retry (e.g. Groq's `tool_use_failed`) can be told apart without parsing the message
  * Add `Capability::OUTPUT_VIDEO`
  * Add the status code and the request URL, without its query and credentials, to the message of the exceptions `HttpStatusErrorHandlingTrait` throws

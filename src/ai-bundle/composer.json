@@ -52,6 +52,7 @@
         "symfony/ai-cloudflare-message-store": "^1.0",
         "symfony/ai-cloudflare-store": "^1.0",
         "symfony/ai-cohere-platform": "^1.0",
+        "symfony/ai-cursor-platform": "dev-main",
         "symfony/ai-decart-platform": "^1.0",
         "symfony/ai-decision-platform": "^1.0",
         "symfony/ai-deep-seek-platform": "^1.0",
@@ -133,6 +134,12 @@
             "Symfony\\AI\\PHPStan\\": "../../.phpstan/"
         }
     },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../platform/src/Bridge/Cursor"
+        }
+    ],
     "config": {
         "allow-plugins": {
             "codewithkyrian/platform-package-installer": true,

@@ -544,6 +544,7 @@ class BridgeConfigCompilationTest extends TestCase
         yield 'cartesia' => ['cartesia', ['api_key' => 'k', 'version' => '2025-04-16'], 'ai.platform.cartesia'];
         yield 'cerebras' => ['cerebras', ['api_key' => 'k'], 'ai.platform.cerebras'];
         yield 'cohere' => ['cohere', ['api_key' => 'k'], 'ai.platform.cohere'];
+        yield 'cursor' => ['cursor', [], 'ai.platform.cursor'];
         yield 'decart' => ['decart', ['api_key' => 'k'], 'ai.platform.decart'];
         yield 'deepgram' => ['deepgram', ['api_key' => 'k'], 'ai.platform.deepgram'];
         yield 'deepseek' => ['deepseek', ['api_key' => 'k'], 'ai.platform.deepseek'];
