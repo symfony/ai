@@ -127,6 +127,32 @@ final class SkillsValidateCommandTest extends TestCase
         $this->assertStringContainsString('Validation passed with warnings', $tester->getDisplay());
     }
 
+    public function testWarnsWhenTheInvocationChangedSinceTheLastInstall()
+    {
+        $this->installFixture();
+
+        $tester = new CommandTester(new SkillsValidateCommand($this->createManager($this->rootDir, null, 'ddev exec vendor/bin/mate')));
+        $tester->execute([]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertStringContainsString('mate.invocation changed since the last install', $tester->getDisplay());
+    }
+
+    public function testWarnsWhenTheStateHasNoInvocationYet()
+    {
+        $this->installFixture();
+        $repository = new SkillStateRepository($this->rootDir);
+        $config = $repository->read();
+        $config['vendor/pkg-a']['skills']['system-information']['invocation'] = null;
+        $repository->write($config);
+
+        $tester = new CommandTester($this->command());
+        $tester->execute([]);
+
+        $this->assertStringContainsString('Installed before mate.invocation was recorded', $tester->getDisplay());
+        $this->assertStringNotContainsString('mate.invocation changed', $tester->getDisplay());
+    }
+
     public function testStrictTurnsWarningsIntoFailures()
     {
         $this->installFixture();

@@ -47,12 +47,12 @@ a real secret value in the output or an agent's transcript.
 
 ## Workflow
 
-1. `vendor/bin/mate tools:call symfony-dotenv-check` to list everything declared across the
+1. `##MATE_INVOCATION## tools:call symfony-dotenv-check` to list everything declared across the
    project's `.env*` files.
 2. Scan `state`. `ambient_override` and `ambient_only` are the two states worth investigating first
    — they mean the real value is not what the project's own files say.
 3. For a specific name you already suspect (from a log, a config reference, or a report), check it
-   directly: `vendor/bin/mate tools:call symfony-dotenv-check --key=HUGGINGFACE_API_KEY`.
+   directly: `##MATE_INVOCATION## tools:call symfony-dotenv-check --key=HUGGINGFACE_API_KEY`.
 4. Use `length` and `preview` only to sanity-check shape (empty vs. placeholder-looking vs.
    real-looking), never to reconstruct the value.
 

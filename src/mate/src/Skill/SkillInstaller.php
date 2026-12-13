@@ -12,6 +12,7 @@
 namespace Symfony\AI\Mate\Skill;
 
 use Psr\Log\LoggerInterface;
+use Symfony\AI\Mate\Exception\RuntimeException;
 use Symfony\AI\Mate\Skill\Model\DiscoveredSkill;
 use Symfony\AI\Mate\Skill\Model\SkillInstallResult;
 use Symfony\Component\Filesystem\Filesystem;
@@ -42,6 +43,10 @@ final class SkillInstaller
     public const CLAUDE_SKILLS_DIR = '.claude/skills';
     public const OVERRIDE_SKILLS_DIR = 'mate/skills';
 
+    private const INVOCATION_PLACEHOLDER = '##MATE_INVOCATION##';
+
+    private const BARE_BINARY = 'vendor/bin/mate';
+
     /**
      * User-owned intent of skills whose declaring package changed within the current run, keyed by
      * skill name, so it can be carried onto the entry the new package gets.
@@ -58,6 +63,7 @@ final class SkillInstaller
         private LinkerInterface $linker,
         private Filesystem $filesystem,
         private LoggerInterface $logger,
+        private string $invocation = self::BARE_BINARY,
     ) {
     }
 
@@ -106,6 +112,7 @@ final class SkillInstaller
                     'source' => $skill->source,
                     'source_hash' => null,
                     'hash' => null,
+                    'invocation' => null,
                     'targets' => [],
                 ]);
                 $states[$skill->installedName] = 'disabled';
@@ -326,7 +333,7 @@ final class SkillInstaller
      * @param SkillState $previous
      *
      * @return array{
-     *     facts: array{state: 'managed'|'override', source: string, source_hash: string|null, hash: string|null, targets: list<string>},
+     *     facts: array{state: 'managed'|'override', source: string, source_hash: string|null, hash: string|null, invocation: string, targets: list<string>},
      *     notice: string|null,
      *     changed: bool,
      * }
@@ -343,6 +350,7 @@ final class SkillInstaller
             'state' => $override ? 'override' : 'managed',
             'source' => $source,
             'source_hash' => $sourceHash,
+            'invocation' => $this->invocation,
             'targets' => [
                 self::AGENTS_SKILLS_DIR.'/'.$skill->installedName,
                 self::CLAUDE_SKILLS_DIR.'/'.$skill->installedName,
@@ -364,6 +372,7 @@ final class SkillInstaller
         $this->filesystem->remove($agentsTarget);
         $this->copyDirectory($sourceDir, $agentsTarget);
         $this->rewriteSkillName($agentsTarget.'/SKILL.md', $skill->installedName);
+        $this->rewriteInvocation($agentsTarget);
 
         $notice = null;
         if (!$this->linkMirror($claudeTarget, $skill->installedName, $agentsTarget)) {
@@ -381,6 +390,11 @@ final class SkillInstaller
     private function isUpToDate(array $previous, ?string $sourceHash, string $agentsTarget, string $installedName): bool
     {
         if (null === $sourceHash || ($previous['source_hash'] ?? null) !== $sourceHash) {
+            return false;
+        }
+
+        // Neither hash changes when only `mate.invocation` does.
+        if (($previous['invocation'] ?? null) !== $this->invocation) {
             return false;
         }
 
@@ -427,6 +441,59 @@ final class SkillInstaller
         }
 
         return $anyRemoved;
+    }
+
+    private function rewriteInvocation(string $skillDir): void
+    {
+        if (!is_dir($skillDir)) {
+            return;
+        }
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($skillDir, \FilesystemIterator::SKIP_DOTS),
+        );
+
+        foreach ($iterator as $file) {
+            if (!$file instanceof \SplFileInfo || !$file->isFile()) {
+                continue;
+            }
+
+            $path = $file->getPathname();
+            $content = @file_get_contents($path);
+            if (false === $content) {
+                throw new RuntimeException(\sprintf('Could not read skill file "%s" to materialize the invocation.', $path));
+            }
+
+            $rewritten = preg_replace_callback(
+                $this->invocationPattern('md' === strtolower($file->getExtension())),
+                fn (array $match): string => ($match[1] ?? '').$this->invocation,
+                $content,
+            );
+
+            if (null === $rewritten) {
+                throw new RuntimeException(\sprintf('Could not materialize the invocation into skill file "%s".', $path));
+            }
+
+            if ($rewritten !== $content) {
+                $this->filesystem->dumpFile($path, $rewritten);
+            }
+        }
+    }
+
+    /**
+     * One pass, so a replaced placeholder is not replaced again. The bare binary is only a command
+     * in Markdown, at the start of a line or after a shell operator, with a subcommand and not as
+     * the continuation of a wrapper on the previous line.
+     */
+    private function invocationPattern(bool $withBareBinary): string
+    {
+        $pattern = preg_quote(self::INVOCATION_PLACEHOLDER, '/');
+
+        if ($withBareBinary) {
+            $pattern .= '|((?<!\\\\\n)^[ \t]*(?:\$ )?|[`(]|(?:&&|\|\||[;|])[ \t]*)'.preg_quote(self::BARE_BINARY, '/').'(?=[ \t]+[a-z])';
+        }
+
+        return '/'.$pattern.'/m';
     }
 
     private function rewriteSkillName(string $skillFile, string $installedName): void

@@ -27,7 +27,7 @@ those cannot be expressed as one JSON array up front and must stay separate `too
 ## Usage
 
 ```bash
-bin/mate tools:call-batch --json='[
+##MATE_INVOCATION## tools:call-batch --json='[
   {"tool": "symfony-profiler-get", "params": {"token": "abc123"}},
   {"tool": "monolog-search", "params": {"level": "ERROR", "from": "2026-01-01T12:00:00"}}
 ]'

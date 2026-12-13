@@ -30,7 +30,7 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 trait SkillServicesTrait
 {
-    private function createManager(string $rootDir, ?LinkerInterface $linker = null): SkillManager
+    private function createManager(string $rootDir, ?LinkerInterface $linker = null, string $invocation = 'vendor/bin/mate'): SkillManager
     {
         $logger = new NullLogger();
         $frontmatter = new SkillFrontmatter();
@@ -43,10 +43,11 @@ trait SkillServicesTrait
             new ComposerExtensionDiscovery($rootDir, $logger),
             new SkillDiscovery($rootDir, $frontmatter, $logger),
             $repository,
-            new SkillInstaller($rootDir, $repository, $frontmatter, $hasher, $linker ?? new Linker(), $filesystem, $logger),
+            new SkillInstaller($rootDir, $repository, $frontmatter, $hasher, $linker ?? new Linker(), $filesystem, $logger, $invocation),
             $hasher,
             $frontmatter,
             $filesystem,
+            $invocation,
         );
     }
 

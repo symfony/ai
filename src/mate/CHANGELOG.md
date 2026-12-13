@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Change the installed skills to carry `mate.invocation`: shipped skills write `##MATE_INVOCATION##` where a command is typed, and `skills:install` replaces it, and a bare `vendor/bin/mate` from third-party skills, in the installed copy. Changing `mate.invocation` rebuilds the skills
  * Change `discover --composer` to report a failure as a warning and exit successfully, so it no longer fails `composer install` and `composer update`
  * Add `tools:call-batch` command: executes several tools and resource reads in one call from a `--json` array of `{"tool": "...", "params": {...}}` or `{"resource": "<uri>"}` objects. Calls run sequentially and one failing call does not abort the others. It is listed in `tools:list` and in the instructions `discover` writes into `AGENTS.md`
  * Add `resources:list` and `resources:inspect`, the resource counterparts of `tools:list` and `tools:inspect`: they show resources and resource templates with URI, type, MIME type and URI parameters, and accept `--filter`, `--extension` and `--format`

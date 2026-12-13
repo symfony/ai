@@ -107,6 +107,9 @@ reports on something that is not the application under test.
     ``mate/AGENT_INSTRUCTIONS.md`` and the managed ``AGENTS.md`` block, so the prefix ends up where
     the agent reads it.
 
+    It also replaces ``##MATE_INVOCATION##`` in the installed skills. Changing it rebuilds them on
+    the next ``mate discover``.
+
     When a ``.ddev/`` directory is present, ``mate init`` proposes ``ddev exec vendor/bin/mate``.
     Answering with a wrapper alone is enough: ``symfony php`` is recorded as
     ``symfony php vendor/bin/mate``. The default is the plain ``vendor/bin/mate``.

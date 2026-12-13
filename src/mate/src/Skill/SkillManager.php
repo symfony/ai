@@ -56,6 +56,7 @@ final class SkillManager
         private SkillContentHasher $hasher,
         private SkillFrontmatter $frontmatter,
         private Filesystem $filesystem,
+        private string $invocation = 'vendor/bin/mate',
     ) {
     }
 
@@ -382,6 +383,12 @@ final class SkillManager
             if (null !== ($state['source_hash'] ?? null) && $sourceHash !== $state['source_hash']) {
                 $issues[] = ['level' => 'warning', 'message' => 'Source changed since the last install; run "mate skills:install".'];
             }
+        }
+
+        if (null !== ($state['source_hash'] ?? null) && ($state['invocation'] ?? null) !== $this->invocation) {
+            $issues[] = ['level' => 'warning', 'message' => null === ($state['invocation'] ?? null)
+                ? 'Installed before mate.invocation was recorded; run "mate skills:install".'
+                : 'mate.invocation changed since the last install; run "mate skills:install".'];
         }
 
         $skillFile = $agentsTarget.'/SKILL.md';
