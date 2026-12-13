@@ -4,7 +4,7 @@ AI agent guidance for the Symfony AI demo application.
 
 ## Project Overview
 
-Symfony 8.0 demo application showcasing the Symfony AI components: RAG over the Symfony blog, streaming chat, multi-agent orchestration, voice/speech, image cropping, webcam video captioning, YouTube transcript Q&A, Wikipedia-grounded answers, a chat drawing its tools from remote MCP servers, a demo MCP server, and the AI Mate development CLI.
+Symfony 8.2 demo application showcasing the Symfony AI components: RAG over the Symfony blog, streaming chat, multi-agent orchestration, voice/speech, image cropping, webcam video captioning, YouTube transcript Q&A, Wikipedia-grounded answers, a chat drawing its tools from remote MCP servers, a demo MCP server, and the AI Mate development CLI.
 
 ## Development Commands
 
@@ -86,7 +86,7 @@ The `speech` agent demonstrates two composition features:
 
 ## Configuration Notes
 
-- `composer.json` pins Symfony recipes to `8.0.*` — new bundles installed via Flex will target 8.0.
+- `composer.json` pins Symfony recipes to `8.2.*` — new bundles installed via Flex will target 8.2.
 - `config/packages/ai.yaml` is the source of truth for agents, models, platforms, and the vector store — trust it over any prose docs if they diverge.
 - AI Mate exposes monolog/profiler/container tools. Prefer those over raw `bin/console debug:container`, `tail`, `grep` on `var/log/*`, see `mate/AGENT_INSTRUCTIONS.md`.
 

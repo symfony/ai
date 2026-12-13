@@ -24,7 +24,7 @@ What you need to run this demo:
 This small demo sits on top of following technologies:
 
 * [PHP >= 8.4](https://www.php.net/releases/8.4/en.php)
-* [Symfony 8.1 incl. Twig, Asset Mapper & UX](https://symfony.com/)
+* [Symfony 8.2 incl. Twig, Asset Mapper & UX](https://symfony.com/)
 * [Bootstrap 5](https://getbootstrap.com/docs/5.0/getting-started/introduction/)
 * [OpenAI's GPT & Embeddings](https://platform.openai.com/docs/overview)
 * [PostgreSQL with pgvector](https://github.com/pgvector/pgvector)
@@ -153,7 +153,7 @@ Screenshots of failing tests are written to `var/error-screenshots/`.
 
 ## Functionality
 
-* The chatbot application is a simple and small Symfony 8.1 application.
+* The chatbot application is a simple and small Symfony 8.2 application.
 * The UI is coupled to a [Twig LiveComponent](https://symfony.com/bundles/ux-live-component/current/index.html), that integrates different `Chat` implementations on top of the user's session.
 * The answer of an agent reaches the browser in one of three ways:
   * **HTTP response** - most chats call the agent in the live component's request and render its answer.
