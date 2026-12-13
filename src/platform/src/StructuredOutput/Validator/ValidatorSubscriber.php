@@ -191,6 +191,13 @@ final class ValidatorSubscriber implements EventSubscriberInterface
         }
 
         $model = $invocation->getModel();
+        $modelOptions = $model->getOptions();
+        // The provider adds the options of the model again, unless a listener replaces the model.
+        $options = array_filter(
+            $options,
+            static fn (mixed $value, string $name): bool => !\array_key_exists($name, $modelOptions) || $value !== $modelOptions[$name],
+            \ARRAY_FILTER_USE_BOTH,
+        );
         $formatter = $this->violationFormatter;
 
         return static function (ConstraintViolationListInterface $violations, ?string $text) use ($provider, $model, $input, $options, $formatter): ResultInterface {

@@ -1915,11 +1915,6 @@ In a Symfony application, redefine the service of the subscriber:
                 $violationFormatter: '@ai.platform.structured_output.violation_formatter'
             tags: ['kernel.event_subscriber']
 
-.. warning::
-
-    Pass ``validate_response`` and ``validation_retries`` to ``invoke()``. As options of the model, they have no
-    effect and are sent to the provider.
-
 Retries have these limits:
 
 * The input must be a ``MessageBag``, because the subscriber adds messages to it.
