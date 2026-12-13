@@ -42,7 +42,6 @@ final class Package
         $composerFiles = array_merge(
             glob($root.'/src/*/composer.json') ?: [],
             glob($root.'/src/*/src/Bridge/*/composer.json') ?: [],
-            glob($root.'/src/mate/composer-plugin/composer.json') ?: [],
         );
 
         $packageDirs = array_map(static fn (string $file): string => \dirname($file), $composerFiles);
