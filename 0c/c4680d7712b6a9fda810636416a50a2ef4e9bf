@@ -1,0 +1,11 @@
+---------------------------------------------------------------------------
+
+by andre-schade at 2026-11-21T16:34:11Z
+
+Verified with the original reproduction from #3020 (MockHttpClient against the Hugging Face router): all six cases now give the expected exception and keep the message. Minor: the 503 message repeats the status ("Server error (HTTP 503). HTTP 503 returned for ..."), fine to leave as is.
+
+---------------------------------------------------------------------------
+
+by prateekbhujel at 2026-12-13T14:08:46Z
+
+Rebased on `main` in 5c70c557 and replied inline, thanks @wachterjohannes and @andre-schade for checking it. Also updated `testKeepsTheProviderErrorCodeAndTypeOnBadRequest()` and the two completion 429 assertions in `ReplayTest`, and guarded `\is_array($data['error'] ?? null)` in `extractErrorField()` and `extractRetryInfoDelay()`.
