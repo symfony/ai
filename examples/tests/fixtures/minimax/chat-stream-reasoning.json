@@ -1,0 +1,68 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.minimax.io/v1/chat/completions",
+                "signature": "84caed9c6a11781959253c4ee9010b9c",
+                "signature_v2": "0494567442005cbf1e84ec2669a68a47",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"stream\":true,\"reasoning_effort\":\"high\",\"stream_options\":{\"include_usage\":true},\"reasoning_split\":true,\"model\":\"MiniMax-M3.1-Flash\",\"messages\":[{\"role\":\"system\",\"content\":\"You are a helpful assistant.\"},{\"role\":\"user\",\"content\":\"What is 23 * 17?\"}]}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "text/event-stream; charset=utf-8"
+                    ],
+                    "vary": [
+                        "Accept-Encoding",
+                        "Origin"
+                    ],
+                    "trace-id": [
+                        "076e4ba3473ba2ee271606d9d6d386ff"
+                    ],
+                    "x-session-id": [
+                        "63bec23d20b6945eb0562635d0f7ee2e"
+                    ],
+                    "x-mm-request-id": [
+                        "2069118433387090721_1797200035oe0b6r"
+                    ],
+                    "minimax-request-id": [
+                        "0d3a863bc324e60fbfa7ea1fd602554d"
+                    ],
+                    "alb_receive_time": [
+                        "1797200035.028"
+                    ],
+                    "alb_request_id": [
+                        "2dca107476737a1a9ec9a8264d2da9b5e433bf7c"
+                    ],
+                    "expires": [
+                        "Sun, 13 Dec 2026 22:13:55 GMT"
+                    ],
+                    "cache-control": [
+                        "max-age=0, no-cache, no-store"
+                    ],
+                    "pragma": [
+                        "no-cache"
+                    ],
+                    "access-control-allow-origin": [
+                        "*"
+                    ],
+                    "x-from": [
+                        "ak"
+                    ]
+                },
+                "body_format": "sse",
+                "body": "data: {\"id\":\"076e4ba3473ba2ee271606d9d6d386ff\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"}}],\"created\":1797200035,\"model\":\"MiniMax-M3.1-Flash\",\"object\":\"chat.completion.chunk\",\"usage\":null}\n\ndata: {\"id\":\"076e4ba3473ba2ee271606d9d6d386ff\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"We need answer simpl\"}}],\"created\":1797200035,\"model\":\"MiniMax-M3.1-Flash\",\"object\":\"chat.completion.chunk\",\"usage\":null}\n\ndata: {\"id\":\"076e4ba3473ba2ee271606d9d6d386ff\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"e. 23*17 = 23*(10+7)\"}}],\"created\":1797200035,\"model\":\"MiniMax-M3.1-Flash\",\"object\":\"chat.completion.chunk\",\"usage\":null}\n\ndata: {\"id\":\"076e4ba3473ba2ee271606d9d6d386ff\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"=230+161=391. Need c\"}}],\"created\":1797200035,\"model\":\"MiniMax-M3.1-Flash\",\"object\":\"chat.completion.chunk\",\"usage\":null}\n\ndata: {\"id\":\"076e4ba3473ba2ee271606d9d6d386ff\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"oncise.\"}}],\"created\":1797200035,\"model\":\"MiniMax-M3.1-Flash\",\"object\":\"chat.completion.chunk\",\"usage\":null}\n\ndata: {\"id\":\"076e4ba3473ba2ee271606d9d6d386ff\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"391\",\"role\":\"assistant\"}}],\"created\":1797200035,\"model\":\"MiniMax-M3.1-Flash\",\"object\":\"chat.completion.chunk\",\"usage\":null}\n\ndata: {\"id\":\"076e4ba3473ba2ee271606d9d6d386ff\",\"choices\":[{\"finish_reason\":\"stop\",\"index\":0,\"delta\":{\"role\":\"assistant\"}}],\"created\":1797200035,\"model\":\"MiniMax-M3.1-Flash\",\"object\":\"chat.completion.chunk\",\"usage\":null}\n\ndata: {\"id\":\"076e4ba3473ba2ee271606d9d6d386ff\",\"choices\":[],\"created\":1797200035,\"model\":\"MiniMax-M3.1-Flash\",\"object\":\"chat.completion.chunk\",\"usage\":{\"total_tokens\":240,\"total_characters\":0,\"prompt_tokens\":210,\"completion_tokens\":30,\"completion_tokens_details\":{\"reasoning_tokens\":26},\"prompt_tokens_details\":{\"cached_tokens\":0}},\"base_resp\":{\"status_code\":0,\"status_msg\":\"\"}}\n\ndata: [DONE]\n\n"
+            }
+        }
+    ]
+}

@@ -45,6 +45,8 @@ final class TokenUsageExtractor implements TokenUsageExtractorInterface
         return new TokenUsage(
             promptTokens: $usage['prompt_tokens'] ?? null,
             completionTokens: $usage['completion_tokens'] ?? null,
+            thinkingTokens: $usage['completion_tokens_details']['reasoning_tokens'] ?? null,
+            cachedTokens: $usage['prompt_tokens_details']['cached_tokens'] ?? null,
             totalTokens: $usage['total_tokens'] ?? null,
             model: $model,
         );

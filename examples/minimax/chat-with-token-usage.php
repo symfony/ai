@@ -17,7 +17,7 @@ require_once dirname(__DIR__).'/bootstrap.php';
 
 $platform = Factory::createPlatform(env('MINI_MAX_API_KEY'), http_client());
 
-$result = $platform->invoke('MiniMax-M2', new MessageBag(
+$result = $platform->invoke('MiniMax-M3.1-Flash', new MessageBag(
     Message::forSystem('You are a helpful assistant.'),
     Message::ofUser('Tina has one brother and one sister. How many sisters do Tina\'s siblings have?'),
 ));

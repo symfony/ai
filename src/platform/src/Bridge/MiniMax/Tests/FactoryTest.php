@@ -13,6 +13,9 @@ namespace Symfony\AI\Platform\Bridge\MiniMax\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\MiniMax\Factory;
+use Symfony\AI\Platform\Bridge\MiniMax\MiniMax;
+use Symfony\AI\Platform\Bridge\MiniMax\ModelCatalog;
+use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Content\Video;
 use Symfony\AI\Platform\Message\Message;
@@ -54,13 +57,15 @@ final class FactoryTest extends TestCase
     public function testVideoNormalizationRespectsTheModelCapabilities()
     {
         $client = new MockHttpClient(new JsonMockResponse(['choices' => [['message' => ['content' => 'Blue.']]]]));
-        $platform = Factory::createPlatform('key', $client);
+        $platform = Factory::createPlatform('key', $client, modelCatalog: new ModelCatalog([
+            'text-only' => ['class' => MiniMax::class, 'capabilities' => [Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT]],
+        ]));
         $messages = new MessageBag(Message::ofUser('Which color?', new Video('video', 'video/mp4')));
 
         $this->assertSame('Blue.', $platform->invoke('MiniMax-M4', $messages)->asText());
 
         $this->expectException(NotNormalizableValueException::class);
-        $platform->invoke('MiniMax-M2', $messages);
+        $platform->invoke('text-only', $messages);
     }
 
     public function testTheJobHandleCarriesTheNameTheProviderWasCreatedWith()

@@ -32,6 +32,7 @@ use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\AI\Platform\ResultConverterInterface;
+use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
 
 /**
@@ -146,13 +147,14 @@ final class MiniMaxResultConverter implements ResultConverterInterface
     }
 
     /**
-     * @return \Generator<int, TextDelta|ThinkingDelta|ThinkingComplete|MetadataDelta>
+     * @return \Generator<int, TextDelta|ThinkingDelta|ThinkingComplete|TokenUsage|MetadataDelta>
      */
     private function convertStream(RawResultInterface $result): \Generator
     {
         $sawChunk = false;
         $finishReason = null;
         $reasoning = '';
+        $usage = null;
 
         foreach ($result->getDataStream() as $chunk) {
             if (!\is_array($chunk)) {
@@ -163,6 +165,10 @@ final class MiniMaxResultConverter implements ResultConverterInterface
 
             if (null !== ($chunk['choices'][0]['finish_reason'] ?? null)) {
                 $finishReason ??= FinishReasonMapper::map($chunk['choices'][0]['finish_reason']);
+            }
+
+            if (\is_array($chunk['usage'] ?? null)) {
+                $usage = (new TokenUsageExtractor())->extractFromArray($chunk['usage'], $chunk['model'] ?? null);
             }
 
             $reasoningContent = $chunk['choices'][0]['delta']['reasoning_content'] ?? '';
@@ -192,6 +198,10 @@ final class MiniMaxResultConverter implements ResultConverterInterface
 
         if ($sawChunk && null === $finishReason) {
             throw new IncompleteStreamException('The MiniMax stream ended before a finish reason.');
+        }
+
+        if (null !== $usage) {
+            yield $usage;
         }
 
         if (null !== $finishReason) {

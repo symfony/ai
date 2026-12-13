@@ -70,6 +70,15 @@ final class MiniMaxClient implements ModelClientInterface
             throw new InvalidArgumentException(\sprintf('The payload is not an array, given "%s".', get_debug_type($payload)));
         }
 
+        if (($options['stream'] ?? false) && !isset($options['stream_options']['include_usage'])) {
+            $options['stream_options']['include_usage'] = true;
+        }
+
+        // MiniMax-M3 inlines its thinking as <think> tags into the answer otherwise
+        if ($model->supports(Capability::THINKING) && !isset($options['reasoning_split'])) {
+            $options['reasoning_split'] = true;
+        }
+
         return new RawHttpResult($this->httpClient->request('POST', \sprintf('%s/chat/completions', $this->endpoint), [
             'auth_bearer' => $this->apiKey,
             'headers' => [
