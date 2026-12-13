@@ -27,6 +27,7 @@ use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\FinishReason\FinishReason;
 use Symfony\AI\Platform\FinishReason\FinishReasonCase;
+use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Result\ChoiceResult;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
@@ -41,6 +42,7 @@ use Symfony\AI\Platform\Result\Stream\Delta\ToolCallStart;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolInputDelta;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -928,6 +930,49 @@ class ResultConverterTest extends TestCase
         $thinkingCompletes = array_values(array_filter(iterator_to_array($streamResult->getContent(), false), static fn (DeltaInterface $delta): bool => $delta instanceof ThinkingComplete));
         $this->assertCount(1, $thinkingCompletes);
         $this->assertSame('I need the weather.', $thinkingCompletes[0]->getThinking());
+    }
+
+    /**
+     * @param list<array<string, mixed>> $deltas
+     */
+    #[DataProvider('provideReasoningAfterToolCallArguments')]
+    public function testStreamingReasoningAfterTheToolCallArgumentsIsStoredOnce(array $deltas)
+    {
+        $events = [
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['index' => 0, 'id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'get_weather', 'arguments' => '{"city":"Beijing"}']],
+            ]]]]],
+        ];
+        foreach ($deltas as $i => $delta) {
+            $events[] = ['choices' => [['index' => 0, 'delta' => $delta, 'finish_reason' => array_key_last($deltas) === $i ? 'tool_calls' : null]]];
+        }
+
+        $streamResult = (new ResultConverter())->convert(new InMemoryRawResult([], $events, $this->httpResponseStub()), ['stream' => true]);
+        $this->assertInstanceOf(StreamResult::class, $streamResult);
+
+        $this->assertSame([
+            ToolCallStart::class,
+            ToolInputDelta::class,
+            ThinkingDelta::class,
+            ThinkingComplete::class,
+            ToolCallComplete::class,
+            MetadataDelta::class,
+        ], array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($streamResult->getContent(), false)));
+
+        $content = $streamResult->getAssistantMessage()->getContent();
+        $this->assertCount(2, $content);
+        $this->assertInstanceOf(ToolCall::class, $content[0]);
+        $this->assertInstanceOf(Thinking::class, $content[1]);
+        $this->assertSame('That should do.', $content[1]->getContent());
+    }
+
+    /**
+     * @return iterable<string, array{list<array<string, mixed>>}>
+     */
+    public static function provideReasoningAfterToolCallArguments(): iterable
+    {
+        yield 'in a chunk of its own' => [[['reasoning_content' => 'That should do.'], []]];
+        yield 'in the terminal chunk' => [[['reasoning_content' => 'That should do.']]];
     }
 
     public function testStreamingToolCallsWithEmptyStringIdOnContinuationChunks()
