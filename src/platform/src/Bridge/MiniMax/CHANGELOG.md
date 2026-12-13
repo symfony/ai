@@ -1,6 +1,12 @@
 CHANGELOG
 =========
 
+1.0
+---
+
+ * Add support for MiniMax-M4 chat with image and video inputs
+ * Add `ThinkingResult` and, when streaming, `ThinkingDelta` and `ThinkingComplete` for the `reasoning_content` of chat responses
+
 0.14
 ----
 

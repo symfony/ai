@@ -20,13 +20,17 @@ use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\ChoiceResult;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\AI\Platform\Result\JobResult;
+use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\MetadataDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
 
@@ -84,7 +88,7 @@ final class MiniMaxResultConverter implements ResultConverterInterface
 
         return match (true) {
             str_contains($url, '/chat/completions') => $this->withFinishReason(
-                new TextResult($result->getData()['choices'][0]['message']['content']),
+                $this->convertMessage($result->getData()['choices'][0]['message']),
                 FinishReasonMapper::map($result->getData()['choices'][0]['finish_reason'] ?? null),
             ),
             // Unlike the synchronous endpoint, the asynchronous one delivers a tar bundling the audio
@@ -127,12 +131,28 @@ final class MiniMaxResultConverter implements ResultConverterInterface
     }
 
     /**
-     * @return \Generator<int, TextDelta|MetadataDelta>
+     * @param array{content: string, reasoning_content?: string|null} $message
+     */
+    private function convertMessage(array $message): TextResult|MultiPartResult
+    {
+        $text = new TextResult($message['content']);
+        $reasoning = $message['reasoning_content'] ?? '';
+
+        if ('' === $reasoning) {
+            return $text;
+        }
+
+        return new MultiPartResult([new ThinkingResult($reasoning), $text]);
+    }
+
+    /**
+     * @return \Generator<int, TextDelta|ThinkingDelta|ThinkingComplete|MetadataDelta>
      */
     private function convertStream(RawResultInterface $result): \Generator
     {
         $sawChunk = false;
         $finishReason = null;
+        $reasoning = '';
 
         foreach ($result->getDataStream() as $chunk) {
             if (!\is_array($chunk)) {
@@ -145,13 +165,29 @@ final class MiniMaxResultConverter implements ResultConverterInterface
                 $finishReason ??= FinishReasonMapper::map($chunk['choices'][0]['finish_reason']);
             }
 
+            $reasoningContent = $chunk['choices'][0]['delta']['reasoning_content'] ?? '';
+
+            if ('' !== $reasoningContent) {
+                $reasoning .= $reasoningContent;
+                yield new ThinkingDelta($reasoningContent);
+            }
+
             $content = $chunk['choices'][0]['delta']['content'] ?? '';
 
             if ('' === $content) {
                 continue;
             }
 
+            if ('' !== $reasoning) {
+                yield new ThinkingComplete($reasoning);
+                $reasoning = '';
+            }
+
             yield new TextDelta($content);
+        }
+
+        if ('' !== $reasoning) {
+            yield new ThinkingComplete($reasoning);
         }
 
         if ($sawChunk && null === $finishReason) {

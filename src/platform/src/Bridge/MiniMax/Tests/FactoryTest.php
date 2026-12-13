@@ -13,14 +13,56 @@ namespace Symfony\AI\Platform\Bridge\MiniMax\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\MiniMax\Factory;
+use Symfony\AI\Platform\Message\Content\Image;
+use Symfony\AI\Platform\Message\Content\Video;
+use Symfony\AI\Platform\Message\Message;
+use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 
 /**
  * @author Johannes Wachter <johannes@sulu.io>
  */
 final class FactoryTest extends TestCase
 {
+    public function testM4RoutesMultimodalMessagesWithTheRequestedEffort()
+    {
+        $client = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
+            $this->assertSame('https://api.minimax.io/v1/chat/completions', $url);
+            $body = json_decode($options['body'], true);
+            $this->assertSame('MiniMax-M4', $body['model']);
+            $this->assertSame('xhigh', $body['reasoning_effort']);
+            $this->assertSame([
+                ['type' => 'text', 'text' => 'Compare these.'],
+                ['type' => 'image_url', 'image_url' => ['url' => 'data:image/png;base64,aW1hZ2U=']],
+                ['type' => 'video_url', 'video_url' => ['url' => 'data:video/mp4;base64,dmlkZW8=']],
+            ], $body['messages'][0]['content']);
+
+            return new JsonMockResponse(['choices' => [['message' => ['content' => 'Different colors.'], 'finish_reason' => 'stop']]]);
+        });
+
+        $result = Factory::createPlatform('key', $client)->invoke('MiniMax-M4', new MessageBag(Message::ofUser(
+            'Compare these.',
+            new Image('image', 'image/png'),
+            new Video('video', 'video/mp4'),
+        )), ['reasoning_effort' => 'xhigh']);
+
+        $this->assertSame('Different colors.', $result->asText());
+    }
+
+    public function testVideoNormalizationRespectsTheModelCapabilities()
+    {
+        $client = new MockHttpClient(new JsonMockResponse(['choices' => [['message' => ['content' => 'Blue.']]]]));
+        $platform = Factory::createPlatform('key', $client);
+        $messages = new MessageBag(Message::ofUser('Which color?', new Video('video', 'video/mp4')));
+
+        $this->assertSame('Blue.', $platform->invoke('MiniMax-M4', $messages)->asText());
+
+        $this->expectException(NotNormalizableValueException::class);
+        $platform->invoke('MiniMax-M2', $messages);
+    }
+
     public function testTheJobHandleCarriesTheNameTheProviderWasCreatedWith()
     {
         $httpClient = new MockHttpClient(new JsonMockResponse(['task_id' => '789', 'base_resp' => ['status_code' => 0]]));
