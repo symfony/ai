@@ -19,6 +19,7 @@ use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
 use Symfony\AI\Agent\MockAgent;
 use Symfony\AI\Agent\TraceableAgent;
+use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\TextResult;
@@ -191,6 +192,82 @@ final class TraceableAgentTest extends TestCase
         $this->expectExceptionMessage('The agent execution was canceled.');
 
         $execution->getResult();
+    }
+
+    public function testAgentCallIsInProgressOnlyWhileItsExecutionRuns()
+    {
+        $callerStack = new CallerStack();
+        /** @var \ArrayObject<int, list<array{agent: string, call: int}>> $seen */
+        $seen = new \ArrayObject();
+        $execution = new Execution(static function () use ($callerStack, $seen): \Generator {
+            $seen[] = $callerStack->getCallers();
+            yield new Progress('step');
+            $seen[] = $callerStack->getCallers();
+            yield new Result(new TextResult('General Kenobi'));
+        });
+        $traceableAgent = new TraceableAgent($this->createAgent($execution), callerStack: $callerStack);
+
+        $tracedExecution = $traceableAgent->call('Hello there');
+        $this->assertCount(0, $seen);
+
+        $outside = [];
+        foreach ($tracedExecution as $update) {
+            $outside[] = $callerStack->getCallers();
+        }
+
+        $caller = ['agent' => 'my_agent', 'call' => 0];
+        $this->assertSame([[$caller], [$caller]], $seen->getArrayCopy());
+        $this->assertNotEmpty($outside);
+        $this->assertSame(array_fill(0, \count($outside), []), $outside);
+    }
+
+    public function testInterleavedExecutionsAreAttributedToTheirOwnCall()
+    {
+        $callerStack = new CallerStack();
+        /** @var array{first: \ArrayObject<int, list<array{agent: string, call: int}>>, second: \ArrayObject<int, list<array{agent: string, call: int}>>} $seen */
+        $seen = ['first' => new \ArrayObject(), 'second' => new \ArrayObject()];
+        $factory = static fn (string $name): Execution => new Execution(static function () use ($callerStack, $seen, $name): \Generator {
+            $seen[$name][] = $callerStack->getCallers();
+            yield new Progress('step');
+            $seen[$name][] = $callerStack->getCallers();
+            yield new Result(new TextResult($name));
+        });
+        $agent = $this->createStub(AgentInterface::class);
+        $agent->method('call')->willReturnOnConsecutiveCalls($factory('first'), $factory('second'));
+        $agent->method('getName')->willReturn('my_agent');
+        $traceableAgent = new TraceableAgent($agent, callerStack: $callerStack);
+
+        $first = $traceableAgent->call('First')->getIterator();
+        $second = $traceableAgent->call('Second')->getIterator();
+        $this->assertInstanceOf(\Generator::class, $first);
+        $this->assertInstanceOf(\Generator::class, $second);
+        $first->current();
+        $second->current();
+        $first->next();
+        $second->next();
+
+        $this->assertSame(array_fill(0, 2, [['agent' => 'my_agent', 'call' => 0]]), $seen['first']->getArrayCopy());
+        $this->assertSame(array_fill(0, 2, [['agent' => 'my_agent', 'call' => 1]]), $seen['second']->getArrayCopy());
+    }
+
+    public function testWorkDoneWhenCallingTheAgentIsAttributedToItsCall()
+    {
+        $callerStack = new CallerStack();
+        $callers = null;
+        $agent = $this->createStub(AgentInterface::class);
+        $agent->method('getName')->willReturn('eager_agent');
+        $agent->method('call')->willReturnCallback(static function () use ($callerStack, &$callers): Execution {
+            $callers = $callerStack->getCallers();
+
+            return new Execution(static function (): \Generator {
+                yield new Result(new TextResult('done'));
+            });
+        });
+
+        (new TraceableAgent($agent, callerStack: $callerStack))->call('Hello');
+
+        $this->assertSame([['agent' => 'eager_agent', 'call' => 0]], $callers);
+        $this->assertSame([], $callerStack->getCallers());
     }
 
     private function createAgent(Execution $execution): AgentInterface

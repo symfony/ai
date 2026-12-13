@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent;
 use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
+use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\Component\Clock\ClockInterface;
@@ -37,10 +38,14 @@ final class TraceableAgent implements AgentInterface, ResetInterface
      */
     private array $calls = [];
 
+    /**
+     * @param CallerStack|null $callerStack attributes the calls made while the agent runs to its call, internal to the profiler
+     */
     public function __construct(
         private readonly AgentInterface $agent,
         private readonly ClockInterface $clock = new MonotonicClock(),
         private readonly ?Stopwatch $stopwatch = null,
+        private readonly ?CallerStack $callerStack = null,
     ) {
     }
 
@@ -52,9 +57,16 @@ final class TraceableAgent implements AgentInterface, ResetInterface
             'called_at' => $this->clock->now(),
         ];
 
-        $execution = $this->agent->call($input, $options);
+        $callerStack = $this->callerStack;
+        $caller = ['agent' => $this->agent->getName(), 'call' => \count($this->calls) - 1];
 
-        if (null === $this->stopwatch) {
+        if (null === $callerStack) {
+            $execution = $this->agent->call($input, $options);
+        } else {
+            $execution = $callerStack->within($caller, fn (): ExecutionInterface => $this->agent->call($input, $options));
+        }
+
+        if (null === $this->stopwatch && null === $callerStack) {
             return $execution;
         }
 
@@ -63,14 +75,28 @@ final class TraceableAgent implements AgentInterface, ResetInterface
         $cancellation = new Cancellation();
 
         // The agent only runs while its execution is consumed, so the event spans the consumption
-        return new Execution(static function () use ($execution, $stopwatch, $eventName, $cancellation): \Generator {
-            $event = $stopwatch->start($eventName, 'ai');
+        return new Execution(static function () use ($execution, $stopwatch, $eventName, $cancellation, $callerStack, $caller): \Generator {
+            $event = $stopwatch?->start($eventName, 'ai');
 
             try {
-                yield from $cancellation->forward($execution);
+                if (null === $callerStack) {
+                    yield from $cancellation->forward($execution);
+
+                    return;
+                }
+
+                $updates = (static fn (): \Generator => yield from $cancellation->forward($execution))();
+
+                // Executions can be consumed interleaved, so only the steps of this one are attributed to its call
+                $callerStack->within($caller, $updates->rewind(...));
+                while ($callerStack->within($caller, $updates->valid(...))) {
+                    yield $updates->key() => $updates->current();
+
+                    $callerStack->within($caller, $updates->next(...));
+                }
             } finally {
                 // The profiler may have already closed the event when the execution is consumed late
-                if ($event->isStarted()) {
+                if (null !== $event && $event->isStarted()) {
                     $event->stop();
                 }
             }

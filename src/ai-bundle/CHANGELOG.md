@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Organize the profiler panel in tabs with a color-coded trace of the agent, platform and tool calls that can be filtered by kind, fold messages already sent with an earlier call, clip long texts and play binary results inline, and show the platforms, tools and stores of each configured agent
  * Allow `prefix: ''` on an `mcp_server` tool to expose the remote tool names as the server advertises them
  * Autoconfigure services with the `#[AsTool]` attribute on public methods
  * Register `ModelOverrideInputProcessor` for every agent, so the `model` option of `AgentInterface::call()` selects the model of that call

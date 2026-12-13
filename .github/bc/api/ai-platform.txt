@@ -1062,7 +1062,7 @@ Symfony\AI\Platform\Tool\ToolEffectHints::$readOnlyHint: public readonly bool|nu
 Symfony\AI\Platform\Tool\ToolEffectHints::__construct(): public function __construct(bool|null $readOnlyHint = null, bool|null $destructiveHint = null, bool|null $idempotentHint = null, bool|null $openWorldHint = null)
 Symfony\AI\Platform\Tool\ToolEffectHints::toArray(): public function toArray(): array
 Symfony\AI\Platform\TraceablePlatform: final class implements Symfony\AI\Platform\PlatformInterface, Symfony\Contracts\Service\ResetInterface
-Symfony\AI\Platform\TraceablePlatform::__construct(): public function __construct(Symfony\AI\Platform\PlatformInterface $platform, Symfony\Component\Stopwatch\Stopwatch|null $stopwatch = null)
+Symfony\AI\Platform\TraceablePlatform::__construct(): public function __construct(Symfony\AI\Platform\PlatformInterface $platform, Symfony\Component\Stopwatch\Stopwatch|null $stopwatch = null, Symfony\AI\Platform\CallerStack|null $callerStack = null)
 Symfony\AI\Platform\TraceablePlatform::getCalls(): public function getCalls(): array
 Symfony\AI\Platform\TraceablePlatform::getModelCatalog(): public function getModelCatalog(): Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface
 Symfony\AI\Platform\TraceablePlatform::getResultCache(): public function getResultCache(): WeakMap

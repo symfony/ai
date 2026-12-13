@@ -16,6 +16,7 @@ use Symfony\AI\Agent\MessageStore\TraceableMessageStore;
 use Symfony\AI\Agent\Toolbox\TraceableToolbox;
 use Symfony\AI\Agent\TraceableAgent;
 use Symfony\AI\AiBundle\DependencyInjection\DebugCompilerPass;
+use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\TraceablePlatform;
 use Symfony\AI\Store\TraceableStore;
 use Symfony\Component\Clock\ClockInterface;
@@ -38,10 +39,14 @@ final class DebugCompilerPassTest extends TestCase
 
         (new DebugCompilerPass())->process($container);
 
+        $callerStack = $container->getDefinition('ai.traceable.caller_stack');
+        $this->assertSame(CallerStack::class, $callerStack->getClass());
+        $this->assertSame([['method' => 'reset']], $callerStack->getTag('kernel.reset'));
+
         $traceablePlatform = $container->getDefinition('ai.traceable_platform.azure.eu');
         $this->assertSame(TraceablePlatform::class, $traceablePlatform->getClass());
         $this->assertSame(['ai.platform.azure.eu', null, -1024], $traceablePlatform->getDecoratedService());
-        $this->assertEquals([new Reference('.inner'), new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE)], $traceablePlatform->getArguments());
+        $this->assertEquals([new Reference('.inner'), new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE), new Reference('ai.traceable.caller_stack')], $traceablePlatform->getArguments());
         $this->assertTrue($traceablePlatform->hasTag('ai.traceable_platform'));
         $this->assertSame([['method' => 'reset']], $traceablePlatform->getTag('kernel.reset'));
 
@@ -62,7 +67,7 @@ final class DebugCompilerPassTest extends TestCase
         $traceableAgent = $container->getDefinition('ai.traceable_agent.my_agent');
         $this->assertSame(TraceableAgent::class, $traceableAgent->getClass());
         $this->assertSame(['ai.agent.my_agent', null, -1024], $traceableAgent->getDecoratedService());
-        $this->assertEquals([new Reference('.inner'), '$stopwatch' => new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE)], $traceableAgent->getArguments());
+        $this->assertEquals([new Reference('.inner'), '$stopwatch' => new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE), '$callerStack' => new Reference('ai.traceable.caller_stack')], $traceableAgent->getArguments());
         $this->assertTrue($traceableAgent->hasTag('ai.traceable_agent'));
         $this->assertSame([['method' => 'reset']], $traceableAgent->getTag('kernel.reset'));
 
@@ -107,6 +112,7 @@ final class DebugCompilerPassTest extends TestCase
 
         (new DebugCompilerPass())->process($container);
 
+        $this->assertFalse($container->hasDefinition('ai.traceable.caller_stack'));
         $this->assertFalse($container->hasDefinition('ai.traceable_platform.anthropic'));
         $this->assertFalse($container->hasDefinition('ai.traceable_message_store.main'));
         $this->assertFalse($container->hasDefinition('ai.traceable_toolbox.my_agent'));
