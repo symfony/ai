@@ -1,0 +1,11 @@
+---------------------------------------------------------------------------
+
+by pcbeingused33 at 2026-11-03T20:12:39Z
+
+Gentle ping: is there anything I can do to help get this reviewed? Happy to adjust or split it if that makes it easier.
+
+---------------------------------------------------------------------------
+
+by pcbeingused33 at 2026-11-29T15:18:34Z
+
+The follow-up routes fragments with a known ID back to their original tool call even when another call has opened in between. Could you take another look at the streaming behavior?
