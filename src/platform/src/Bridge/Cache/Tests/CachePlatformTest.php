@@ -59,6 +59,23 @@ final class CachePlatformTest extends TestCase
         $this->assertSame($deferredResult->getMetadata()->get('cached_at'), $secondDeferredResult->getMetadata()->get('cached_at'));
     }
 
+    public function testPlatformCachesTheRawResultTheAnswerWasReadFrom()
+    {
+        $answer = new TextResult('second answer');
+        $answer->setRawResult(new InMemoryRawResult(['answer' => 'second answer']));
+
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter($answer), new InMemoryRawResult(['error' => 'Rate limit reached']),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, cache: new TagAwareAdapter(new ArrayAdapter()));
+
+        $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+
+        $this->assertSame(['answer' => 'second answer'], $deferredResult->getRawResult()->getData());
+    }
+
     public function testPlatformCanReturnCachedResultWhenCalledTwiceWithMessageBag()
     {
         $platform = $this->createMock(PlatformInterface::class);

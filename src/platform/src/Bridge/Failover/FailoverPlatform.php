@@ -51,16 +51,34 @@ final class FailoverPlatform implements PlatformInterface
 
     public function invoke(string|Model $model, object|array|string $input, array $options = []): DeferredResult
     {
-        return $this->do(static fn (PlatformInterface $platform): DeferredResult => $platform->invoke($model, $input, $options));
+        $attempts = $this->do(static fn (PlatformInterface $platform): DeferredResult => $platform->invoke($model, $input, $options));
+        $firstResult = $attempts->current();
+
+        $result = new DeferredResult(new FailoverResultConverter($attempts), $firstResult->getRawResult(), $options);
+        $result->getMetadata()->merge($firstResult->getMetadata());
+
+        return $result;
     }
 
     public function getModelCatalog(): ModelCatalogInterface
     {
-        return $this->do(static fn (PlatformInterface $platform): ModelCatalogInterface => $platform->getModelCatalog());
+        return $this->do(static fn (PlatformInterface $platform): ModelCatalogInterface => $platform->getModelCatalog())->current();
     }
 
-    private function do(\Closure $func): DeferredResult|ModelCatalogInterface
+    /**
+     * Yields what the first working platform returns. Throwing a failure into the generator marks
+     * that platform as failed and goes on with the next one.
+     *
+     * @template T of DeferredResult|ModelCatalogInterface
+     *
+     * @param \Closure(PlatformInterface): T $func
+     *
+     * @return \Generator<int, T, mixed, void>
+     */
+    private function do(\Closure $func): \Generator
     {
+        $failure = null;
+
         foreach ($this->platforms as $platform) {
             $limiter = $this->rateLimiterFactory->create($platform::class);
 
@@ -69,8 +87,12 @@ final class FailoverPlatform implements PlatformInterface
                     $this->failedPlatforms->offsetUnset($platform);
                 }
 
-                return $func($platform);
+                yield $func($platform);
+
+                return;
             } catch (\Throwable $throwable) {
+                $failure = $throwable;
+
                 $limiter->consume();
 
                 $this->failedPlatforms->offsetSet($platform, $this->clock->now()->getTimestamp());
@@ -85,6 +107,6 @@ final class FailoverPlatform implements PlatformInterface
             }
         }
 
-        throw new RuntimeException('All platforms failed.');
+        throw new RuntimeException('All platforms failed.', previous: $failure);
     }
 }
