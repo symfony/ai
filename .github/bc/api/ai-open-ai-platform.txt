@@ -51,8 +51,10 @@ Symfony\AI\Platform\Bridge\OpenAi\Image\ModelClient::request(): public function 
 Symfony\AI\Platform\Bridge\OpenAi\Image\ModelClient::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
 Symfony\AI\Platform\Bridge\OpenAi\Image\ResultConverter: final class implements Symfony\AI\Platform\ResultConverterInterface uses Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait
 Symfony\AI\Platform\Bridge\OpenAi\Image\ResultConverter::convert(): public function convert(Symfony\AI\Platform\Result\RawHttpResult|Symfony\AI\Platform\Result\RawResultInterface $result, array $options = []): Symfony\AI\Platform\Result\ResultInterface
-Symfony\AI\Platform\Bridge\OpenAi\Image\ResultConverter::getTokenUsageExtractor(): public function getTokenUsageExtractor(): Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface|null
+Symfony\AI\Platform\Bridge\OpenAi\Image\ResultConverter::getTokenUsageExtractor(): public function getTokenUsageExtractor(): Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface
 Symfony\AI\Platform\Bridge\OpenAi\Image\ResultConverter::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
+Symfony\AI\Platform\Bridge\OpenAi\Image\TokenUsageExtractor: final class implements Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface
+Symfony\AI\Platform\Bridge\OpenAi\Image\TokenUsageExtractor::extract(): public function extract(Symfony\AI\Platform\Result\RawResultInterface $rawResult, array $options = []): Symfony\AI\Platform\TokenUsage\TokenUsageInterface|null
 Symfony\AI\Platform\Bridge\OpenAi\ModelCatalog: final class extends Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog
 Symfony\AI\Platform\Bridge\OpenAi\ModelCatalog::__construct(): public function __construct(array $additionalModels = [])
 Symfony\AI\Platform\Bridge\OpenAi\Realtime: class extends Symfony\AI\Platform\Model

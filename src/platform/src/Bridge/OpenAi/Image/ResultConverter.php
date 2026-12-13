@@ -64,8 +64,8 @@ final class ResultConverter implements ResultConverterInterface
         return new MultiPartResult($images);
     }
 
-    public function getTokenUsageExtractor(): ?TokenUsageExtractorInterface
+    public function getTokenUsageExtractor(): TokenUsageExtractorInterface
     {
-        return null;
+        return new TokenUsageExtractor();
     }
 }
