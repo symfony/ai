@@ -27,7 +27,10 @@ final class VideoTest extends E2ETestCase
 
         // The webcam feed needs to run, otherwise there is no frame to grab for the stimulus
         // controller, which pushes it into the live component as data URL.
-        $this->client->waitForVisibility('#videoFeed');
+        $this->client->wait(10)->until(
+            fn () => $this->client->executeScript('return document.getElementById("videoFeed").videoWidth > 0;'),
+            'Timeout waiting for the first frame of the webcam.'
+        );
 
         $this->chat('What do you see?');
 

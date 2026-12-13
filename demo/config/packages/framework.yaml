@@ -14,6 +14,8 @@ when@dev:
         session:
             # Keeps the session when the demo is embedded in an iframe on another site
             cookie_samesite: none
+            # Browsers drop SameSite=None cookies that are not secure
+            cookie_secure: true
 
 when@test:
     framework:
