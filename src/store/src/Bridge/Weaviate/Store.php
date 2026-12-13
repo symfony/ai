@@ -101,6 +101,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function clear(array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         // Weaviate's batch delete requires a "where" filter, so a wildcard on the id matches every object of the
         // collection. A single call only deletes up to QUERY_MAXIMUM_RESULTS objects (10.000 by default, but
         // configurable), so it is repeated until the collection reports no objects left to delete.

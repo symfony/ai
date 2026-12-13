@@ -139,6 +139,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function clear(array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         $this->request('cli', \sprintf('TRUNCATE TABLE %s', $this->table));
     }
 

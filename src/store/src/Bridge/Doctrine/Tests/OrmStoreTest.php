@@ -124,6 +124,14 @@ final class OrmStoreTest extends TestCase
         $this->store()->remove((string) $cats->getId(), ['foo' => 'bar']);
     }
 
+    public function testClearRejectsOptions()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $this->store()->clear(['foo' => 'bar']);
+    }
+
     public function testWritesTheVectorOfAnEntityWithExplicitChangeTracking()
     {
         [$memo] = $this->persist(new Memo('Cats'));

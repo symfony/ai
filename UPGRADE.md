@@ -541,14 +541,6 @@ Store
    +$store = new Store(HttpClient::create(), $apiKey, 'my-index', indexHost: $indexHost);
    ```
 
- * The S3 Vectors `Store::remove()` throws an `InvalidArgumentException` when it receives options. Its `filter` option
-   was ignored, since `DeleteVectors` deletes by key only, so pass only the ids to delete:
-
-   ```diff
-   -$store->remove($ids, ['filter' => ['category' => 'documentation']]);
-   +$store->remove($ids);
-   ```
-
  * `Document\EmbeddableDocumentInterface` is renamed to `Document\DocumentInterface`:
 
    ```diff
@@ -608,15 +600,20 @@ Store
 
    The Pinecone and S3 Vectors stores no longer require a dimension, it defaults to 1536.
 
- * The `remove()` method of the AzureSearch, ChromaDb, ClickHouse, Cloudflare, Doctrine ORM, Elasticsearch,
-   ManticoreSearch, MariaDB, Meilisearch, Milvus, MongoDB, Neo4j, OpenSearch, Postgres, Qdrant, Redis, SQLite
-   (`Store` and `VecStore`), Supabase, SurrealDB, Vektor and Weaviate stores throws an `InvalidArgumentException` when
-   it receives options. They were ignored before, so pass only the ids to delete:
+ * The `remove()` and `clear()` methods of the stores throw an `InvalidArgumentException` when they receive an option
+   they do not support. Most stores ignored such options before, so `clear()` with a `filter` removed all documents:
 
    ```diff
-   -$store->remove($ids, ['foo' => 'bar']);
+   -$store->remove($ids, ['filter' => ['category' => 'documentation']]);
    +$store->remove($ids);
+
+   -$store->clear(['filter' => ['category' => 'documentation']]);
+   +$store->clear();
    ```
+
+   Only these options are supported: `deleteAll` for `remove()` of the Pinecone store, and `batch_size` for `clear()`
+   of the AzureSearch, ChromaDb, Cloudflare, Neo4j and S3 Vectors stores. `CombinedStore` passes the options to both
+   stores, so when only the second one rejects them, the documents are already removed from the first one.
 
  * The Redis `Store::setup()` creates an index with 1536 dimensions instead of 3072. Pass `dimensions: 3072`
    to keep the previous size, for example for Gemini embeddings. Existing indexes are kept.

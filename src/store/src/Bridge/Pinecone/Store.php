@@ -122,6 +122,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function remove(string|array $ids, array $options = []): void
     {
+        if ([] !== array_diff(array_keys($options), ['deleteAll'])) {
+            throw new InvalidArgumentException('Only the "deleteAll" option is supported.');
+        }
+
         if (\is_string($ids)) {
             $ids = [$ids];
         }
@@ -140,6 +144,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function clear(array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         $this->deleteVectors(['deleteAll' => true]);
     }
 

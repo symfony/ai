@@ -915,6 +915,19 @@ final class StoreTest extends TestCase
         $store->remove('id', ['foo' => 'bar']);
     }
 
+    public function testClearRejectsOptions()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $pdo->expects($this->never())->method('exec');
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->clear(['foo' => 'bar']);
+    }
+
     public function testRemoveMultipleDocuments()
     {
         $pdo = $this->createMock(\PDO::class);

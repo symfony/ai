@@ -145,6 +145,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function clear(array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         // "conflicts=proceed" keeps a concurrent write from aborting the deletion halfway through, and
         // the scroll size is raised since OpenSearch defaults to 100, which means a lot of round trips
         $result = $this->request('POST', \sprintf('%s/_delete_by_query?refresh=true&conflicts=proceed&scroll_size=1000', $this->indexName), [

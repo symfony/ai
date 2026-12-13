@@ -144,6 +144,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function clear(array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         // "conflicts=proceed" keeps a concurrent write from aborting the deletion halfway through,
         // which would leave the store with an arbitrary subset of its documents removed
         $result = $this->request('POST', \sprintf('%s/_delete_by_query?refresh=true&conflicts=proceed', $this->indexName), [
