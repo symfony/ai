@@ -108,6 +108,12 @@ trait CompletionsConversionTrait
                     throw new MaxOutputTokensException(self::TOOL_CALL_TRUNCATED_MESSAGE);
                 }
 
+                // ToolCallComplete closes the listener's open thinking part; a later completion would repeat the reasoning.
+                if ('' !== $reasoning) {
+                    yield new ThinkingComplete($reasoning);
+                    $reasoning = '';
+                }
+
                 $sawToolCallComplete = true;
                 yield new ToolCallComplete(array_map($this->convertToolCall(...), $toolCalls));
             }
