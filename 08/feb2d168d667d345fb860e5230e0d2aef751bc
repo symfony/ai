@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by solverat at 2026-12-07T09:02:34Z
+
+@OskarStark The two red checks fail on `main` as well. PHPStan reports `TypeInfoDescriber.php:179` and `StreamResultTest.php:222`, and the replay fails on `openrouter/cached-api-model-catalog.php`. This PR touches neither.
