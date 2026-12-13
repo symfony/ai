@@ -199,27 +199,37 @@ final class Runner
         $text = '';
         $toolCalls = [];
 
-        foreach ($stream->getContent() as $delta) {
-            if ($delta instanceof ToolCallComplete) {
-                $toolCalls = [...$toolCalls, ...$delta->getToolCalls()];
+        try {
+            foreach ($stream->getContent() as $delta) {
+                if ($delta instanceof ToolCallComplete) {
+                    $toolCalls = [...$toolCalls, ...$delta->getToolCalls()];
 
-                continue;
+                    continue;
+                }
+
+                if ([] !== $toolCalls) {
+                    // the model asked for tools, the remaining deltas of this round are not part of the answer
+                    continue;
+                }
+
+                if ($delta instanceof TextDelta) {
+                    $text .= $delta->getText();
+                }
+
+                yield new Progress(Progress::STAGE_DELTA, 'Received a streamed delta.', $delta);
+
+                if ($cancellation?->isRequested()) {
+                    return null;
+                }
             }
+        } catch (\Throwable $e) {
+            // The usage of a cut round was billed, so it counts like the usage of a finished one.
+            $partial = new TextResult($text);
+            $partial->getMetadata()->merge($stream->getMetadata());
 
-            if ([] !== $toolCalls) {
-                // the model asked for tools, the remaining deltas of this round are not part of the answer
-                continue;
-            }
+            yield new ModelResult($partial);
 
-            if ($delta instanceof TextDelta) {
-                $text .= $delta->getText();
-            }
-
-            yield new Progress(Progress::STAGE_DELTA, 'Received a streamed delta.', $delta);
-
-            if ($cancellation?->isRequested()) {
-                return null;
-            }
+            throw $e;
         }
 
         if ($cancellation?->isRequested()) {

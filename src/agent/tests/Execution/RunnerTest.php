@@ -24,6 +24,7 @@ use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
+use Symfony\AI\Platform\Exception\IncompleteStreamException;
 use Symfony\AI\Platform\FinishReason\FinishReason;
 use Symfony\AI\Platform\FinishReason\FinishReasonCase;
 use Symfony\AI\Platform\Message\AssistantMessage;
@@ -1001,6 +1002,44 @@ final class RunnerTest extends TestCase
         $this->assertInstanceOf(TextResult::class, $modelResults[1]->getResult());
         $this->assertSame('Final content after tool', $modelResults[1]->getResult()->getContent());
         $this->assertSame(5, $modelResults[1]->getResult()->getMetadata()->get('token_usage')->getTotalTokens());
+    }
+
+    public function testACutStreamYieldsItsPartialRoundAsModelResultBeforeTheExceptionSurfaces()
+    {
+        $toolCall = new ToolCall('call_1', 'tool', []);
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox
+            ->expects($this->once())
+            ->method('execute')
+            ->willReturn(new ToolResult($toolCall, 'Tool responded'));
+
+        $round = new ToolCallResult([$toolCall]);
+        $round->getMetadata()->add('token_usage', new TokenUsage(totalTokens: 110));
+
+        $cut = new StreamResult((static function () {
+            yield new TextDelta('The fact is');
+
+            throw new IncompleteStreamException('cut');
+        })());
+        $cut->getMetadata()->add('token_usage', new TokenUsage(totalTokens: 120));
+
+        $modelResults = [];
+
+        try {
+            foreach ($this->createRunner($this->platform($round, $cut), $toolbox)->run('gpt-4', new MessageBag(), []) as $update) {
+                if ($update instanceof ModelResult) {
+                    $modelResults[] = $update;
+                }
+            }
+
+            $this->fail('The stream failure was swallowed.');
+        } catch (IncompleteStreamException) {
+        }
+
+        $this->assertCount(2, $modelResults);
+        $this->assertSame(110, $modelResults[0]->getResult()->getMetadata()->get('token_usage')->getTotalTokens());
+        $this->assertSame('The fact is', $modelResults[1]->getResult()->getContent());
+        $this->assertSame(120, $modelResults[1]->getResult()->getMetadata()->get('token_usage')->getTotalTokens());
     }
 
     public function testTheFinalRoundsModelResultKeepsItsOwnMetadataAfterTheRunAggregatesIt()
