@@ -12,10 +12,16 @@
 namespace Symfony\AI\Agent\Tests\Toolbox\Tool;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Agent\AgentInterface;
+use Symfony\AI\Agent\Execution\Execution;
+use Symfony\AI\Agent\Execution\Update\Result;
 use Symfony\AI\Agent\MockAgent;
 use Symfony\AI\Agent\MockResponse;
 use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Tool\Subagent;
+use Symfony\AI\Platform\Result\MultiPartResult;
+use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ThinkingResult;
 
 final class SubagentTest extends TestCase
 {
@@ -47,5 +53,21 @@ final class SubagentTest extends TestCase
 
         $this->agent->assertCallCount(1);
         $this->agent->assertCalledWith($userPrompt);
+    }
+
+    public function testItReturnsTheTextOfAnAnswerWithReasoning()
+    {
+        $source = new Source('doc1', 'ref1', 'content1');
+        $answer = new MultiPartResult([new ThinkingResult('Let me think.'), new TextResult('It will be sunny today!')]);
+        $answer->getMetadata()->add('sources', [$source]);
+
+        $agent = $this->createStub(AgentInterface::class);
+        $agent->method('call')->willReturn(new Execution(static function () use ($answer): \Generator {
+            yield new Result($answer);
+        }));
+        $subagent = new Subagent($agent);
+
+        $this->assertSame('It will be sunny today!', $subagent('What is the weather?'));
+        $this->assertSame([$source], $subagent->getSourceCollection()->all());
     }
 }

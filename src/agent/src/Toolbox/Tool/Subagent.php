@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Toolbox\Tool;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
+use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\TextResult;
 
 /**
@@ -35,12 +36,12 @@ final class Subagent implements HasSourcesInterface
     {
         $result = $this->agent->call($message)->getResult();
 
-        \assert($result instanceof TextResult);
+        \assert($result instanceof TextResult || $result instanceof MultiPartResult);
 
         foreach ($result->getMetadata()->get('sources', []) as $source) {
             $this->addSource($source);
         }
 
-        return $result->getContent();
+        return $result instanceof MultiPartResult ? $result->asText() : $result->getContent();
     }
 }
