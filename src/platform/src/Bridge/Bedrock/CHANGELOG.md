@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+1.0
+---
+
+ * Add token usage extraction for Nova models
+
 0.14
 ----
 

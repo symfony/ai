@@ -21,6 +21,7 @@ use Symfony\AI\Platform\Bridge\Bedrock\RawBedrockResult;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\TokenUsage\TokenUsage;
 
 /**
  * @author Oskar Stark <oskarstark@googlemail.com>
@@ -273,5 +274,42 @@ final class NovaResultConverterTest extends TestCase
 
         $converter = new NovaResultConverter();
         $converter->convert($rawResult);
+    }
+
+    #[TestDox('Extracts token usage from the Bedrock response body')]
+    public function testTokenUsageIsExtracted()
+    {
+        $rawResult = new RawBedrockResult(ResultMockFactory::create(InvokeModelResponse::class, [
+            'body' => json_encode([
+                'output' => ['message' => ['content' => [['text' => 'Hello']]]],
+                'usage' => [
+                    'inputTokens' => 3,
+                    'outputTokens' => 10,
+                    'totalTokens' => 2025,
+                    'cacheReadInputTokenCount' => 5,
+                    'cacheWriteInputTokenCount' => 2007,
+                ],
+            ]),
+        ]));
+
+        $tokenUsage = (new NovaResultConverter())->getTokenUsageExtractor()?->extract($rawResult);
+
+        $this->assertInstanceOf(TokenUsage::class, $tokenUsage);
+        $this->assertSame(3, $tokenUsage->getPromptTokens());
+        $this->assertSame(10, $tokenUsage->getCompletionTokens());
+        $this->assertSame(2025, $tokenUsage->getTotalTokens());
+        $this->assertSame(2012, $tokenUsage->getCachedTokens());
+        $this->assertSame(2007, $tokenUsage->getCacheCreationTokens());
+        $this->assertSame(5, $tokenUsage->getCacheReadTokens());
+    }
+
+    #[TestDox('Extracts no token usage when the response body does not report any')]
+    public function testTokenUsageIsNullWithoutUsage()
+    {
+        $rawResult = new RawBedrockResult(ResultMockFactory::create(InvokeModelResponse::class, [
+            'body' => json_encode(['output' => ['message' => ['content' => [['text' => 'Hello']]]]]),
+        ]));
+
+        $this->assertNull((new NovaResultConverter())->getTokenUsageExtractor()?->extract($rawResult));
     }
 }
