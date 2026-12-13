@@ -24,6 +24,7 @@ use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\TagAwareAdapter;
 use Symfony\Component\Clock\MonotonicClock;
@@ -57,6 +58,29 @@ final class CachePlatformTest extends TestCase
         $this->assertSame('test content', $secondDeferredResult->getResult()->getContent());
         $this->assertTrue($secondDeferredResult->getMetadata()->has('cached_at'));
         $this->assertSame($deferredResult->getMetadata()->get('cached_at'), $secondDeferredResult->getMetadata()->get('cached_at'));
+    }
+
+    public function testPlatformReportsTheTokenUsageOnce()
+    {
+        $textResult = new TextResult('test content');
+        $textResult->getMetadata()->add('token_usage', new TokenUsage(totalTokens: 15));
+
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter($textResult), new InMemoryRawResult(),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, cache: new TagAwareAdapter(new ArrayAdapter()));
+
+        // the first call fills the cache, the second one reads from it
+        for ($i = 0; $i < 2; ++$i) {
+            $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+
+            $this->assertSame(15, $deferredResult->getMetadata()->get('token_usage')->getTotalTokens());
+            $this->assertSame(15, $deferredResult->getResult()->getMetadata()->get('token_usage')->getTotalTokens());
+            $this->assertSame(15, $deferredResult->getMetadata()->get('token_usage')->getTotalTokens());
+            $this->assertTrue($deferredResult->getResult()->getMetadata()->get('cached'));
+        }
     }
 
     public function testPlatformCanReturnCachedResultWhenCalledTwiceWithMessageBag()
