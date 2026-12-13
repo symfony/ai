@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
 use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
@@ -134,6 +135,14 @@ final class ResultConverter implements ResultConverterInterface
     private function convertMultiPart(MultiPartResult $multiPart, RawResultInterface $result): MultiPartResult
     {
         $parts = $multiPart->getContent();
+
+        // a round that ends in a tool call carries no answer yet, its text is narration
+        foreach ($parts as $part) {
+            if ($part instanceof ToolCallResult) {
+                return $multiPart;
+            }
+        }
+
         $converted = false;
         $newParts = [];
 
