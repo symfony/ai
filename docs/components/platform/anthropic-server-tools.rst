@@ -90,13 +90,13 @@ tools are referenced inline in the conversation, the prompt cache stays intact::
 
     $tool = new Tool(new ExecutionReference(Weather::class), 'get_weather', 'Get the weather of a city', deferred: true);
 
-    $result = $platform->invoke('claude-sonnet-4-5', $messages, [
+    $result = $platform->invoke('claude-sonnet-5-5', $messages, [
         'tools' => [$tool, $clock],
     ]);
 
 The request uses the BM25 search by default. The regex search is a server tool like the others::
 
-    $result = $platform->invoke('claude-sonnet-4-5', $messages, [
+    $result = $platform->invoke('claude-sonnet-5-5', $messages, [
         'tools' => [$tool, $clock],
         'server_tools' => ['tool_search_tool_regex' => true],
     ]);

@@ -58,7 +58,7 @@ $platform = Factory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_c
 
 // the deferred tools are only sent to the model once Anthropic's tool search found them
 $toolbox = new Toolbox([new Clock(), new CurrencyConverter(), new InvoiceFetcher(), new ReleaseTrain()], logger: logger());
-$agent = new Agent($platform, 'claude-sonnet-4-5', toolbox: $toolbox);
+$agent = new Agent($platform, 'claude-sonnet-5-5', toolbox: $toolbox);
 
 $messages = new MessageBag(Message::ofUser('How much is the invoice 2024-042 in US dollars?'));
 $result = $agent->call($messages, ['max_tokens' => 2048]);
