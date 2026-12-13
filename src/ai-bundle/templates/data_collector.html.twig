@@ -389,7 +389,7 @@
                 </div>
                 <div class="sf-toolbar-info-piece">
                     <b class="label">Tool Calls</b>
-                    <span class="sf-toolbar-status">{{ collector.toolCalls|length }}</span>
+                    <span class="sf-toolbar-status">{{ collector.toolCalls|length + collector.toolFailures|length }}</span>
                 </div>
             {% endif %}
             {% if collector.configuredAgents|length > 0 %}
@@ -450,9 +450,9 @@
     {% endif %}
 {% endmacro %}
 
-{# json_encode tells strings apart from objects, which Twig has no test for #}
+{# Twig has no test for strings, but only a string starts with '' #}
 {% macro value(value) %}
-    {% if value|json_encode starts with '"' %}
+    {% if value starts with '' and value|json_encode is not empty %}
         {{ _self.long_text(value) }}
     {% else %}
         {{ dump(value) }}
@@ -569,20 +569,28 @@
     {% if size < 1024 %}{{ size }} B{% elseif size < 1048576 %}{{ (size / 1024)|number_format(1) }} KB{% else %}{{ (size / 1048576)|number_format(1) }} MB{% endif %}
 {%- endmacro %}
 
-{# json_encode tells strings apart from objects, which Twig has no test for #}
 {% macro preview(value, length = 120) -%}
     {% set json = value|json_encode %}
-    {% if json starts with '"' %}
-        "{{ _self.truncate(value, length) }}"
-    {% elseif value is null %}
+    {% if value is null %}
         no result
-    {% elseif json is empty %}
-        binary data, {{ _self.bytes(value|length) }}
-    {% elseif json == '{}' %}
+    {% elseif value starts with '' %}
+        {% if json is empty %}
+            binary data, {{ _self.bytes(value|length) }}
+        {% else %}
+            "{{ _self.truncate(value, length) }}"
+        {% endif %}
+    {% elseif json is empty or json == '{}' %}
         structured result
     {% else %}
         {{ _self.truncate(json, length) }}
     {% endif %}
+{%- endmacro %}
+
+{# Reasoning parts without a text are null, so an answer next to them is shown on its own #}
+{% macro answer(call, summary = false) -%}
+    {% set parts = call.multi_part ?? false ? call.result|filter(part => part is not null) : [] %}
+    {% set answer = parts|length == 1 ? parts|first : call.result %}
+    {{ summary ? _self.preview(answer, 160) : _self.value(answer) }}
 {%- endmacro %}
 
 {% macro input_summary(call) -%}
@@ -598,9 +606,13 @@
     {% endif %}
 {%- endmacro %}
 
+{% macro failure_summary(error) -%}
+    {{ error.class|split('\\')|last }}: {{ _self.truncate(error.message, 160) }}
+{%- endmacro %}
+
 {% macro result_summary(call) -%}
-    {% if call.result_type == 'tool_calls' %}
-        {{ call.result|length }} tool call{{ call.result|length != 1 ? 's' }}: {{ call.result|map(toolCall => toolCall.name ?? '?')|join(', ') }}
+    {% if call.tool_calls is not empty %}
+        {{ call.tool_calls|length }} tool call{{ call.tool_calls|length != 1 ? 's' }}: {{ call.tool_calls|map(toolCall => toolCall.name ?? '?')|join(', ') }}
     {% elseif call.result_type == 'vectors' %}
         {{ call.result|length }} vector{{ call.result|length != 1 ? 's' }}{% if call.result[0].dimensions is defined %} with {{ call.result[0].dimensions }} dimensions{% endif %}
     {% elseif call.result_type == 'job' %}
@@ -608,16 +620,23 @@
     {% elseif call.result_type == 'binary' %}
         {{ call.result.mime_type ?? 'binary' }}, {{ _self.bytes(call.result.size) }}
     {% elseif call.result_type == 'error' %}
-        {{ call.error.class|split('\\')|last }}: {{ _self.truncate(call.error.message, 160) }}
+        {{ _self.failure_summary(call.error) }}
     {% elseif call.result is null %}
         unconsumed stream
     {% else %}
-        {{ _self.preview(call.result, 160) }}
+        {{ _self.answer(call, true) }}
     {% endif %}
 {%- endmacro %}
 
-{% macro tool_result_value(toolResult) %}
-    {% if toolResult is null %}
+{% macro failure(error) -%}
+    <strong class="status-error">Failed:</strong>
+    <code>{{ error.class }}</code>: {{ error.message }}
+{%- endmacro %}
+
+{% macro tool_result_value(toolResult, failure = null) %}
+    {% if failure is not null %}
+        {{ _self.failure(failure) }}
+    {% elseif toolResult is null %}
         <i class="ai-muted">not executed by a traced toolbox</i>
     {% else %}
         {{ _self.value(toolResult.result) }}
@@ -625,17 +644,24 @@
 {% endmacro %}
 
 {% macro result(call) %}
-    {% if call.result_type == 'tool_calls' %}
-        Tool call{{ call.result|length > 1 ? 's' }}:
+    {% if call.tool_calls is not empty %}
+        {% if call.result_type != 'tool_calls' %}
+            {% for part in call.result is sequence ? call.result : [call.result] %}
+                {% if part is not null and part is not same as('') and (part is not iterable or call.tool_calls|filter(toolCall => toolCall is same as(part|first)) is empty) %}
+                    {{ _self.value(part) }}
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+        Tool call{{ call.tool_calls|length > 1 ? 's' }}:
         <ol>
-            {% for toolCall in call.result %}
+            {% for toolCall in call.tool_calls %}
                 <li>
                 {% if toolCall.name is defined %}
                     <strong>{{ _self.tool_call_signature(toolCall) }}</strong>
                     <i>(ID: {{ toolCall.id }})</i>
                     <details>
                         <summary>Result</summary>
-                        {{ _self.tool_result_value(call.tool_results[toolCall.id] ?? null) }}
+                        {{ _self.tool_result_value(call.tool_results[loop.index0] ?? null, call.tool_failures[loop.index0] ?? null) }}
                     </details>
                 {% else %}
                     {{ dump(toolCall) }}
@@ -665,14 +691,12 @@
             {% endif %}
         {% endif %}
     {% elseif call.result_type == 'error' %}
-        <strong class="status-error">Failed:</strong>
-        <code>{{ call.error.class }}</code>: {{ call.error.message }}
+        {{ _self.failure(call.error) }}
     {% else %}
-        {{ _self.value(call.result) }}
+        {{ _self.answer(call) }}
     {% endif %}
 {% endmacro %}
 
-{# The calls of an agent running as a tool of another agent are indented under that tool call #}
 {# Lines of the parents a step is nested in, which continue past it to a later step of theirs #}
 {% macro guides(guides) -%}
     {%- for offset in guides %}<span class="ai-guide" style="left: {{ offset }}em"></span>{% endfor -%}
@@ -736,8 +760,8 @@
 {% endmacro %}
 
 {# Tools run as steps of the agent, right after the platform call requesting them #}
-{% macro trace_tool(toolCall, toolResult, context, depth, next_depth, last, guides = []) %}
-    <li {{ _self.step_attributes('ai-step-tool ai-kind-tool', depth, next_depth, last) }}>
+{% macro trace_tool(toolCall, toolResult, failure, context, depth, next_depth, last, guides = []) %}
+    <li {{ _self.step_attributes('ai-step-tool ai-kind-' ~ (failure is null ? 'tool' : 'error'), depth, next_depth, last) }}>
         {{ _self.guides(guides) }}
         <details class="ai-step-card">
             <summary>
@@ -751,7 +775,9 @@
                 <div class="ai-io">
                     <span class="ai-io-label">Output</span>
                     <span class="ai-io-value">
-                        {% if toolResult is null %}
+                        {% if failure is not null %}
+                            {{ _self.failure_summary(failure) }}
+                        {% elseif toolResult is null %}
                             <i class="ai-muted">not executed by a traced toolbox</i>
                         {% else %}
                             {{ _self.preview(toolResult.result, 160) }}
@@ -772,7 +798,7 @@
                         </tr>
                         <tr>
                             <th>Result</th>
-                            <td>{{ _self.tool_result_value(toolResult) }}</td>
+                            <td>{{ _self.tool_result_value(toolResult, failure) }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -784,7 +810,7 @@
 {% macro trace_call(call, depth, next_depth, last, guides = []) %}
     {% set kind = call.result_type == 'error' ? 'error' : 'platform' %}
     {% set tokens = call.metadata.get('token_usage').totalTokens ?? null %}
-    {% set agent = (call.callers|default([])|last).agent ?? null %}
+    {% set agent = (call.callers|default([])|filter(caller => caller.agent is defined)|last).agent ?? null %}
     <li {{ _self.step_attributes('ai-step-platform ai-kind-' ~ kind, depth, next_depth, last) }}>
         {{ _self.guides(guides) }}
         <details class="ai-step-card">
@@ -926,6 +952,8 @@
 {% endmacro %}
 
 {% block panel %}
+    {% set platform_calls = collector.platformCalls %}
+    {% set tool_call_count = collector.toolCalls|length + collector.toolFailures|length %}
     {% set ai_components = [
         {
             label: 'Agents',
@@ -939,7 +967,7 @@
             label: 'Platforms',
             count: collector.configuredPlatforms|length,
             calls_label: 'Platform Calls',
-            calls: collector.platformCalls|length,
+            calls: platform_calls|length,
             services_label: 'Platforms',
             instances: collector.configuredPlatforms,
         },
@@ -947,7 +975,7 @@
             label: 'Tools',
             count: collector.tools|length,
             calls_label: 'Tool Calls',
-            calls: collector.toolCalls|length,
+            calls: tool_call_count,
             services_label: 'Toolboxes',
             instances: collector.configuredToolboxes,
         },
@@ -994,20 +1022,19 @@
         </section>
 
         <div class="sf-tabs">
-            {% if collector.configuredPlatforms|length > 0 or collector.configuredAgents|length > 0 or collector.platformCalls is not empty or collector.agents is not empty %}
-                {% set has_trace = collector.platformCalls is not empty or collector.agents is not empty or collector.toolCalls is not empty %}
+            {% if collector.configuredPlatforms|length > 0 or collector.configuredAgents|length > 0 or platform_calls is not empty or collector.agents is not empty %}
+                {% set has_trace = platform_calls is not empty or collector.agents is not empty or tool_call_count > 0 %}
                 <div class="tab {{ has_trace ? 'active' : 'disabled' }}">
-                    <h3 class="tab-title">Trace <span class="badge">{{ collector.agents|length + collector.platformCalls|length + collector.toolCalls|length }}</span></h3>
+                    <h3 class="tab-title">Trace <span class="badge">{{ collector.agents|length + platform_calls|length + tool_call_count }}</span></h3>
                     <div class="tab-content">
                         {% if not has_trace %}
                             <div class="empty"><p>No AI calls were made.</p></div>
                         {% else %}
                             {% set total_tokens = 0 %}
-                            {% set has_errors = false %}
-                            {% for call in collector.platformCalls %}
+                            {% for call in platform_calls %}
                                 {% set total_tokens = total_tokens + (call.metadata.get('token_usage').totalTokens ?? 0) %}
-                                {% set has_errors = has_errors or call.result_type == 'error' %}
                             {% endfor %}
+                            {% set error_count = platform_calls|filter(call => call.result_type == 'error')|length + collector.toolFailures|length %}
 
                             <div class="ai-trace">
                                 <input type="radio" name="ai-trace-filter" id="ai-filter-all" class="ai-filter" checked>
@@ -1019,10 +1046,10 @@
                                     <span class="ai-trace-filters">
                                         <label for="ai-filter-all" class="ai-pill">All</label>
                                         <label for="ai-filter-agent" class="ai-pill ai-kind-agent">Agent calls {{ collector.agents|length }}</label>
-                                        <label for="ai-filter-platform" class="ai-pill ai-kind-platform">Platform calls {{ collector.platformCalls|length }}</label>
-                                        <label for="ai-filter-tool" class="ai-pill ai-kind-tool">Tool calls {{ collector.toolCalls|length }}</label>
-                                        {% if has_errors %}
-                                            <label for="ai-filter-error" class="ai-pill ai-kind-error">Errors {{ collector.platformCalls|filter(call => call.result_type == 'error')|length }}</label>
+                                        <label for="ai-filter-platform" class="ai-pill ai-kind-platform">Platform calls {{ platform_calls|length }}</label>
+                                        <label for="ai-filter-tool" class="ai-pill ai-kind-tool">Tool calls {{ tool_call_count }}</label>
+                                        {% if error_count > 0 %}
+                                            <label for="ai-filter-error" class="ai-pill ai-kind-error">Errors {{ error_count }}</label>
                                         {% endif %}
                                     </span>
                                     {% if total_tokens > 0 %}
@@ -1031,18 +1058,20 @@
                                 </div>
 
                                 <ol class="ai-timeline">
-                                    {% set platform_calls = collector.platformCalls %}
                                     {% for item in collector.timeline %}
                                         {% set guides = item.guides|map(level => (level - item.depth) * 1.5 - 1.1) %}
                                         {% if item.type == 'agent' %}
                                             {{ _self.trace_agent(collector.agents[item.agent], item.depth, item.next_depth, item.last, guides) }}
                                         {% elseif item.type == 'tool' and item.result is defined %}
                                             {% set toolResult = collector.toolCalls[item.result] %}
-                                            {{ _self.trace_tool(toolResult.toolCall, toolResult, null, item.depth, item.next_depth, item.last, guides) }}
+                                            {{ _self.trace_tool(toolResult.toolCall, toolResult, null, null, item.depth, item.next_depth, item.last, guides) }}
+                                        {% elseif item.type == 'tool' and item.failure is defined %}
+                                            {% set failure = collector.toolFailures[item.failure] %}
+                                            {{ _self.trace_tool(failure.tool_call, null, failure, null, item.depth, item.next_depth, item.last, guides) }}
                                         {% elseif item.type == 'tool' %}
                                             {% set call = platform_calls[item.call] %}
-                                            {% set toolCall = call.result|filter(toolCall => (toolCall.id ?? null) == item.tool)|first %}
-                                            {{ _self.trace_tool(toolCall, call.tool_results[item.tool] ?? null, (call.callers|default([])|last).agent ?? null, item.depth, item.next_depth, item.last, guides) }}
+                                            {% set agent = (call.callers|default([])|filter(caller => caller.agent is defined)|last).agent ?? null %}
+                                            {{ _self.trace_tool(call.tool_calls[item.tool], call.tool_results[item.tool] ?? null, call.tool_failures[item.tool] ?? null, agent, item.depth, item.next_depth, item.last, guides) }}
                                         {% else %}
                                             {{ _self.trace_call(platform_calls[item.call], item.depth, item.next_depth, item.last, guides) }}
                                         {% endif %}
@@ -1054,7 +1083,7 @@
                 </div>
             {% endif %}
 
-            {% if collector.configuredToolboxes|length > 0 or collector.toolCalls is not empty %}
+            {% if collector.configuredToolboxes|length > 0 or tool_call_count > 0 %}
                 <div class="tab {{ collector.tools is empty ? 'disabled' }}">
                     <h3 class="tab-title">Registered Tools <span class="badge">{{ collector.tools|length }}</span></h3>
                     <div class="tab-content">
@@ -1070,7 +1099,7 @@
                                 </thead>
                                 <tbody>
                                     {% for tool in collector.tools %}
-                                        {% set executions = collector.toolCalls|filter(toolResult => toolResult.toolCall.name == tool.name)|length %}
+                                        {% set executions = collector.toolCalls|filter(toolResult => toolResult.toolCall.name == tool.name)|length + collector.toolFailures|filter(failure => failure.tool_call.name == tool.name)|length %}
                                         <tr>
                                             {% set class_parts = tool.reference.class|split('\\') %}
                                             <td class="ai-tools-name">
@@ -1218,7 +1247,7 @@
                 </div>
             {% endif %}
 
-            <div class="tab {{ collector.platformCalls is empty and collector.toolCalls is empty and collector.agents is empty and collector.messages is empty and collector.stores is empty ? 'active' }}">
+            <div class="tab {{ platform_calls is empty and tool_call_count == 0 and collector.agents is empty and collector.messages is empty and collector.stores is empty ? 'active' }}">
                 <h3 class="tab-title">Configuration</h3>
                 <div class="tab-content">
                     <table class="table">

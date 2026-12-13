@@ -11049,7 +11049,7 @@ class AiBundleTest extends TestCase
             'ai.traceable_platform.anthropic.default',
             'ai.traceable_toolbox.my_agent',
             'ai.fault_tolerant_toolbox.my_agent',
-            'ai.traceable_message_store.main',
+            'ai.traceable_message_store.memory.main',
         ];
 
         foreach ($decorators as $decorator) {

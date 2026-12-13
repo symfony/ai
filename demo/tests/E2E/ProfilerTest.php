@@ -62,12 +62,12 @@ final class ProfilerTest extends E2ETestCase
 
         // The platform reports the token usage of every call back as metadata.
         foreach ($panel->platformCalls() as $call) {
-            $this->assertStringContainsString('token_usage', $call['result']);
+            $this->assertStringContainsString('token_usage', $call['metadata']);
         }
 
-        // The tool of the agent, and the actual call of it, are listed in their own sections.
+        // The tool of the agent is registered, and the actual call of it is a step of the trace.
         $panel->assertToolRegistered('similarity_search');
-        $this->assertSelectorTextContains('#collector-content', 'Arguments');
+        $this->assertSelectorExists('#collector-content .ai-step-tool');
     }
 
     public function testToolbarShowsNoAiBlockWithoutPlatformCall()
@@ -81,7 +81,8 @@ final class ProfilerTest extends E2ETestCase
     {
         $panel = $this->openAiPanel(platformCalls: 0);
 
-        $this->assertSelectorTextContains('#collector-content .empty', 'No platform calls were made.');
+        $panel->assertMetrics(platformCalls: 0, toolCalls: 0);
+        $this->assertSelectorNotExists('#collector-content .ai-step');
         $this->assertSame([], $panel->platformCalls());
     }
 

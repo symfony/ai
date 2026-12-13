@@ -12,7 +12,9 @@
 namespace Symfony\AI\AiBundle\Tests\Profiler;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\Update\Progress;
@@ -21,10 +23,13 @@ use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\MessageStore\TraceableMessageStore;
 use Symfony\AI\Agent\MockAgent;
 use Symfony\AI\Agent\Toolbox\Tool\Subagent;
+use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
+use Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\TraceableToolbox;
 use Symfony\AI\Agent\TraceableAgent;
+use Symfony\AI\AiBundle\Exception\RuntimeException;
 use Symfony\AI\AiBundle\Profiler\DataCollector;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\CallerStack;
@@ -44,7 +49,9 @@ use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
+use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
@@ -661,7 +668,7 @@ class DataCollectorTest extends TestCase
         $dataCollector = new DataCollector([$traceablePlatform], [$traceableToolbox], [], [], [], []);
         $dataCollector->lateCollect();
 
-        $this->assertSame(['call_1' => $weatherResult], $dataCollector->getPlatformCalls()[0]['tool_results']);
+        $this->assertSame([0 => $weatherResult], $dataCollector->getPlatformCalls()[0]['tool_results']);
         $this->assertSame([$weatherResult, $unrelatedResult], $dataCollector->getToolCalls());
     }
 
@@ -720,6 +727,32 @@ class DataCollectorTest extends TestCase
         $conference = ['agent' => 'ai.agent.conference', 'run' => 2];
         $this->assertSame([[], [$default], [$default, $conference], [$default]], array_column($dataCollector->getPlatformCalls(), 'callers'));
         $this->assertSame(['ai.agent.default', 'ai.agent.conference'], array_column($dataCollector->getAgents(), 'agent'));
+    }
+
+    public function testTellsAgentsWithTheSameNameApart()
+    {
+        $callerStack = new CallerStack();
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturnCallback(fn (): DeferredResult => new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
+        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+
+        $agents = [];
+        foreach (['app.first', 'app.second', 'untraced'] as $id) {
+            $agents[$id] = new TraceableAgent($this->createAgent('agent', static function () use ($traceablePlatform, $id): \Generator {
+                yield new ResultUpdate($traceablePlatform->invoke($id, 'Hello')->getResult());
+            }), callerStack: $callerStack);
+            $agents[$id]->call('Hello')->getContent();
+        }
+        unset($agents['untraced']);
+
+        $dataCollector = new DataCollector([$traceablePlatform], [], [], [], $agents, []);
+        $dataCollector->lateCollect();
+
+        $this->assertSame([
+            [['agent' => 'app.first', 'run' => 1]],
+            [['agent' => 'app.second', 'run' => 2]],
+            [['agent' => 'agent', 'run' => null]],
+        ], array_column($dataCollector->getPlatformCalls(), 'callers'));
     }
 
     public function testKeepsTheNameOfAnAgentThatIsNotTraced()
@@ -842,10 +875,239 @@ class DataCollectorTest extends TestCase
 
         $this->assertSame([
             ['call', 0, null, null],
-            ['tool', 0, 'call_1', null],
+            ['tool', 0, 0, null],
             ['agent', null, null, null],
             ['tool', null, null, 1],
         ], array_map(static fn (array $item): array => [$item['type'], $item['call'] ?? null, $item['tool'] ?? null, $item['result'] ?? null], $dataCollector->getTimeline()));
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testTimelineLinksToolCallsThatAreNotTheWholeResult(bool $stream)
+    {
+        $toolCall = new ToolCall('call_1', 'clock');
+        $results = $stream ? [
+            new StreamResult((static function () use ($toolCall): \Generator {
+                yield new TextDelta('Let me look.');
+                yield new ToolCallComplete([$toolCall]);
+            })()),
+            new StreamResult((static function (): \Generator {
+                yield new TextDelta('Noon');
+            })()),
+        ] : [
+            new MultiPartResult([new TextResult('Let me look.'), new ToolCallResult([$toolCall])]),
+            new TextResult('Noon'),
+        ];
+
+        $this->assertSame([
+            'agent ai.agent.main',
+            '  call main',
+            '  tool clock: tick 1',
+            '  call main',
+        ], $this->runAgentAndDescribeTimeline($results, ['stream' => $stream]));
+    }
+
+    public function testTimelineKeepsToolCallsWithTheSameIdApart()
+    {
+        $this->assertSame([
+            'agent ai.agent.main',
+            '  call main',
+            '  tool clock: tick 1',
+            '  tool clock: tick 2',
+            '  call main',
+            '  tool clock: tick 3',
+            '  call main',
+        ], $this->runAgentAndDescribeTimeline([
+            new ToolCallResult([new ToolCall('', 'clock'), new ToolCall('', 'clock')]),
+            new ToolCallResult([new ToolCall('', 'clock')]),
+            new TextResult('Noon'),
+        ]));
+    }
+
+    public function testTimelineNestsEachSubagentUnderTheToolCallItRanIn()
+    {
+        $this->assertSame([
+            'agent ai.agent.main',
+            '  call main',
+            '  tool weather: Sunny',
+            '    agent ai.agent.weather',
+            '      call weather',
+            '  tool calendar: Free',
+            '    agent ai.agent.calendar',
+            '      call calendar',
+            '  call main',
+        ], $this->runAgentAndDescribeTimeline([
+            new ToolCallResult([new ToolCall('1', 'weather', ['message' => 'Rain?']), new ToolCall('2', 'calendar', ['message' => 'Busy?'])]),
+            new TextResult('Go out'),
+        ]));
+    }
+
+    public function testTimelineShowsRequestedToolCallsThatWereNotExecuted()
+    {
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new ToolCallResult([new ToolCall('', 'clock'), new ToolCall('', 'weather')])), $this->createStub(RawResultInterface::class)));
+        $traceablePlatform = new TraceablePlatform($platform);
+        $traceablePlatform->invoke('main', 'Hello')->getResult();
+
+        $dataCollector = new DataCollector([$traceablePlatform], [], [], [], [], []);
+        $dataCollector->lateCollect();
+
+        $this->assertSame(['call main', 'tool clock: not executed', 'tool weather: not executed'], $this->describeTimeline($dataCollector));
+    }
+
+    public function testTimelineListsToolCallsExecutedOutsideOfAnyAgent()
+    {
+        $callerStack = new CallerStack();
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new TextResult('Answer')), $this->createStub(RawResultInterface::class)));
+        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult(
+            $toolCall,
+            'translate' === $toolCall->getName() ? $traceablePlatform->invoke('translator', 'Hallo')->asText() : 'done',
+        ));
+        $traceableToolbox = new TraceableToolbox($toolbox, callerStack: $callerStack);
+
+        $clockCall = new ToolCall('', 'clock');
+        $traceableToolbox->execute($clockCall);
+        $traceableToolbox->execute(new ToolCall('', 'translate'));
+        $traceableToolbox->execute($clockCall);
+
+        $dataCollector = new DataCollector([$traceablePlatform], [$traceableToolbox], [], [], [], []);
+        $dataCollector->lateCollect();
+
+        $this->assertSame(['tool translate: Answer', '  call translator', 'tool clock: done', 'tool clock: done'], $this->describeTimeline($dataCollector));
+    }
+
+    public function testTimelineShowsFailedToolCalls()
+    {
+        $callerStack = new CallerStack();
+        $requested = new ToolCall('', 'clock');
+        $retried = new ToolCall('', 'weather');
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturnCallback(fn (string $model): DeferredResult => new DeferredResult(
+            new PlainConverter('main' === $model ? new ToolCallResult([$requested, $retried]) : new TextResult('Answer')),
+            $this->createStub(RawResultInterface::class),
+        ));
+        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $attempts = 0;
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall) use ($traceablePlatform, &$attempts): ToolResult {
+            if ('weather' === $toolCall->getName() && 2 === ++$attempts) {
+                return new ToolResult($toolCall, 'Sunny');
+            }
+            if ('translate' === $toolCall->getName()) {
+                $traceablePlatform->invoke('translator', 'Hallo')->asText();
+            }
+
+            throw new RuntimeException($toolCall->getName().' is broken');
+        });
+        $traceableToolbox = new TraceableToolbox($toolbox, callerStack: $callerStack);
+
+        $traceablePlatform->invoke('main', 'Hello')->getResult();
+        foreach ([$requested, $retried, $retried, new ToolCall('', 'translate'), new ToolCall('', 'calendar')] as $toolCall) {
+            try {
+                $traceableToolbox->execute($toolCall);
+            } catch (RuntimeException) {
+            }
+        }
+
+        $dataCollector = new DataCollector([$traceablePlatform], [$traceableToolbox], [], [], [], []);
+        $dataCollector->lateCollect();
+        $dataCollector = unserialize(serialize($dataCollector));
+        $this->assertInstanceOf(DataCollector::class, $dataCollector);
+
+        $this->assertSame([
+            'call main',
+            'tool clock: clock is broken',
+            'tool weather: Sunny',
+            'tool translate: translate is broken',
+            '  call translator',
+            'tool calendar: calendar is broken',
+        ], $this->describeTimeline($dataCollector));
+        $this->assertCount(1, $dataCollector->getToolCalls());
+    }
+
+    /**
+     * Runs a main agent with a clock and two subagents as tools.
+     *
+     * @param list<ResultInterface> $results
+     * @param array<string, mixed>  $options
+     *
+     * @return list<string>
+     */
+    private function runAgentAndDescribeTimeline(array $results, array $options = []): array
+    {
+        $queue = ['main' => $results, 'weather' => [new TextResult('Sunny')], 'calendar' => [new TextResult('Free')]];
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturnCallback(function (string $model) use (&$queue): DeferredResult {
+            $result = array_shift($queue[$model]);
+            $this->assertInstanceOf(ResultInterface::class, $result);
+
+            return new DeferredResult(new PlainConverter($result), $this->createStub(RawResultInterface::class));
+        });
+
+        $callerStack = new CallerStack();
+        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $weather = new TraceableAgent(new Agent($traceablePlatform, 'weather', name: 'weather'), callerStack: $callerStack);
+        $calendar = new TraceableAgent(new Agent($traceablePlatform, 'calendar', name: 'calendar'), callerStack: $callerStack);
+
+        $clock = new class {
+            private int $ticks = 0;
+
+            public function __invoke(): string
+            {
+                return 'tick '.++$this->ticks;
+            }
+        };
+        $weatherTool = new Subagent($weather);
+        $calendarTool = new Subagent($calendar);
+        $toolFactory = (new MemoryToolFactory())
+            ->addTool($clock, 'clock', 'Tells the time')
+            ->addTool($weatherTool, 'weather', 'Knows the weather')
+            ->addTool($calendarTool, 'calendar', 'Knows the calendar');
+        $toolbox = new TraceableToolbox(new Toolbox([$clock, $weatherTool, $calendarTool], $toolFactory), callerStack: $callerStack);
+        $main = new TraceableAgent(new Agent($traceablePlatform, 'main', name: 'main', toolbox: $toolbox), callerStack: $callerStack);
+
+        $content = $main->call('Hello', $options)->getContent();
+        if ($content instanceof \Traversable) {
+            iterator_to_array($content, false);
+        }
+
+        $dataCollector = new DataCollector([$traceablePlatform], [$toolbox], [], [], ['ai.agent.main' => $main, 'ai.agent.weather' => $weather, 'ai.agent.calendar' => $calendar], []);
+        $dataCollector->lateCollect();
+
+        // The profiler reads the collector back from its storage
+        $dataCollector = unserialize(serialize($dataCollector));
+        $this->assertInstanceOf(DataCollector::class, $dataCollector);
+
+        return $this->describeTimeline($dataCollector);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function describeTimeline(DataCollector $dataCollector): array
+    {
+        $platformCalls = $dataCollector->getPlatformCalls();
+
+        return array_map(static function (array $item) use ($dataCollector, $platformCalls): string {
+            if ('tool' === $item['type']) {
+                if (isset($item['failure'])) {
+                    $failure = $dataCollector->getToolFailures()[$item['failure']];
+
+                    return str_repeat('  ', $item['depth']).'tool '.$failure['tool_call']->getName().': '.$failure['message'];
+                }
+
+                $result = isset($item['result']) ? $dataCollector->getToolCalls()[$item['result']] : $platformCalls[$item['call']]['tool_results'][$item['tool']] ?? null;
+                $toolCall = isset($item['result']) ? $result->getToolCall() : $platformCalls[$item['call']]['tool_calls'][$item['tool']];
+                $label = $toolCall->getName().': '.($result?->getResult() ?? $platformCalls[$item['call'] ?? null]['tool_failures'][$item['tool']]['message'] ?? 'not executed');
+            } else {
+                $label = 'agent' === $item['type'] ? $dataCollector->getAgents()[$item['agent']]['agent'] : $platformCalls[$item['call']]['model'];
+            }
+
+            return str_repeat('  ', $item['depth']).$item['type'].' '.$label;
+        }, $dataCollector->getTimeline());
     }
 
     /**

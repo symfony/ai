@@ -58,7 +58,7 @@ final class TraceableAgent implements AgentInterface, ResetInterface
         ];
 
         $callerStack = $this->callerStack;
-        $caller = ['agent' => $this->agent->getName(), 'call' => \count($this->calls) - 1];
+        $caller = ['agent' => $this->agent->getName(), 'call' => \count($this->calls) - 1, 'instance' => $this];
 
         if (null === $callerStack) {
             $execution = $this->agent->call($input, $options);

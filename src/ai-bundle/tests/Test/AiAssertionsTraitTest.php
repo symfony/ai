@@ -12,6 +12,8 @@
 namespace Symfony\AI\AiBundle\Tests\Test;
 
 use PHPUnit\Framework\AssertionFailedError;
+use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
+use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\TraceableToolbox;
@@ -96,6 +98,19 @@ final class AiAssertionsTraitTest extends WebTestCase
         self::collect(toolCalls: ['similarity_search']);
 
         self::assertToolCalled('similarity_search');
+        self::assertToolCallCount(1);
+    }
+
+    public function testCountsFailedToolCalls()
+    {
+        $toolbox = new TraceableToolbox(new Toolbox([]));
+        $faultTolerantToolbox = new FaultTolerantToolbox($toolbox);
+        $faultTolerantToolbox->execute(new ToolCall('1', 'unknown_tool'));
+
+        self::$collector = new DataCollector([], [$toolbox], [], [], [], []);
+        self::$collector->lateCollect();
+
+        self::assertToolCalled('unknown_tool');
         self::assertToolCallCount(1);
     }
 

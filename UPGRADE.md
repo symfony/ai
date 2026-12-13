@@ -88,6 +88,28 @@ Agent
 AI Bundle
 ---------
 
+ * The `result` of a binary platform call in `Profiler\DataCollector::getPlatformCalls()` is an array with `mime_type`,
+   `size` and `data_uri` instead of the raw content, and its `result_type` is `binary` instead of `text`. The
+   `data_uri` is only set for audio, image and video results:
+
+   ```diff
+    $call = self::getAiDataCollector()->getPlatformCalls()[0];
+   -$this->assertSame('text', $call['result_type']);
+   -$this->assertSame($audio, $call['result']);
+   +$this->assertSame('binary', $call['result_type']);
+   +$this->assertSame('data:audio/mpeg;base64,'.base64_encode($audio), $call['result']['data_uri']);
+   ```
+
+ * `Profiler\DataCollector::getToolCalls()` no longer contains the failed tool calls that the fault tolerant toolbox
+   turned into a result for the model. Use `getToolFailures()` to read them. `assertToolCalled()` and
+   `assertToolCallCount()` of `AiAssertionsTrait` count both:
+
+   ```diff
+    $collector = self::getAiDataCollector();
+   -$this->assertSame('An error occurred while executing tool "weather".', $collector->getToolCalls()[0]->getResult());
+   +$this->assertSame('weather', $collector->getToolFailures()[0]['tool_call']->getName());
+   ```
+
  * The `client` option of the `pinecone` store is removed, the store uses the `http_client` option and the new required
    `api_key` option instead:
 
