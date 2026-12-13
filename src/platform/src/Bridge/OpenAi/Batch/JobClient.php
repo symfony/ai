@@ -24,6 +24,7 @@ use Symfony\AI\Platform\Job\JobStatus;
 use Symfony\AI\Platform\Result\BatchItem;
 use Symfony\AI\Platform\Result\BatchResult;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
+use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -213,7 +214,16 @@ final class JobClient implements JobClientInterface
         }
 
         try {
-            return BatchItem::succeeded($customId, $this->itemConverter->convertData($body));
+            $result = $this->itemConverter->convertData($body);
+
+            // convertData() bypasses DeferredResult, which attaches the usage of a synchronous call.
+            if (null !== $tokenUsageExtractor = $this->itemConverter->getTokenUsageExtractor()) {
+                if (null !== $tokenUsage = $tokenUsageExtractor->extract(new InMemoryRawResult($body))) {
+                    $result->getMetadata()->add('token_usage', $tokenUsage);
+                }
+            }
+
+            return BatchItem::succeeded($customId, $result);
         } catch (ExceptionInterface $exception) {
             // One unreadable response is that request's problem, not the batch's.
             return BatchItem::errored($customId, $exception->getMessage());
