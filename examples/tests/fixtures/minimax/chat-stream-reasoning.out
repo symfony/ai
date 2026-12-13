@@ -1,0 +1,18 @@
+<thinking>
+We need answer simple. 23*17 = 23*(10+7)=230+161=391. Need concise.
+</thinking>
+391
++---------------- Token Usage -----------------+
+| Model                   | MiniMax-M3.1-Flash |
+| Prompt tokens           | 210                |
+| Completion tokens       | 30                 |
+| Thinking tokens         | 26                 |
+| Tool tokens             | n/a                |
+| Cached tokens           | 0                  |
+| Cache creation tokens   | n/a                |
+| Cache read tokens       | n/a                |
+| Remaining tokens minute | n/a                |
+| Remaining tokens month  | n/a                |
+| Remaining tokens        | n/a                |
+| Total tokens            | 240                |
++-------------------------+--------------------+

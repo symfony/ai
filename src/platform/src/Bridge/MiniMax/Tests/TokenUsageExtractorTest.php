@@ -36,7 +36,7 @@ final class TokenUsageExtractorTest extends TestCase
     {
         $extractor = new TokenUsageExtractor();
         $result = new InMemoryRawResult([
-            'model' => 'MiniMax-M2',
+            'model' => 'MiniMax-M3',
             'usage' => [
                 'prompt_tokens' => 10,
                 'completion_tokens' => 20,
@@ -50,7 +50,22 @@ final class TokenUsageExtractorTest extends TestCase
         $this->assertSame(10, $tokenUsage->getPromptTokens());
         $this->assertSame(20, $tokenUsage->getCompletionTokens());
         $this->assertSame(30, $tokenUsage->getTotalTokens());
-        $this->assertSame('MiniMax-M2', $tokenUsage->getModel());
+        $this->assertSame('MiniMax-M3', $tokenUsage->getModel());
+    }
+
+    public function testItExtractsThinkingAndCachedTokens()
+    {
+        $tokenUsage = (new TokenUsageExtractor())->extractFromArray([
+            'prompt_tokens' => 220,
+            'prompt_tokens_details' => ['cached_tokens' => 128],
+            'completion_tokens' => 146,
+            'completion_tokens_details' => ['reasoning_tokens' => 137],
+            'total_tokens' => 366,
+        ]);
+
+        $this->assertSame(146, $tokenUsage->getCompletionTokens());
+        $this->assertSame(137, $tokenUsage->getThinkingTokens());
+        $this->assertSame(128, $tokenUsage->getCachedTokens());
     }
 
     public function testItHandlesMissingUsageFields()
@@ -67,6 +82,8 @@ final class TokenUsageExtractorTest extends TestCase
         $this->assertInstanceOf(TokenUsage::class, $tokenUsage);
         $this->assertSame(10, $tokenUsage->getPromptTokens());
         $this->assertNull($tokenUsage->getCompletionTokens());
+        $this->assertNull($tokenUsage->getThinkingTokens());
+        $this->assertNull($tokenUsage->getCachedTokens());
         $this->assertNull($tokenUsage->getTotalTokens());
         $this->assertNull($tokenUsage->getModel());
     }

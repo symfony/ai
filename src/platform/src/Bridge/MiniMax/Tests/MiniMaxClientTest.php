@@ -18,17 +18,58 @@ use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * @author Guillaume Loulier <personal@guillaumeloulier.fr>
  */
 final class MiniMaxClientTest extends TestCase
 {
+    public function testItSeparatesTheThinkingOfThinkingModels()
+    {
+        $bodies = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$bodies): MockResponse {
+            $bodies[] = json_decode($options['body'], true);
+
+            return new MockResponse();
+        });
+        $client = new MiniMaxClient($httpClient, 'key');
+        $model = new MiniMax('MiniMax-M3', [Capability::INPUT_MESSAGES, Capability::THINKING]);
+
+        $client->request($model, ['messages' => []]);
+        $client->request($model, ['messages' => []], ['reasoning_split' => false]);
+        $client->request(new MiniMax('text-only', [Capability::INPUT_MESSAGES]), ['messages' => []]);
+
+        $this->assertTrue($bodies[0]['reasoning_split']);
+        $this->assertFalse($bodies[1]['reasoning_split']);
+        $this->assertArrayNotHasKey('reasoning_split', $bodies[2]);
+    }
+
+    public function testItRequestsTheTokenUsageOfStreams()
+    {
+        $bodies = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$bodies): MockResponse {
+            $bodies[] = json_decode($options['body'], true);
+
+            return new MockResponse();
+        });
+        $client = new MiniMaxClient($httpClient, 'key');
+        $model = new MiniMax('MiniMax-M4', [Capability::INPUT_MESSAGES]);
+
+        $client->request($model, ['messages' => []], ['stream' => true]);
+        $client->request($model, ['messages' => []], ['stream' => true, 'stream_options' => ['include_usage' => false]]);
+        $client->request($model, ['messages' => []]);
+
+        $this->assertTrue($bodies[0]['stream_options']['include_usage']);
+        $this->assertFalse($bodies[1]['stream_options']['include_usage']);
+        $this->assertArrayNotHasKey('stream_options', $bodies[2]);
+    }
+
     public function testItSupportsMiniMaxModels()
     {
         $client = new MiniMaxClient(new MockHttpClient(), 'key');
 
-        $this->assertTrue($client->supports(new MiniMax('MiniMax-M2', [Capability::INPUT_MESSAGES])));
+        $this->assertTrue($client->supports(new MiniMax('MiniMax-M3', [Capability::INPUT_MESSAGES])));
     }
 
     public function testItThrowsWhenTextPayloadIsNotAnArray()
@@ -37,7 +78,7 @@ final class MiniMaxClientTest extends TestCase
         $this->expectExceptionMessage('The payload is not an array, given "string".');
 
         $client = new MiniMaxClient(new MockHttpClient(), 'key');
-        $client->request(new MiniMax('MiniMax-M2', [Capability::INPUT_MESSAGES]), 'foo');
+        $client->request(new MiniMax('MiniMax-M3', [Capability::INPUT_MESSAGES]), 'foo');
     }
 
     public function testItThrowsForUnsupportedModel()
@@ -56,14 +97,14 @@ final class MiniMaxClientTest extends TestCase
             $this->assertSame('https://api.minimax.io/v1/chat/completions', $url);
 
             $body = json_decode($options['body'], true);
-            $this->assertSame('MiniMax-M2', $body['model']);
+            $this->assertSame('MiniMax-M3', $body['model']);
             $this->assertSame([['role' => 'user', 'content' => 'foo']], $body['messages']);
 
             return new JsonMockResponse([]);
         });
 
         $client = new MiniMaxClient($httpClient, 'key');
-        $client->request(new MiniMax('MiniMax-M2', [Capability::INPUT_MESSAGES]), [
+        $client->request(new MiniMax('MiniMax-M3', [Capability::INPUT_MESSAGES]), [
             'messages' => [['role' => 'user', 'content' => 'foo']],
         ]);
 
@@ -74,13 +115,13 @@ final class MiniMaxClientTest extends TestCase
     {
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
             $this->assertSame(30.0, $options['max_duration']);
-            $this->assertSame(['model' => 'MiniMax-M2', 'messages' => [['role' => 'user', 'content' => 'foo']]], json_decode($options['body'], true));
+            $this->assertSame(['model' => 'MiniMax-M3', 'messages' => [['role' => 'user', 'content' => 'foo']]], json_decode($options['body'], true));
 
             return new JsonMockResponse([]);
         });
 
         $client = new MiniMaxClient($httpClient, 'key');
-        $client->request(new MiniMax('MiniMax-M2', [Capability::INPUT_MESSAGES]), [
+        $client->request(new MiniMax('MiniMax-M3', [Capability::INPUT_MESSAGES]), [
             'messages' => [['role' => 'user', 'content' => 'foo']],
         ], ['http_options' => ['max_duration' => 30, 'body' => 'overridden']]);
 
@@ -97,7 +138,7 @@ final class MiniMaxClientTest extends TestCase
         });
 
         $client = new MiniMaxClient($httpClient, 'key');
-        $client->request(new MiniMax('MiniMax-M2', [Capability::INPUT_MESSAGES]), [
+        $client->request(new MiniMax('MiniMax-M3', [Capability::INPUT_MESSAGES]), [
             'messages' => [['role' => 'user', 'content' => 'foo']],
         ], [
             'stream' => true,

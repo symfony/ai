@@ -6,6 +6,16 @@ CHANGELOG
 
  * Add support for MiniMax-M4 chat with image and video inputs
  * Add `ThinkingResult` and, when streaming, `ThinkingDelta` and `ThinkingComplete` for the `reasoning_content` of chat responses
+ * Add support for `MiniMax-M3.1-Flash`
+ * Add image and video input to `MiniMax-M3`
+ * Add `Capability::THINKING` to the chat models and request their thinking separately from the answer, set the `reasoning_split` option to `false` to get the `<think>` tags of `MiniMax-M3` back
+ * Add thinking and cached tokens to the token usage
+ * Add the token usage of streamed chat responses
+ * Remove the models retired by MiniMax:
+   * `MiniMax-M2`
+   * `MiniMax-M2.1`
+   * `MiniMax-M2.5`
+   * `MiniMax-M2.7`
 
 0.14
 ----
