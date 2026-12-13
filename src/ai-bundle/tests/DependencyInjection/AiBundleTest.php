@@ -11101,7 +11101,7 @@ class AiBundleTest extends TestCase
             ],
         ]);
 
-        $definition = $container->getDefinition('ai.platform.'.$platform);
+        $definition = $container->findDefinition('ai.platform.'.$platform);
 
         $this->assertInstanceOf(Reference::class, $definition->getArgument(1));
         $this->assertSame('my.scoped_http_client', (string) $definition->getArgument(1));
