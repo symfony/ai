@@ -1,0 +1,59 @@
+---------------------------------------------------------------------------
+
+by ineersa at 2026-11-23T22:10:56Z
+
+That's how it should be IMHO.
+Symfony AI + Messenger + Mercure.
+
+Used this in few projects, works great!
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-11-23T23:16:54Z
+
+@ineersa totally, agree - i will restructure the demo a bit over time to show different runtime modes:
+1. sync and wait
+2. sync + SSE
+3. async + agent in worker (like here)
+4. async + orchestration (like your re-search)
+
+for the last one i see the benefits, but never used it myself - yet 😆
+
+---------------------------------------------------------------------------
+
+by ineersa at 2026-11-24T18:29:08Z
+
+@chr-hertel
+Great!
+async + agent in worker like here has a caveat.
+It will occupy messenger consumer for whole period of agent loop running.
+For simple demo it works, but not for real usage, as for concurrency you will need to scale up consumers number.
+
+With [cooperative execution](https://github.com/ineersa/personal-finance-agent/blob/main/src/Messenger/AmpMessageExecutionStrategy.php) thanks to Symfony 8.2, you need AmpToolExecutor and each consumer can server then multiple Agent loops at the same time!
+Beware, need to have all tools and HTTP Client also able to run in event loop.
+
+Run state I did well, because it was Symfony 8.0, there was no execution strategy yet and ability to run cooperative messenger consumers.
+
+I developed a bit that structure in [coding agent](https://github.com/ineersa/agent-core/blob/main/architecture/request-lifecycle.md), and it works, but I don't think it's a good example for demo.
+
+I looked inside Pi durable, and it has some similarities more to that structure.
+As agent loop is one state machine, having 1 writer and 1 state control solves a lot of issues with durability, sqlite, and simplifies life a lot.
+So yeah if you need durable execution with events and to control everything run state is nice =)
+
+Would be nice to add steering/cancellation maybe to demo?
+
+https://github.com/symfony/ai/pull/3014
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-13T15:32:58Z
+
+Thanks @ineersa - would be great to document different runtime options in general 🤔
+
+> With [cooperative execution](https://github.com/ineersa/personal-finance-agent/blob/main/src/Messenger/AmpMessageExecutionStrategy.php) thanks to Symfony 8.2, you need AmpToolExecutor and each consumer can server then multiple Agent loops at the same time!
+
+so that'd be #5
+
+> Would be nice to add steering/cancellation maybe to demo?
+
+yes, will have a look at #3014
