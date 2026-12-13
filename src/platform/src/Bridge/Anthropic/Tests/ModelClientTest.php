@@ -362,6 +362,56 @@ class ModelClientTest extends TestCase
         $this->modelClient->request($this->model, ['message' => 'test'], $options);
     }
 
+    public function testCacheControlSkipsDeferredToolsAtTheEnd()
+    {
+        $this->httpClient = new MockHttpClient(function ($method, $url, $options) {
+            $body = json_decode($options['body'], true);
+
+            // the tool search server tool is added behind the function tools
+            $this->assertSame(['tool_a', 'tool_b', 'tool_c', 'tool_search_tool_bm25'], array_column($body['tools'], 'name'));
+            $this->assertArrayNotHasKey('cache_control', $body['tools'][0]);
+            $this->assertArrayHasKey('cache_control', $body['tools'][1]);
+            $this->assertTrue($body['tools'][2]['defer_loading']);
+            $this->assertArrayNotHasKey('cache_control', $body['tools'][2]);
+
+            return new JsonMockResponse('{"success": true}');
+        });
+
+        $this->modelClient = new ModelClient($this->httpClient, 'test-api-key', 'short');
+
+        $this->modelClient->request($this->model, ['message' => 'test'], [
+            'tools' => [
+                ['name' => 'tool_a', 'description' => 'First tool', 'input_schema' => ['type' => 'object']],
+                ['name' => 'tool_b', 'description' => 'Second tool', 'input_schema' => ['type' => 'object']],
+                ['name' => 'tool_c', 'description' => 'Deferred tool', 'input_schema' => ['type' => 'object'], 'defer_loading' => true],
+            ],
+        ]);
+    }
+
+    public function testCacheControlIsNotSetOnTheToolsWhenAllAreDeferred()
+    {
+        $this->httpClient = new MockHttpClient(function ($method, $url, $options) {
+            $body = json_decode($options['body'], true);
+
+            foreach ($body['tools'] as $tool) {
+                $this->assertArrayNotHasKey('cache_control', $tool);
+            }
+            $this->assertTrue($body['tools'][0]['defer_loading']);
+            $this->assertTrue($body['tools'][1]['defer_loading']);
+
+            return new JsonMockResponse('{"success": true}');
+        });
+
+        $this->modelClient = new ModelClient($this->httpClient, 'test-api-key', 'short');
+
+        $this->modelClient->request($this->model, ['message' => 'test'], [
+            'tools' => [
+                ['name' => 'tool_a', 'description' => 'First tool', 'input_schema' => ['type' => 'object'], 'defer_loading' => true],
+                ['name' => 'tool_b', 'description' => 'Second tool', 'input_schema' => ['type' => 'object'], 'defer_loading' => true],
+            ],
+        ]);
+    }
+
     public function testServerToolsKeyNeverReachesRequestBody()
     {
         $this->httpClient = new MockHttpClient(function ($method, $url, $options) {
