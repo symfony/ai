@@ -1541,20 +1541,40 @@ When you have multiple retrievers configured, you can use the ``#[Autowire]`` at
 Profiler
 --------
 
-The profiler panel provides insights into the agent's execution:
+The profiler panel shows what your agents, platforms and tools did during a request:
 
 .. image:: images/profiler-ai.png
    :alt: Profiler Panel
+
+The *Trace* tab lists the agent calls, platform calls and tool calls in one tree:
+
+* The platform calls of an agent are nested under the agent call.
+* A tool call is nested under the platform call that requested it.
+* If the tool runs another agent, the calls of that agent are nested under the tool call.
+
+If a tool calls a platform or an agent inside its own ``Amp\async()``, the trace cannot tell which tool
+made that call, and shows it in another place.
+
+Each entry shows a short version of its input or arguments, and platform and tool calls also show
+their output. Open an entry to see the details, for example the messages, options and token usage of a
+platform call. Use the filters above the trace to show one kind of call as a flat list. If a platform
+call or a tool failed, there is also a filter for errors.
+
+An agent sends the conversation again with every platform call. The details of a platform call
+therefore fold the messages that an earlier call already sent. In other conversations with more than
+five messages, the panel folds all messages except the last one. Open the folded block to read them.
+
+The *Registered Tools*, *Stores* and *Message Stores* tabs list the available tools with their number
+of executions, the calls to your stores and the saved conversations.
+
+The *Configuration* tab lists every configured component with its service id. Below each agent, it
+shows the platforms, tools and stores that the agent uses. Below each toolbox, it shows the tools it
+contains. Components without a configured instance are omitted from both the toolbar and the panel.
 
 Agent calls, platform invocations and tool executions also show up in the performance timeline of
 the profiler, in the ``ai`` category. A platform invocation spans until its result is converted, or
 until its stream is fully consumed, so it includes the time waiting for the model's response. An
 agent call spans the consumption of its execution, since the agent only runs while it is consumed.
-
-Next to the platform calls, the registered tools and the tool calls, the panel lists the calls
-collected for agents, message stores and stores, as well as every configured component
-with the service id it was registered under. Components without a configured instance are
-omitted from both the toolbar and the panel.
 
 Testing agents
 ~~~~~~~~~~~~~~
@@ -1596,7 +1616,7 @@ The trait provides:
     That the given model was called at least once.
 
 ``assertToolCalled(string $tool)`` and ``assertToolCallCount(int $expectedCount)``
-    The tools the model actually invoked.
+    The tools the model actually invoked, including the ones that failed.
 
 ``assertToolRegistered(string $tool)``
     That a tool is configured and therefore available to be called. Careful: the tools are collected
@@ -1617,8 +1637,20 @@ reported - there is nothing to parse::
     $this->assertNotNull($call['input']->getSystemMessage());
     $this->assertGreaterThan(0, $call['metadata']->get('token_usage')->getPromptTokens());
 
-Next to ``getPlatformCalls()``, ``getToolCalls()`` and ``getTools()``, the collector exposes the
-agents, message stores and stores that took part in the request.
+If a platform call returns binary data (e.g. an image or audio), its ``result_type`` is ``binary`` and
+its ``result`` is an array with the keys ``mime_type``, ``size`` (in bytes) and ``data_uri``. The
+``data_uri`` is ``null`` unless the MIME type is an audio, image or video type::
+
+    $call = self::getAiDataCollector()->getPlatformCalls()[0];
+
+    $this->assertSame('binary', $call['result_type']);
+    $this->assertSame('audio/mpeg', $call['result']['mime_type']);
+
+``getToolCalls()`` returns the tool calls that succeeded. A tool call that failed is in
+``getToolFailures()`` instead, with its ``tool_call``, and the ``class`` and ``message`` of the exception.
+
+Next to these methods and ``getTools()``, the collector exposes the agents, message stores and
+stores that took part in the request.
 
 .. note::
 

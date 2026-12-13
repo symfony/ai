@@ -11,23 +11,31 @@
 
 namespace Symfony\AI\Platform;
 
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Tracks the agent calls in progress, so the traceable decorators can attribute their calls to them.
+ * Tracks the agent and tool calls in progress, so the traceable decorators can attribute their calls to them.
  *
  * @author Stiven Llupa <stiven.llupa@gmail.com>
  *
  * @internal
  *
- * @phpstan-type Caller array{agent: string, call: int}
+ * @phpstan-type Caller array{agent: string, call: int, instance?: object}|array{tool_call: ToolCall}
  */
 final class CallerStack implements ResetInterface
 {
     /**
-     * @var list<Caller>
+     * Callers per fiber, the code outside of fibers is represented by the stack itself.
+     *
+     * @var \WeakMap<object, list<Caller>>
      */
-    private array $callers = [];
+    private \WeakMap $callers;
+
+    public function __construct()
+    {
+        $this->callers = new \WeakMap();
+    }
 
     /**
      * @template T
@@ -39,12 +47,20 @@ final class CallerStack implements ResetInterface
      */
     public function within(array $caller, \Closure $callback): mixed
     {
-        $this->callers[] = $caller;
+        // Keep writing to the map the callback started with, as reset() may swap it
+        $callers = $this->callers;
+        $previous = $callers[\Fiber::getCurrent() ?? $this] ?? null;
+        $callers[\Fiber::getCurrent() ?? $this] = [...$this->getCallers(), $caller];
 
         try {
             return $callback();
         } finally {
-            array_pop($this->callers);
+            // Looked up again, as a suspended fiber referencing itself would never be destroyed
+            if (null === $previous) {
+                unset($callers[\Fiber::getCurrent() ?? $this]);
+            } else {
+                $callers[\Fiber::getCurrent() ?? $this] = $previous;
+            }
         }
     }
 
@@ -53,11 +69,25 @@ final class CallerStack implements ResetInterface
      */
     public function getCallers(): array
     {
-        return $this->callers;
+        $fiber = \Fiber::getCurrent();
+
+        if (null === $fiber || isset($this->callers[$fiber])) {
+            return $this->callers[$fiber ?? $this] ?? [];
+        }
+
+        // The backtrace of a fiber continues with the code that started or resumed it
+        foreach (debug_backtrace(\DEBUG_BACKTRACE_PROVIDE_OBJECT | \DEBUG_BACKTRACE_IGNORE_ARGS) as $frame) {
+            $object = $frame['object'] ?? null;
+            if ($object instanceof \Fiber && isset($this->callers[$object])) {
+                return $this->callers[$object];
+            }
+        }
+
+        return $this->callers[$this] ?? [];
     }
 
     public function reset(): void
     {
-        $this->callers = [];
+        $this->callers = new \WeakMap();
     }
 }

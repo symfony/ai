@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
+use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Component\Stopwatch\Stopwatch;
 use Symfony\Contracts\Service\ResetInterface;
@@ -25,9 +26,18 @@ final class TraceableToolbox implements ToolboxInterface, ResetInterface
      */
     private array $calls = [];
 
+    /**
+     * @var list<array{tool_call: ToolCall, class: class-string, message: string}>
+     */
+    private array $failures = [];
+
+    /**
+     * @param CallerStack|null $callerStack attributes the calls made while a tool runs to its execution, internal to the profiler
+     */
     public function __construct(
         private readonly ToolboxInterface $toolbox,
         private readonly ?Stopwatch $stopwatch = null,
+        private readonly ?CallerStack $callerStack = null,
     ) {
     }
 
@@ -41,7 +51,15 @@ final class TraceableToolbox implements ToolboxInterface, ResetInterface
         $event = $this->stopwatch?->start(\sprintf('ai.toolbox.execute "%s"', $toolCall->getName()), 'ai');
 
         try {
-            return $this->calls[] = $this->toolbox->execute($toolCall);
+            if (null === $this->callerStack) {
+                return $this->calls[] = $this->toolbox->execute($toolCall);
+            }
+
+            return $this->calls[] = $this->callerStack->within(['tool_call' => $toolCall], fn (): ToolResult => $this->toolbox->execute($toolCall));
+        } catch (\Throwable $e) {
+            $this->failures[] = ['tool_call' => $toolCall, 'class' => $e::class, 'message' => $e->getMessage()];
+
+            throw $e;
         } finally {
             $event?->stop();
         }
@@ -55,8 +73,19 @@ final class TraceableToolbox implements ToolboxInterface, ResetInterface
         return $this->calls;
     }
 
+    /**
+     * @internal
+     *
+     * @return list<array{tool_call: ToolCall, class: class-string, message: string}>
+     */
+    public function getFailures(): array
+    {
+        return $this->failures;
+    }
+
     public function reset(): void
     {
         $this->calls = [];
+        $this->failures = [];
     }
 }

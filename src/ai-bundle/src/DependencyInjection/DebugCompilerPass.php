@@ -61,20 +61,24 @@ final class DebugCompilerPass implements CompilerPassInterface
                 ])
                 ->addTag('ai.traceable_message_store', ['name' => $messageStore])
                 ->addTag('kernel.reset', ['method' => 'reset']);
-            $suffix = u($messageStore)->afterLast('.')->toString();
+            $suffix = u($messageStore)->after('ai.message_store.')->toString();
             $container->setDefinition('ai.traceable_message_store.'.$suffix, $traceableMessageStoreDefinition);
         }
 
         foreach (array_keys($container->findTaggedServiceIds('ai.toolbox')) as $toolbox) {
+            $suffix = u($toolbox)->after('ai.toolbox.')->toString();
+            $faultTolerantToolbox = 'ai.fault_tolerant_toolbox.'.$suffix;
+            // Below the fault tolerant toolbox, which turns the exceptions of tools into results
+            $decorated = $container->hasDefinition($faultTolerantToolbox) ? $faultTolerantToolbox.'.inner' : $toolbox;
             $traceableToolboxDefinition = (new Definition(TraceableToolbox::class))
-                ->setDecoratedService($toolbox, priority: -1024)
+                ->setDecoratedService($decorated, priority: -1024)
                 ->setArguments([
                     new Reference('.inner'),
                     new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    $callerStack,
                 ])
                 ->addTag('ai.traceable_toolbox', ['name' => $toolbox])
                 ->addTag('kernel.reset', ['method' => 'reset']);
-            $suffix = u($toolbox)->afterLast('.')->toString();
             $container->setDefinition('ai.traceable_toolbox.'.$suffix, $traceableToolboxDefinition);
         }
 
@@ -88,7 +92,7 @@ final class DebugCompilerPass implements CompilerPassInterface
                 ])
                 ->addTag('ai.traceable_agent', ['name' => $agent])
                 ->addTag('kernel.reset', ['method' => 'reset']);
-            $suffix = u($agent)->afterLast('.')->toString();
+            $suffix = u($agent)->after('ai.agent.')->toString();
             $container->setDefinition('ai.traceable_agent.'.$suffix, $traceableAgentDefinition);
         }
 
@@ -98,7 +102,7 @@ final class DebugCompilerPass implements CompilerPassInterface
                 ->setArguments([new Reference('.inner')])
                 ->addTag('ai.traceable_store', ['name' => $store])
                 ->addTag('kernel.reset', ['method' => 'reset']);
-            $suffix = u($store)->afterLast('.')->toString();
+            $suffix = u($store)->after('ai.store.')->toString();
             $container->setDefinition('ai.traceable_store.'.$suffix, $traceableStoreDefinition);
         }
     }

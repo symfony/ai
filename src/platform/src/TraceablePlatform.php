@@ -44,7 +44,7 @@ final class TraceablePlatform implements PlatformInterface, ResetInterface
     private \WeakMap $resultCache;
 
     /**
-     * @param CallerStack|null $callerStack attributes the calls to the agent calls in progress, internal to the profiler
+     * @param CallerStack|null $callerStack attributes the calls to the agent and tool calls in progress, internal to the profiler
      */
     public function __construct(
         private readonly PlatformInterface $platform,

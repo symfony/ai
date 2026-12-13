@@ -44,6 +44,7 @@ Symfony\AI\AiBundle\Profiler\DataCollector::getPlatformCalls(): public function 
 Symfony\AI\AiBundle\Profiler\DataCollector::getStores(): public function getStores(): array
 Symfony\AI\AiBundle\Profiler\DataCollector::getTemplate(): public static function getTemplate(): string
 Symfony\AI\AiBundle\Profiler\DataCollector::getToolCalls(): public function getToolCalls(): array
+Symfony\AI\AiBundle\Profiler\DataCollector::getToolFailures(): public function getToolFailures(): array
 Symfony\AI\AiBundle\Profiler\DataCollector::getTools(): public function getTools(): array
 Symfony\AI\AiBundle\Profiler\DataCollector::hasCalls(): public function hasCalls(): bool
 Symfony\AI\AiBundle\Profiler\DataCollector::lateCollect(): public function lateCollect(): void

@@ -161,9 +161,11 @@ trait AiAssertionsTrait
      */
     private static function getCalledTools(): array
     {
-        return array_map(
-            static fn (ToolResult $call): string => $call->getToolCall()->getName(),
-            self::getAiDataCollector()->getToolCalls(),
-        );
+        $collector = self::getAiDataCollector();
+
+        return [
+            ...array_map(static fn (ToolResult $call): string => $call->getToolCall()->getName(), $collector->getToolCalls()),
+            ...array_map(static fn (array $failure): string => $failure['tool_call']->getName(), $collector->getToolFailures()),
+        ];
     }
 }

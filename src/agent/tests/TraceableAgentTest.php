@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\RuntimeException;
@@ -18,13 +19,21 @@ use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
 use Symfony\AI\Agent\MockAgent;
+use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
+use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
+use Symfony\AI\Agent\Toolbox\Tool\Subagent;
+use Symfony\AI\Agent\Toolbox\Toolbox;
+use Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory;
 use Symfony\AI\Agent\TraceableAgent;
 use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Stopwatch\Stopwatch;
+
+use function Amp\delay;
 
 final class TraceableAgentTest extends TestCase
 {
@@ -197,7 +206,7 @@ final class TraceableAgentTest extends TestCase
     public function testAgentCallIsInProgressOnlyWhileItsExecutionRuns()
     {
         $callerStack = new CallerStack();
-        /** @var \ArrayObject<int, list<array{agent: string, call: int}>> $seen */
+        /** @var \ArrayObject<int, list<array<string, mixed>>> $seen */
         $seen = new \ArrayObject();
         $execution = new Execution(static function () use ($callerStack, $seen): \Generator {
             $seen[] = $callerStack->getCallers();
@@ -215,7 +224,7 @@ final class TraceableAgentTest extends TestCase
             $outside[] = $callerStack->getCallers();
         }
 
-        $caller = ['agent' => 'my_agent', 'call' => 0];
+        $caller = ['agent' => 'my_agent', 'call' => 0, 'instance' => $traceableAgent];
         $this->assertSame([[$caller], [$caller]], $seen->getArrayCopy());
         $this->assertNotEmpty($outside);
         $this->assertSame(array_fill(0, \count($outside), []), $outside);
@@ -224,7 +233,7 @@ final class TraceableAgentTest extends TestCase
     public function testInterleavedExecutionsAreAttributedToTheirOwnCall()
     {
         $callerStack = new CallerStack();
-        /** @var array{first: \ArrayObject<int, list<array{agent: string, call: int}>>, second: \ArrayObject<int, list<array{agent: string, call: int}>>} $seen */
+        /** @var array{first: \ArrayObject<int, list<array<string, mixed>>>, second: \ArrayObject<int, list<array<string, mixed>>>} $seen */
         $seen = ['first' => new \ArrayObject(), 'second' => new \ArrayObject()];
         $factory = static fn (string $name): Execution => new Execution(static function () use ($callerStack, $seen, $name): \Generator {
             $seen[$name][] = $callerStack->getCallers();
@@ -246,8 +255,8 @@ final class TraceableAgentTest extends TestCase
         $first->next();
         $second->next();
 
-        $this->assertSame(array_fill(0, 2, [['agent' => 'my_agent', 'call' => 0]]), $seen['first']->getArrayCopy());
-        $this->assertSame(array_fill(0, 2, [['agent' => 'my_agent', 'call' => 1]]), $seen['second']->getArrayCopy());
+        $this->assertSame(array_fill(0, 2, [['agent' => 'my_agent', 'call' => 0, 'instance' => $traceableAgent]]), $seen['first']->getArrayCopy());
+        $this->assertSame(array_fill(0, 2, [['agent' => 'my_agent', 'call' => 1, 'instance' => $traceableAgent]]), $seen['second']->getArrayCopy());
     }
 
     public function testWorkDoneWhenCallingTheAgentIsAttributedToItsCall()
@@ -264,17 +273,69 @@ final class TraceableAgentTest extends TestCase
             });
         });
 
-        (new TraceableAgent($agent, callerStack: $callerStack))->call('Hello');
+        $traceableAgent = new TraceableAgent($agent, callerStack: $callerStack);
+        $traceableAgent->call('Hello');
 
-        $this->assertSame([['agent' => 'eager_agent', 'call' => 0]], $callers);
+        $this->assertSame([['agent' => 'eager_agent', 'call' => 0, 'instance' => $traceableAgent]], $callers);
         $this->assertSame([], $callerStack->getCallers());
     }
 
-    private function createAgent(Execution $execution): AgentInterface
+    /**
+     * @param class-string<AmpToolExecutor|FiberToolExecutor> $executorClass
+     * @param \Closure(): mixed                               $suspend
+     */
+    #[DataProvider('provideConcurrentToolExecutors')]
+    public function testSubagentsRunningInFibersAreAttributedToTheirOwnCall(string $executorClass, \Closure $suspend)
+    {
+        $callerStack = new CallerStack();
+        /** @var \ArrayObject<string, list<list<string>>> $seen */
+        $seen = new \ArrayObject(['one' => [], 'two' => []]);
+        $toolFactory = new MemoryToolFactory();
+        $subagents = [];
+        foreach (['one', 'two'] as $name) {
+            $execution = new Execution(static function () use ($callerStack, $seen, $name, $suspend): \Generator {
+                $seen[$name] = [array_column($callerStack->getCallers(), 'agent')];
+                $suspend();
+                $seen[$name] = [...$seen[$name], array_column($callerStack->getCallers(), 'agent')];
+                yield new Result(new TextResult($name));
+            });
+            $subagents[] = $subagent = new Subagent(new TraceableAgent($this->createAgent($execution, $name), callerStack: $callerStack));
+            $toolFactory->addTool($subagent, $name, 'A subagent');
+        }
+
+        $executor = new $executorClass(new Toolbox($subagents, $toolFactory));
+        $afterTools = null;
+        $execution = new Execution(static function () use ($executor, $callerStack, &$afterTools): \Generator {
+            yield from $executor->execute([
+                new ToolCall('1', 'one', ['message' => 'Hello']),
+                new ToolCall('2', 'two', ['message' => 'Hello']),
+            ]);
+            $afterTools = array_column($callerStack->getCallers(), 'agent');
+            yield new Result(new TextResult('done'));
+        });
+
+        (new TraceableAgent($this->createAgent($execution, 'main'), callerStack: $callerStack))->call('Hello')->getResult();
+
+        $this->assertSame([['main', 'one'], ['main', 'one']], $seen['one']);
+        $this->assertSame([['main', 'two'], ['main', 'two']], $seen['two']);
+        $this->assertSame(['main'], $afterTools);
+        $this->assertSame([], $callerStack->getCallers());
+    }
+
+    /**
+     * @return iterable<string, array{class-string<AmpToolExecutor|FiberToolExecutor>, \Closure(): mixed}>
+     */
+    public static function provideConcurrentToolExecutors(): iterable
+    {
+        yield 'fibers' => [FiberToolExecutor::class, static fn (): mixed => \Fiber::suspend()];
+        yield 'amp' => [AmpToolExecutor::class, static fn () => delay(0)];
+    }
+
+    private function createAgent(Execution $execution, string $name = 'my_agent'): AgentInterface
     {
         $agent = $this->createStub(AgentInterface::class);
         $agent->method('call')->willReturn($execution);
-        $agent->method('getName')->willReturn('my_agent');
+        $agent->method('getName')->willReturn($name);
 
         return $agent;
     }

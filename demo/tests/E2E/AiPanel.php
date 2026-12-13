@@ -12,8 +12,8 @@
 namespace App\Tests\E2E;
 
 use PHPUnit\Framework\Assert;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Panther\Client;
-use Symfony\Component\Panther\DomCrawler\Crawler;
 
 /**
  * The Symfony AI panel of the web profiler, for the last request handled by the application.
@@ -47,11 +47,11 @@ final class AiPanel
      */
     public static function openLatest(Client $client, int $platformCalls = 1): self
     {
-        $panel = new self($client->request('GET', '/_profiler/latest?panel=ai'));
+        $panel = self::open($client);
 
         for ($attempt = 0; $attempt < 10 && \count($panel->platformCalls()) < $platformCalls; ++$attempt) {
             usleep(500_000);
-            $panel = new self($client->request('GET', '/_profiler/latest?panel=ai'));
+            $panel = self::open($client);
         }
 
         Assert::assertStringContainsString('Symfony AI', $panel->crawler->filter('#collector-content h2')->text(), 'Symfony AI panel in the profiler');
@@ -83,22 +83,21 @@ final class AiPanel
 
     /**
      * Asserts that the panel lists a successful platform call with the given model, and that the
-     * platform reported token usage - which the panel renders as metadata of the call's result.
+     * platform reported token usage - which the panel renders as metadata of the call.
      */
     public function assertPlatformCall(string $model, bool $tokenUsage = true): void
     {
         $calls = $this->platformCalls();
 
-        foreach ($calls as $call) {
-            Assert::assertStringNotContainsString('Failed:', $call['result'], \sprintf('Platform call to "%s" failed: %s', $call['model'], $call['result']));
-        }
+        $failures = $this->crawler->filter('#collector-content .ai-step-platform.ai-kind-error .ai-io')->each(static fn (Crawler $step): string => $step->text());
+        Assert::assertSame([], $failures, 'Failed platform calls in Symfony AI panel');
 
         $models = array_column($calls, 'model');
         Assert::assertContains($model, $models, \sprintf('Platform call with model "%s" in Symfony AI panel, got: %s', $model, implode(', ', $models)));
 
         if ($tokenUsage) {
-            $results = implode("\n", array_column($calls, 'result'));
-            Assert::assertStringContainsString('token_usage', $results, 'Token usage metadata in Symfony AI panel');
+            $metadata = implode("\n", array_column($calls, 'metadata'));
+            Assert::assertStringContainsString('token_usage', $metadata, 'Token usage metadata in Symfony AI panel');
         }
     }
 
@@ -111,31 +110,19 @@ final class AiPanel
      */
     public function assertToolRegistered(string $tool): void
     {
-        $tools = [];
-
-        // The panel renders three kinds of tables, all of them with `th` cells: the platform calls,
-        // the tools, and the tool calls. Only the tools table is headed by a `Name` column.
-        $this->crawler->filter('#collector-content table.table')->each(static function (Crawler $table) use (&$tools): void {
-            $headers = $table->filter('thead th')->each(static fn (Crawler $cell) => $cell->text());
-
-            if (['Name', 'Description', 'Class & Method', 'Parameters'] !== $headers) {
-                return;
-            }
-
-            $tools = $table->filter('tbody th')->each(static fn (Crawler $cell) => $cell->text());
-        });
+        $tools = $this->crawler->filter('#collector-content .ai-tools-table .ai-tools-name .ai-tool-label')->each(static fn (Crawler $name): string => $name->text());
 
         Assert::assertContains($tool, $tools, \sprintf('Tool "%s" in Symfony AI panel, got: %s', $tool, implode(', ', $tools)));
     }
 
     /**
-     * Reads the platform calls out of the call tables of the panel.
+     * Reads the platform calls out of the trace of the panel.
      *
-     * @return list<array{model: string, input: string, options: string, result: string}>
+     * @return list<array{model: string, input: string, options: string, result: string, metadata: string}>
      */
     public function platformCalls(): array
     {
-        return $this->crawler->filter('#collector-content .sf-tabs .tab-content table.table')->each(static function (Crawler $table): array {
+        return $this->crawler->filter('#collector-content .ai-step-platform table.ai-call')->each(static function (Crawler $table): array {
             $call = [];
             $table->filter('tbody tr')->each(static function (Crawler $row) use (&$call): void {
                 $call[strtolower($row->filter('th')->text())] = $row->filter('td')->text();
@@ -146,8 +133,15 @@ final class AiPanel
                 'input' => $call['input'] ?? '',
                 'options' => $call['options'] ?? '',
                 'result' => $call['result'] ?? '',
+                'metadata' => $call['metadata'] ?? '',
             ];
         });
+    }
+
+    private static function open(Client $client): self
+    {
+        // Parsed from the source, as the browser reports no text for collapsed steps and inactive tabs
+        return new self(new Crawler($client->request('GET', '/_profiler/latest?panel=ai')->html()));
     }
 
     /**

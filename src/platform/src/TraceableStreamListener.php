@@ -17,9 +17,10 @@ use Symfony\AI\Platform\Result\Stream\CompleteEvent;
 use Symfony\AI\Platform\Result\Stream\ErrorEvent;
 use Symfony\AI\Platform\Result\Stream\StartEvent;
 use Symfony\AI\Platform\Result\StreamResult;
+use Symfony\AI\Platform\Result\ToolCall;
 
 /**
- * Records the text of a stream for the profiler, and stops the stopwatch event of its invocation when it ends.
+ * Records the text and the tool calls of a stream for the profiler, and stops the stopwatch event of its invocation when it ends.
  *
  * @internal
  *
@@ -27,6 +28,11 @@ use Symfony\AI\Platform\Result\StreamResult;
  */
 final class TraceableStreamListener extends AbstractStreamListener
 {
+    /**
+     * @var list<ToolCall>
+     */
+    private array $toolCalls = [];
+
     /**
      * @param \WeakMap<ResultInterface, string> $resultCache
      * @param \Closure(): void                  $stopEvent
@@ -52,10 +58,20 @@ final class TraceableStreamListener extends AbstractStreamListener
         $this->record($event->getResult());
     }
 
+    /**
+     * @return list<ToolCall>
+     */
+    public function getToolCalls(): array
+    {
+        return $this->toolCalls;
+    }
+
     private function record(StreamResult $result): void
     {
         // the stream collects every delta it yields, including those of a generator that a listener injected
-        $this->resultCache[$result] = $result->getAssistantMessage()->asText() ?? '';
+        $message = $result->getAssistantMessage();
+        $this->resultCache[$result] = $message->asText() ?? '';
+        $this->toolCalls = array_values($message->getToolCalls());
 
         ($this->stopEvent)();
     }

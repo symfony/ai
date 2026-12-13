@@ -16,6 +16,7 @@ use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\TraceableToolbox;
+use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
@@ -61,6 +62,25 @@ final class TraceableToolboxTest extends TestCase
         $this->assertCount(0, $traceableToolbox->getCalls());
     }
 
+    public function testExecuteTracksTheToolCallInTheCallerStack()
+    {
+        $callerStack = new CallerStack();
+        $callers = null;
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall) use ($callerStack, &$callers): ToolResult {
+            $callers = $callerStack->getCallers();
+
+            return new ToolResult($toolCall, 'tool_result');
+        });
+        $toolCall = new ToolCall('foo', 'my_tool');
+
+        $result = (new TraceableToolbox($toolbox, callerStack: $callerStack))->execute($toolCall);
+
+        $this->assertSame('tool_result', $result->getResult());
+        $this->assertSame([['tool_call' => $toolCall]], $callers);
+        $this->assertSame([], $callerStack->getCallers());
+    }
+
     public function testExecuteRecordsStopwatchEvent()
     {
         $stopwatch = new Stopwatch();
@@ -74,22 +94,29 @@ final class TraceableToolboxTest extends TestCase
         $this->assertCount(1, $event->getPeriods());
     }
 
-    public function testExecuteStopsStopwatchEventOnFailure()
+    public function testExecuteRecordsFailure()
     {
         $toolbox = $this->createStub(ToolboxInterface::class);
         $toolbox->method('execute')->willThrowException(new RuntimeException('Tool failed'));
         $stopwatch = new Stopwatch();
         $traceableToolbox = new TraceableToolbox($toolbox, $stopwatch);
+        $toolCall = new ToolCall('foo', 'my_tool');
 
         try {
-            $traceableToolbox->execute(new ToolCall('foo', 'my_tool'));
+            $traceableToolbox->execute($toolCall);
             $this->fail('Expected tool execution to fail.');
         } catch (RuntimeException) {
         }
 
+        $this->assertSame([], $traceableToolbox->getCalls());
+        $this->assertSame([['tool_call' => $toolCall, 'class' => RuntimeException::class, 'message' => 'Tool failed']], $traceableToolbox->getFailures());
+
         $event = $stopwatch->getEvent('ai.toolbox.execute "my_tool"');
         $this->assertFalse($event->isStarted());
         $this->assertCount(1, $event->getPeriods());
+
+        $traceableToolbox->reset();
+        $this->assertSame([], $traceableToolbox->getFailures());
     }
 
     /**
