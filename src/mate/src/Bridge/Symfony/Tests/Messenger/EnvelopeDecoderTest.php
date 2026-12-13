@@ -75,8 +75,9 @@ final class EnvelopeDecoderTest extends TestCase
 
     public function testReadsABase64EncodedPhpSerializedEnvelope()
     {
-        // PhpSerializer base64-encodes a body that is not valid UTF-8.
-        $encoded = (new PhpSerializer())->encode($this->failedEnvelope(FailingHandler::fail("Bad byte \xB1")));
+        // PhpSerializer base64-encodes a body that is not valid UTF-8. ErrorDetailsStamp::create() replaces
+        // such bytes in current Symfony versions, so the stamp is built directly.
+        $encoded = (new PhpSerializer())->encode($this->failedEnvelope(new ErrorDetailsStamp(\RuntimeException::class, 0, "Bad byte \xB1")));
         $this->assertStringEndsNotWith('}', $encoded['body']);
 
         $message = (new EnvelopeDecoder())->decode('1', $encoded['body'], [], null);
@@ -209,13 +210,13 @@ final class EnvelopeDecoderTest extends TestCase
         (new EnvelopeDecoder())->decode('1', $body, $headers, null);
     }
 
-    private function failedEnvelope(\Throwable $exception): Envelope
+    private function failedEnvelope(\Throwable|ErrorDetailsStamp $error): Envelope
     {
         return new Envelope(new ImportPrice('24,56'), [
             new RedeliveryStamp(1, new \DateTimeImmutable('2026-09-25 22:12:30', new \DateTimeZone('UTC'))),
             new RedeliveryStamp(2, new \DateTimeImmutable('2026-09-25 22:12:40', new \DateTimeZone('UTC'))),
             new RedeliveryStamp(3, new \DateTimeImmutable('2026-09-25 22:12:55', new \DateTimeZone('UTC'))),
-            ErrorDetailsStamp::create($exception),
+            $error instanceof ErrorDetailsStamp ? $error : ErrorDetailsStamp::create($error),
             new SentToFailureTransportStamp('async'),
         ]);
     }
