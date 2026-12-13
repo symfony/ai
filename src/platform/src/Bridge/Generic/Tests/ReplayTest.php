@@ -189,7 +189,7 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
 
         $this->assertNotNull($exception);
         $this->assertNull($exception->getRetryAfter());
-        $this->assertSame('Rate limit exceeded. Too many requests.', $exception->getMessage());
+        $this->assertSame('Rate limit exceeded. HTTP 429 returned for "http://127.0.0.1:8799/v1/chat/completions": Too many requests.', $exception->getMessage());
     }
 
     public function testStreamingCompletionRateLimitWithHttpDate()
@@ -205,7 +205,7 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
 
         $this->assertNotNull($exception);
         $this->assertNull($exception->getRetryAfter());
-        $this->assertSame('Rate limit exceeded. Too many requests.', $exception->getMessage());
+        $this->assertSame('Rate limit exceeded. HTTP 429 returned for "http://127.0.0.1:8799/v1/chat/completions": Too many requests.', $exception->getMessage());
     }
 
     public function testEmbeddingRateLimitWithHttpDate()
