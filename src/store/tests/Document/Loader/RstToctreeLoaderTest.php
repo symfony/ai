@@ -342,6 +342,25 @@ final class RstToctreeLoaderTest extends TestCase
         $this->assertContains('Setup', $titles);
     }
 
+    public function testFollowsToctreeEntryWithMultibyteCharacters()
+    {
+        $dir = sys_get_temp_dir().'/rst_toctree_'.bin2hex(random_bytes(8));
+        mkdir($dir);
+        file_put_contents($dir.'/index.rst', "Index\n=====\n\n.. toctree::\n\n    архитектура\n");
+        file_put_contents($dir.'/архитектура.rst', "Architecture\n============\n\nText.\n");
+
+        try {
+            $documents = iterator_to_array((new RstToctreeLoader(throwOnMissingEntry: true))->load($dir.'/index.rst'), false);
+
+            $this->assertCount(2, $documents);
+            $this->assertSame('Architecture', $documents[1]->getMetadata()->getTitle());
+        } finally {
+            unlink($dir.'/index.rst');
+            unlink($dir.'/архитектура.rst');
+            rmdir($dir);
+        }
+    }
+
     public function testLoadSectionOverflowCreatesMultipleChunks()
     {
         // Create a temporary file with a very long section
