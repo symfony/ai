@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\Milvus\Store;
 use Symfony\AI\Store\Document\VectorDocument;
+use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
@@ -234,6 +235,16 @@ final class StoreTest extends TestCase
         $store->remove('abc');
 
         $this->assertSame('id in ["abc"]', $body['filter']);
+    }
+
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(new MockHttpClient(), 'test', 'test_collection');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
     }
 
     public function testStoreRemoveNeutralizesInjectedId()

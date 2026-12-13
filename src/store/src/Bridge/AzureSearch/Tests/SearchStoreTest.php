@@ -352,6 +352,16 @@ final class SearchStoreTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $store = new SearchStore(new MockHttpClient(), 'test-index');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
+    }
+
     public function testClearSearchesAndDeletesAllDocuments()
     {
         $httpClient = new MockHttpClient([

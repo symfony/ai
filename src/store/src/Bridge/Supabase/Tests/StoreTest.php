@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\Supabase\Store as SupabaseStore;
 use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
+use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\TextQuery;
@@ -277,6 +278,16 @@ class StoreTest extends TestCase
         $store->remove($documentId);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testRemoveRejectsOptions()
+    {
+        $store = $this->createStore(new MockHttpClient());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('doc-id-123', ['foo' => 'bar']);
     }
 
     public function testRemoveMultipleDocuments()

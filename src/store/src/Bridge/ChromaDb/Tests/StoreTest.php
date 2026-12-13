@@ -707,6 +707,19 @@ final class StoreTest extends TestCase
         $store->remove($vectorId);
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $client = $this->createMock(Client::class);
+        $client->expects($this->never())->method('getOrCreateCollection');
+
+        $store = StoreFactory::create($client, 'test-collection');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('vector-id', ['foo' => 'bar']);
+    }
+
     public function testRemoveMultipleDocuments()
     {
         $collection = $this->createMock(Collection::class);

@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\Qdrant\Store;
 use Symfony\AI\Store\Bridge\Qdrant\StoreFactory;
 use Symfony\AI\Store\Document\VectorDocument;
+use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
@@ -48,6 +49,16 @@ final class StoreTest extends TestCase
         $this->expectExceptionMessage('HTTP 400 returned for "http://127.0.0.1:6333/collections/test".');
         $this->expectExceptionCode(400);
         $store->setup();
+    }
+
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(new MockHttpClient(), 'test');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
     }
 
     public function testStoreCanSetupOnExistingCollection()

@@ -241,6 +241,16 @@ final class StoreTest extends TestCase
         $this->assertSame(0, (int) $result->fetchColumn());
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(new \PDO('sqlite::memory:'), 'test_vectors');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('doc-1', ['foo' => 'bar']);
+    }
+
     public function testRemoveWithMultipleIds()
     {
         $pdo = $this->createPdo();

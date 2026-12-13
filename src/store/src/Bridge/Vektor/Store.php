@@ -98,6 +98,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function remove(array|string $ids, array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if (\is_string($ids)) {
             $ids = [$ids];
         }

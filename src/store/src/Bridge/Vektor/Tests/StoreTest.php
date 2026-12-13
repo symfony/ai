@@ -38,6 +38,16 @@ final class StoreTest extends TestCase
         ]);
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(sys_get_temp_dir());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
+    }
+
     public function testStoreCannotDropUndefinedDirectory()
     {
         $filesystem = $this->createMock(Filesystem::class);
