@@ -108,7 +108,6 @@
     "config": {
         "allow-plugins": {
             "php-http/discovery": true,
-            "symfony/ai-mate-composer-plugin": true,
             "symfony/flex": true,
             "symfony/runtime": true
         },
@@ -139,7 +138,8 @@
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd",
-            "importmap:install": "symfony-cmd"
+            "importmap:install": "symfony-cmd",
+            "-r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\"": "php-script"
         }
     }
 }

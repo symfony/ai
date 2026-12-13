@@ -59,7 +59,7 @@ class DiscoverCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('composer', null, InputOption::VALUE_NONE, 'Compact output for Composer plugin integration');
+        $this->addOption('composer', null, InputOption::VALUE_NONE, 'Compact output for Composer scripts; a failure is reported as a warning and exits successfully');
         $this->addOption('ignore-missing-file', null, InputOption::VALUE_NONE, 'Exit successfully without doing any work when mate/extensions.php is missing (intended for Composer scripts wired by the Symfony Flex recipe)');
     }
 
