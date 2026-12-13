@@ -9,6 +9,7 @@
  * file that was distributed with this source code.
  */
 
+use AsyncAws\BedrockRuntime\BedrockRuntimeClient;
 use Symfony\AI\Platform\Bridge\Bedrock\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -21,7 +22,7 @@ if (!isset($_SERVER['AWS_ACCESS_KEY_ID'], $_SERVER['AWS_SECRET_ACCESS_KEY'], $_S
     exit(1);
 }
 
-$platform = Factory::createPlatform();
+$platform = Factory::createPlatform(new BedrockRuntimeClient(httpClient: http_client()));
 
 $messages = new MessageBag(
     Message::forSystem('You are a pirate and you write funny.'),
@@ -30,3 +31,5 @@ $messages = new MessageBag(
 $result = $platform->invoke('nova-pro', $messages);
 
 echo $result->asText().\PHP_EOL;
+
+print_token_usage($result->getMetadata()->get('token_usage'));

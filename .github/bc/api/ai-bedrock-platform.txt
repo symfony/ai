@@ -68,6 +68,8 @@ Symfony\AI\Platform\Bridge\Bedrock\Nova\NovaResultConverter: class implements Sy
 Symfony\AI\Platform\Bridge\Bedrock\Nova\NovaResultConverter::convert(): public function convert(Symfony\AI\Platform\Bridge\Bedrock\RawBedrockResult|Symfony\AI\Platform\Result\RawResultInterface $result, array $options = []): Symfony\AI\Platform\Result\TextResult|Symfony\AI\Platform\Result\ToolCallResult
 Symfony\AI\Platform\Bridge\Bedrock\Nova\NovaResultConverter::getTokenUsageExtractor(): public function getTokenUsageExtractor(): Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface|null
 Symfony\AI\Platform\Bridge\Bedrock\Nova\NovaResultConverter::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
+Symfony\AI\Platform\Bridge\Bedrock\Nova\TokenUsageExtractor: final class implements Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface
+Symfony\AI\Platform\Bridge\Bedrock\Nova\TokenUsageExtractor::extract(): public function extract(Symfony\AI\Platform\Result\RawResultInterface $rawResult, array $options = []): Symfony\AI\Platform\TokenUsage\TokenUsage|null
 Symfony\AI\Platform\Bridge\Bedrock\RawBedrockResult: final class implements Symfony\AI\Platform\Result\RawResultInterface
 Symfony\AI\Platform\Bridge\Bedrock\RawBedrockResult::__construct(): public function __construct(AsyncAws\BedrockRuntime\Result\InvokeModelResponse $invokeModelResponse)
 Symfony\AI\Platform\Bridge\Bedrock\RawBedrockResult::getData(): public function getData(): array
