@@ -138,7 +138,7 @@ final class IsGrantedToolTest extends TestCase
             $server['HTTP_MCP_SESSION_ID'] = $sessionId;
         }
 
-        $request = Request::create('http://localhost/mcp', 'POST', server: $server, content: json_encode($message, \JSON_THROW_ON_ERROR));
+        $request = Request::create('http://localhost/mcp', 'POST', [], [], [], $server, json_encode($message, \JSON_THROW_ON_ERROR));
 
         return $this->kernel->handle($request);
     }

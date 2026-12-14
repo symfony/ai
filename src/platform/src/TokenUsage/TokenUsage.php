@@ -20,6 +20,9 @@ use Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface;
  */
 final class TokenUsage implements MergeableMetadataInterface, TokenUsageInterface, DeltaInterface
 {
+    /**
+     * @stable-parameter-names
+     */
     public function __construct(
         private readonly ?int $promptTokens = null,
         private readonly ?int $completionTokens = null,

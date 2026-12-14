@@ -79,7 +79,7 @@ class ResultConverter implements ResultConverterInterface
             $errorCode = $error['code'] ?? null;
             $errorType = $error['type'] ?? null;
 
-            throw new BadRequestException($errorMessage, providerCode: \is_string($errorCode) ? $errorCode : null, errorType: \is_string($errorType) ? $errorType : null);
+            throw new BadRequestException($errorMessage, 0, null, \is_string($errorCode) ? $errorCode : null, \is_string($errorType) ? $errorType : null);
         }
 
         if (429 === $response->getStatusCode()) {
@@ -161,8 +161,9 @@ class ResultConverter implements ResultConverterInterface
                     $results[] = new WebSearchResult(
                         $query,
                         $id,
-                        queries: null === $query ? [] : [$query],
-                        signature: self::encodeWebSearchBlocks([$content]),
+                        null,
+                        null === $query ? [] : [$query],
+                        self::encodeWebSearchBlocks([$content]),
                     );
                 }
             } elseif ('bash_code_execution_tool_result' === $content['type']) {
@@ -195,9 +196,11 @@ class ResultConverter implements ResultConverterInterface
                     );
                 } else {
                     $results[] = new WebSearchResult(
-                        id: $id,
-                        status: $status,
-                        signature: self::encodeWebSearchBlocks([$content]),
+                        null,
+                        $id,
+                        $status,
+                        [],
+                        self::encodeWebSearchBlocks([$content]),
                     );
                 }
             } elseif ('thinking' === $content['type']) {
@@ -447,9 +450,11 @@ class ResultConverter implements ResultConverterInterface
                 }
 
                 yield new WebSearchComplete(new WebSearchResult(
-                    id: $id,
-                    status: $status,
-                    signature: self::encodeWebSearchBlocks([$data['content_block']]),
+                    null,
+                    $id,
+                    $status,
+                    [],
+                    self::encodeWebSearchBlocks([$data['content_block']]),
                 ));
                 continue;
             }

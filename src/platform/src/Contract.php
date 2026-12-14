@@ -81,7 +81,7 @@ class Contract
      */
     final public function createRequestPayload(Model $model, object|array|string $input, array $options = []): string|array
     {
-        return $this->normalizer->normalize($input, context: [
+        return $this->normalizer->normalize($input, null, [
             self::CONTEXT_MODEL => $model,
             self::CONTEXT_OPTIONS => $options,
         ]);
@@ -94,7 +94,7 @@ class Contract
      */
     final public function createToolOption(array $tools, Model $model): array
     {
-        return $this->normalizer->normalize($tools, context: [
+        return $this->normalizer->normalize($tools, null, [
             self::CONTEXT_MODEL => $model,
             AbstractObjectNormalizer::PRESERVE_EMPTY_OBJECTS => true,
         ]);

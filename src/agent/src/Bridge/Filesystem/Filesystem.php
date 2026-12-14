@@ -136,7 +136,7 @@ final class Filesystem
         $resolvedSource = $this->pathValidator->validate($source);
         $resolvedDestination = $this->pathValidator->validate($destination, mustExist: false);
 
-        $this->filesystem->copy($resolvedSource, $resolvedDestination, overwriteNewerFiles: true);
+        $this->filesystem->copy($resolvedSource, $resolvedDestination, true);
 
         return \sprintf('Successfully copied "%s" to "%s".', $source, $destination);
     }
@@ -164,7 +164,7 @@ final class Filesystem
         // An existing destination directory gets overwritten
         $this->pathValidator->validateDirectoryContents($resolvedDestination);
 
-        $this->filesystem->rename($resolvedSource, $resolvedDestination, overwrite: true);
+        $this->filesystem->rename($resolvedSource, $resolvedDestination, true);
 
         return \sprintf('Successfully moved "%s" to "%s".', $source, $destination);
     }

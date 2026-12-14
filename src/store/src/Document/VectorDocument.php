@@ -18,6 +18,9 @@ use Symfony\AI\Platform\Vector\VectorInterface;
  */
 final class VectorDocument implements VectorDocumentInterface
 {
+    /**
+     * @stable-parameter-names
+     */
     public function __construct(
         private readonly int|string $id,
         private readonly VectorInterface $vector,

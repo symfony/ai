@@ -54,13 +54,13 @@ final class ResultConverter implements ResultConverterInterface
         $modalities = $data['session']['output_modalities'] ?? ($data['session']['modalities'] ?? ($data['output_modalities'] ?? ($data['modalities'] ?? ['text', 'audio'])));
 
         return new RealtimeSessionResult(
-            id: $id,
-            clientSecret: $clientSecret,
-            expiresAt: $expiresAt,
-            model: $model,
-            voice: $voice,
-            modalities: $modalities,
-            raw: $data,
+            $id,
+            $clientSecret,
+            $expiresAt,
+            $model,
+            $voice,
+            $modalities,
+            $data,
         );
     }
 

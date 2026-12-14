@@ -40,7 +40,7 @@ final class DebugCompilerPass implements CompilerPassInterface
 
         foreach (array_keys($container->findTaggedServiceIds('ai.platform')) as $platform) {
             $traceablePlatformDefinition = (new Definition(TraceablePlatform::class))
-                ->setDecoratedService($platform, priority: -1024)
+                ->setDecoratedService($platform, null, -1024)
                 ->setArguments([
                     new Reference('.inner'),
                     new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
@@ -54,7 +54,7 @@ final class DebugCompilerPass implements CompilerPassInterface
 
         foreach (array_keys($container->findTaggedServiceIds('ai.message_store')) as $messageStore) {
             $traceableMessageStoreDefinition = (new Definition(TraceableMessageStore::class))
-                ->setDecoratedService($messageStore, priority: -1024)
+                ->setDecoratedService($messageStore, null, -1024)
                 ->setArguments([
                     new Reference('.inner'),
                     new Reference(ClockInterface::class),
@@ -71,7 +71,7 @@ final class DebugCompilerPass implements CompilerPassInterface
             // Below the fault tolerant toolbox, which turns the exceptions of tools into results
             $decorated = $container->hasDefinition($faultTolerantToolbox) ? $faultTolerantToolbox.'.inner' : $toolbox;
             $traceableToolboxDefinition = (new Definition(TraceableToolbox::class))
-                ->setDecoratedService($decorated, priority: -1024)
+                ->setDecoratedService($decorated, null, -1024)
                 ->setArguments([
                     new Reference('.inner'),
                     new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
@@ -84,7 +84,7 @@ final class DebugCompilerPass implements CompilerPassInterface
 
         foreach (array_keys($container->findTaggedServiceIds('ai.agent')) as $agent) {
             $traceableAgentDefinition = (new Definition(TraceableAgent::class))
-                ->setDecoratedService($agent, priority: -1024)
+                ->setDecoratedService($agent, null, -1024)
                 ->setArguments([
                     new Reference('.inner'),
                     new Reference(ClockInterface::class),
@@ -99,7 +99,7 @@ final class DebugCompilerPass implements CompilerPassInterface
 
         foreach (array_keys($container->findTaggedServiceIds('ai.store')) as $store) {
             $traceableStoreDefinition = (new Definition(TraceableStore::class))
-                ->setDecoratedService($store, priority: -1024)
+                ->setDecoratedService($store, null, -1024)
                 ->setArguments([new Reference('.inner')])
                 ->addTag('ai.traceable_store', ['name' => $store])
                 ->addTag('kernel.reset', ['method' => 'reset']);

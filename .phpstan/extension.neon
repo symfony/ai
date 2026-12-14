@@ -46,7 +46,7 @@ services:
         tags:
             - phpstan.ignoreErrorExtension
     -
-        class: Symfony\AI\PHPStan\ForbidNamedArgumentsInTestsRule
+        class: Symfony\AI\PHPStan\ForbidNamedArgumentsRule
         tags:
             - phpstan.rules.rule
     -

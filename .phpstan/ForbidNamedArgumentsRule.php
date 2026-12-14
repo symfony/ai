@@ -20,19 +20,25 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use Symfony\AI\PHPStan\Deprecation\PackageResolver;
 
 /**
- * Forbids named arguments in tests when calling the Symfony AI API, as argument names are not covered by BC.
+ * Forbids named arguments when calling Symfony code of another package, as argument names are not covered by BC.
+ * In tests this includes the API of the tested package itself, while examples are free to use them.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  *
  * @implements Rule<CallLike>
  */
-final class ForbidNamedArgumentsInTestsRule implements Rule
+final class ForbidNamedArgumentsRule implements Rule
 {
+    // see https://symfony.com/doc/current/contributing/code/bc.html
+    private const COVERED_NAMES_PATTERN = '/@(?:stable-parameter-names|(?:optional-)?arguments-by-name)\b/';
+
     public function __construct(
         private readonly ReflectionProvider $reflectionProvider,
     ) {
@@ -47,11 +53,7 @@ final class ForbidNamedArgumentsInTestsRule implements Rule
     {
         // traits are analysed in the context of the class using them
         $file = $scope->isInTrait() ? $scope->getTraitReflection()->getFileName() : $scope->getFile();
-        if (null === $file || (!str_contains($file, '/Tests/') && !str_contains($file, '/tests/'))) {
-            return [];
-        }
-
-        if ($node->isFirstClassCallable()) {
+        if (null === $file || $node->isFirstClassCallable()) {
             return [];
         }
 
@@ -60,21 +62,21 @@ final class ForbidNamedArgumentsInTestsRule implements Rule
             return [];
         }
 
-        $className = $this->resolveClassName($node, $scope);
-        if (null === $className || !$this->isCoveredByBackwardCompatibility($className)) {
+        $method = $this->resolveMethod($node, $scope);
+        if (null === $method || !$this->isForbidden($method, $file)) {
             return [];
         }
 
         return [
-            RuleErrorBuilder::message(\sprintf('Named arguments are forbidden in tests when calling "%s", use positional arguments instead.', $className))
+            RuleErrorBuilder::message(\sprintf('Named arguments are forbidden when calling "%s", use positional arguments instead.', $method->getDeclaringClass()->getName()))
                 ->line($node->getStartLine())
-                ->identifier('symfonyAi.forbidNamedArgumentsInTests')
+                ->identifier('symfonyAi.forbidNamedArguments')
                 ->tip('Argument names are not covered by the Symfony BC promise.')
                 ->build(),
         ];
     }
 
-    private function resolveClassName(CallLike $node, Scope $scope): ?string
+    private function resolveMethod(CallLike $node, Scope $scope): ?ExtendedMethodReflection
     {
         if ($node instanceof New_) {
             if (!$node->class instanceof Name) {
@@ -84,18 +86,22 @@ final class ForbidNamedArgumentsInTestsRule implements Rule
             $className = $scope->resolveName($node->class);
 
             if (!$this->reflectionProvider->hasClass($className)) {
-                return $className;
-            }
-
-            $class = $this->reflectionProvider->getClass($className);
-            $declaringClass = $class->hasConstructor() ? $class->getConstructor()->getDeclaringClass() : $class;
-
-            // argument names of attributes are covered by BC
-            if ($class->isAttributeClass() || $declaringClass->isAttributeClass()) {
                 return null;
             }
 
-            return $declaringClass->getName();
+            $class = $this->reflectionProvider->getClass($className);
+            if (!$class->hasConstructor()) {
+                return null;
+            }
+
+            $constructor = $class->getConstructor();
+
+            // argument names of attributes are covered by BC
+            if ($class->isAttributeClass() || $constructor->getDeclaringClass()->isAttributeClass()) {
+                return null;
+            }
+
+            return $constructor;
         }
 
         if ($node instanceof StaticCall) {
@@ -120,15 +126,31 @@ final class ForbidNamedArgumentsInTestsRule implements Rule
             return null;
         }
 
-        return $type->getMethod($methodName, $scope)->getDeclaringClass()->getName();
+        return $type->getMethod($methodName, $scope);
     }
 
-    private function isCoveredByBackwardCompatibility(string $className): bool
+    private function isForbidden(ExtendedMethodReflection $method, string $callingFile): bool
     {
-        if (!str_starts_with($className, 'Symfony\\AI\\')) {
+        $class = $method->getDeclaringClass();
+        $className = $class->getName();
+        if (!str_starts_with($className, 'Symfony\\') || str_contains($className, '\\Tests\\') || str_starts_with($className, 'Symfony\\AI\\PHPStan\\')) {
             return false;
         }
 
-        return !str_contains($className, '\\Tests\\') && !str_starts_with($className, 'Symfony\\AI\\PHPStan\\');
+        if (1 === preg_match(self::COVERED_NAMES_PATTERN, $method->getDocComment() ?? '')) {
+            return false;
+        }
+
+        if (null === $classFile = $class->getFileName()) {
+            return false;
+        }
+
+        if (PackageResolver::isTestFile($callingFile)) {
+            return true;
+        }
+
+        $callingPackage = PackageResolver::packageOf($callingFile);
+
+        return 'symfony/ai-examples' !== $callingPackage && PackageResolver::packageOf($classFile) !== $callingPackage;
     }
 }

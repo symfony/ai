@@ -65,6 +65,7 @@ use Symfony\AI\McpBundle\Session\FrameworkSessionStore;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ChildDefinition;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -144,7 +145,7 @@ final class McpBundle extends AbstractBundle
     {
         // McpAppPass runs before McpPass so the bound app-renderer handler services it creates are
         // included in the handler service locators McpPass builds.
-        $container->addCompilerPass(new McpAppPass(), priority: 10);
+        $container->addCompilerPass(new McpAppPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 10);
         $container->addCompilerPass(new McpPass());
         $container->addCompilerPass(new CachedElementLoaderPass());
     }

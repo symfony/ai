@@ -291,7 +291,7 @@ final class SystemPromptInputProcessorTest extends TestCase
     public function testWithTranslationDomainSystemPrompt()
     {
         $processor = new SystemPromptInputProcessor(
-            new TranslatableMessage('This is a', domain: 'prompts'),
+            new TranslatableMessage('This is a', [], 'prompts'),
             null,
             $this->getTranslator(),
         );

@@ -53,7 +53,7 @@ class MultimodalNormalizerTest extends TestCase
             $serializer->normalize([
                 $text,
                 new Collection($text, $text),
-            ], context: [Contract::CONTEXT_MODEL => new Voyage('some-model', [Capability::INPUT_MULTIMODAL])])
+            ], null, [Contract::CONTEXT_MODEL => new Voyage('some-model', [Capability::INPUT_MULTIMODAL])])
         );
     }
 

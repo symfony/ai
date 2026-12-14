@@ -316,9 +316,11 @@ class MapToolArgumentsTest extends TestCase
             new DateTimeNormalizer(),
             new BackedEnumNormalizer(),
             new ObjectNormalizer(
-                classDiscriminatorResolver: new ClassDiscriminatorFromClassMetadata($classMetadataFactory),
-                nameConverter: new MetadataAwareNameConverter($classMetadataFactory),
-                propertyTypeExtractor: $propertyTypeExtractor,
+                null,
+                new MetadataAwareNameConverter($classMetadataFactory),
+                null,
+                $propertyTypeExtractor,
+                new ClassDiscriminatorFromClassMetadata($classMetadataFactory),
             ),
             new ArrayDenormalizer(),
         ]);
