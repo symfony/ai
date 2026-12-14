@@ -38,13 +38,17 @@ class Factory
         string $name = 'aimlapi',
     ): ProviderInterface {
         return GenericFactory::createProvider(
-            baseUrl: $baseUrl,
-            apiKey: $apiKey,
-            httpClient: $httpClient,
-            modelCatalog: new ModelCatalog(),
-            contract: $contract ?? Contract::create([new AssistantMessageNormalizer()]),
-            eventDispatcher: $eventDispatcher,
-            name: $name,
+            $baseUrl,
+            $apiKey,
+            $httpClient,
+            new ModelCatalog(),
+            $contract ?? Contract::create([new AssistantMessageNormalizer()]),
+            $eventDispatcher,
+            true,
+            true,
+            '/v1/chat/completions',
+            '/v1/embeddings',
+            $name,
         );
     }
 

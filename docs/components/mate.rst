@@ -97,12 +97,28 @@ afterwards, see :doc:`mate/integration`.
 Keeping Mate Up to Date
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-``symfony/ai-mate`` installs the Composer plugin ``symfony/ai-mate-composer-plugin``. Once
-``mate/extensions.php`` exists, Composer runs ``vendor/bin/mate discover --composer`` after every
-``composer install`` and ``composer update``. New extensions, their instructions and their skills
-arrive without a manual step.
+With Symfony Flex, the ``symfony/ai-mate`` recipe adds ``vendor/bin/mate discover --composer --ignore-missing-file``
+to ``auto-scripts``. Symfony applications run ``auto-scripts`` after every ``composer install`` and
+``composer update``. New extensions, their instructions and their skills arrive without a manual step.
 
-Before ``mate init`` the plugin changes nothing. It only prints a hint to run ``init``.
+The ``--ignore-missing-file`` option makes the command do nothing until ``mate/extensions.php``
+exists, so it stays quiet before ``mate init``.
+
+Flex hides the output of a script that exits successfully, and ``discover --composer`` reports a
+failure as a warning with a successful exit. If an extension is missing, run ``vendor/bin/mate discover``
+to see the error.
+
+Without Flex, or in a project that does not run ``auto-scripts``, add the commands to your ``composer.json``.
+The check for ``vendor/bin/mate`` keeps ``composer install --no-dev`` working when Mate is a dev dependency:
+
+.. code-block:: diff
+
+     {
+         "scripts": {
+    +        "post-install-cmd": ["@php -r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\""],
+    +        "post-update-cmd": ["@php -r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\""]
+         }
+     }
 
 Run ``vendor/bin/mate discover`` by hand after you changed the Mate configuration or worked on a
 local extension.
@@ -323,7 +339,7 @@ PHPStan or Rector, are listed in `awesome-mate`_ and installed the same way:
 
     $ composer require --dev matesofmate/phpunit-extension
 
-The Composer plugin then runs ``mate discover``, which enables the extension and installs its
+Composer then runs ``mate discover``, which enables the extension and installs its
 skills. To write your own extension, see :doc:`mate/creating-extensions`.
 
 Backward Compatibility

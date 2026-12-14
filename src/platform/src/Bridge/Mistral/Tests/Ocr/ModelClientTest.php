@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\Mistral\Tests\Ocr;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Mistral\Embeddings;
 use Symfony\AI\Platform\Bridge\Mistral\Mistral;
+use Symfony\AI\Platform\Bridge\Mistral\ModelCatalog;
 use Symfony\AI\Platform\Bridge\Mistral\Ocr;
 use Symfony\AI\Platform\Bridge\Mistral\Ocr\ModelClient;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
@@ -33,7 +34,7 @@ final class ModelClientTest extends TestCase
         });
         $client = new ModelClient($http, 'test-key', 'https://mistral.example.test/');
         $client->request(new Ocr('mistral-ocr-latest'), ['type' => 'image_url', 'image_url' => 'https://example.com/photo.jpg']);
-        $platform = \Symfony\AI\Platform\Bridge\Mistral\Factory::createPlatform('test-key', $http, baseUrl: 'https://mistral.example.test/');
+        $platform = \Symfony\AI\Platform\Bridge\Mistral\Factory::createPlatform('test-key', $http, new ModelCatalog(), null, null, 'mistral', null, 'https://mistral.example.test/');
         $platform->invoke('mistral-ocr-latest', new \Symfony\AI\Platform\Message\Content\ImageUrl('https://example.com/photo.jpg'))->getResult();
         $this->assertSame(2, $http->getRequestsCount());
     }

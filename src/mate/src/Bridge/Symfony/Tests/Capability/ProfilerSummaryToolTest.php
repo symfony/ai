@@ -165,7 +165,7 @@ final class ProfilerSummaryToolTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('limit must be 0 or greater.');
 
-        $this->createTool()->summarizeTraffic(limit: -1);
+        $this->createTool()->summarizeTraffic(-1);
     }
 
     public function testNoProfilesGivesAnEmptySummary()
@@ -191,7 +191,7 @@ final class ProfilerSummaryToolTest extends TestCase
         $this->assertSame(3, $all['requests']);
         $this->assertSame(2, $all['failed']);
 
-        $api = $this->decode($tool->summarizeTraffic(context: 'api'));
+        $api = $this->decode($tool->summarizeTraffic(500, 'api'));
         $this->assertSame(2, $api['requests']);
         $this->assertSame(['GET 503 /api' => 1], $api['failing_requests_by_count']);
     }

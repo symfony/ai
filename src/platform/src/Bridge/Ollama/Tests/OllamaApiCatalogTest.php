@@ -62,7 +62,7 @@ final class OllamaApiCatalogTest extends TestCase
         $this->assertSame(['think' => false, 'temperature' => 0.2], $model->getOptions());
     }
 
-    public function testModelCatalogReturnsDecisionModelWithoutCapabilities()
+    public function testModelCatalogReturnsDecisionModelWithTheDecisionCapabilityOnly()
     {
         $httpClient = new MockHttpClient([
             new JsonMockResponse([
@@ -74,7 +74,7 @@ final class OllamaApiCatalogTest extends TestCase
 
         $this->assertInstanceOf(Decision::class, $model);
         $this->assertSame('nimble', $model->getName());
-        $this->assertSame([], $model->getCapabilities());
+        $this->assertSame([Capability::DECISION], $model->getCapabilities());
     }
 
     public function testModelCatalogPreservesVisionForDecisionModels()
@@ -86,7 +86,7 @@ final class OllamaApiCatalogTest extends TestCase
         $model = (new ModelCatalog($httpClient))->getModel('clef-flash');
 
         $this->assertInstanceOf(Decision::class, $model);
-        $this->assertSame([Capability::INPUT_IMAGE], $model->getCapabilities());
+        $this->assertSame([Capability::DECISION, Capability::INPUT_IMAGE], $model->getCapabilities());
     }
 
     public function testModelCatalogCanReturnDecisionModelsFromApi()
@@ -108,7 +108,7 @@ final class OllamaApiCatalogTest extends TestCase
 
         $models = (new ModelCatalog($httpClient))->getModels();
 
-        $this->assertSame(['class' => Decision::class, 'capabilities' => []], $models['nimble']);
+        $this->assertSame(['class' => Decision::class, 'capabilities' => [Capability::DECISION]], $models['nimble']);
         $this->assertSame(Ollama::class, $models['llama3']['class']);
     }
 
@@ -259,6 +259,47 @@ final class OllamaApiCatalogTest extends TestCase
             Capability::OUTPUT_AUDIO,
             Capability::TEXT_TO_SPEECH,
         ], $models['phonon']['capabilities']);
+    }
+
+    public function testGetModelsLeavesOutModelsWithUnsupportedCapabilities()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'models' => [
+                    ['name' => 'llama3', 'details' => []],
+                    ['name' => 'x/z-image-turbo', 'details' => []],
+                ],
+            ]),
+            new JsonMockResponse([
+                'capabilities' => ['completion', 'tools'],
+            ]),
+            new JsonMockResponse([
+                'capabilities' => ['image'],
+            ]),
+        ], 'http://127.0.0.1:11434');
+
+        $models = (new ModelCatalog($httpClient))->getModels();
+
+        $this->assertSame(['llama3'], array_keys($models));
+    }
+
+    public function testGetModelsStillFailsWhenTheServerReportsNoCapabilities()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'models' => [
+                    ['name' => 'llama3', 'details' => []],
+                ],
+            ]),
+            new JsonMockResponse([
+                'capabilities' => [],
+            ]),
+        ], 'http://127.0.0.1:11434');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Your Ollama server might be too old.');
+
+        (new ModelCatalog($httpClient))->getModels();
     }
 
     public function testModelCatalogCanReturnInsertModelsFromApi()

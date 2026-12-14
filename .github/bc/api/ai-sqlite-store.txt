@@ -2,7 +2,7 @@
 Symfony\AI\Store\Bridge\Sqlite\Metric: enum uses OskarStark\Enum\Trait\Comparable
 Symfony\AI\Store\Bridge\Sqlite\Metric::Cosine: case
 Symfony\AI\Store\Bridge\Sqlite\Metric::L2: case
-Symfony\AI\Store\Bridge\Sqlite\Store: final class implements Symfony\AI\Store\ManagedStoreInterface, Symfony\AI\Store\StoreInterface uses Symfony\AI\Store\Bridge\Sqlite\PdoConnectionTrait
+Symfony\AI\Store\Bridge\Sqlite\Store: final class implements Symfony\AI\Store\ManagedStoreInterface, Symfony\AI\Store\StoreInterface uses Symfony\AI\Store\Bridge\Sqlite\DocumentJsonTrait, Symfony\AI\Store\Bridge\Sqlite\PdoConnectionTrait
 Symfony\AI\Store\Bridge\Sqlite\Store::__construct(): public function __construct(PDO|string $connection, string $tableName, Symfony\AI\Store\Distance\DistanceCalculator $distanceCalculator = new \Symfony\AI\Store\Distance\DistanceCalculator(), array $connectionOptions = [])
 Symfony\AI\Store\Bridge\Sqlite\Store::add(): public function add(Symfony\AI\Store\Document\VectorDocumentInterface|array $documents): void
 Symfony\AI\Store\Bridge\Sqlite\Store::clear(): public function clear(array $options = []): void
@@ -17,7 +17,7 @@ Symfony\AI\Store\Bridge\Sqlite\Store::supports(): public function supports(strin
 Symfony\AI\Store\Bridge\Sqlite\StoreFactory: final class
 Symfony\AI\Store\Bridge\Sqlite\StoreFactory::create(): public static function create(string $dsn, string $tableName, Symfony\AI\Store\Distance\DistanceStrategy|null $strategy = null): Symfony\AI\Store\Bridge\Sqlite\Store
 Symfony\AI\Store\Bridge\Sqlite\StoreFactory::createVecStore(): public static function createVecStore(string $dsn, string $tableName, Symfony\AI\Store\Bridge\Sqlite\Metric $metric = \Symfony\AI\Store\Bridge\Sqlite\Metric::Cosine, int $dimensions = 1536): Symfony\AI\Store\Bridge\Sqlite\VecStore
-Symfony\AI\Store\Bridge\Sqlite\VecStore: final class implements Symfony\AI\Store\ManagedStoreInterface, Symfony\AI\Store\StoreInterface uses Symfony\AI\Store\Bridge\Sqlite\PdoConnectionTrait
+Symfony\AI\Store\Bridge\Sqlite\VecStore: final class implements Symfony\AI\Store\ManagedStoreInterface, Symfony\AI\Store\StoreInterface uses Symfony\AI\Store\Bridge\Sqlite\DocumentJsonTrait, Symfony\AI\Store\Bridge\Sqlite\PdoConnectionTrait
 Symfony\AI\Store\Bridge\Sqlite\VecStore::__construct(): public function __construct(PDO|string $connection, string $tableName, Symfony\AI\Store\Bridge\Sqlite\Metric $metric = \Symfony\AI\Store\Bridge\Sqlite\Metric::Cosine, int $dimensions = 1536, array $connectionOptions = [])
 Symfony\AI\Store\Bridge\Sqlite\VecStore::add(): public function add(Symfony\AI\Store\Document\VectorDocumentInterface|array $documents): void
 Symfony\AI\Store\Bridge\Sqlite\VecStore::clear(): public function clear(array $options = []): void

@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\SurrealDb\Store;
 use Symfony\AI\Store\Bridge\SurrealDb\StoreFactory;
 use Symfony\AI\Store\Document\VectorDocument;
+use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
@@ -107,7 +108,7 @@ final class StoreTest extends TestCase
             return new JsonMockResponse([['result' => null, 'status' => 'OK']], ['http_code' => 200]);
         }, 'http://127.0.0.1:8000');
 
-        $store = new Store($httpClient, 'test', 'test', 'test', 'test', 'movies', dimensions: 3);
+        $store = new Store($httpClient, 'test', 'test', 'test', 'test', 'movies', '_vectors', 'cosine', 3);
 
         $store->setup();
 
@@ -128,7 +129,7 @@ final class StoreTest extends TestCase
             return new JsonMockResponse([['result' => null, 'status' => 'OK']], ['http_code' => 200]);
         }, 'http://127.0.0.1:8000');
 
-        $store = new Store($httpClient, 'test', 'test', 'my_namespace', 'my_database', 'movies', dimensions: 3);
+        $store = new Store($httpClient, 'test', 'test', 'my_namespace', 'my_database', 'movies', '_vectors', 'cosine', 3);
 
         $store->setup(['forceDatabaseCreation' => true]);
 
@@ -485,7 +486,7 @@ final class StoreTest extends TestCase
             return new JsonMockResponse([['result' => [], 'status' => 'OK']], ['http_code' => 200]);
         }, 'http://127.0.0.1:8000');
 
-        $store = new Store($httpClient, 'test', 'test', 'test', 'test', 'movies', metric: 'euclidean');
+        $store = new Store($httpClient, 'test', 'test', 'test', 'test', 'movies', '_vectors', 'euclidean');
 
         iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
 
@@ -589,7 +590,7 @@ final class StoreTest extends TestCase
             return new JsonMockResponse([['result' => [], 'status' => 'OK']], ['http_code' => 200]);
         }, 'http://127.0.0.1:8000');
 
-        $store = new Store($httpClient, 'test', 'test', 'test', 'test', 'movies', dimensions: 3);
+        $store = new Store($httpClient, 'test', 'test', 'test', 'test', 'movies', '_vectors', 'cosine', 3);
 
         $operation($store);
 
@@ -608,6 +609,16 @@ final class StoreTest extends TestCase
         yield 'add' => [static fn (Store $store) => $store->add(new VectorDocument('a1', new Vector([0.1, 0.2, 0.3]))), 'http://127.0.0.1:8000/key/movies'];
         yield 'query' => [static fn (Store $store) => iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])))), 'http://127.0.0.1:8000/sql'];
         yield 'remove' => [static fn (Store $store) => $store->remove('a1'), 'http://127.0.0.1:8000/sql'];
+    }
+
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(new MockHttpClient(), 'test', 'test', 'test', 'test');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
     }
 
     public function testStoreReturnsTheDistanceAsScore()

@@ -63,7 +63,8 @@ final class Factory
                 new GenericEmbeddings\ResultConverter(),
             ],
             $modelCatalog,
-            eventDispatcher: $eventDispatcher,
+            null,
+            $eventDispatcher,
         );
     }
 

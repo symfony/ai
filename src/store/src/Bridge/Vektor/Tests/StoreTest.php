@@ -11,11 +11,15 @@
 
 namespace Symfony\AI\Store\Bridge\Vektor\Tests;
 
+use Centamiv\Vektor\Services\Indexer;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\Vektor\Store;
+use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
+use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Uid\Uuid;
@@ -34,13 +38,23 @@ final class StoreTest extends TestCase
         ]);
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(sys_get_temp_dir());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
+    }
+
     public function testStoreCannotDropUndefinedDirectory()
     {
         $filesystem = $this->createMock(Filesystem::class);
         $filesystem->expects($this->once())->method('exists')->willReturn(false);
         $filesystem->expects($this->never())->method('remove');
 
-        $store = new Store(sys_get_temp_dir(), filesystem: $filesystem);
+        $store = new Store(sys_get_temp_dir(), 1536, $filesystem);
 
         $store->drop();
     }
@@ -51,7 +65,7 @@ final class StoreTest extends TestCase
         $filesystem->expects($this->once())->method('exists')->willReturn(true);
         $filesystem->expects($this->once())->method('remove');
 
-        $store = new Store(sys_get_temp_dir(), filesystem: $filesystem);
+        $store = new Store(sys_get_temp_dir(), 1536, $filesystem);
 
         $store->drop();
     }
@@ -153,6 +167,93 @@ final class StoreTest extends TestCase
         ]);
 
         $this->assertCount(2, $store);
+
+        $store->drop();
+    }
+
+    #[DataProvider('provideUnsupportedIds')]
+    public function testAddRejectsUnsupportedIdsBeforeWritingAnyDocument(string $id, string $message)
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+
+        try {
+            $store->add([
+                new VectorDocument('doc-1', new Vector([1.0, 0.0, 0.0])),
+                new VectorDocument($id, new Vector([0.0, 1.0, 0.0])),
+            ]);
+            $this->fail('An unsupported id must be rejected.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertSame($message, $e->getMessage());
+        }
+
+        $this->assertCount(0, $store);
+
+        $store->drop();
+    }
+
+    #[DataProvider('provideUnsupportedIds')]
+    public function testRemoveRejectsUnsupportedIdsBeforeRemovingAnyDocument(string $id, string $message)
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+        $store->add(new VectorDocument('doc-1', new Vector([1.0, 0.0, 0.0])));
+
+        try {
+            $store->remove(['doc-1', $id]);
+            $this->fail('An unsupported id must be rejected.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertSame($message, $e->getMessage());
+        }
+
+        $this->assertCount(1, $store);
+
+        $store->drop();
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideUnsupportedIds(): iterable
+    {
+        yield 'trailing NUL byte' => ["doc-1\0", 'The Vektor store does not support NUL bytes in ids, "doc-1\0" given.'];
+        yield 'NUL byte in the middle' => ["doc\0-1", 'The Vektor store does not support NUL bytes in ids, "doc\0-1" given.'];
+        yield 'more than 36 bytes' => [str_repeat('a', 37), \sprintf('The Vektor store supports ids of at most 36 bytes, "%s" has 37.', str_repeat('a', 37))];
+        yield 'more than 36 bytes in fewer characters' => [str_repeat('é', 19), \sprintf('The Vektor store supports ids of at most 36 bytes, "%s" has 38.', str_repeat('é', 19))];
+    }
+
+    public function testAddRejectsMetadataThatCannotBeEncodedBeforeWritingAnyDocument()
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+
+        try {
+            $store->add([
+                new VectorDocument('doc-1', new Vector([1.0, 0.0, 0.0])),
+                new VectorDocument('doc-2', new Vector([0.0, 0.0, 1.0]), new Metadata(['title' => "\xB1\x31"])),
+            ]);
+            $this->fail('Metadata that cannot be encoded to JSON must be rejected.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Cannot encode the metadata of document "doc-2" to JSON: "Malformed UTF-8 characters, possibly incorrectly encoded".', $e->getMessage());
+            $this->assertInstanceOf(\JsonException::class, $e->getPrevious());
+        }
+
+        $this->assertCount(0, $store);
+
+        $store->drop();
+    }
+
+    public function testQueryReturnsEmptyMetadataForAVectorWithoutMetadata()
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+        (new Indexer())->insert('doc-1', [1.0, 0.0, 0.0]);
+
+        $documents = iterator_to_array($store->query(new VectorQuery(new Vector([1.0, 0.0, 0.0]))), false);
+
+        $this->assertCount(1, $documents);
+        $this->assertSame('doc-1', $documents[0]->getId());
+        $this->assertSame([], $documents[0]->getMetadata()->getArrayCopy());
 
         $store->drop();
     }

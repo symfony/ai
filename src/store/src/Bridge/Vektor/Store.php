@@ -22,6 +22,7 @@ use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
+use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
@@ -79,6 +80,11 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $documents = [$documents];
         }
 
+        foreach ($documents as $document) {
+            $this->validateId((string) $document->getId());
+            $this->validateMetadata($document);
+        }
+
         $indexer = new Indexer();
 
         foreach ($documents as $document) {
@@ -92,8 +98,16 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function remove(array|string $ids, array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if (\is_string($ids)) {
             $ids = [$ids];
+        }
+
+        foreach ($ids as $id) {
+            $this->validateId($id);
         }
 
         $indexer = new Indexer();
@@ -143,12 +157,34 @@ final class Store implements ManagedStoreInterface, StoreInterface
         return iterator_count((new VectorFile())->scan());
     }
 
+    private function validateId(string $id): void
+    {
+        // Vektor pads ids with NUL bytes to a fixed size and trims them when reading them back
+        if (str_contains($id, "\0")) {
+            throw new InvalidArgumentException(\sprintf('The Vektor store does not support NUL bytes in ids, "%s" given.', str_replace("\0", '\0', $id)));
+        }
+
+        if (\strlen($id) > Config::VECTOR_ID_SIZE) {
+            throw new InvalidArgumentException(\sprintf('The Vektor store supports ids of at most %d bytes, "%s" has %d.', Config::VECTOR_ID_SIZE, $id, \strlen($id)));
+        }
+    }
+
+    private function validateMetadata(VectorDocumentInterface $document): void
+    {
+        // Vektor 2.0.2+ writes the vector before encoding its metadata, so a failure there leaves it without metadata
+        try {
+            json_encode($document->getMetadata()->getArrayCopy(), \JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new RuntimeException(\sprintf('Cannot encode the metadata of document "%s" to JSON: "%s".', $document->getId(), $e->getMessage()), previous: $e);
+        }
+    }
+
     /**
      * @param array{
      *     id: string,
      *     score: float,
      *     vector: float[],
-     *     metadata: mixed[],
+     *     metadata: mixed[]|null,
      * } $data
      */
     private function convertToVectorDocument(array $data): VectorDocumentInterface
@@ -159,6 +195,6 @@ final class Store implements ManagedStoreInterface, StoreInterface
             ? new NullVector()
             : new Vector($data['vector']);
 
-        return new VectorDocument($id, $vector, new Metadata($data['metadata']), $data['score'] ?? null);
+        return new VectorDocument($id, $vector, new Metadata($data['metadata'] ?? []), $data['score'] ?? null);
     }
 }

@@ -78,7 +78,7 @@ final class StoreTest extends TestCase
             $createResponse,
         ]);
 
-        $store = new Store($httpClient, 'foo', dimensions: 768, metric: 'l1');
+        $store = new Store($httpClient, 'foo', '_vectors', 768, 'l1');
         $store->setup();
 
         $this->assertSame(2, $httpClient->getRequestsCount());
@@ -246,6 +246,16 @@ final class StoreTest extends TestCase
         $store->remove(['a', 'b']);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(new MockHttpClient(), 'foo');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
     }
 
     public function testStoreThrowsExceptionWhenBulkRemovalFails()

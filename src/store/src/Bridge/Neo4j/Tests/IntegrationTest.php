@@ -27,7 +27,7 @@ final class IntegrationTest extends AbstractStoreIntegrationTestCase
 {
     public function testDropKeepsTheRestOfTheDatabase()
     {
-        $store = StoreFactory::create('neo4j', 'drop_test_index', 'DropTestNode', 'http://127.0.0.1:7474', 'neo4j', 'symfonyai', dimensions: 3);
+        $store = StoreFactory::create('neo4j', 'drop_test_index', 'DropTestNode', 'http://127.0.0.1:7474', 'neo4j', 'symfonyai', null, 'embeddings', 3);
         $store->setup();
         $store->add(new VectorDocument('1', new Vector([0.1, 0.2, 0.3])));
 
@@ -64,7 +64,9 @@ final class IntegrationTest extends AbstractStoreIntegrationTestCase
             'http://127.0.0.1:7474',
             'neo4j',
             'symfonyai',
-            dimensions: 3,
+            null,
+            'embeddings',
+            3,
         );
     }
 }

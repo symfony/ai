@@ -1,0 +1,37 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:8799/v1/embeddings",
+                "signature": "b190a0964bd531471bf458127273c3db",
+                "signature_v2": "cb67da88545a0be3f13bad3617d496e3",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": {
+                    "model": "generic-embedding",
+                    "input": "Hello"
+                }
+            },
+            "response": {
+                "status": 429,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "retry-after": [
+                        "Wed, 21 Oct 2015 07:28:00 GMT"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\"error\":{\"message\":\"Too many requests.\"}}"
+            }
+        }
+    ]
+}

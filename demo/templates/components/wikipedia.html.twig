@@ -17,7 +17,7 @@
             {{ msg.welcome('Wikipedia Research', 'Ask me about any topic - I search and read Wikipedia in a background worker, and you watch every step of my research arrive via Mercure.') }}
         {% endfor %}
         {% if this.researching %}
-            {{ research.researching() }}
+            {{ research.researching(this.conversationId) }}
         {% endif %}
         <div id="loading-message" class="d-none">
             {{ msg.user([{text:''}]) }}

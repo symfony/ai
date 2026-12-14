@@ -1,48 +1,39 @@
 index:
     path: '/'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
-    defaults:
-        template:  'index.html.twig'
+    template: 'index.html.twig'
 
 blog:
     path: '/blog'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
+    template: 'chat.html.twig'
     defaults:
-        template:  'chat.html.twig'
         context: { chat: 'blog' }
 
 document:
     path: '/document'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
+    template: 'chat.html.twig'
     defaults:
-        template:  'chat.html.twig'
         context: { chat: 'document' }
 
 mcp:
     path: '/mcp'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
+    template: 'chat.html.twig'
     defaults:
-        template:  'chat.html.twig'
         context: { chat: 'mcp' }
 
 movies:
     path: '/movies'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
+    template: 'chat.html.twig'
     defaults:
-        template:  'chat.html.twig'
         context: { chat: 'movies' }
 
 crop:
     path: '/crop'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
-    defaults:
-        template:  'crop.html.twig'
+    template: 'crop.html.twig'
 
 recipe:
     path: '/recipe'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
+    template: 'chat.html.twig'
     defaults:
-        template:  'chat.html.twig'
         context: { chat: 'recipe' }
 
 recipe_assistant_reply:
@@ -51,16 +42,14 @@ recipe_assistant_reply:
 
 speech:
     path: '/speech'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
+    template: 'chat.html.twig'
     defaults:
-        template:  'chat.html.twig'
         context: { chat: 'speech' }
 
 stream:
     path: '/stream'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
+    template: 'chat.html.twig'
     defaults:
-        template:  'chat.html.twig'
         context: { chat: 'stream' }
 
 stream_assistant_reply:
@@ -69,23 +58,20 @@ stream_assistant_reply:
 
 video:
     path: '/video'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
+    template: 'chat.html.twig'
     defaults:
-        template:  'chat.html.twig'
         context: { chat: 'video' }
 
 wikipedia:
     path: '/wikipedia'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
+    template: 'chat.html.twig'
     defaults:
-        template:  'chat.html.twig'
         context: { chat: 'wikipedia' }
 
 youtube:
     path: '/youtube'
-    controller: 'Symfony\Bundle\FrameworkBundle\Controller\TemplateController'
+    template: 'chat.html.twig'
     defaults:
-        template:  'chat.html.twig'
         context: { chat: 'youtube' }
 
 # Load MCP routes conditionally based on configuration

@@ -18,11 +18,13 @@ use Symfony\AI\Platform\Result\Stream\AbstractStreamListener;
 use Symfony\AI\Platform\Result\Stream\CompleteEvent;
 use Symfony\AI\Platform\Result\Stream\Delta\PartialObjectDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
 use Symfony\AI\Platform\Result\Stream\DeltaEvent;
 use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
+use Symfony\Component\Validator\Constraints\GroupSequence;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
@@ -42,9 +44,15 @@ final class PartialObjectStreamListener extends AbstractStreamListener
 {
     private string $buffer = '';
     private ?string $lastHash = null;
+    private bool $hasToolCall = false;
     private ?ObjectResult $finalObjectResult = null;
     private ?ValidationException $validationException = null;
     private ?ValidatorInterface $validator = null;
+
+    /**
+     * @var string|list<string>|GroupSequence|null
+     */
+    private string|array|GroupSequence|null $validationGroups = null;
 
     private readonly SerializerInterface&DenormalizerInterface $serializer;
 
@@ -59,9 +67,13 @@ final class PartialObjectStreamListener extends AbstractStreamListener
         $this->serializer = $serializer;
     }
 
-    public function setValidator(?ValidatorInterface $validator): void
+    /**
+     * @param string|list<string>|GroupSequence|null $groups
+     */
+    public function setValidator(?ValidatorInterface $validator, string|array|GroupSequence|null $groups = null): void
     {
         $this->validator = $validator;
+        $this->validationGroups = $groups;
     }
 
     public function getFinalObjectResult(): ?ObjectResult
@@ -76,6 +88,12 @@ final class PartialObjectStreamListener extends AbstractStreamListener
     public function onDelta(DeltaEvent $event): void
     {
         $delta = $event->getDelta();
+
+        if ($delta instanceof ToolCallComplete) {
+            $this->hasToolCall = true;
+
+            return;
+        }
 
         if (!$delta instanceof TextDelta) {
             return;
@@ -115,7 +133,8 @@ final class PartialObjectStreamListener extends AbstractStreamListener
 
     public function onComplete(CompleteEvent $event): void
     {
-        if ('' === $this->buffer) {
+        // a round that ends in a tool call carries no answer yet, its text is narration
+        if ('' === $this->buffer || $this->hasToolCall) {
             return;
         }
 
@@ -131,7 +150,7 @@ final class PartialObjectStreamListener extends AbstractStreamListener
         }
 
         if (null !== $this->validator) {
-            $violations = $this->validator->validate($structure);
+            $violations = $this->validator->validate($structure, null, $this->validationGroups);
 
             if (0 !== \count($violations)) {
                 $this->validationException = new ValidationException($violations);

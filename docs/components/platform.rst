@@ -133,6 +133,7 @@ Supported Models & Platforms
   * `Meta's Llama`_ with `Azure`_, `Ollama`_, `Replicate`_, `AWS Bedrock`_ and `OpenRouter`_ as Platform
   * `Gemini`_ with `Google`_, `Vertex AI`_, `OpenRouter`_ and `Eden AI`_ as Platform
   * `Vertex AI Gen AI`_ with `Vertex AI`_ as Platform
+  * `MiniMax's Models`_ with `MiniMax`_ as Platform
   * `DeepSeek's R1`_ with `OpenRouter`_ as Platform
   * `Amazon's Nova`_ with `AWS Bedrock`_ as Platform
   * `Mistral's Mistral`_ with `Mistral`_, `OpenRouter`_ and `Eden AI`_ as Platform
@@ -156,8 +157,10 @@ Supported Models & Platforms
   * `OpenAI's GPT Image`_ with `OpenAI`_ as Platform (generation and editing)
   * `OpenAI's Whisper`_ with `OpenAI`_ and `Azure`_ as Platform
   * `Mistral OCR`_ with `Mistral`_ as Platform
-  * `TypeSafe's Jev`_ with `TypeSafe`_ and `OpenRouter`_ as Platform, see :doc:`platform/typesafe`
-  * Decision models (e.g. Ollama's ``nimble``) with `Ollama`_ and `OpenRouter`_ as Platform, queried with the ``Evaluation`` of the ``Decision`` bridge
+  * `Mistral Moderation`_ with `Mistral`_ as Platform
+  * Decision models (e.g. Gemini Decision 1, GPT-6 Luna, `TypeSafe's Jev`_ or Ollama's ``nimble``) with `Gemini`_,
+    `OpenAI`_, `TypeSafe`_, `Ollama`_, `OpenRouter`_ and OVHcloud as Platform,
+    see :doc:`platform/decision`
   * OCR and document parsing (invoices, resumes, identity documents) with `Eden AI`_ as Platform
   * `LM Studio Catalog`_ and `HuggingFace`_ Models  with `LM Studio`_ as Platform.
   * All models provided by `HuggingFace`_ can be listed with a command in the examples folder,
@@ -1605,6 +1608,39 @@ Code Examples
 * `OCR with Mistral (URL)`_
 * `OCR with Mistral (binary)`_
 
+Moderation
+----------
+
+Mistral's ``mistral-moderation-latest`` model tells whether a text falls into categories such
+as hate, violence, self-harm, personal data or jailbreaking. A string or a list of strings is
+sent to the ``/v1/moderations`` endpoint, a
+:class:`Symfony\\AI\\Platform\\Message\\MessageBag` or a list of them to
+``/v1/chat/moderations``, which classifies the last message of each conversation in the
+context of the previous ones. Both return a typed
+:class:`Symfony\\AI\\Platform\\Bridge\\Mistral\\Moderation\\Result\\ModerationResult`::
+
+    use Symfony\AI\Platform\Bridge\Mistral\Factory;
+    use Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\ModerationResult;
+
+    $platform = Factory::createPlatform($apiKey);
+
+    $result = $platform->invoke('mistral-moderation-latest', $userInput);
+
+    $moderation = $result->asObject(ModerationResult::class);
+
+    if ($moderation->isFlagged()) {
+        echo implode(', ', $moderation->getFlaggedCategories());
+    }
+
+The result holds one ``Verdict`` per text or per conversation. A category is flagged when its
+score is over the threshold Mistral set for it; read the scores of a verdict with
+``getScores()`` to apply your own thresholds instead.
+
+Code Examples
+~~~~~~~~~~~~~
+
+* `Moderation with Mistral`_
+
 Embeddings
 ----------
 
@@ -1800,10 +1836,9 @@ schemas, so discriminated sub-schemas (``anyOf``) are scoped the same way.
 Validating Structured Output
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-When using structured output, you might want to validate the generated data against some constraints. Symfony AI
-provides a ``ValidatorSubscriber`` that uses the Symfony Validator component for this purpose.
-
-To enable validation, register the ``ValidatorSubscriber`` with your platform's event dispatcher::
+The model fills the properties of your class, but it can still break your validation constraints. Register the
+``ValidatorSubscriber`` to validate the object with the Symfony Validator component. It needs the
+``symfony/validator`` package::
 
     use Symfony\AI\Platform\Exception\ValidationException;
     use Symfony\AI\Platform\StructuredOutput\PlatformSubscriber;
@@ -1815,16 +1850,129 @@ To enable validation, register the ``ValidatorSubscriber`` with your platform's 
     $dispatcher->addSubscriber(new ValidatorSubscriber());
 
     $platform = Factory::createPlatform($apiKey, eventDispatcher: $dispatcher);
+    $result = $platform->invoke('gpt-5-mini', $messages, ['response_format' => MathReasoning::class]);
 
     try {
-        $result = $platform->invoke('gpt-4o', $messages, ['response_format' => MathReasoning::class]);
+        $mathReasoning = $result->asObject();
     } catch (ValidationException $e) {
         $violations = $e->getViolations();
-        // handle violations
+        // ...
     }
 
-The ``ValidatorSubscriber`` will automatically validate any :class:`Symfony\\AI\\Platform\\Result\\ObjectResult` produced
-by the ``PlatformSubscriber``. To use this feature, make sure `symfony/validator` is installed in your project.
+The object is validated when you read the result, so ``asObject()`` throws the exception. In a Symfony application,
+the AI Bundle registers the subscriber for you when ``symfony/validator`` is installed.
+
+Validation Groups
+.................
+
+By default, the constraints of the ``Default`` group are validated. Use the ``validate_response`` option to choose
+other groups for one invocation::
+
+    use Symfony\Component\Validator\Constraints\GroupSequence;
+
+    $result = $platform->invoke('gpt-5-mini', $messages, [
+        'response_format' => Invoice::class,
+        // a group, a list of groups, a GroupSequence, or false to skip the validation
+        'validate_response' => new GroupSequence(['Default', 'strict']),
+    ]);
+
+The option applies to streamed structured output too.
+
+Retrying Invalid Answers
+........................
+
+A model can often fix its answer once it knows what was wrong. Use the ``validation_retries`` option to send the
+violations back to the model and ask it again::
+
+    $result = $platform->invoke('gpt-5-mini', $messages, [
+        'response_format' => ProductListing::class,
+        // number of new requests after a failed validation (0 by default)
+        'validation_retries' => 2,
+    ]);
+
+    $productListing = $result->asObject();
+
+For each retry, the subscriber adds the rejected answer and a message with the violations to the conversation. Then
+it calls the same provider again. The token usage of the result includes all requests. If the last answer is still
+invalid, ``asObject()`` throws a ``ValidationException`` with the violations of that answer.
+
+To retry every invocation, pass the number to the subscriber::
+
+    $dispatcher->addSubscriber(new ValidatorSubscriber(retries: 2));
+
+In a Symfony application, redefine the service of the subscriber:
+
+.. code-block:: yaml
+
+    # config/services.yaml
+    services:
+        ai.platform.structured_output.validator_subscriber:
+            class: Symfony\AI\Platform\StructuredOutput\Validator\ValidatorSubscriber
+            arguments:
+                $validator: '@validator'
+                $retries: 2
+                $violationFormatter: '@ai.platform.structured_output.violation_formatter'
+            tags: ['kernel.event_subscriber']
+
+.. warning::
+
+    Pass ``validate_response`` and ``validation_retries`` to ``invoke()``. As options of the model, they have no
+    effect and are sent to the provider.
+
+Retries have these limits:
+
+* The input must be a ``MessageBag``, because the subscriber adds messages to it.
+* Streamed structured output is never retried.
+* Only violations are retried. An answer that doesn't fit the types of your class throws a ``RuntimeException``.
+* When you populate an existing object, every answer is written to it, including the rejected ones.
+
+Each retry dispatches its own ``InvocationEvent`` and ``ResultEvent``. The ``ResultConvertedEvent`` or
+``ResultErrorEvent`` is dispatched once, after the last answer.
+
+Changing the Retry Message
+..........................
+
+The ``ViolationFormatter`` writes the message that lists the violations. Each one becomes a line like
+``- name: This value should not be blank.``.
+Pass your own template to change the text around them. The template must contain the ``{violations}`` placeholder::
+
+    use Symfony\AI\Platform\StructuredOutput\Validator\ViolationFormatter;
+
+    $formatter = new ViolationFormatter(<<<'TEXT'
+        The object you returned was rejected for these reasons:
+        {violations}
+
+        Send the whole object again and change only the values listed above.
+        TEXT);
+
+    $dispatcher->addSubscriber(new ValidatorSubscriber(retries: 2, violationFormatter: $formatter));
+
+The Validator component translates the violation messages. To translate the template too, pass a translatable
+message and a translator. The template is then translated on each retry, in the current locale of the translator::
+
+    use Symfony\Component\Translation\TranslatableMessage;
+
+    $formatter = new ViolationFormatter(new TranslatableMessage('ai.fix_violations', [], 'ai'), $translator);
+
+In a Symfony application, the AI Bundle registers the formatter as the
+``ai.platform.structured_output.violation_formatter`` service. Redefine this service to change the template, and pass
+the ``translator`` service if your template is translatable:
+
+.. code-block:: yaml
+
+    # config/services.yaml
+    services:
+        ai.platform.structured_output.violation_formatter:
+            class: Symfony\AI\Platform\StructuredOutput\Validator\ViolationFormatter
+            arguments:
+                $template: !service
+                    class: Symfony\Component\Translation\TranslatableMessage
+                    arguments: ['ai.fix_violations', [], 'ai']
+                $translator: '@translator'
+
+To build the message in your own way, implement
+:class:`Symfony\\AI\\Platform\\StructuredOutput\\Validator\\ViolationFormatterInterface` and pass it to the subscriber.
+In a Symfony application, define your class as the ``ai.platform.structured_output.violation_formatter`` service.
 
 Streaming Partial Objects
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1917,6 +2065,7 @@ Code Examples
 
 * `Structured Output with PHP class`_
 * `Structured Output with array`_
+* `Retrying invalid structured output`_
 * `Populating existing objects`_
 * `Partial JSON streaming via DeferredResult`_
 * `Streaming Structured Output`_
@@ -2446,6 +2595,8 @@ Code Examples
 .. _`Albert API`: https://github.com/etalab-ia/albert-api
 .. _`Albert`: https://alliance.numerique.gouv.fr/produit/produits-interminist%C3%A9rielles/albert-api/
 .. _`Mistral`: https://www.mistral.ai/
+.. _`MiniMax's Models`: https://platform.minimax.io/docs/guides/models-intro
+.. _`MiniMax`: https://platform.minimax.io
 .. _`Gemini Text Embeddings`: https://ai.google.dev/gemini-api/docs/embeddings
 .. _`Vertex AI Gen AI`: https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/inference
 .. _`Vertex AI Text Embeddings`: https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/text-embeddings-api
@@ -2459,6 +2610,7 @@ Code Examples
 .. _`OpenAI's GPT Image`: https://platform.openai.com/docs/guides/image-generation
 .. _`OpenAI's Whisper`: https://platform.openai.com/docs/guides/speech-to-text
 .. _`Mistral OCR`: https://docs.mistral.ai/api/endpoint/ocr
+.. _`Mistral Moderation`: https://docs.mistral.ai/studio/safety-moderation
 .. _`Mistral Voxtral TTS`: https://docs.mistral.ai/studio/audio/text-to-speech/overview
 .. _`HuggingFace`: https://huggingface.co/
 .. _`Mercure`: https://mercure.rocks/
@@ -2482,12 +2634,14 @@ Code Examples
 .. _`PDF Input with Claude`: https://github.com/symfony/ai/blob/main/examples/anthropic/pdf-input-binary.php
 .. _`OCR with Mistral (URL)`: https://github.com/symfony/ai/blob/main/examples/mistral/ocr-url.php
 .. _`OCR with Mistral (binary)`: https://github.com/symfony/ai/blob/main/examples/mistral/ocr-binary.php
+.. _`Moderation with Mistral`: https://github.com/symfony/ai/blob/main/examples/mistral/moderation.php
 .. _`Embeddings with OpenAI`: https://github.com/symfony/ai/blob/main/examples/openai/embeddings.php
 .. _`Embeddings with Voyage`: https://github.com/symfony/ai/blob/main/examples/voyage/text-embeddings.php
 .. _`Multimodal embeddings with Voyage`: https://github.com/symfony/ai/blob/main/examples/voyage/multimodal-embeddings.php
 .. _`Embeddings with Mistral`: https://github.com/symfony/ai/blob/main/examples/mistral/embeddings.php
 .. _`Structured Output with PHP class`: https://github.com/symfony/ai/blob/main/examples/openai/structured-output-math.php
 .. _`Structured Output with array`: https://github.com/symfony/ai/blob/main/examples/openai/structured-output-clock.php
+.. _`Retrying invalid structured output`: https://github.com/symfony/ai/blob/main/examples/openai/structured-output-validation-retry.php
 .. _`Populating existing objects`: https://github.com/symfony/ai/blob/main/examples/platform/structured-output-populate-object.php
 .. _`Partial JSON streaming via DeferredResult`: https://github.com/symfony/ai/blob/main/examples/platform/partial-json-stream.php
 .. _`Streaming Structured Output`: https://github.com/symfony/ai/blob/main/examples/platform/streaming-structured-output.php

@@ -380,13 +380,13 @@ Symfony\AI\Agent\Toolbox\ToolboxInterface: interface
 Symfony\AI\Agent\Toolbox\ToolboxInterface::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\ToolboxInterface::getTools(): public function getTools(): array
 Symfony\AI\Agent\Toolbox\TraceableToolbox: final class implements Symfony\AI\Agent\Toolbox\ToolboxInterface, Symfony\Contracts\Service\ResetInterface
-Symfony\AI\Agent\Toolbox\TraceableToolbox::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolboxInterface $toolbox, Symfony\Component\Stopwatch\Stopwatch|null $stopwatch = null)
+Symfony\AI\Agent\Toolbox\TraceableToolbox::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolboxInterface $toolbox, Symfony\Component\Stopwatch\Stopwatch|null $stopwatch = null, Symfony\AI\Platform\CallerStack|null $callerStack = null)
 Symfony\AI\Agent\Toolbox\TraceableToolbox::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\TraceableToolbox::getCalls(): public function getCalls(): array
 Symfony\AI\Agent\Toolbox\TraceableToolbox::getTools(): public function getTools(): array
 Symfony\AI\Agent\Toolbox\TraceableToolbox::reset(): public function reset(): void
 Symfony\AI\Agent\TraceableAgent: final class implements Symfony\AI\Agent\AgentInterface, Symfony\Contracts\Service\ResetInterface
-Symfony\AI\Agent\TraceableAgent::__construct(): public function __construct(Symfony\AI\Agent\AgentInterface $agent, Symfony\Component\Clock\ClockInterface $clock = new \Symfony\Component\Clock\MonotonicClock(), Symfony\Component\Stopwatch\Stopwatch|null $stopwatch = null)
+Symfony\AI\Agent\TraceableAgent::__construct(): public function __construct(Symfony\AI\Agent\AgentInterface $agent, Symfony\Component\Clock\ClockInterface $clock = new \Symfony\Component\Clock\MonotonicClock(), Symfony\Component\Stopwatch\Stopwatch|null $stopwatch = null, Symfony\AI\Platform\CallerStack|null $callerStack = null)
 Symfony\AI\Agent\TraceableAgent::call(): public function call(Symfony\AI\Platform\Message\MessageBag|Symfony\AI\Platform\Message\UserMessage|string $input, array $options = []): Symfony\AI\Agent\Execution\ExecutionInterface
 Symfony\AI\Agent\TraceableAgent::getCalls(): public function getCalls(): array
 Symfony\AI\Agent\TraceableAgent::getName(): public function getName(): string

@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Store\Tests\Document\Loader;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Store\Document\Loader\RssFeedLoader;
 use Symfony\AI\Store\Document\TextDocument;
@@ -147,5 +148,79 @@ XML;
         // UUIDs should be identical for same content
         $this->assertEquals($documents1[0]->getId(), $documents2[0]->getId());
         $this->assertEquals($documents1[1]->getId(), $documents2[1]->getId());
+    }
+
+    #[DataProvider('provideGuids')]
+    public function testLoadGeneratesSameIdWhenLoadingSameFeedTwice(?string $guid)
+    {
+        $firstId = $this->loadSingleDocumentId('https://feed-a.example/feed.xml', $guid);
+        $secondId = $this->loadSingleDocumentId('https://feed-a.example/feed.xml', $guid);
+
+        $this->assertTrue(Uuid::isValid($firstId));
+        $this->assertSame($firstId, $secondId);
+    }
+
+    #[DataProvider('provideGuids')]
+    public function testLoadGeneratesDifferentIdsForSameItemInDifferentFeeds(?string $guid)
+    {
+        $firstFeedId = $this->loadSingleDocumentId('https://feed-a.example/feed.xml', $guid);
+        $secondFeedId = $this->loadSingleDocumentId('https://feed-b.example/feed.xml', $guid);
+
+        $this->assertNotSame($firstFeedId, $secondFeedId);
+    }
+
+    #[DataProvider('provideGuids')]
+    public function testLoadDerivesIdsFromUuidNamespaceOption(?string $guid)
+    {
+        $defaultId = $this->loadSingleDocumentId('https://feed-a.example/feed.xml', $guid);
+        $namespacedId = $this->loadSingleDocumentId('https://feed-a.example/feed.xml', $guid, [
+            RssFeedLoader::OPTION_UUID_NAMESPACE => '6ba7b811-9dad-11d1-80b4-00c04fd430c8',
+        ]);
+
+        $this->assertNotSame($defaultId, $namespacedId);
+        if (null !== $guid) {
+            $this->assertNotSame($guid, $namespacedId);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function provideGuids(): iterable
+    {
+        yield 'uuid guid' => ['0b2a3c5e-8f1d-4a6b-9c7e-2d4f6a8b0c1e'];
+        yield 'url guid' => ['https://example.com/post-1'];
+        yield 'no guid' => [null];
+    }
+
+    /**
+     * @param array{uuid_namespace?: string} $options
+     */
+    private function loadSingleDocumentId(string $feedUrl, ?string $guid, array $options = []): string
+    {
+        $guidElement = null !== $guid ? '<guid isPermaLink="false">'.$guid.'</guid>' : '';
+        $feed = <<<XML
+            <?xml version="1.0" encoding="UTF-8" ?>
+            <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+                <channel>
+                    <title>Feed</title>
+                    <link>https://example.com/</link>
+                    <description>Feed</description>
+                    <item>
+                        <title>Post</title>
+                        <link>https://example.com/post-1</link>
+                        {$guidElement}
+                        <pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate>
+                        <description>Post content</description>
+                    </item>
+                </channel>
+            </rss>
+            XML;
+
+        $loader = new RssFeedLoader(new MockHttpClient([new MockResponse($feed)]));
+        $documents = iterator_to_array($loader->load($feedUrl, $options));
+        $this->assertCount(1, $documents);
+
+        return (string) $documents[0]->getId();
     }
 }

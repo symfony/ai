@@ -143,7 +143,7 @@ Symfony\AI\Store\Document\Transformer\TextSplitTransformer::transform(): public 
 Symfony\AI\Store\Document\Transformer\TextTrimTransformer: final class implements Symfony\AI\Store\Document\TransformerInterface
 Symfony\AI\Store\Document\Transformer\TextTrimTransformer::transform(): public function transform(iterable $documents, array $options = []): iterable
 Symfony\AI\Store\Document\VectorDocument: final class implements Symfony\AI\Store\Document\VectorDocumentInterface
-Symfony\AI\Store\Document\VectorDocument::__construct(): public function __construct(int|string $id, Symfony\AI\Platform\Vector\VectorInterface $vector, Symfony\AI\Store\Document\Metadata $metadata = new \Symfony\AI\Store\Document\Metadata(), float|null $score = null)
+Symfony\AI\Store\Document\VectorDocument::__construct(): public function __construct(int|string $id, Symfony\AI\Platform\Vector\VectorInterface $vector, Symfony\AI\Store\Document\Metadata $metadata = new \Symfony\AI\Store\Document\Metadata(), float|null $score = null) @stable-parameter-names
 Symfony\AI\Store\Document\VectorDocument::getId(): public function getId(): int|string
 Symfony\AI\Store\Document\VectorDocument::getMetadata(): public function getMetadata(): Symfony\AI\Store\Document\Metadata
 Symfony\AI\Store\Document\VectorDocument::getScore(): public function getScore(): float|null

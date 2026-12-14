@@ -74,7 +74,7 @@ class IsGrantedToolAttributeListener
             if (!$decision = $this->authChecker->isGranted($attribute->attribute, $subject, $accessDecision)) {
                 $message = $attribute->message ?: $accessDecision->getMessage();
 
-                $e = new AccessDeniedException($message, code: $attribute->exceptionCode ?? 403);
+                $e = new AccessDeniedException($message, null, $attribute->exceptionCode ?? 403);
                 $e->setAttributes([$attribute->attribute]);
                 $e->setSubject($subject);
                 $e->setAccessDecision($accessDecision);

@@ -527,6 +527,7 @@ deptrac:
       - PlatformComponent
       - GenericPlatform
     GeminiPlatform:
+      - DecisionPlatform
       - PlatformComponent
     GenericPlatform:
       - PlatformComponent
@@ -565,6 +566,7 @@ deptrac:
       - PlatformComponent
       - GenericPlatform
     OvhPlatform:
+      - DecisionPlatform
       - PlatformComponent
       - GenericPlatform
     PerplexityPlatform:

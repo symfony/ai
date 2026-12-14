@@ -110,12 +110,12 @@ final class RetrieveCommand extends Command
                 $io->section(\sprintf('Result #%d', $count));
 
                 $tableData = [
-                    ['ID', (string) $document->getId()],
+                    ['ID', self::toPlainText((string) $document->getId())],
                     ['Score', $document->getScore() ?? 'n/a'],
                 ];
 
                 if ($document->getMetadata()->hasSource()) {
-                    $tableData[] = ['Source', $document->getMetadata()->getSource()];
+                    $tableData[] = ['Source', self::toPlainText($document->getMetadata()->getSource())];
                 }
 
                 if ($document->getMetadata()->hasText()) {
@@ -123,7 +123,7 @@ final class RetrieveCommand extends Command
                     if (\strlen($text) > 200) {
                         $text = substr($text, 0, 200).'...';
                     }
-                    $tableData[] = ['Text', $text];
+                    $tableData[] = ['Text', self::toPlainText($text)];
                 }
 
                 $io->table([], $tableData);
@@ -145,5 +145,14 @@ final class RetrieveCommand extends Command
         }
 
         return Command::SUCCESS;
+    }
+
+    private static function toPlainText(string $value): string
+    {
+        // scrub first, so that control characters are stripped as whole code points
+        $value = preg_replace('/[\x00-\x08\x0B-\x1F\x7F-\x{9F}]/u', '', mb_scrub($value, 'UTF-8'));
+
+        // not OutputFormatter::escape(), whose output differs across the supported symfony/console versions
+        return addcslashes($value, '<>');
     }
 }

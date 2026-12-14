@@ -54,6 +54,7 @@ use Symfony\AI\McpBundle\Client\TransportFactory;
 use Symfony\AI\McpBundle\Command\DebugCommand;
 use Symfony\AI\McpBundle\Command\McpCommand;
 use Symfony\AI\McpBundle\Controller\McpController;
+use Symfony\AI\McpBundle\DependencyInjection\CachedElementLoaderPass;
 use Symfony\AI\McpBundle\DependencyInjection\McpAppPass;
 use Symfony\AI\McpBundle\DependencyInjection\McpPass;
 use Symfony\AI\McpBundle\Exception\LogicException;
@@ -64,6 +65,7 @@ use Symfony\AI\McpBundle\Session\FrameworkSessionStore;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
 use Symfony\Component\DependencyInjection\ChildDefinition;
+use Symfony\Component\DependencyInjection\Compiler\PassConfig;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -143,8 +145,9 @@ final class McpBundle extends AbstractBundle
     {
         // McpAppPass runs before McpPass so the bound app-renderer handler services it creates are
         // included in the handler service locators McpPass builds.
-        $container->addCompilerPass(new McpAppPass(), priority: 10);
+        $container->addCompilerPass(new McpAppPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 10);
         $container->addCompilerPass(new McpPass());
+        $container->addCompilerPass(new CachedElementLoaderPass());
     }
 
     /**
@@ -577,12 +580,12 @@ final class McpBundle extends AbstractBundle
             $container->register($id, NotificationBusInterface::class)
                 ->setFactory([CacheStoreFactory::class, 'notificationBus'])
                 ->setArguments([
-                    '$cache' => new Reference($subscriptions['cache_pool']),
+                    new Reference($subscriptions['cache_pool']),
                     // Namespaced per server: two servers left on the default pool would otherwise
                     // share one cursor, so each would read the other's notifications and their
                     // publishes would overwrite each other under the same sequence number.
-                    '$prefix' => \sprintf('mcp-%s-notifications.', $name),
-                    '$logger' => new Reference('logger'),
+                    \sprintf('mcp-%s-notifications.', $name),
+                    new Reference('logger'),
                 ])
                 ->addTag('monolog.logger', ['channel' => 'mcp']);
         }

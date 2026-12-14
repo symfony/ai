@@ -21,11 +21,13 @@ use Symfony\AI\Platform\Exception\ExceedContextSizeException;
 use Symfony\AI\Platform\Exception\IncompleteStreamException;
 use Symfony\AI\Platform\Exception\MalformedToolCallException;
 use Symfony\AI\Platform\Exception\MaxOutputTokensException;
+use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\FinishReason\FinishReason;
 use Symfony\AI\Platform\FinishReason\FinishReasonCase;
+use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Result\ChoiceResult;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
@@ -40,6 +42,7 @@ use Symfony\AI\Platform\Result\Stream\Delta\ToolCallStart;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolInputDelta;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -421,16 +424,14 @@ class ResultConverterTest extends TestCase
     public function testThrowsAuthenticationExceptionOnInvalidApiKey()
     {
         $converter = new ResultConverter();
-        $httpResponse = $this->createMock(ResponseInterface::class);
-        $httpResponse->method('getStatusCode')->willReturn(401);
-        $httpResponse->method('getContent')->willReturn(json_encode([
+        $httpResponse = $this->createResponse(json_encode([
             'error' => [
                 'message' => 'Invalid API key provided: sk-invalid',
             ],
-        ]));
+        ]), 401);
 
         $this->expectException(AuthenticationException::class);
-        $this->expectExceptionMessage('Invalid API key provided: sk-invalid');
+        $this->expectExceptionMessage('HTTP 401 returned for "https://api.example.com/v1/chat/completions": Invalid API key provided: sk-invalid');
 
         $converter->convert(new RawHttpResult($httpResponse));
     }
@@ -438,29 +439,25 @@ class ResultConverterTest extends TestCase
     public function testThrowsAuthenticationExceptionOnDetailOnlyErrorPayload()
     {
         $converter = new ResultConverter();
-        $httpResponse = self::createMock(ResponseInterface::class);
-        $httpResponse->method('getStatusCode')->willReturn(401);
-        $httpResponse->method('getContent')->willReturn(json_encode([
+        $httpResponse = $this->createResponse(json_encode([
             'detail' => 'User not found',
-        ]));
+        ]), 401);
 
         $this->expectException(AuthenticationException::class);
-        $this->expectExceptionMessage('User not found');
+        $this->expectExceptionMessage('HTTP 401 returned for "https://api.example.com/v1/chat/completions": User not found');
 
         $converter->convert(new RawHttpResult($httpResponse));
     }
 
-    public function testFallsBackToTheGenericMessageOnANonStringDetail()
+    public function testFormatsFastApiValidationDetailOnUnauthorized()
     {
         $converter = new ResultConverter();
-        $httpResponse = self::createMock(ResponseInterface::class);
-        $httpResponse->method('getStatusCode')->willReturn(401);
-        $httpResponse->method('getContent')->willReturn(json_encode([
+        $httpResponse = $this->createResponse(json_encode([
             'detail' => [['loc' => ['header', 'authorization'], 'msg' => 'Field required', 'type' => 'missing']],
-        ]));
+        ]), 401);
 
         $this->expectException(AuthenticationException::class);
-        $this->expectExceptionMessage('Authentication failed.');
+        $this->expectExceptionMessage('HTTP 401 returned for "https://api.example.com/v1/chat/completions": header.authorization: Field required');
 
         $converter->convert(new RawHttpResult($httpResponse));
     }
@@ -506,9 +503,7 @@ class ResultConverterTest extends TestCase
     public function testThrowsExceedContextSizeExceptionOnContextOverflow(array $error)
     {
         $converter = new ResultConverter();
-        $httpResponse = $this->createMock(ResponseInterface::class);
-        $httpResponse->method('getStatusCode')->willReturn(400);
-        $httpResponse->method('getContent')->willReturn(json_encode(['error' => $error]));
+        $httpResponse = $this->createResponse(json_encode(['error' => $error]), 400);
 
         $this->expectException(ExceedContextSizeException::class);
         $this->expectExceptionMessage($error['message']);
@@ -529,16 +524,14 @@ class ResultConverterTest extends TestCase
     public function testThrowsBadRequestExceptionOnBadRequestResponse()
     {
         $converter = new ResultConverter();
-        $httpResponse = $this->createMock(ResponseInterface::class);
-        $httpResponse->method('getStatusCode')->willReturn(400);
-        $httpResponse->method('getContent')->willReturn(json_encode([
+        $httpResponse = $this->createResponse(json_encode([
             'error' => [
                 'message' => 'Bad Request: invalid parameters',
             ],
-        ]));
+        ]), 400);
 
         $this->expectException(BadRequestException::class);
-        $this->expectExceptionMessage('Bad Request: invalid parameters');
+        $this->expectExceptionMessage('HTTP 400 returned for "https://api.example.com/v1/chat/completions": Bad Request: invalid parameters');
 
         $converter->convert(new RawHttpResult($httpResponse));
     }
@@ -546,15 +539,13 @@ class ResultConverterTest extends TestCase
     public function testKeepsTheProviderErrorCodeAndTypeOnBadRequest()
     {
         $converter = new ResultConverter();
-        $httpResponse = $this->createMock(ResponseInterface::class);
-        $httpResponse->method('getStatusCode')->willReturn(400);
-        $httpResponse->method('getContent')->willReturn(json_encode([
+        $httpResponse = $this->createResponse(json_encode([
             'error' => [
                 'message' => 'Parsing failed. The model generated output that could not be parsed.',
                 'type' => 'invalid_request_error',
                 'code' => 'tool_use_failed',
             ],
-        ]));
+        ]), 400);
 
         try {
             $converter->convert(new RawHttpResult($httpResponse));
@@ -568,11 +559,10 @@ class ResultConverterTest extends TestCase
     public function testThrowsBadRequestExceptionOnBadRequestResponseWithNoResponseBody()
     {
         $converter = new ResultConverter();
-        $httpResponse = $this->createMock(ResponseInterface::class);
-        $httpResponse->method('getStatusCode')->willReturn(400);
+        $httpResponse = $this->createResponse('', 400);
 
         $this->expectException(BadRequestException::class);
-        $this->expectExceptionMessage('Bad Request');
+        $this->expectExceptionMessage('HTTP 400 returned for "https://api.example.com/v1/chat/completions".');
 
         $converter->convert(new RawHttpResult($httpResponse));
     }
@@ -623,10 +613,147 @@ class ResultConverterTest extends TestCase
      */
     public static function provideNonStringErrorMessages(): iterable
     {
-        yield 'unauthorized' => [401, '{"message":["a","b"]}', AuthenticationException::class, 'Authentication failed.'];
-        yield 'bad request' => [400, '{"message":{"detail":[{"msg":"x"}]}}', BadRequestException::class, 'Bad Request'];
-        yield 'rate limit' => [429, '{"message":["a","b"]}', RateLimitExceededException::class, 'Rate limit exceeded.'];
-        yield 'server error' => [503, '{"error":{"message":{"detail":[{"msg":"x"}]}}}', ServerException::class, 'Server error (HTTP 503).'];
+        yield 'unauthorized' => [401, '{"message":["a","b"]}', AuthenticationException::class, 'HTTP 401 returned for "https://api.example.com/v1/chat/completions".'];
+        yield 'unauthorized non-string detail' => [401, '{"detail":{"foo":"bar"}}', AuthenticationException::class, 'HTTP 401 returned for "https://api.example.com/v1/chat/completions".'];
+        yield 'bad request' => [400, '{"message":{"detail":[{"msg":"x"}]}}', BadRequestException::class, 'HTTP 400 returned for "https://api.example.com/v1/chat/completions".'];
+        yield 'rate limit' => [429, '{"message":["a","b"]}', RateLimitExceededException::class, 'Rate limit exceeded. HTTP 429 returned for "https://api.example.com/v1/chat/completions".'];
+        yield 'server error' => [503, '{"error":{"message":{"detail":[{"msg":"x"}]}}}', ServerException::class, 'Server error (HTTP 503). HTTP 503 returned for "https://api.example.com/v1/chat/completions".'];
+    }
+
+    /**
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('provideStringErrorPayloads')]
+    public function testThrowsWithStringErrorPayload(int $statusCode, string $body, string $exception, string $expectedMessage)
+    {
+        $converter = new ResultConverter();
+        $httpResponse = $this->createResponse($body, $statusCode);
+
+        $this->expectException($exception);
+        $this->expectExceptionMessage($expectedMessage);
+
+        $converter->convert(new RawHttpResult($httpResponse));
+    }
+
+    /**
+     * @return iterable<string, array{int, string, class-string<\Throwable>, string}>
+     */
+    public static function provideStringErrorPayloads(): iterable
+    {
+        yield 'payment required' => [402, '{"error":"You have exceeded your monthly included credits."}', RuntimeException::class, 'HTTP 402 returned for "https://api.example.com/v1/chat/completions": You have exceeded your monthly included credits.'];
+        yield 'forbidden' => [403, '{"error":"Access to model is restricted"}', AuthenticationException::class, 'HTTP 403 returned for "https://api.example.com/v1/chat/completions": Access to model is restricted'];
+        yield 'not found' => [404, '{"error":"Model not found"}', ModelNotFoundException::class, 'HTTP 404 returned for "https://api.example.com/v1/chat/completions": Model not found'];
+        yield 'unprocessable entity' => [422, '{"error":"Unprocessable entity"}', BadRequestException::class, 'HTTP 422 returned for "https://api.example.com/v1/chat/completions": Unprocessable entity'];
+        yield 'service unavailable' => [503, '{"error":"Model is loading"}', ServerException::class, 'Server error (HTTP 503). HTTP 503 returned for "https://api.example.com/v1/chat/completions": Model is loading'];
+    }
+
+    public function testThrowsModelNotFoundExceptionOn404WithStructuredError()
+    {
+        $converter = new ResultConverter();
+        $httpResponse = $this->createResponse('{"error":{"code":"model_not_found","message":"The requested model does not exist"}}', 404);
+
+        $this->expectException(ModelNotFoundException::class);
+        $this->expectExceptionMessage('HTTP 404 returned for "https://api.example.com/v1/chat/completions": The requested model does not exist');
+
+        $converter->convert(new RawHttpResult($httpResponse));
+    }
+
+    /**
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('provideNonJsonErrorBodies')]
+    public function testThrowsPlatformExceptionOnNonJsonErrorBody(int $statusCode, string $body, string $exception, string $expectedMessage)
+    {
+        $converter = new ResultConverter();
+        $httpResponse = $this->createResponse($body, $statusCode);
+
+        $this->expectException($exception);
+        $this->expectExceptionMessage($expectedMessage);
+
+        $converter->convert(new RawHttpResult($httpResponse));
+    }
+
+    /**
+     * @return iterable<string, array{int, string, class-string<\Throwable>, string}>
+     */
+    public static function provideNonJsonErrorBodies(): iterable
+    {
+        yield '402 html' => [402, '<html><body>Payment Required</body></html>', RuntimeException::class, 'HTTP 402 returned for "https://api.example.com/v1/chat/completions".'];
+        yield '403 plain text' => [403, 'Forbidden', AuthenticationException::class, 'HTTP 403 returned for "https://api.example.com/v1/chat/completions".'];
+        yield '404 html' => [404, '<html><body>Not Found</body></html>', ModelNotFoundException::class, 'HTTP 404 returned for "https://api.example.com/v1/chat/completions".'];
+    }
+
+    #[DataProvider('provideStringErrorsInSuccessBody')]
+    public function testThrowsRuntimeExceptionOnStringErrorInSuccessBody(string $body, string $expectedMessage)
+    {
+        $converter = new ResultConverter();
+        $httpResponse = $this->createResponse($body, 200);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        $converter->convert(new RawHttpResult($httpResponse));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideStringErrorsInSuccessBody(): iterable
+    {
+        yield 'non-empty error' => ['{"error":"Upstream inference error"}', 'Upstream inference error'];
+        yield 'empty error' => ['{"error":""}', 'Response does not contain choices.'];
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
+    #[DataProvider('provideRetryAfterHeaders')]
+    public function testThrowsRateLimitExceededExceptionWithRetryAfterHeader(array $headers, ?int $retryAfter, string $body = '{"error":{"message":"Rate limit reached"}}')
+    {
+        $httpResponse = (new MockHttpClient(new MockResponse($body, [
+            'http_code' => 429,
+            'response_headers' => $headers,
+        ])))->request('POST', 'https://api.example.com/v1/chat/completions');
+
+        $exception = null;
+        try {
+            (new ResultConverter())->convert(new RawHttpResult($httpResponse));
+        } catch (RateLimitExceededException $e) {
+            $exception = $e;
+        }
+
+        $this->assertNotNull($exception);
+        $this->assertSame($retryAfter, $exception->getRetryAfter());
+        $this->assertSame('Rate limit exceeded. HTTP 429 returned for "https://api.example.com/v1/chat/completions": Rate limit reached', $exception->getMessage());
+    }
+
+    /**
+     * @return iterable<string, array{0: array<string, string>, 1: int|null, 2?: string}>
+     */
+    public static function provideRetryAfterHeaders(): iterable
+    {
+        yield 'seconds' => [['retry-after' => '7'], 7];
+        yield 'seconds with string error payload' => [['retry-after' => '7'], 7, '{"error":"Rate limit reached"}'];
+        yield 'zero seconds' => [['retry-after' => '0'], 0];
+        yield 'HTTP date' => [['retry-after' => 'Wed, 21 Oct 2015 07:28:00 GMT'], null];
+        yield 'negative seconds' => [['retry-after' => '-1'], null];
+        yield 'fractional seconds' => [['retry-after' => '1.5'], null];
+        yield 'non-numeric' => [['retry-after' => 'later'], null];
+    }
+
+    public function testThrowsRateLimitExceededExceptionWithoutRetryAfterHeader()
+    {
+        $converter = new ResultConverter();
+
+        $exception = null;
+        try {
+            $converter->convert(new RawHttpResult($this->createResponse('{"error":{"message":"Rate limit reached"}}', 429)));
+        } catch (RateLimitExceededException $e) {
+            $exception = $e;
+        }
+
+        $this->assertNotNull($exception);
+        $this->assertNull($exception->getRetryAfter());
     }
 
     public function testThrowsExceedContextSizeExceptionOnATopLevelErrorCode()
@@ -643,12 +770,10 @@ class ResultConverterTest extends TestCase
     public function testThrowsOnUnhandledErrorStatusBeforeStreaming()
     {
         $converter = new ResultConverter();
-        $httpResponse = $this->createMock(ResponseInterface::class);
-        $httpResponse->method('getStatusCode')->willReturn(404);
-        $httpResponse->method('getContent')->willReturn('404 page not found');
+        $httpResponse = $this->createResponse('{"error":"Payment required"}', 402);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Unexpected response code 404: "404 page not found"');
+        $this->expectExceptionMessage('HTTP 402 returned for "https://api.example.com/v1/chat/completions": Payment required');
 
         $converter->convert(new RawHttpResult($httpResponse), ['stream' => true]);
     }
@@ -656,9 +781,7 @@ class ResultConverterTest extends TestCase
     public function testThrowsServerExceptionOnServerErrorStatus()
     {
         $converter = new ResultConverter();
-        $httpResponse = $this->createMock(ResponseInterface::class);
-        $httpResponse->method('getStatusCode')->willReturn(503);
-        $httpResponse->method('getContent')->willReturn('{"error":{"message":"service unavailable"}}');
+        $httpResponse = $this->createResponse('{"error":{"message":"service unavailable"}}', 503);
 
         try {
             $converter->convert(new RawHttpResult($httpResponse), ['stream' => true]);
@@ -761,6 +884,95 @@ class ResultConverterTest extends TestCase
         $this->assertSame('call_1', $completed[0]->getId());
         $this->assertSame('get_weather', $completed[0]->getName());
         $this->assertSame(['city' => 'Beijing'], $completed[0]->getArguments());
+    }
+
+    public function testStreamingTextPrecedesTheToolCallOfTheSameChunk()
+    {
+        $events = [
+            ['choices' => [['index' => 0, 'delta' => ['reasoning_content' => 'I need the weather.']]]],
+            ['choices' => [['index' => 0, 'delta' => [
+                'content' => 'Let me check',
+                'tool_calls' => [
+                    ['index' => 0, 'id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'get_weather', 'arguments' => '{"city":"Beijing"}']],
+                ],
+            ]]]],
+            ['choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'tool_calls']]],
+        ];
+
+        $streamResult = (new ResultConverter())->convert(new InMemoryRawResult([], $events, $this->httpResponseStub()), ['stream' => true]);
+        $this->assertInstanceOf(StreamResult::class, $streamResult);
+
+        $this->assertSame([
+            ThinkingDelta::class,
+            ThinkingComplete::class,
+            TextDelta::class,
+            ToolCallStart::class,
+            ToolInputDelta::class,
+            ToolCallComplete::class,
+            MetadataDelta::class,
+        ], array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($streamResult->getContent(), false)));
+    }
+
+    public function testStreamingEmptyToolCallsDoNotSplitTheReasoning()
+    {
+        $events = [
+            ['choices' => [['index' => 0, 'delta' => ['reasoning_content' => 'I need ', 'tool_calls' => []]]]],
+            ['choices' => [['index' => 0, 'delta' => ['reasoning_content' => 'the weather.', 'tool_calls' => []]]]],
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['index' => 0, 'id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'get_weather', 'arguments' => '{"city":"Beijing"}']],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'tool_calls']]],
+        ];
+
+        $streamResult = (new ResultConverter())->convert(new InMemoryRawResult([], $events, $this->httpResponseStub()), ['stream' => true]);
+        $this->assertInstanceOf(StreamResult::class, $streamResult);
+
+        $thinkingCompletes = array_values(array_filter(iterator_to_array($streamResult->getContent(), false), static fn (DeltaInterface $delta): bool => $delta instanceof ThinkingComplete));
+        $this->assertCount(1, $thinkingCompletes);
+        $this->assertSame('I need the weather.', $thinkingCompletes[0]->getThinking());
+    }
+
+    /**
+     * @param list<array<string, mixed>> $deltas
+     */
+    #[DataProvider('provideReasoningAfterToolCallArguments')]
+    public function testStreamingReasoningAfterTheToolCallArgumentsIsStoredOnce(array $deltas)
+    {
+        $events = [
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['index' => 0, 'id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'get_weather', 'arguments' => '{"city":"Beijing"}']],
+            ]]]]],
+        ];
+        foreach ($deltas as $i => $delta) {
+            $events[] = ['choices' => [['index' => 0, 'delta' => $delta, 'finish_reason' => array_key_last($deltas) === $i ? 'tool_calls' : null]]];
+        }
+
+        $streamResult = (new ResultConverter())->convert(new InMemoryRawResult([], $events, $this->httpResponseStub()), ['stream' => true]);
+        $this->assertInstanceOf(StreamResult::class, $streamResult);
+
+        $this->assertSame([
+            ToolCallStart::class,
+            ToolInputDelta::class,
+            ThinkingDelta::class,
+            ThinkingComplete::class,
+            ToolCallComplete::class,
+            MetadataDelta::class,
+        ], array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($streamResult->getContent(), false)));
+
+        $content = $streamResult->getAssistantMessage()->getContent();
+        $this->assertCount(2, $content);
+        $this->assertInstanceOf(ToolCall::class, $content[0]);
+        $this->assertInstanceOf(Thinking::class, $content[1]);
+        $this->assertSame('That should do.', $content[1]->getContent());
+    }
+
+    /**
+     * @return iterable<string, array{list<array<string, mixed>>}>
+     */
+    public static function provideReasoningAfterToolCallArguments(): iterable
+    {
+        yield 'in a chunk of its own' => [[['reasoning_content' => 'That should do.'], []]];
+        yield 'in the terminal chunk' => [[['reasoning_content' => 'That should do.']]];
     }
 
     public function testStreamingToolCallsWithEmptyStringIdOnContinuationChunks()
@@ -911,6 +1123,85 @@ class ResultConverterTest extends TestCase
         $this->assertArrayHasKey('call_b', $byId);
         $this->assertSame('get_time', $byId['call_b']->getName());
         $this->assertSame(['tz' => 'CET'], $byId['call_b']->getArguments());
+    }
+
+    public function testStreamingToolCallsWithoutIndexContinueOnRepeatedIdOrBareFragment()
+    {
+        $converter = new ResultConverter();
+
+        $events = [
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['id' => 'call_a', 'type' => 'function', 'function' => ['name' => 'get_weather', 'arguments' => '{"city":']],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['id' => 'call_a', 'function' => ['arguments' => '"Paris"']],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['function' => ['arguments' => '}']],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['id' => 'call_b', 'type' => 'function', 'function' => ['name' => 'get_time', 'arguments' => '{"tz":"CET"}']],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'stop']]],
+        ];
+
+        $streamResult = $converter->convert(new InMemoryRawResult([], $events, $this->httpResponseStub()), ['stream' => true]);
+
+        $chunks = [];
+        foreach ($streamResult->getContent() as $part) {
+            $chunks[] = $part;
+        }
+
+        $toolCallStarts = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolCallStart));
+        $this->assertSame(['call_a', 'call_b'], array_map(static fn (ToolCallStart $start): string => $start->getId(), $toolCallStarts));
+
+        $toolInputDeltas = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolInputDelta));
+        $this->assertSame([['call_a', '{"city":'], ['call_a', '"Paris"'], ['call_a', '}'], ['call_b', '{"tz":"CET"}']], array_map(static fn (ToolInputDelta $delta): array => [$delta->getId(), $delta->getPartialJson()], $toolInputDeltas));
+
+        $toolCallCompletes = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolCallComplete));
+        $this->assertCount(1, $toolCallCompletes);
+        $completed = $toolCallCompletes[0]->getToolCalls();
+        $this->assertCount(2, $completed);
+        $this->assertSame(['city' => 'Paris'], $completed[0]->getArguments());
+        $this->assertSame(['tz' => 'CET'], $completed[1]->getArguments());
+    }
+
+    public function testStreamingParallelToolCallsWithProviderIndexInOneChunk()
+    {
+        $converter = new ResultConverter();
+
+        $events = [
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['index' => 1, 'id' => 'call_b', 'type' => 'function', 'function' => ['name' => 'get_time', 'arguments' => '']],
+                ['index' => 0, 'id' => 'call_a', 'type' => 'function', 'function' => ['name' => 'get_weather', 'arguments' => '']],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => ['tool_calls' => [
+                ['index' => 0, 'function' => ['arguments' => '{"city":"Paris"}']],
+                ['index' => 1, 'function' => ['arguments' => '{"tz":"CET"}']],
+            ]]]]],
+            ['choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'tool_calls']]],
+        ];
+
+        $streamResult = $converter->convert(new InMemoryRawResult([], $events, $this->httpResponseStub()), ['stream' => true]);
+
+        $chunks = [];
+        foreach ($streamResult->getContent() as $part) {
+            $chunks[] = $part;
+        }
+
+        $toolInputDeltas = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolInputDelta));
+        $this->assertSame([['call_a', '{"city":"Paris"}'], ['call_b', '{"tz":"CET"}']], array_map(static fn (ToolInputDelta $delta): array => [$delta->getId(), $delta->getPartialJson()], $toolInputDeltas));
+
+        $toolCallCompletes = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolCallComplete));
+        $this->assertCount(1, $toolCallCompletes);
+
+        $byId = [];
+        foreach ($toolCallCompletes[0]->getToolCalls() as $toolCall) {
+            $byId[$toolCall->getId()] = $toolCall->getArguments();
+        }
+        ksort($byId);
+
+        $this->assertSame(['call_a' => ['city' => 'Paris'], 'call_b' => ['tz' => 'CET']], $byId);
     }
 
     public function testStreamingThrowsWhenFinishReasonIsMissing()

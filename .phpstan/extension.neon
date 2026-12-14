@@ -45,3 +45,11 @@ services:
         class: Symfony\AI\PHPStan\Deprecation\VirtualArgumentIgnoreExtension
         tags:
             - phpstan.ignoreErrorExtension
+    -
+        class: Symfony\AI\PHPStan\ForbidNamedArgumentsRule
+        tags:
+            - phpstan.rules.rule
+    -
+        class: Symfony\AI\PHPStan\ForbidNamedServiceArgumentsRule
+        tags:
+            - phpstan.rules.rule

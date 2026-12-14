@@ -49,7 +49,7 @@ Setup
     **Options:**
 
     ``--composer``
-        Compact output. Used by the Composer plugin.
+        Compact output, and failures are reported as a warning with a successful exit. Used by Composer scripts.
 
     ``--ignore-missing-file``
         Exit successfully without doing anything when ``mate/extensions.php`` does not exist.

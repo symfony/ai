@@ -71,7 +71,7 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesWithLimit()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(limit: 2));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(2));
 
         $this->assertArrayHasKey('profiles', $result);
         $this->assertCount(2, $result['profiles']);
@@ -79,7 +79,7 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesSaysWhenItReturnedOnlyAPage()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(limit: 2));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(2));
 
         $this->assertSame(3, $result['total']);
         $this->assertTrue($result['truncated']);
@@ -97,7 +97,7 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesWithLimitEqualToTotalIsNotTruncated()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(limit: 3));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(3));
 
         $this->assertFalse($result['truncated']);
         $this->assertCount(3, $result['profiles']);
@@ -105,14 +105,14 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesPutsTheCountsBeforeTheProfiles()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(limit: 1));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(1));
 
         $this->assertSame(['total', 'truncated', 'profiles'], array_keys($result));
     }
 
     public function testListProfilesWithLimitZeroReturnsEveryProfile()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(limit: 0));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(0));
 
         $this->assertSame(3, $result['total']);
         $this->assertFalse($result['truncated']);
@@ -124,12 +124,12 @@ final class ProfilerToolTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('limit must be 0 or greater.');
 
-        $this->tool->listProfiles(limit: -1);
+        $this->tool->listProfiles(-1);
     }
 
     public function testListProfilesCountsTheFilteredTotal()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(limit: 1, method: 'POST'));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(1, 'POST'));
 
         $this->assertSame(1, $result['total']);
         $this->assertFalse($result['truncated']);
@@ -138,7 +138,7 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesCountsTheFilteredTotalWhenTruncated()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(limit: 1, method: 'GET'));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(1, 'GET'));
 
         $this->assertSame(2, $result['total']);
         $this->assertTrue($result['truncated']);
@@ -147,7 +147,7 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesWithNoMatchIsNotTruncated()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(statusCode: 418));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(20, null, null, null, 418));
 
         $this->assertSame(0, $result['total']);
         $this->assertFalse($result['truncated']);
@@ -156,7 +156,7 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesFilterByMethod()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(method: 'POST'));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(20, 'POST'));
 
         $this->assertArrayHasKey('profiles', $result);
         $profiles = $result['profiles'];
@@ -166,7 +166,7 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesFilterByStatusCode()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(statusCode: 404));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(20, null, null, null, 404));
 
         $this->assertArrayHasKey('profiles', $result);
         $profiles = $result['profiles'];
@@ -176,7 +176,7 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesFilterByUrl()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(url: 'users'));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(20, null, 'users'));
 
         $this->assertArrayHasKey('profiles', $result);
         $this->assertCount(2, $result['profiles']);
@@ -184,7 +184,7 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesFilterByIp()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(ip: '127.0.0.1'));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(20, null, null, '127.0.0.1'));
 
         $this->assertArrayHasKey('profiles', $result);
         $this->assertCount(2, $result['profiles']);
@@ -192,7 +192,7 @@ final class ProfilerToolTest extends TestCase
 
     public function testListProfilesFilterByRoute()
     {
-        $result = $this->decodeUntrusted($this->tool->listProfiles(url: '/api/users'));
+        $result = $this->decodeUntrusted($this->tool->listProfiles(20, null, '/api/users'));
 
         $this->assertArrayHasKey('profiles', $result);
         $this->assertCount(2, $result['profiles']);
@@ -584,7 +584,7 @@ final class ProfilerToolTest extends TestCase
     {
         $tool = $this->createTriageTool();
 
-        $result = $this->decodeUntrusted($tool->triage(token: 'newest'));
+        $result = $this->decodeUntrusted($tool->triage(null, 'newest'));
 
         $this->assertSame(54, $result['db']['query_count']);
         $this->assertSame(31, $result['db']['duplicate_query_count']);
@@ -598,7 +598,7 @@ final class ProfilerToolTest extends TestCase
     {
         $tool = $this->createTriageTool();
 
-        $result = $this->decodeUntrusted($tool->triage(token: 'newest'));
+        $result = $this->decodeUntrusted($tool->triage(null, 'newest'));
 
         $slowest = $result['db']['slowest_queries'];
         $this->assertCount(5, $slowest);
@@ -615,7 +615,7 @@ final class ProfilerToolTest extends TestCase
     {
         $tool = $this->createTriageTool();
 
-        $result = $this->decodeUntrusted($tool->triage(token: 'small'));
+        $result = $this->decodeUntrusted($tool->triage(null, 'small'));
 
         $this->assertCount(2, $result['db']['slowest_queries']);
         $this->assertFalse($result['db']['slowest_queries_truncated']);
@@ -625,7 +625,7 @@ final class ProfilerToolTest extends TestCase
     {
         $tool = $this->createTriageTool();
 
-        $result = $this->decodeUntrusted($tool->triage(url: '/legacy'));
+        $result = $this->decodeUntrusted($tool->triage('/legacy'));
 
         $this->assertSame('older', $result['token']);
         $this->assertSame('/legacy', $result['url']);
@@ -635,7 +635,7 @@ final class ProfilerToolTest extends TestCase
     {
         $tool = $this->createTriageTool();
 
-        $result = $this->decodeUntrusted($tool->triage(token: 'small'));
+        $result = $this->decodeUntrusted($tool->triage(null, 'small'));
 
         $this->assertArrayHasKey('db', $result);
         $this->assertArrayNotHasKey('exception', $result);
@@ -647,7 +647,7 @@ final class ProfilerToolTest extends TestCase
     {
         $tool = $this->createTriageTool();
 
-        $result = $this->decodeUntrusted($tool->triage(token: 'newest'));
+        $result = $this->decodeUntrusted($tool->triage(null, 'newest'));
 
         $this->assertArrayNotHasKey('unformatted', $result);
     }
@@ -656,7 +656,7 @@ final class ProfilerToolTest extends TestCase
     {
         $tool = $this->createTriageTool();
 
-        $result = $this->decodeUntrusted($tool->triage(token: 'older'));
+        $result = $this->decodeUntrusted($tool->triage(null, 'older'));
 
         $this->assertTrue($result['exception']['has_exception']);
         $this->assertSame('RuntimeException', $result['exception']['class']);
@@ -669,7 +669,7 @@ final class ProfilerToolTest extends TestCase
         $this->expectException(ProfileNotFoundException::class);
         $this->expectExceptionMessage('Profile not found for token: "nonexistent"');
 
-        $tool->triage(token: 'nonexistent');
+        $tool->triage(null, 'nonexistent');
     }
 
     public function testTriageThrowsExceptionWhenNoProfileMatchesTheUrl()
@@ -679,7 +679,7 @@ final class ProfilerToolTest extends TestCase
         $this->expectException(ProfileNotFoundException::class);
         $this->expectExceptionMessage('No profile found for url "/never-requested"');
 
-        $tool->triage(url: '/never-requested');
+        $tool->triage('/never-requested');
     }
 
     public function testTriageThrowsExceptionWhenProfilerStorageIsEmpty()

@@ -115,7 +115,7 @@ final class RegexSplitTransformerTest extends TestCase
 
     public function testKeepDelimiterFalseExcludesHeadingFromContent()
     {
-        $transformer = new RegexSplitTransformer(self::MARKDOWN_HEADING_PATTERN, keepDelimiter: false);
+        $transformer = new RegexSplitTransformer(self::MARKDOWN_HEADING_PATTERN, false);
         $document = new TextDocument(Uuid::v4(), "## Section A\nContent A.");
 
         $chunks = iterator_to_array($transformer->transform([$document]));

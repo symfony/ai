@@ -51,7 +51,8 @@ final class RssFeedLoader implements LoaderInterface
             throw new InvalidArgumentException(\sprintf('"%s" requires a URL as source, null given.', self::class));
         }
 
-        $uuidNamespace = Uuid::fromString($options[self::OPTION_UUID_NAMESPACE] ?? $this->uuidNamespace);
+        // A guid is only unique within its feed, so ids are scoped to the feed URL
+        $feedNamespace = Uuid::v5(Uuid::fromString($options[self::OPTION_UUID_NAMESPACE] ?? $this->uuidNamespace), $source);
 
         try {
             $xml = $this->httpClient->request('GET', $source, [
@@ -68,7 +69,7 @@ final class RssFeedLoader implements LoaderInterface
             $node = new Crawler($item);
             $guid = $node->filterXpath('node()/guid')->count() > 0 ? $node->filterXpath('node()/guid')->text() : null;
             $link = $node->filterXpath('node()/link')->text();
-            $id = null !== $guid && Uuid::isValid($guid) ? Uuid::fromString($guid) : Uuid::v5($uuidNamespace, $guid ?? $link);
+            $id = Uuid::v5($feedNamespace, $guid ?? $link);
             $author = $node->filterXpath('node()/dc:creator')->count() > 0 ? $node->filterXpath('node()/dc:creator')->text() : null;
             $content = $node->filterXpath('node()/content:encoded')->count() > 0 ? $node->filterXpath('node()/content:encoded')->text() : null;
 

@@ -4,10 +4,16 @@ CHANGELOG
 1.0
 ---
 
+ * Add the `validate_response` option to validate structured output against validation groups or a `GroupSequence`, or to skip the validation with `false`
+ * Add the `validation_retries` option to hand the violations of structured output back to the model and let it answer again, with the message built by a `StructuredOutput\Validator\ViolationFormatterInterface`, `ViolationFormatter` by default
+ * Add `Result\DeferredResult::getOptions()`
  * Add `getProviderCode()` and `getErrorType()` to `BadRequestException`, read from the error body by `HttpStatusErrorHandlingTrait`, so a provider error that is worth a retry (e.g. Groq's `tool_use_failed`) can be told apart without parsing the message
  * Add `Capability::OUTPUT_VIDEO`
  * Add the status code and the request URL, without its query and credentials, to the message of the exceptions `HttpStatusErrorHandlingTrait` throws
  * Throw a `BadRequestException` on HTTP 422 in `HttpStatusErrorHandlingTrait` and read the `detail` of FastAPI error bodies, which Mistral sends for validation errors
+ * Accept strings and `Stringable` objects in the constructor of `Message\Content\Collection`, wrapped into `Text`
+ * Add the `Decision\Question\*` and `Decision\Answer\*` classes, moved from the Decision bridge
+ * Add the `questions` option and `Capability::DECISION` for decision models: the contract normalizes the questions with `Contract::createQuestionsOption()`, and a model without the capability throws `MissingModelSupportException::forDecision()`
  * Add the serving provider to `InvocationEvent` and `ResultEvent`, as `ResultConvertedEvent` and `ResultErrorEvent` already have it, so a listener can attribute these events to the provider serving the call
  * Stream the string answers of `Test\MockPlatformFactory` word by word when the invocation has the `stream` option
  * Add `PlatformOptions::HTTP_OPTIONS`, the options of the HTTP request sent to the provider for a single invocation, like `timeout` or `max_duration`, supported by every model client calling its provider over HTTP

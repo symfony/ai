@@ -222,7 +222,8 @@ final class ApiClient
     {
         return new Model(
             $data['id'],
-            options: [
+            [],
+            [
                 'tags' => isset($data['pipeline_tag']) ? [$data['pipeline_tag']] : [],
             ],
         );

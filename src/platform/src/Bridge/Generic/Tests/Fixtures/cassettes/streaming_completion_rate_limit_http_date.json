@@ -1,0 +1,34 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:8799/v1/chat/completions",
+                "signature": "730fa0bbf0bc499954c8920608f81d0a",
+                "signature_v2": "1335b6d4d8fb98e556740303c74ca2f2",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"stream\":true,\"stream_options\":{\"include_usage\":true},\"messages\":[{\"role\":\"user\",\"content\":\"Hello\"}],\"model\":\"gpt-oss-120b\"}"
+            },
+            "response": {
+                "status": 429,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "retry-after": [
+                        "Wed, 21 Oct 2015 07:28:00 GMT"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\"error\":{\"message\":\"Too many requests.\"}}"
+            }
+        }
+    ]
+}

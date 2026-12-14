@@ -53,14 +53,14 @@ class ResultConverter implements ResultConverterInterface
             $errorCode = $error['error']['code'] ?? $error['code'] ?? null;
             $errorType = $error['error']['type'] ?? $error['type'] ?? null;
 
-            throw new BadRequestException(\is_string($errorMessage) ? $errorMessage : 'Bad Request', providerCode: \is_string($errorCode) ? $errorCode : null, errorType: \is_string($errorType) ? $errorType : null);
+            throw new BadRequestException(\is_string($errorMessage) ? $errorMessage : 'Bad Request', 0, null, \is_string($errorCode) ? $errorCode : null, \is_string($errorType) ? $errorType : null);
         }
 
         if (429 === $response->getStatusCode()) {
             $retryAfter = $response->getHeaders(false)['retry-after'][0] ?? null;
             $error = json_decode($response->getContent(false), true);
             $errorMessage = $error['error']['message'] ?? $error['message'] ?? null;
-            throw new RateLimitExceededException(null !== $retryAfter ? (int) $retryAfter : null, \is_string($errorMessage) ? $errorMessage : null);
+            throw new RateLimitExceededException(null !== $retryAfter && ctype_digit($retryAfter) ? (int) $retryAfter : null, \is_string($errorMessage) ? $errorMessage : null);
         }
 
         if (($code = $response->getStatusCode()) >= 500) {

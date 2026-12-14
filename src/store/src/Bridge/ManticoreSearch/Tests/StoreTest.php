@@ -40,6 +40,16 @@ final class StoreTest extends TestCase
         ]);
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(new MockHttpClient(), 'bar', 'random');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
+    }
+
     public function testStoreCannotSetupOnInvalidResponse()
     {
         $httpClient = new MockHttpClient([

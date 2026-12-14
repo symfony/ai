@@ -21,8 +21,8 @@ use Symfony\Component\Finder\Finder;
  *
  * The sub-loaders are injected as a map of lowercase file extension (without the leading dot) to a
  * {@see LoaderInterface}, e.g. `['md' => new MarkdownLoader(), 'json' => new JsonFileLoader(...)]`.
- * Files whose extension has no registered loader are skipped. Set `$recursive` to false to only load
- * the files located directly in the given directory.
+ * Files whose extension has no registered loader are skipped, and so are symlinks resolving outside the
+ * directory. Set `$recursive` to false to only load the files located directly in the given directory.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
@@ -58,13 +58,15 @@ final class DirectoryLoader implements LoaderInterface
             throw new RuntimeException('For using the DirectoryLoader, the Symfony Finder component is required. Try running "composer require symfony/finder".');
         }
 
-        if (null === $source || !is_dir($source)) {
+        if (null === $source || !is_dir($source) || false === $directory = realpath($source)) {
             throw new InvalidArgumentException(\sprintf('DirectoryLoader requires an existing directory as source, "%s" given.', $source ?? 'null'));
         }
 
+        $directoryPrefix = rtrim($directory, \DIRECTORY_SEPARATOR).\DIRECTORY_SEPARATOR;
+
         $finder = (new Finder())
             ->files()
-            ->in($source)
+            ->in($directory)
             ->sortByName();
 
         if (!$this->recursive) {
@@ -77,7 +79,13 @@ final class DirectoryLoader implements LoaderInterface
                 continue;
             }
 
-            yield from $this->loaders[$extension]->load($file->getRealPath(), $options);
+            // Finder yields symlinks and special files, only regular files inside the directory are loaded
+            $realPath = $file->getRealPath();
+            if (false === $realPath || !str_starts_with($realPath, $directoryPrefix) || !is_file($realPath)) {
+                continue;
+            }
+
+            yield from $this->loaders[$extension]->load($realPath, $options);
         }
     }
 }

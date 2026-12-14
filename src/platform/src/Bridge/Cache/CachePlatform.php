@@ -113,7 +113,7 @@ final class CachePlatform implements PlatformInterface
 
             return [
                 'result' => $this->serializer->normalize($result),
-                'raw_data' => $deferredResult->getRawResult()->getData(),
+                'raw_data' => ($result->getRawResult() ?? $deferredResult->getRawResult())->getData(),
                 'metadata' => $result->getMetadata()->all(),
                 'cached_at' => $this->clock->now()->getTimestamp(),
                 'cache_key' => $cacheKey,
@@ -122,20 +122,19 @@ final class CachePlatform implements PlatformInterface
 
         $restoredResult = $this->serializer->denormalize($cached['result'], ResultInterface::class);
 
-        $restoredResult->getMetadata()->set([
-            ...$cached['metadata'],
-            'cached' => true,
-            'cache_key' => $cached['cache_key'],
-            'cached_at' => $cached['cached_at'],
-        ]);
-
         $result = new DeferredResult(
             new PlainConverter($restoredResult),
             new InMemoryRawResult($cached['raw_data']),
             $options,
         );
 
-        $result->getMetadata()->merge($restoredResult->getMetadata());
+        // Only set here, DeferredResult merges it into the restored result.
+        $result->getMetadata()->set([
+            ...$cached['metadata'],
+            'cached' => true,
+            'cache_key' => $cached['cache_key'],
+            'cached_at' => $cached['cached_at'],
+        ]);
 
         return $result;
     }

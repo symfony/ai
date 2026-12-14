@@ -463,7 +463,7 @@ final class StoreTest extends TestCase
             ->with($this->stringContains('`embedding` VECTOR(768) NOT NULL'))
             ->willReturn(0);
 
-        $store = new Store($pdo, 'embeddings_table', 'embedding_index', 'embedding', dimensions: 768);
+        $store = new Store($pdo, 'embeddings_table', 'embedding_index', 'embedding', Metric::Euclidean, 768);
         $store->setup();
     }
 
@@ -516,6 +516,19 @@ final class StoreTest extends TestCase
             ->method('execute');
 
         $store->remove($id);
+    }
+
+    public function testRemoveRejectsOptions()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $pdo->expects($this->never())->method('prepare');
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding_index', 'embedding');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
     }
 
     public function testRemoveWithMultipleIds()

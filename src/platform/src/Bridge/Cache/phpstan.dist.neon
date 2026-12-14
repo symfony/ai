@@ -21,6 +21,10 @@ parameters:
             identifier: 'symfonyAi.forbidNativeException'
             path: Tests/*
             reportUnmatched: false
+        - # The default value of the constructor argument is part of the API snapshot
+            identifier: 'symfonyAi.forbidNamedArguments'
+            path: CachePlatform.php
+            count: 1
 
 services:
     - # Conditionally enabled by bleeding edge in phpstan/phpstan-phpunit 2.x

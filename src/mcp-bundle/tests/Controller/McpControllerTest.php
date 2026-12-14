@@ -171,8 +171,9 @@ final class McpControllerTest extends TestCase
             $psr17Factory,
             $psr17Factory,
             new MiddlewareFactory(),
-            maxBodyBytes: $maxBodyBytes,
-            tokenStorage: false === $tokenStorage ? $this->tokenStorage : $tokenStorage,
+            null,
+            $maxBodyBytes,
+            false === $tokenStorage ? $this->tokenStorage : $tokenStorage,
         );
     }
 
@@ -225,6 +226,6 @@ final class McpControllerTest extends TestCase
             $server['HTTP_MCP_SESSION_ID'] = $sessionId;
         }
 
-        return Request::create('http://localhost/mcp', $method, server: $server, content: $body);
+        return Request::create('http://localhost/mcp', $method, [], [], [], $server, $body);
     }
 }

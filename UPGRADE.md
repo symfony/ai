@@ -88,6 +88,28 @@ Agent
 AI Bundle
 ---------
 
+ * The `result` of a binary platform call in `Profiler\DataCollector::getPlatformCalls()` is an array with `mime_type`,
+   `size` and `data_uri` instead of the raw content, and its `result_type` is `binary` instead of `text`. The
+   `data_uri` is only set for audio, image and video results:
+
+   ```diff
+    $call = self::getAiDataCollector()->getPlatformCalls()[0];
+   -$this->assertSame('text', $call['result_type']);
+   -$this->assertSame($audio, $call['result']);
+   +$this->assertSame('binary', $call['result_type']);
+   +$this->assertSame('data:audio/mpeg;base64,'.base64_encode($audio), $call['result']['data_uri']);
+   ```
+
+ * `Profiler\DataCollector::getToolCalls()` no longer contains the failed tool calls that the fault tolerant toolbox
+   turned into a result for the model. Use `getToolFailures()` to read them. `assertToolCalled()` and
+   `assertToolCallCount()` of `AiAssertionsTrait` count both:
+
+   ```diff
+    $collector = self::getAiDataCollector();
+   -$this->assertSame('An error occurred while executing tool "weather".', $collector->getToolCalls()[0]->getResult());
+   +$this->assertSame('weather', $collector->getToolFailures()[0]['tool_call']->getName());
+   ```
+
  * The `client` option of the `pinecone` store is removed, the store uses the `http_client` option and the new required
    `api_key` option instead:
 
@@ -404,6 +426,23 @@ MCP Bundle
    notifications stored before the upgrade are lost once, because the pools use their own namespace. The bundle no
    longer requires `psr/simple-cache`.
 
+Mate
+----
+
+ * `symfony/ai-mate` no longer requires `symfony/ai-mate-composer-plugin`, which is being removed. The `symfony/ai-mate` Symfony Flex
+   recipe adds `vendor/bin/mate discover --composer --ignore-missing-file` to `auto-scripts`, which Symfony
+   applications run after `composer install` and `composer update`. Projects without Flex, or without an
+   `auto-scripts` hook, add the commands to their `composer.json`. The guard keeps `composer install --no-dev` working when `symfony/ai-mate` is a dev dependency:
+
+   ```diff
+    {
+        "scripts": {
+   +        "post-install-cmd": ["@php -r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\""],
+   +        "post-update-cmd": ["@php -r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\""]
+        }
+    }
+   ```
+
 Platform
 --------
 
@@ -413,6 +452,44 @@ Platform
    streamed one ended without content. A refusal that only carries a `tool_use` block throws as well, where the
    tool call was returned before. A refusal after the text started still returns the partial text with the
    `CONTENT_FILTER` finish reason.
+
+ * The `Question\*` and `Answer\*` classes of the Decision bridge moved to the Platform component:
+
+   ```diff
+   -use Symfony\AI\Platform\Bridge\Decision\Question\NoulQuestion;
+   +use Symfony\AI\Platform\Decision\Question\NoulQuestion;
+   ```
+
+ * The `Evaluation` of the Decision bridge has been removed. Pass the state as the input and the questions as the
+   `questions` option:
+
+   ```diff
+   -$result = $platform->invoke('jev-latest', new Evaluation($ticket, $questions, [$image]));
+   +$result = $platform->invoke('jev-latest', new Collection($ticket, $image), ['questions' => $questions]);
+   ```
+
+ * The questions of the Decision bridge are no longer serialized with `jsonSerialize()`, the contract of each platform
+   normalizes them. A custom `Contract` of the TypeSafe, Ollama or OpenRouter platform needs the `InputNormalizer` and
+   the `QuestionNormalizer` of the Decision bridge. A custom model client receives the normalized input as payload and
+   the normalized questions as the `questions` option, without `RequestBodyBuilder`:
+
+   ```diff
+   -$contract = Contract::create();
+   +$contract = Contract::create([new InputNormalizer(), new QuestionNormalizer()]);
+
+   -'json' => RequestBodyBuilder::build($model, $payload),
+   +'json' => ['model' => $model->getName()] + $payload + ['questions' => (object) $options['questions']],
+   ```
+
+ * The `fromArray()` methods of `NoulAnswer`, `ChoiceAnswer` and `ScoreAnswer` have been removed, use their
+   constructors instead.
+
+ * The normalizers passed to `OpenResponsesContract::create()`, and so to `OpenAiContract::create()` and
+   `PerplexityContract::create()`, come before the default normalizers. A custom normalizer for a type that a default
+   one handles, like `MessageBag` or `Text`, now replaces the default one.
+
+ * The instructions of `NoulQuestion`, `ChoiceQuestion` and `ScoreQuestion` must be strings, and a `ChoiceQuestion`
+   requires at least two options.
 
  * `MessageBag` is immutable. `add()`, `prepend()` and `removeSystemMessage()` have been removed, use the methods
    returning a copy instead, and `replace()` returns a copy as well:
@@ -469,6 +546,12 @@ Platform
 Store
 -----
 
+ * `Document\Loader\RssFeedLoader` derives the id of each item from the feed URL and the item's guid, or its link
+   without a guid, so that items of different feeds never share an id. A guid that is a UUID is no longer used as the
+   id. All ids change, the `id` metadata too, and changing the URL of a feed changes the ids of its items. Documents
+   indexed before keep their old id, so indexing a feed again adds its items a second time: remove them first, or
+   clear the store with `ai:store:clear` and index all its sources again.
+
  * Postgres text and hybrid queries now require a generated `search_tsv` column. Run `Store::setup()` once for
    each existing table during the upgrade, before serving queries with the new version:
 
@@ -494,6 +577,14 @@ Store
 
    -$store = new Store(Pinecone::client($apiKey, $indexHost), 'my-index');
    +$store = new Store(HttpClient::create(), $apiKey, 'my-index', indexHost: $indexHost);
+   ```
+
+ * The S3 Vectors `Store::remove()` throws an `InvalidArgumentException` when it receives options. Its `filter` option
+   was ignored, since `DeleteVectors` deletes by key only, so pass only the ids to delete:
+
+   ```diff
+   -$store->remove($ids, ['filter' => ['category' => 'documentation']]);
+   +$store->remove($ids);
    ```
 
  * `Document\EmbeddableDocumentInterface` is renamed to `Document\DocumentInterface`:
@@ -554,6 +645,16 @@ Store
    | S3 Vectors    | `dimension`, `distanceMetric`, `dataType`, `metadata`, `encryption.kmsKeyId`, `tags` | `dimensions`, `metric`, `dataType`, `metadataConfiguration`, `kmsKeyId`, `tags` |
 
    The Pinecone and S3 Vectors stores no longer require a dimension, it defaults to 1536.
+
+ * The `remove()` method of the AzureSearch, ChromaDb, ClickHouse, Cloudflare, Doctrine ORM, Elasticsearch,
+   ManticoreSearch, MariaDB, Meilisearch, Milvus, MongoDB, Neo4j, OpenSearch, Postgres, Qdrant, Redis, SQLite
+   (`Store` and `VecStore`), Supabase, SurrealDB, Vektor and Weaviate stores throws an `InvalidArgumentException` when
+   it receives options. They were ignored before, so pass only the ids to delete:
+
+   ```diff
+   -$store->remove($ids, ['foo' => 'bar']);
+   +$store->remove($ids);
+   ```
 
  * The Redis `Store::setup()` creates an index with 1536 dimensions instead of 3072. Pass `dimensions: 3072`
    to keep the previous size, for example for Gemini embeddings. Existing indexes are kept.

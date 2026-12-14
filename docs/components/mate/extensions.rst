@@ -10,8 +10,8 @@ repository. Install the ones that match your application:
 
     $ composer require --dev symfony/ai-symfony-mate-extension symfony/ai-monolog-mate-extension
 
-The Composer plugin runs ``mate discover`` afterwards, which enables the extensions and installs
-their skills. Run ``vendor/bin/mate tools:inspect <tool-name>`` for the full parameter list of any
+Then ``mate discover`` runs, from your Composer scripts or by hand, which enables the extensions and
+installs their skills. Run ``vendor/bin/mate tools:inspect <tool-name>`` for the full parameter list of any
 tool below.
 
 Which Tool for Which Question

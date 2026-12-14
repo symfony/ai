@@ -27,11 +27,16 @@ use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\ChoiceResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\JobResult;
+use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\Stream\Delta\MetadataDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ThinkingResult;
+use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -46,7 +51,7 @@ final class MiniMaxResultConverterTest extends TestCase
     {
         $converter = new MiniMaxResultConverter();
 
-        $this->assertTrue($converter->supports(new MiniMax('MiniMax-M2', [Capability::INPUT_MESSAGES])));
+        $this->assertTrue($converter->supports(new MiniMax('MiniMax-M3', [Capability::INPUT_MESSAGES])));
         $this->assertFalse($converter->supports(new Model('gpt-4')));
     }
 
@@ -63,7 +68,7 @@ final class MiniMaxResultConverterTest extends TestCase
                     ],
                 ],
             ],
-            'model' => 'MiniMax-M2',
+            'model' => 'MiniMax-M3',
             'object' => 'chat.completion',
         ]));
 
@@ -102,6 +107,70 @@ final class MiniMaxResultConverterTest extends TestCase
         $this->assertInstanceOf(MetadataDelta::class, $chunks[2]);
         $this->assertSame('finish_reason', $chunks[2]->getKey());
         $this->assertTrue($chunks[2]->getValue()->is(FinishReasonCase::STOP));
+    }
+
+    public function testItConvertsReasoningContentIntoAThinkingResult()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse([
+            'choices' => [['finish_reason' => 'stop', 'message' => ['content' => 'Blue.', 'reasoning_content' => 'The sea is blue.']]],
+        ]));
+
+        $result = (new MiniMaxResultConverter())->convert(new RawHttpResult($httpClient->request('POST', 'https://api.minimax.io/v1/chat/completions')));
+
+        $this->assertInstanceOf(MultiPartResult::class, $result);
+        $this->assertEquals([new ThinkingResult('The sea is blue.'), new TextResult('Blue.')], $result->getContent());
+        $this->assertSame('Blue.', $result->asText());
+        $this->assertTrue($result->getMetadata()->get('finish_reason')->is(FinishReasonCase::STOP));
+    }
+
+    public function testItStreamsReasoningContentAsThinking()
+    {
+        $chunks = $this->streamDeltas([
+            ['reasoning_content' => 'The sea '],
+            ['reasoning_content' => 'is blue.'],
+            ['content' => 'Blue'],
+            ['content' => '.'],
+        ]);
+
+        $this->assertEquals([
+            new ThinkingDelta('The sea '),
+            new ThinkingDelta('is blue.'),
+            new ThinkingComplete('The sea is blue.'),
+            new TextDelta('Blue'),
+            new TextDelta('.'),
+        ], \array_slice($chunks, 0, -1));
+        $this->assertInstanceOf(MetadataDelta::class, $chunks[5]);
+    }
+
+    public function testItCompletesTheThinkingOfAStreamWithoutText()
+    {
+        $chunks = $this->streamDeltas([['reasoning_content' => 'The sea']]);
+
+        $this->assertEquals([new ThinkingDelta('The sea'), new ThinkingComplete('The sea')], \array_slice($chunks, 0, -1));
+    }
+
+    public function testItStreamsTheTokenUsage()
+    {
+        $events = [
+            ['model' => 'MiniMax-M4', 'choices' => [['index' => 0, 'delta' => ['content' => 'Blue.']]], 'usage' => null],
+            ['model' => 'MiniMax-M4', 'choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'stop']], 'usage' => null],
+            ['model' => 'MiniMax-M4', 'choices' => [], 'usage' => [
+                'prompt_tokens' => 10,
+                'completion_tokens' => 20,
+                'completion_tokens_details' => ['reasoning_tokens' => 15],
+                'total_tokens' => 30,
+            ]],
+        ];
+
+        $httpResponse = $this->createStub(ResponseInterface::class);
+        $httpResponse->method('getStatusCode')->willReturn(200);
+
+        $result = (new MiniMaxResultConverter())->convert(new InMemoryRawResult([], $events, $httpResponse), ['stream' => true]);
+        $chunks = iterator_to_array($result->getContent(), false);
+
+        $this->assertCount(3, $chunks);
+        $this->assertEquals(new TokenUsage(10, 20, 15, null, null, null, null, null, null, null, 30, 'MiniMax-M4'), $chunks[1]);
+        $this->assertInstanceOf(MetadataDelta::class, $chunks[2]);
     }
 
     public function testItConvertsSynchronousSpeech()
@@ -367,5 +436,23 @@ final class MiniMaxResultConverterTest extends TestCase
         $this->expectExceptionMessage('The MiniMax stream ended before a finish reason.');
 
         iterator_to_array($result->getContent());
+    }
+
+    /**
+     * @param list<array{content?: string, reasoning_content?: string}> $deltas
+     *
+     * @return list<object>
+     */
+    private function streamDeltas(array $deltas): array
+    {
+        $events = array_map(static fn (array $delta): array => ['choices' => [['index' => 0, 'delta' => $delta]]], $deltas);
+        $events[] = ['choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'stop']]];
+
+        $httpResponse = $this->createStub(ResponseInterface::class);
+        $httpResponse->method('getStatusCode')->willReturn(200);
+
+        $result = (new MiniMaxResultConverter())->convert(new InMemoryRawResult([], $events, $httpResponse), ['stream' => true]);
+
+        return iterator_to_array($result->getContent(), false);
     }
 }

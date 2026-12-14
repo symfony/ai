@@ -447,7 +447,7 @@ final class StoreTest extends TestCase
     {
         $pdo = $this->createMock(\PDO::class);
 
-        $store = new Store($pdo, 'embeddings_table', 'embedding', dimensions: 768);
+        $store = new Store($pdo, 'embeddings_table', 'embedding', Metric::L2, 'english', 768);
 
         $pdo->expects($this->exactly(5))
             ->method('exec')
@@ -517,7 +517,7 @@ final class StoreTest extends TestCase
                 return 0;
             });
 
-        $store = new Store($pdo, 'embeddings_table', 'text', lang: 'simple');
+        $store = new Store($pdo, 'embeddings_table', 'text', Metric::L2, 'simple');
         $store->setup();
 
         $this->assertStringContainsString('"search_tsv" tsvector GENERATED ALWAYS AS (to_tsvector(\'simple\', COALESCE(metadata->>\'_text\', \'\'))) STORED', $statements[1]);
@@ -575,7 +575,7 @@ final class StoreTest extends TestCase
         $pdo = $this->createMock(\PDO::class);
         $pdo->expects($this->never())->method('exec');
 
-        $store = new Store($pdo, 'embeddings_table', vectorType: 'bit');
+        $store = new Store($pdo, 'embeddings_table', 'embedding', Metric::L2, 'english', 1536, 'bit');
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The "bit" vector type is not supported, use "vector" or "halfvec".');
@@ -596,7 +596,7 @@ final class StoreTest extends TestCase
         $pdo = $this->createMock(\PDO::class);
         $statement = $this->createMock(\PDOStatement::class);
 
-        $store = new Store($pdo, 'embeddings_table', 'embedding', lang: 'simple');
+        $store = new Store($pdo, 'embeddings_table', 'embedding', Metric::L2, 'simple');
 
         $expectedQuery = "SELECT id, \"embedding\" AS embedding, metadata,
                    ts_rank(\"search_tsv\", plainto_tsquery('simple', :search_text_0)) AS score
@@ -636,7 +636,7 @@ final class StoreTest extends TestCase
         $pdo = $this->createMock(\PDO::class);
         $pdo->expects($this->never())->method('exec');
 
-        $store = new Store($pdo, 'embeddings_table', 'embedding', Metric::L1, indexMethod: 'ivfflat');
+        $store = new Store($pdo, 'embeddings_table', 'embedding', Metric::L1, 'english', 1536, 'vector', 'ivfflat');
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The "ivfflat" index method does not support the L1 distance, use "hnsw".');
@@ -902,6 +902,19 @@ final class StoreTest extends TestCase
         $store->remove($vectorId);
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $pdo->expects($this->never())->method('prepare');
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
+    }
+
     public function testRemoveMultipleDocuments()
     {
         $pdo = $this->createMock(\PDO::class);
@@ -1015,6 +1028,62 @@ final class StoreTest extends TestCase
             ->willReturn([]);
 
         $results = iterator_to_array($store->query(new TextQuery('test query')));
+
+        $this->assertCount(0, $results);
+    }
+
+    public function testQueryWithTextQueryWhereAndParams()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $statement = $this->createMock(\PDOStatement::class);
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $expectedQuery = "SELECT id, \"embedding\" AS embedding, metadata,
+                   ts_rank(\"search_tsv\", plainto_tsquery('english', :search_text_0) || plainto_tsquery('english', :search_text_1)) AS score
+            FROM \"embeddings_table\"
+            WHERE \"search_tsv\" @@ (plainto_tsquery('english', :search_text_0) || plainto_tsquery('english', :search_text_1))
+              AND (metadata->>'tenant' = :tenant OR metadata->>'public' = 'true')
+            ORDER BY score DESC
+            LIMIT 5";
+
+        $pdo->expects($this->once())
+            ->method('prepare')
+            ->with($this->callback(function ($sql) use ($expectedQuery) {
+                $this->assertSame($this->normalizeQuery($expectedQuery), $this->normalizeQuery($sql));
+
+                return true;
+            }))
+            ->willReturn($statement);
+
+        $statement->expects($this->exactly(3))
+            ->method('bindValue')
+            ->willReturnCallback(function (string $param, mixed $value): bool {
+                static $callCount = 0;
+                ++$callCount;
+
+                match ($callCount) {
+                    1 => $this->assertSame([':search_text_0', 'invoice'], [$param, $value]),
+                    2 => $this->assertSame([':search_text_1', 'receipt'], [$param, $value]),
+                    3 => $this->assertSame([':tenant', 'acme'], [$param, $value]),
+                    default => $this->fail('Unexpected bindValue call'),
+                };
+
+                return true;
+            });
+
+        $statement->expects($this->once())
+            ->method('execute');
+
+        $statement->expects($this->once())
+            ->method('fetchAll')
+            ->with(\PDO::FETCH_ASSOC)
+            ->willReturn([]);
+
+        $results = iterator_to_array($store->query(new TextQuery(['invoice', 'receipt']), [
+            'where' => "metadata->>'tenant' = :tenant OR metadata->>'public' = 'true'",
+            'params' => ['tenant' => 'acme'],
+        ]));
 
         $this->assertCount(0, $results);
     }

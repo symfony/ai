@@ -1,32 +1,33 @@
 {# Turbo Streams the worker publishes via Mercure while it researches, see App\Wikipedia\ResearchHandler #}
+{# Their targets carry the conversation, so research still running after a reset does not end up in the next one #}
 
 {% block step_added %}
     {% import _self as research %}
-    <turbo-stream action="append" target="research-steps"><template>{{ research.step(step, index) }}</template></turbo-stream>
+    <turbo-stream action="append" target="research-steps-{{ conversation }}"><template>{{ research.step(step, conversation, index) }}</template></turbo-stream>
 {% endblock %}
 
 {% block step_updated %}
     {% import _self as research %}
-    <turbo-stream action="replace" target="research-step-{{ index }}"><template>{{ research.step(step, index) }}</template></turbo-stream>
+    <turbo-stream action="replace" target="research-step-{{ conversation }}-{{ index }}"><template>{{ research.step(step, conversation, index) }}</template></turbo-stream>
 {% endblock %}
 
 {% block answer_updated %}
-    <turbo-stream action="replace" target="research-answer"><template>
-        <div id="research-answer" class="bot-message">{{ answer|markdown_to_html }}</div>
+    <turbo-stream action="replace" target="research-answer-{{ conversation }}"><template>
+        <div id="research-answer-{{ conversation }}" class="bot-message">{{ answer|markdown_to_html }}</div>
     </template></turbo-stream>
 {% endblock %}
 
 {% block finished %}
     {% import _self as research %}
-    <turbo-stream action="replace" target="research"><template>{{ research.answer(message) }}</template></turbo-stream>
+    <turbo-stream action="replace" target="research-{{ conversation }}"><template>{{ research.answer(message) }}</template></turbo-stream>
 {% endblock %}
 
-{% macro researching() %}
-    <div id="research" class="message message-bot">
+{% macro researching(conversation) %}
+    <div id="research-{{ conversation }}" class="message message-bot">
         <span class="bot avatar">{{ ux_icon('bot') }}</span>
         <div class="research">
-            <ol id="research-steps" class="research-steps"></ol>
-            <div id="research-answer" class="bot-message loading">
+            <ol id="research-steps-{{ conversation }}" class="research-steps"></ol>
+            <div id="research-answer-{{ conversation }}" class="bot-message loading">
                 <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
                 <i>The Wikipedia Bot is doing some research ...</i>
             </div>
@@ -65,8 +66,8 @@
     </div>
 {% endmacro %}
 
-{% macro step(step, index = null) %}
-    <li{% if index is not null %} id="research-step-{{ index }}"{% endif %} class="research-step research-step-{{ step.type }}">
+{% macro step(step, conversation = null, index = null) %}
+    <li{% if index is not null %} id="research-step-{{ conversation }}-{{ index }}"{% endif %} class="research-step research-step-{{ step.type }}">
         {% if 'tool' == step.type %}{{ ux_icon('wikipedia') }}{% endif %}
         <span>{{ step.text }}</span>
     </li>

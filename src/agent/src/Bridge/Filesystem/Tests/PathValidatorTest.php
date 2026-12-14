@@ -14,14 +14,25 @@ namespace Symfony\AI\Agent\Bridge\Filesystem\Tests;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Filesystem\Exception\PathSecurityException;
 use Symfony\AI\Agent\Bridge\Filesystem\PathValidator;
+use Symfony\Component\Filesystem\Filesystem as SymfonyFilesystem;
 
 class PathValidatorTest extends TestCase
 {
     private string $fixturesPath;
 
+    /**
+     * @var list<string>
+     */
+    private array $sandboxes = [];
+
     protected function setUp(): void
     {
         $this->fixturesPath = __DIR__.'/Fixtures';
+    }
+
+    protected function tearDown(): void
+    {
+        (new SymfonyFilesystem())->remove($this->sandboxes);
     }
 
     public function testValidateExistingFile()
@@ -71,8 +82,9 @@ class PathValidatorTest extends TestCase
     {
         $validator = new PathValidator(
             $this->fixturesPath,
-            deniedExtensions: ['txt'],
-            deniedPatterns: [],
+            [],
+            ['txt'],
+            [],
         );
         $this->expectException(PathSecurityException::class);
         $this->expectExceptionMessage('Extension "txt" is not allowed');
@@ -84,9 +96,9 @@ class PathValidatorTest extends TestCase
     {
         $validator = new PathValidator(
             $this->fixturesPath,
-            allowedExtensions: ['md', 'json'],
-            deniedExtensions: [],
-            deniedPatterns: [],
+            ['md', 'json'],
+            [],
+            [],
         );
         $this->expectException(PathSecurityException::class);
         $this->expectExceptionMessage('Extension "txt" is not in the allowed list');
@@ -100,15 +112,16 @@ class PathValidatorTest extends TestCase
         $this->expectException(PathSecurityException::class);
         $this->expectExceptionMessage('Extension "phtml" is not allowed');
 
-        $validator->validate('shell.phtml', mustExist: false);
+        $validator->validate('shell.phtml', false);
     }
 
     public function testValidateDirectoryContentsThrowsOnDeniedExtension()
     {
         $validator = new PathValidator(
             $this->fixturesPath,
-            deniedExtensions: ['txt'],
-            deniedPatterns: [],
+            [],
+            ['txt'],
+            [],
         );
         $this->expectException(PathSecurityException::class);
         $this->expectExceptionMessage('Extension "txt" is not allowed');
@@ -120,9 +133,9 @@ class PathValidatorTest extends TestCase
     {
         $validator = new PathValidator(
             $this->fixturesPath,
-            allowedExtensions: ['md'],
-            deniedExtensions: [],
-            deniedPatterns: [],
+            ['md'],
+            [],
+            [],
         );
         $this->expectException(PathSecurityException::class);
         $this->expectExceptionMessage('Extension "txt" is not in the allowed list');
@@ -134,8 +147,9 @@ class PathValidatorTest extends TestCase
     {
         $validator = new PathValidator(
             $this->fixturesPath,
-            deniedExtensions: [],
-            deniedPatterns: ['*.txt'],
+            [],
+            [],
+            ['*.txt'],
         );
         $this->expectException(PathSecurityException::class);
         $this->expectExceptionMessage('matches denied pattern');
@@ -147,8 +161,9 @@ class PathValidatorTest extends TestCase
     {
         $validator = new PathValidator(
             $this->fixturesPath,
-            deniedExtensions: [],
-            deniedPatterns: ['nested/*'],
+            [],
+            [],
+            ['nested/*'],
         );
         $this->expectException(PathSecurityException::class);
         $this->expectExceptionMessage('Path "nested/file.txt" matches denied pattern "nested/*"');
@@ -160,19 +175,20 @@ class PathValidatorTest extends TestCase
     {
         $validator = new PathValidator(
             $this->fixturesPath,
-            deniedExtensions: [],
-            deniedPatterns: ['nested/*.txt'],
+            [],
+            [],
+            ['nested/*.txt'],
         );
         $this->expectException(PathSecurityException::class);
         $this->expectExceptionMessage('Path "nested/newfile.txt" matches denied pattern "nested/*.txt"');
 
-        $validator->validate('nested/newfile.txt', mustExist: false);
+        $validator->validate('nested/newfile.txt', false);
     }
 
     public function testValidateNonExistentFileWithMustExistFalse()
     {
         $validator = new PathValidator($this->fixturesPath, [], [], []);
-        $resolved = $validator->validate('newfile.txt', mustExist: false);
+        $resolved = $validator->validate('newfile.txt', false);
 
         $this->assertSame(realpath($this->fixturesPath).'/newfile.txt', $resolved);
     }
@@ -188,7 +204,7 @@ class PathValidatorTest extends TestCase
     public function testValidateDirectoryNonExistentWithMustExistFalse()
     {
         $validator = new PathValidator($this->fixturesPath, [], [], []);
-        $resolved = $validator->validateDirectory('newdir', mustExist: false);
+        $resolved = $validator->validateDirectory('newdir', false);
 
         $this->assertSame(realpath($this->fixturesPath).'/newdir', $resolved);
     }
@@ -263,10 +279,96 @@ class PathValidatorTest extends TestCase
             $this->expectException(PathSecurityException::class);
             $this->expectExceptionMessage('outside the allowed base path');
 
-            $validator->validateDirectory($sibling, mustExist: false);
+            $validator->validateDirectory($sibling, false);
         } finally {
             @rmdir($base);
             @rmdir(\dirname($base));
         }
+    }
+
+    public function testValidateThrowsOnLiveSymlinkWithMustExistFalse()
+    {
+        $base = $this->createSandbox();
+        symlink($base.'/../outside/existing.txt', $base.'/live.txt');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Path "live.txt" is a symbolic link.');
+
+        (new PathValidator($base, [], [], []))->validate('live.txt', false);
+    }
+
+    public function testValidateThrowsOnDanglingSymlinkWithMustExistFalse()
+    {
+        $base = $this->createSandbox();
+        symlink($base.'/../outside/created.txt', $base.'/dangling.txt');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Path "dangling.txt" is a symbolic link.');
+
+        (new PathValidator($base, [], [], []))->validate('dangling.txt', false);
+    }
+
+    public function testValidateDirectoryThrowsOnSymlinkWithMustExistFalse()
+    {
+        $base = $this->createSandbox();
+        symlink($base.'/../outside', $base.'/linkdir');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Path "linkdir" is a symbolic link.');
+
+        (new PathValidator($base, [], [], []))->validateDirectory('linkdir', false);
+    }
+
+    public function testValidateThrowsOnNewFileBelowSymlinkedDirectory()
+    {
+        $base = $this->createSandbox();
+        symlink($base.'/../outside', $base.'/linkdir');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('outside the allowed base path');
+
+        (new PathValidator($base, [], [], []))->validate('linkdir/new.txt', false);
+    }
+
+    public function testValidateThrowsOnSymlinkInsideBasePathWithMustExistFalse()
+    {
+        $base = $this->createSandbox();
+        file_put_contents($base.'/target.txt', 'target');
+        symlink($base.'/target.txt', $base.'/inside.txt');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Path "inside.txt" is a symbolic link.');
+
+        (new PathValidator($base, [], [], []))->validate('inside.txt', false);
+    }
+
+    public function testValidateAllowsReadingSymlinkInsideBasePath()
+    {
+        $base = $this->createSandbox();
+        file_put_contents($base.'/target.txt', 'target');
+        symlink($base.'/target.txt', $base.'/inside.txt');
+
+        $this->assertSame(realpath($base.'/target.txt'), (new PathValidator($base, [], [], []))->validate('inside.txt'));
+    }
+
+    public function testValidateAllowsNewFileWithMustExistFalse()
+    {
+        $base = $this->createSandbox();
+
+        $this->assertSame(realpath($base).'/new.txt', (new PathValidator($base, [], [], []))->validate('new.txt', false));
+    }
+
+    /**
+     * Creates "base" with a sibling "outside" directory and returns the path of "base".
+     */
+    private function createSandbox(): string
+    {
+        $root = sys_get_temp_dir().'/'.uniqid('fsdemo_', true);
+        mkdir($root.'/base', 0o777, true);
+        mkdir($root.'/outside');
+        file_put_contents($root.'/outside/existing.txt', 'outside');
+        $this->sandboxes[] = $root;
+
+        return $root.'/base';
     }
 }

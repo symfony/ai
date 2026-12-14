@@ -36,6 +36,8 @@
         "phpstan/phpstan-strict-rules": "^2.0",
         "phpunit/phpunit": "^11.5.53",
         "psr/simple-cache": "^1.0|^2.0|^3.0",
+        "symfony/cache": "^7.4|^8.0",
+        "symfony/filesystem": "^7.4|^8.0",
         "symfony/http-client": "^7.4|^8.0",
         "symfony/monolog-bundle": "^3.10 || ^4.0",
         "symfony/security-bundle": "^7.4|^8.0",

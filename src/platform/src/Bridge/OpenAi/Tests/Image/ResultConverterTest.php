@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Bridge\OpenAi\Tests\Image;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\OpenAi\Image\ResultConverter;
+use Symfony\AI\Platform\Bridge\OpenAi\Image\TokenUsageExtractor;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
@@ -68,5 +69,10 @@ final class ResultConverterTest extends TestCase
 
         $this->assertInstanceOf(BinaryResult::class, $result);
         $this->assertSame('image/webp', $result->getMimeType());
+    }
+
+    public function testItProvidesATokenUsageExtractor()
+    {
+        $this->assertInstanceOf(TokenUsageExtractor::class, (new ResultConverter())->getTokenUsageExtractor());
     }
 }

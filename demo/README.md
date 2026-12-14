@@ -24,7 +24,7 @@ What you need to run this demo:
 This small demo sits on top of following technologies:
 
 * [PHP >= 8.4](https://www.php.net/releases/8.4/en.php)
-* [Symfony 8.1 incl. Twig, Asset Mapper & UX](https://symfony.com/)
+* [Symfony 8.2 incl. Twig, Asset Mapper & UX](https://symfony.com/)
 * [Bootstrap 5](https://getbootstrap.com/docs/5.0/getting-started/introduction/)
 * [OpenAI's GPT & Embeddings](https://platform.openai.com/docs/overview)
 * [PostgreSQL with pgvector](https://github.com/pgvector/pgvector)
@@ -50,8 +50,8 @@ Now you should be able to open https://localhost:8000/ in your browser,
 and the chatbot UI should be available for you to start chatting.
 
 `symfony serve` also starts the workers configured in `.symfony.local.yaml`: the Docker environment
-with PostgreSQL and a Mercure hub, and the Messenger worker - the Wikipedia bot researches in that
-worker and pushes its progress to the browser via the hub. Without the Symfony CLI, run
+with PostgreSQL and a Mercure hub, and the Messenger worker - the Wikipedia and the movie bot answer in
+that worker and push their progress to the browser via the hub. Without the Symfony CLI, run
 `docker compose up -d` and `bin/console messenger:consume async` yourself.
 The updates are public, so every subscriber of the hub receives them - fine for a local demo, but in
 production, publish them as [private updates](https://symfony.com/doc/current/mercure.html#authorization).
@@ -131,8 +131,8 @@ Next to the setup above, it needs:
   its use case is missing: `OPENAI_API_KEY` for nine of them, `HUGGINGFACE_API_KEY` for the image
   cropping, `MISTRAL_API_KEY` for the document OCR.
 * **ffmpeg** (optional) to convert the audio fixture for the fake microphone of the speech use case.
-* **The Mercure hub** of the Docker environment for the Wikipedia use case - `WikipediaTest` starts
-  its own Messenger worker, since Panther's web server does not.
+* **The Mercure hub** of the Docker environment for the Wikipedia and movie use cases - `WikipediaTest`
+  and `MoviesTest` start their own Messenger worker, since Panther's web server does not.
 
 The blog store does not need to be indexed beforehand: `StoreTest` drives the indexing pipeline
 through the console commands, and `BlogTest` sets the store up and indexes it when it is empty.
@@ -153,14 +153,16 @@ Screenshots of failing tests are written to `var/error-screenshots/`.
 
 ## Functionality
 
-* The chatbot application is a simple and small Symfony 8.1 application.
+* The chatbot application is a simple and small Symfony 8.2 application.
 * The UI is coupled to a [Twig LiveComponent](https://symfony.com/bundles/ux-live-component/current/index.html), that integrates different `Chat` implementations on top of the user's session.
 * The answer of an agent reaches the browser in one of three ways:
   * **HTTP response** - most chats call the agent in the live component's request and render its answer.
   * **Server-sent events** - the Turbo Stream and the recipe bot stream the answer in a second request, as Turbo Streams.
   * **Mercure** - the Wikipedia bot hands the question to a Messenger worker, which pushes every step of
     its research to the browser via a Mercure hub: the model's commentary on what it is about to look
-    up, each tool call, and the answer as it is written.
+    up, each tool call, and the answer as it is written. The movie bot streams its structured answer the
+    same way, as partial objects: the tool calls of the agent, then the text and the movie cards as they
+    are generated.
 * You can reset the chat context by hitting the `Reset chat` button in the top right corner.
 * You find eleven different usage scenarios in the upper navbar.
 

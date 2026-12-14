@@ -43,6 +43,16 @@ final class StoreTest extends TestCase
         $store->setup();
     }
 
+    public function testRemoveRejectsOptions()
+    {
+        $store = new Store(new MockHttpClient(), 'symfony', 'symfony', 'document');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->remove('id', ['foo' => 'bar']);
+    }
+
     public function testStoreCannotSetup()
     {
         $httpClient = new MockHttpClient([

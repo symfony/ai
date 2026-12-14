@@ -20,11 +20,13 @@ use Mcp\Server\Capability\RegistryInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\AI\McpBundle\McpBundle;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Dumper\PhpDumper;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Dumps the container like a kernel does, as the dumper turns "%...%" spans into runtime parameter lookups.
@@ -74,7 +76,35 @@ final class DumpedContainerElementMetadataTest extends TestCase
         $this->assertSame('100% of the docs', $template->description);
     }
 
-    private function dumpedContainer(): ContainerInterface
+    public function testElementsBuiltOnceAreRegisteredFromTheSystemCache()
+    {
+        $cache = sys_get_temp_dir().'/mcp_bundle_cache_'.bin2hex(random_bytes(4));
+
+        try {
+            $built = $this->dumpedContainer($cache);
+            $built->get('test.server');
+            $builtRegistry = $built->get('test.registry');
+            $this->assertInstanceOf(RegistryInterface::class, $builtRegistry);
+
+            $this->assertDirectoryExists($cache);
+
+            $cached = $this->dumpedContainer($cache);
+            $cached->get('test.server');
+            $cachedRegistry = $cached->get('test.registry');
+            $this->assertInstanceOf(RegistryInterface::class, $cachedRegistry);
+
+            $this->assertEquals($builtRegistry->getTools(), $cachedRegistry->getTools());
+            $this->assertEquals($builtRegistry->getPrompts(), $cachedRegistry->getPrompts());
+            $this->assertEquals($builtRegistry->getResources(), $cachedRegistry->getResources());
+            $this->assertEquals($builtRegistry->getResourceTemplates(), $cachedRegistry->getResourceTemplates());
+            $this->assertSame([PercentSearchTool::class, '__invoke'], $cachedRegistry->getTool('search')->handler);
+            $this->assertSame('Get 50%off% today', $cachedRegistry->getTool('search')->tool->title);
+        } finally {
+            (new Filesystem())->remove($cache);
+        }
+    }
+
+    private function dumpedContainer(?string $cacheDirectory = null): ContainerInterface
     {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.debug', false);
@@ -98,6 +128,9 @@ final class DumpedContainerElementMetadataTest extends TestCase
 
         $container->register('logger', NullLogger::class);
         $container->register('event_dispatcher', EventDispatcher::class);
+        if (null !== $cacheDirectory) {
+            $container->register('cache.system', FilesystemAdapter::class)->setArguments(['', 0, $cacheDirectory]);
+        }
         foreach ([PercentSearchTool::class, PercentDiscountPrompt::class, PercentDocsResource::class] as $class) {
             $container->setDefinition($class, (new Definition($class))->setAutoconfigured(true));
         }

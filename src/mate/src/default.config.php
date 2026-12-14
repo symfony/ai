@@ -94,15 +94,15 @@ return static function (ContainerConfigurator $container): void {
 
         ->set('_build.logger', Logger::class)
             ->private() // To be removed when we compile
-            ->arg('$logFile', '%mate.debug_log_file%')
-            ->arg('$fileLogEnabled', $debugFileEnabled)
-            ->arg('$debugEnabled', $debugEnabled)
+            ->arg(0, '%mate.debug_log_file%')
+            ->arg(1, $debugFileEnabled)
+            ->arg(2, $debugEnabled)
 
         ->set(LoggerInterface::class, Logger::class)
             ->public()
-            ->arg('$logFile', '%mate.debug_log_file%')
-            ->arg('$fileLogEnabled', '%mate.debug_file_enabled%')
-            ->arg('$debugEnabled', '%mate.debug_enabled%')
+            ->arg(0, '%mate.debug_log_file%')
+            ->arg(1, '%mate.debug_file_enabled%')
+            ->arg(2, '%mate.debug_enabled%')
             ->alias(Logger::class, LoggerInterface::class)
 
         // Container services for handlers that need to be resolved at runtime
@@ -113,10 +113,10 @@ return static function (ContainerConfigurator $container): void {
 
         ->set(PhpVersionGuard::class)
             ->public()
-            ->arg('$expectedVersion', '%mate.php_version%')
+            ->arg(0, '%mate.php_version%')
 
         ->set(InvocationPhpVersionProbe::class)
-            ->arg('$workingDirectory', '%mate.root_dir%')
+            ->arg(0, '%mate.root_dir%')
 
         // Native discovery pipeline (attribute + reflection based)
         ->set(DocBlockParser::class)

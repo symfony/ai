@@ -43,13 +43,6 @@ final class BlogTest extends E2ETestCase
         $this->assertStringContainsString('Vector with', $embedding[0]['result']);
     }
 
-    /**
-     * The store is set up and indexed on demand, so that the use case does not depend on someone
-     * having run the indexer beforehand.
-     *
-     * An existing index is left alone: the test needs *an* index, not a fresh one, and re-indexing
-     * would embed the whole blog through OpenAI again. StoreTest is the one rebuilding it.
-     */
     #[Before]
     protected function ensureIndexedStore(): void
     {
@@ -57,11 +50,7 @@ final class BlogTest extends E2ETestCase
             $this->markTestSkipped('The database of the demo is not reachable, start it with "docker compose up -d".');
         }
 
-        Store::setup();
-
-        if (0 === Store::documents()) {
-            Store::index();
-        }
+        Store::ensureIndexed();
     }
 
     protected function requiredApiKeys(): array

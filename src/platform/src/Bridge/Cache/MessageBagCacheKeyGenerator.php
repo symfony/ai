@@ -40,7 +40,7 @@ final class MessageBagCacheKeyGenerator implements CacheKeyGenerator
 
         // ids and metadata differ between bags carrying the same conversation
         $messages = array_map(
-            fn (MessageInterface $message): array => $this->normalizer->normalize($message, context: [AbstractNormalizer::IGNORED_ATTRIBUTES => ['id', 'metadata', 'addedAt']]),
+            fn (MessageInterface $message): array => $this->normalizer->normalize($message, null, [AbstractNormalizer::IGNORED_ATTRIBUTES => ['id', 'metadata', 'addedAt']]),
             $input->getMessages(),
         );
 

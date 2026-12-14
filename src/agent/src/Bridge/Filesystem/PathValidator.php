@@ -145,6 +145,11 @@ final class PathValidator
             return $realPath;
         }
 
+        // Writers follow a final symlink, so one pointing out of the base path would be written through
+        if (is_link($fullPath)) {
+            throw new PathSecurityException(\sprintf('Path "%s" is a symbolic link.', $path));
+        }
+
         // For non-existing paths, resolve the parent and construct the full path
         $parentDir = \dirname($fullPath);
         $basename = basename($fullPath);

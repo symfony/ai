@@ -88,7 +88,23 @@ abstract class E2ETestCase extends PantherTestCase
             return;
         }
 
+        // An empty chat looks the same before and after the reset, so its re-render is tracked instead.
+        $this->client->wait(10)->until(
+            fn () => $this->client->executeScript(<<<'JS'
+                const component = document.querySelector('section.chat')?.__component;
+                component?.on('render:finished', () => { window.chatReset = true; });
+
+                return undefined !== component;
+                JS),
+            'Timeout waiting for the live component to be connected.'
+        );
+
         $reset[0]->click();
+
+        $this->client->wait(10)->until(
+            fn () => $this->client->executeScript('return true === window.chatReset;'),
+            'Timeout waiting for the reset of the chat to be rendered.'
+        );
 
         // The hidden placeholder in `#loading-message` holds messages as well, so it is left out.
         $state = implode(', ', [

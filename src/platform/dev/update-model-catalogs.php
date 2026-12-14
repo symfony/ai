@@ -129,6 +129,7 @@ $modelsDevBridges = [
         'rules' => [
             [static fn (array $m): bool => str_contains($m['id'] ?? '', 'ocr'), BRIDGE_NS.'Mistral\\Ocr'],
             [static fn (array $m): bool => str_contains($m['id'] ?? '', '-tts'), BRIDGE_NS.'Mistral\\TextToSpeech'],
+            [static fn (array $m): bool => str_contains($m['id'] ?? '', 'moderation'), BRIDGE_NS.'Mistral\\Moderation'],
             [static fn (array $m): bool => CapabilityMapper::isEmbeddingModel($m), BRIDGE_NS.'Mistral\\Embeddings'],
         ],
     ],
@@ -273,7 +274,7 @@ function fetchHuggingFace(HttpClientInterface $http): array
                 static fn (array $mapping): bool => !in_array($mapping['provider'] ?? null, HUGGINGFACE_EXCLUDED_PROVIDERS, true),
             );
 
-            $definition = HuggingFaceModelMapper::map($model, chatModel: $chatModels[$model['id']] ?? null);
+            $definition = HuggingFaceModelMapper::map($model, null, $chatModels[$model['id']] ?? null);
             if (HuggingFaceCompletions::class === ($definition['class'] ?? null)) {
                 $models[$model['id']] = $definition;
             }
@@ -284,7 +285,7 @@ function fetchHuggingFace(HttpClientInterface $http): array
         $filters = ['inference_provider' => 'hf-inference', 'pipeline_tag' => $task, 'sort' => 'downloads'];
 
         foreach ($apiClient->listModels($filters, HUGGINGFACE_MODELS_PER_PIPELINE) as $model) {
-            $definition = HuggingFaceModelMapper::map($model, chatModel: $chatModels[$model['id']] ?? null);
+            $definition = HuggingFaceModelMapper::map($model, null, $chatModels[$model['id']] ?? null);
             if (null !== $definition) {
                 $models[$model['id']] ??= $definition;
             }
@@ -297,7 +298,7 @@ function fetchHuggingFace(HttpClientInterface $http): array
             continue;
         }
 
-        $definition = HuggingFaceModelMapper::map($model, chatModel: $chatModels[$modelId] ?? null);
+        $definition = HuggingFaceModelMapper::map($model, null, $chatModels[$modelId] ?? null);
         if (null !== $definition) {
             $models[$modelId] ??= $definition;
         }
