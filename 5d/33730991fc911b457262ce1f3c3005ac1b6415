@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by loicsapone at 2026-11-26T09:59:03Z
+
+The failing `Examples (replay)` job is unrelated to this PR: `openrouter/cached-api-model-catalog.php` also fails on `main` since symfony/http-client's CachingHttpClient started passing the resolved URL, query string included, to the decorated client (symfony/http-client@c26da97), so request #3 no longer matches its cassette signature.
