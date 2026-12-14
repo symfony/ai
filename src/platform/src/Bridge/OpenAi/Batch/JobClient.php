@@ -217,10 +217,9 @@ final class JobClient implements JobClientInterface
             $result = $this->itemConverter->convertData($body);
 
             // convertData() bypasses DeferredResult, which attaches the usage of a synchronous call.
-            if (null !== $tokenUsageExtractor = $this->itemConverter->getTokenUsageExtractor()) {
-                if (null !== $tokenUsage = $tokenUsageExtractor->extract(new InMemoryRawResult($body))) {
-                    $result->getMetadata()->add('token_usage', $tokenUsage);
-                }
+            $tokenUsageExtractor = $this->itemConverter->getTokenUsageExtractor();
+            if (null !== $tokenUsage = $tokenUsageExtractor->extract(new InMemoryRawResult($body))) {
+                $result->getMetadata()->add('token_usage', $tokenUsage);
             }
 
             return BatchItem::succeeded($customId, $result);
