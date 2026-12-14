@@ -33,7 +33,7 @@ $modelCatalog = new ModelCatalog([
 ]);
 
 $platform = Factory::createPlatform(
-    'http://127.0.0.1:4000',
+    'http://127.0.0.1:4000/v1',
     env('LITELLM_API_KEY'),
     http_client(),
     $modelCatalog,

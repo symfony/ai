@@ -41,7 +41,7 @@ class ModelClient implements ModelClientInterface
         HttpClientInterface $httpClient,
         string $baseUrl,
         #[\SensitiveParameter] private readonly ?string $apiKey = null,
-        private readonly string $path = '/v1/chat/completions',
+        private readonly string $path = '/chat/completions',
     ) {
         $this->httpClient = $httpClient instanceof EventSourceHttpClient ? $httpClient : new EventSourceHttpClient($httpClient);
         $this->baseUrl = rtrim($baseUrl, '/');

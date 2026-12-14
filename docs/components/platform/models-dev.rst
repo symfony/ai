@@ -75,9 +75,7 @@ Multiple Providers in one Platform
 
 Compose providers from the regular bridges — each backed by a models.dev ``ModelCatalog`` —
 into a single ``Platform``. ``ProviderRegistry`` resolves the base URL for OpenAI-compatible
-providers (including the ones models.dev does not publish directly), and the completions and
-embeddings paths that match it: many models.dev base URLs already end with the API version
-(e.g. ``https://openrouter.ai/api/v1``), so the Generic bridge must not prepend ``/v1`` to them::
+providers (including the ones models.dev does not publish directly)::
 
     use Symfony\AI\Platform\Bridge\Anthropic\Factory as AnthropicFactory;
     use Symfony\AI\Platform\Bridge\Generic\Factory as GenericFactory;
@@ -92,8 +90,6 @@ embeddings paths that match it: many models.dev base URLs already end with the A
             baseUrl: $registry->getApiBaseUrl('deepseek'),
             apiKey: $_ENV['DEEPSEEK_API_KEY'],
             modelCatalog: new ModelCatalog('deepseek'),
-            completionsPath: $registry->getCompletionsPath('deepseek'),
-            embeddingsPath: $registry->getEmbeddingsPath('deepseek'),
             name: 'deepseek',
         ),
         AnthropicFactory::createProvider(
@@ -129,8 +125,6 @@ class. Use them like any other embedding model::
         baseUrl: $registry->getApiBaseUrl('openai'),
         apiKey: $_ENV['OPENAI_API_KEY'],
         modelCatalog: new ModelCatalog('openai'),
-        completionsPath: $registry->getCompletionsPath('openai'),
-        embeddingsPath: $registry->getEmbeddingsPath('openai'),
     );
 
     $result = $platform->invoke('text-embedding-3-small', 'What is Symfony?');

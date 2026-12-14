@@ -35,7 +35,7 @@ final class ModelClient implements ModelClientInterface
         private readonly ?string $provider = null,
         string $baseUrl = 'https://router.huggingface.co',
     ) {
-        $this->modelClient = new GenericModelClient($httpClient, $baseUrl, $apiKey);
+        $this->modelClient = new GenericModelClient($httpClient, $baseUrl, $apiKey, '/v1/chat/completions');
     }
 
     public function supports(Model $model): bool

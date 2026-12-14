@@ -27,15 +27,15 @@ final class ProviderRegistry
      * @var array<string, string> npm package => base URL
      */
     private const NPM_PACKAGE_BASE_URLS = [
-        '@ai-sdk/cerebras' => 'https://api.cerebras.ai',
-        '@ai-sdk/cohere' => 'https://api.cohere.com/compatibility',
+        '@ai-sdk/cerebras' => 'https://api.cerebras.ai/v1',
+        '@ai-sdk/cohere' => 'https://api.cohere.com/compatibility/v1',
         '@ai-sdk/deepinfra' => 'https://api.deepinfra.com/v1/openai',
-        '@ai-sdk/groq' => 'https://api.groq.com/openai',
-        '@ai-sdk/mistral' => 'https://api.mistral.ai',
-        '@ai-sdk/openai' => 'https://api.openai.com',
+        '@ai-sdk/groq' => 'https://api.groq.com/openai/v1',
+        '@ai-sdk/mistral' => 'https://api.mistral.ai/v1',
+        '@ai-sdk/openai' => 'https://api.openai.com/v1',
         '@ai-sdk/perplexity' => 'https://api.perplexity.ai',
-        '@ai-sdk/togetherai' => 'https://api.together.xyz',
-        '@ai-sdk/xai' => 'https://api.x.ai',
+        '@ai-sdk/togetherai' => 'https://api.together.xyz/v1',
+        '@ai-sdk/xai' => 'https://api.x.ai/v1',
     ];
 
     /**
@@ -76,22 +76,6 @@ final class ProviderRegistry
         return null !== $api ? rtrim($api, '/') : null;
     }
 
-    /**
-     * Returns the Generic bridge "completionsPath" that matches the base URL from {@see getApiBaseUrl()}.
-     */
-    public function getCompletionsPath(string $providerId): string
-    {
-        return $this->hasVersionedApiBaseUrl($providerId) ? '/chat/completions' : '/v1/chat/completions';
-    }
-
-    /**
-     * Returns the Generic bridge "embeddingsPath" that matches the base URL from {@see getApiBaseUrl()}.
-     */
-    public function getEmbeddingsPath(string $providerId): string
-    {
-        return $this->hasVersionedApiBaseUrl($providerId) ? '/embeddings' : '/v1/embeddings';
-    }
-
     public function getProviderName(string $providerId): string
     {
         if (!isset($this->providers[$providerId])) {
@@ -121,12 +105,5 @@ final class ProviderRegistry
     public function getProviderIds(): array
     {
         return array_keys($this->providers);
-    }
-
-    private function hasVersionedApiBaseUrl(string $providerId): bool
-    {
-        $baseUrl = $this->getApiBaseUrl($providerId);
-
-        return null !== $baseUrl && 1 === preg_match('{/v\d+$}', $baseUrl);
     }
 }

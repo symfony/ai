@@ -4,9 +4,8 @@ CHANGELOG
 1.0
 ---
 
- * Add `ProviderRegistry::getCompletionsPath()` and `getEmbeddingsPath()`, returning the Generic bridge paths that match
-   `getApiBaseUrl()`, so providers whose base URL already ends with a version (e.g. `https://openrouter.ai/api/v1`) are not
-   called on `/v1/v1/chat/completions`
+ * The well-known npm-package fallback URLs of `ProviderRegistry::getApiBaseUrl()` include the API version, so
+   every base URL works with the Generic bridge defaults as it is
 
 0.10
 ----

@@ -88,6 +88,18 @@ Agent
 AI Bundle
 ---------
 
+ * The default `completions_path` and `embeddings_path` of a `generic` platform no longer start with `/v1`. Add the
+   API version to the `base_url`:
+
+   ```diff
+    ai:
+        platform:
+            generic:
+                litellm:
+   -                base_url: 'http://localhost:4000'
+   +                base_url: 'http://localhost:4000/v1'
+   ```
+
  * The `result` of a binary platform call in `Profiler\DataCollector::getPlatformCalls()` is an array with `mime_type`,
    `size` and `data_uri` instead of the raw content, and its `result_type` is `binary` instead of `text`. The
    `data_uri` is only set for audio, image and video results:
@@ -445,6 +457,14 @@ Mate
 
 Platform
 --------
+
+ * The default `completionsPath` and `embeddingsPath` of the Generic bridge are `/chat/completions` and
+   `/embeddings` instead of `/v1/chat/completions` and `/v1/embeddings`. Add the API version to the base URL:
+
+   ```diff
+   -$platform = Factory::createPlatform('https://api.example.com', $apiKey);
+   +$platform = Factory::createPlatform('https://api.example.com/v1', $apiKey);
+   ```
 
  * The Anthropic result converter throws `Exception\ContentFilterException` when a response stops with the `refusal`
    stop reason before any text, buffered or streamed. Before, a buffered response threw a generic

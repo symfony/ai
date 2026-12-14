@@ -138,7 +138,7 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
     {
         // Recorded from OpenCode Go: usage appears on both the terminal choice and the trailing usage-only chunk.
         $httpClient = new CassetteHttpClient(new HttpCassette($this->cassetteDirectory().'/opencode_go_duplicate_usage.json'), null, false);
-        $platform = Factory::createPlatform('https://opencode.ai/zen/go', 'test-api-key', $httpClient);
+        $platform = Factory::createPlatform('https://opencode.ai/zen/go/v1', 'test-api-key', $httpClient);
 
         $result = $platform->invoke('deepseek-v4.1-flash', new MessageBag(Message::ofUser('Reply with the word hello.')), [
             'stream' => true,
@@ -158,7 +158,7 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
     {
         // Recorded from OpenRouter: the trailing usage chunk repeats the terminal choice, finish_reason included.
         $httpClient = new CassetteHttpClient(new HttpCassette($this->cassetteDirectory().'/openrouter_repeated_finish_reason.json'), null, false);
-        $platform = Factory::createPlatform('https://openrouter.ai/api', 'test-api-key', $httpClient);
+        $platform = Factory::createPlatform('https://openrouter.ai/api/v1', 'test-api-key', $httpClient);
 
         $result = $platform->invoke('openai/gpt-4o-mini', new MessageBag(Message::ofUser('What time is it right now?')), [
             'stream' => true,
@@ -286,7 +286,7 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
             ],
         ];
 
-        return Factory::createPlatform('http://127.0.0.1:8799', 'test-api-key', $httpClient, new ModelCatalog([
+        return Factory::createPlatform('http://127.0.0.1:8799/v1', 'test-api-key', $httpClient, new ModelCatalog([
             'generic-embedding' => [
                 'class' => EmbeddingsModel::class,
                 'capabilities' => [Capability::INPUT_TEXT, Capability::EMBEDDINGS],

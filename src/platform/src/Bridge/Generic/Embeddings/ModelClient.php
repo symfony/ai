@@ -35,7 +35,7 @@ class ModelClient implements ModelClientInterface
         private readonly ?HttpClientInterface $httpClient,
         string $baseUrl,
         #[\SensitiveParameter] private readonly ?string $apiKey = null,
-        private readonly string $path = '/v1/embeddings',
+        private readonly string $path = '/embeddings',
     ) {
         $this->baseUrl = rtrim($baseUrl, '/');
     }

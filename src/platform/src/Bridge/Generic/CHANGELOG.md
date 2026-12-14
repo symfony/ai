@@ -4,6 +4,9 @@ CHANGELOG
 1.0
 ---
 
+ * [BC BREAK] Change the default `completionsPath` and `embeddingsPath` of `Factory` and the model clients from
+   `/v1/chat/completions` and `/v1/embeddings` to `/chat/completions` and `/embeddings`, the base URL includes the
+   API version now
  * Pass the error `code` and `type` of a 400 response to `BadRequestException`
 
 0.14

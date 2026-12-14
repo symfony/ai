@@ -47,8 +47,8 @@ final class Factory
         $httpClient = $httpClient instanceof EventSourceHttpClient ? $httpClient : new EventSourceHttpClient($httpClient);
 
         $modelClients = [
-            new Completions\ModelClient($httpClient, self::BASE_URL, $apiKey),
-            new Embeddings\ModelClient($httpClient, self::BASE_URL, $apiKey),
+            new Completions\ModelClient($httpClient, self::BASE_URL, $apiKey, '/v1/chat/completions'),
+            new Embeddings\ModelClient($httpClient, self::BASE_URL, $apiKey, '/v1/embeddings'),
             new SpeechToText\ModelClient($httpClient, $apiKey, self::BASE_URL),
             new TextToSpeech\ModelClient($httpClient, $apiKey),
             new Image\ModelClient($httpClient, $apiKey, self::BASE_URL),

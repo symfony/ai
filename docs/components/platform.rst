@@ -199,13 +199,15 @@ Generic Platforms
 
 Platforms like `LiteLLM`_, `OpenRouter`_ or `Eden AI`_ provide a unified API to access multiple models from different providers.
 Therefore, they rely on endpoint and contract design, that is inspired by OpenAI's original GPT API - an implicit
-standard in the industry. Platforms using this de facto standard can be used with the generic bridge::
+standard in the industry. Platforms using this de facto standard can be used with the generic bridge. The base URL
+includes the API version, e.g. ``https://api.example.com/v1``, as the bridge appends ``/chat/completions`` and
+``/embeddings`` to it::
 
     use Symfony\AI\Platform\Bridge\Generic\Factory;
     use Symfony\AI\Platform\Message\Message;
     use Symfony\AI\Platform\Message\MessageBag;
 
-    $platform = Factory::createPlatform('https://api.example.com', 'sk-xxxxxx', $httpClient, $modelCatalog);
+    $platform = Factory::createPlatform('https://api.example.com/v1', 'sk-xxxxxx', $httpClient, $modelCatalog);
 
     $messages = new MessageBag(
         Message::forSystem('You are a pirate and you write funny.'),
