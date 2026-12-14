@@ -36,6 +36,7 @@ final class MethodApi
         public readonly ?string $returnType,
         public readonly int $line,
         public readonly bool $announcedInternal = false,
+        public readonly bool $stableParameterNames = false,
     ) {
     }
 

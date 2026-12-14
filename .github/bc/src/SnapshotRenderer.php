@@ -124,7 +124,7 @@ final class SnapshotRenderer
             if ($method->internal || !self::isVisible($method->visibility, $extensible)) {
                 continue;
             }
-            $lines[] = $class->name.'::'.$method->name.'(): '.self::signature($method).self::tags($method->finalTag, $method->deprecated).($method->announcedInternal ? ' @internal since' : '');
+            $lines[] = $class->name.'::'.$method->name.'(): '.self::signature($method).self::tags($method->finalTag, $method->deprecated).($method->announcedInternal ? ' @internal since' : '').($method->stableParameterNames ? ' @stable-parameter-names' : '');
         }
 
         return $lines;

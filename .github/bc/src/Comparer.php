@@ -347,6 +347,10 @@ final class Comparer
             $this->checkSince($headMethod->deprecated, $symbol, $head, $line, Guide::DEPRECATE);
         }
 
+        if ([] !== $base->parameters && $base->stableParameterNames && !$headMethod->stableParameterNames) {
+            $this->add(Finding::BREAK, $symbol, 'The tag "@stable-parameter-names" is removed, which breaks calls with named arguments.', $head, $line, Guide::NO_UPGRADE_PATH);
+        }
+
         $this->compareParameters($baseClass, $head, $base, $headMethod, $symbol, $constructor, $overridable);
         $this->compareReturnType($head, $base, $headMethod, $symbol, $overridable);
     }
@@ -379,11 +383,12 @@ final class Comparer
             return;
         }
 
+        $namesCovered = $base->stableParameterNames || ($constructor && $baseClass->attribute);
         foreach ($base->parameters as $i => $parameter) {
             $headParameter = $headMethod->parameters[$i] ?? null;
 
             if (null === $headParameter) {
-                if (!$parameter->isOptional()) {
+                if (!$parameter->isOptional() || $namesCovered) {
                     $this->add(Finding::BREAK, $symbol, \sprintf('The argument $%s is removed.', $parameter->name), $head, $line, Guide::NO_UPGRADE_PATH);
                 }
                 continue;
@@ -418,6 +423,8 @@ final class Comparer
         if ($parameter->name !== $headParameter->name) {
             if ($constructor && $baseClass->attribute) {
                 $this->add(Finding::BREAK, $symbol, \sprintf('The argument %s of an attribute is renamed to $%s, and attributes are used with named arguments.', $name, $headParameter->name), $head, $line, Guide::NO_UPGRADE_PATH);
+            } elseif ($baseMethod->stableParameterNames) {
+                $this->add(Finding::BREAK, $symbol, \sprintf('The argument %s is renamed to $%s, but its name is covered by "@stable-parameter-names".', $name, $headParameter->name), $head, $line, Guide::NO_UPGRADE_PATH);
             } else {
                 $this->add(Finding::NOTICE, $symbol, \sprintf('The argument %s is renamed to $%s, which breaks calls with named arguments.', $name, $headParameter->name), $head, $line, Guide::NO_UPGRADE_PATH);
             }

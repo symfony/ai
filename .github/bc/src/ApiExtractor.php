@@ -155,7 +155,7 @@ final class ApiExtractor
 
         $methods = [];
         foreach ($node->getMethods() as $method) {
-            $methodApi = $this->extractMethod($method, $name);
+            $methodApi = $this->extractMethod($method, $name, $doc->stableParameterNames);
             $methods[strtolower($methodApi->name)] = $methodApi;
 
             if ($methodApi->isConstructor()) {
@@ -211,7 +211,7 @@ final class ApiExtractor
         );
     }
 
-    private function extractMethod(Stmt\ClassMethod $method, string $class): MethodApi
+    private function extractMethod(Stmt\ClassMethod $method, string $class, bool $stableParameterNames): MethodApi
     {
         $doc = DocBlock::parse($method->getDocComment()?->getText());
 
@@ -247,6 +247,7 @@ final class ApiExtractor
             $this->type($method->returnType),
             $method->getStartLine(),
             $doc->announcedInternal,
+            $stableParameterNames || $doc->stableParameterNames,
         );
     }
 

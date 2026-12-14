@@ -30,13 +30,14 @@ final class DocBlock
         public readonly ?string $final,
         public readonly array $methods,
         public readonly array $parameters,
+        public readonly bool $stableParameterNames,
     ) {
     }
 
     public static function parse(?string $comment): self
     {
         if (null === $comment || '' === $comment) {
-            return new self(false, false, false, null, null, [], []);
+            return new self(false, false, false, null, null, [], [], false);
         }
 
         $lines = [];
@@ -68,6 +69,7 @@ final class DocBlock
             self::tag($text, 'final'),
             $methods,
             $parameters,
+            null !== self::tag($text, 'stable-parameter-names'),
         );
     }
 
