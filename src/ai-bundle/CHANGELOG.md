@@ -10,6 +10,7 @@ CHANGELOG
  * [BC BREAK] Add `DataCollector::getToolFailures()` and leave failed tool calls out of `DataCollector::getToolCalls()`
  * Allow `prefix: ''` on an `mcp_server` tool to expose the remote tool names as the server advertises them
  * Autoconfigure services with the `#[AsTool]` attribute on public methods
+ * Register the job client of every Gemini platform instance as `ai.platform.job_client.gemini.<name>`, with `ai.platform.job_client.gemini` pointing at the default one, tagged and autowired by argument name, so a stored batch handle can be resolved from a worker
  * Register `ModelOverrideInputProcessor` for every agent, so the `model` option of `AgentInterface::call()` selects the model of that call
  * Add the `base_url` option to the `mistral` platform
  * Reuse parameter constraints from MCP SDK `#[Schema]` attributes for agent tools when the SDK is installed, with Symfony schema attributes taking precedence

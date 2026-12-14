@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Bridge\Gemini;
 
+use Symfony\AI\Platform\Bridge\Gemini\Batch\JobClient;
 use Symfony\AI\Platform\Bridge\Gemini\Contract\GeminiContract;
 use Symfony\AI\Platform\Bridge\Gemini\Decision\ModelClient as DecisionModelClient;
 use Symfony\AI\Platform\Bridge\Gemini\Decision\ResultConverter as DecisionResultConverter;
@@ -51,7 +52,7 @@ final class Factory
         return new Provider(
             $name,
             [new DecisionModelClient($httpClient, $apiKey, $baseUrl), new EmbeddingsModelClient($httpClient, $apiKey, $baseUrl), new GeminiModelClient($httpClient, $apiKey, $baseUrl)],
-            [new DecisionResultConverter(), new EmbeddingsResultConverter(), new GeminiResultConverter()],
+            [new DecisionResultConverter(), new EmbeddingsResultConverter(), new GeminiResultConverter($name)],
             $modelCatalog,
             $contract ?? GeminiContract::create(),
             $eventDispatcher,
@@ -76,5 +77,17 @@ final class Factory
             $modelRouter ?? new CatalogBasedModelRouter(),
             $eventDispatcher,
         );
+    }
+
+    /**
+     * The client resolving the batches this bridge hands out - typically in a worker picking up a
+     * stored handle, without a provider or platform at hand.
+     */
+    public static function createJobClient(
+        #[\SensitiveParameter] string $apiKey,
+        ?HttpClientInterface $httpClient = null,
+        string $baseUrl = 'https://generativelanguage.googleapis.com',
+    ): JobClient {
+        return new JobClient($httpClient ?? new EventSourceHttpClient(), $apiKey, $baseUrl);
     }
 }

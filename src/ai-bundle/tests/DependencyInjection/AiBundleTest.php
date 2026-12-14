@@ -55,6 +55,7 @@ use Symfony\AI\Platform\Bridge\ElevenLabs\Factory as ElevenLabsFactory;
 use Symfony\AI\Platform\Bridge\Failover\FailoverPlatform;
 use Symfony\AI\Platform\Bridge\Failover\FailoverPlatformFactory;
 use Symfony\AI\Platform\Bridge\Fireworks\Factory as FireworksFactory;
+use Symfony\AI\Platform\Bridge\Gemini\Factory as GeminiFactory;
 use Symfony\AI\Platform\Bridge\Higgsfield\Factory as HiggsfieldFactory;
 use Symfony\AI\Platform\Bridge\HuggingFace\Factory as HuggingFaceFactory;
 use Symfony\AI\Platform\Bridge\MiniMax\Factory as MiniMaxFactory;
@@ -5307,6 +5308,51 @@ class AiBundleTest extends TestCase
         $this->assertSame([['key' => 'openai.eu']], $definition->getTag('ai.platform.job_client'));
 
         $this->assertTrue($container->hasAlias(JobClientInterface::class.' $openaiEu'));
+    }
+
+    public function testGeminiRegistersItsJobClient()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'gemini' => [
+                        'default' => [
+                            'api_key' => 'gemini_key_full',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $definition = $container->getDefinition('ai.platform.job_client.gemini.default');
+
+        $this->assertSame([GeminiFactory::class, 'createJobClient'], $definition->getFactory());
+        $this->assertSame('gemini_key_full', $definition->getArgument(0));
+        $this->assertCount(2, $definition->getArguments());
+        $this->assertSame([['key' => 'gemini.default'], ['key' => 'gemini']], $definition->getTag('ai.platform.job_client'));
+
+        $this->assertTrue($container->hasAlias(JobClientInterface::class.' $gemini'));
+    }
+
+    public function testNamedGeminiInstanceRegistersItsJobClient()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'gemini' => [
+                        'eu' => [
+                            'api_key' => 'gemini_eu_key',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $definition = $container->getDefinition('ai.platform.job_client.gemini.eu');
+        $this->assertSame('gemini_eu_key', $definition->getArgument(0));
+        $this->assertSame([['key' => 'gemini.eu']], $definition->getTag('ai.platform.job_client'));
+
+        $this->assertTrue($container->hasAlias(JobClientInterface::class.' $geminiEu'));
     }
 
     public function testBedrockMantlePlatformUsesCompletionsRouteByDefault()
