@@ -13,9 +13,11 @@ namespace Symfony\AI\Platform\Bridge\Azure\Tests\Meta;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Azure\Meta\LlamaResultConverter;
+use Symfony\AI\Platform\Bridge\Generic\Completions\TokenUsageExtractor;
 use Symfony\AI\Platform\Exception\AuthenticationException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Result\RawHttpResult;
+use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -43,6 +45,29 @@ final class LlamaResultConverterTest extends TestCase
         $this->expectException(AuthenticationException::class);
 
         (new LlamaResultConverter())->convert($this->createRawResult(['error' => ['message' => 'Invalid key']], 401));
+    }
+
+    public function testExtractsTokenUsage()
+    {
+        $extractor = (new LlamaResultConverter())->getTokenUsageExtractor();
+
+        $this->assertInstanceOf(TokenUsageExtractor::class, $extractor);
+
+        $tokenUsage = $extractor->extract($this->createRawResult([
+            'model' => 'Meta-Llama-3.3-70B-Instruct',
+            'choices' => [['message' => ['content' => 'Visit the Louvre.'], 'finish_reason' => 'stop']],
+            'usage' => [
+                'prompt_tokens' => 12,
+                'completion_tokens' => 5,
+                'total_tokens' => 17,
+            ],
+        ]));
+
+        $this->assertInstanceOf(TokenUsage::class, $tokenUsage);
+        $this->assertSame(12, $tokenUsage->getPromptTokens());
+        $this->assertSame(5, $tokenUsage->getCompletionTokens());
+        $this->assertSame(17, $tokenUsage->getTotalTokens());
+        $this->assertSame('Meta-Llama-3.3-70B-Instruct', $tokenUsage->getModel());
     }
 
     /**
