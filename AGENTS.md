@@ -129,6 +129,7 @@ Each component uses:
 - Always run PHP-CS-Fixer to ensure proper code style
 - Always add a newline at the end of the file
 - Prefer $this->assert* over self::assert* in tests
+- Use positional arguments when calling the Symfony AI API in tests, and indexes instead of names for service arguments, as argument names are not covered by the BC promise; attributes are excluded
 - Never add Claude as co-author in the commits
 - Add @author tags to newly introduced classes by the user
 - Prefer classic if statements over short-circuit evaluation when possible

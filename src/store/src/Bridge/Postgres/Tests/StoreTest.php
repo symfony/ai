@@ -447,7 +447,7 @@ final class StoreTest extends TestCase
     {
         $pdo = $this->createMock(\PDO::class);
 
-        $store = new Store($pdo, 'embeddings_table', 'embedding', dimensions: 768);
+        $store = new Store($pdo, 'embeddings_table', 'embedding', Metric::L2, 'english', 768);
 
         $pdo->expects($this->exactly(5))
             ->method('exec')
@@ -517,7 +517,7 @@ final class StoreTest extends TestCase
                 return 0;
             });
 
-        $store = new Store($pdo, 'embeddings_table', 'text', lang: 'simple');
+        $store = new Store($pdo, 'embeddings_table', 'text', Metric::L2, 'simple');
         $store->setup();
 
         $this->assertStringContainsString('"search_tsv" tsvector GENERATED ALWAYS AS (to_tsvector(\'simple\', COALESCE(metadata->>\'_text\', \'\'))) STORED', $statements[1]);
@@ -575,7 +575,7 @@ final class StoreTest extends TestCase
         $pdo = $this->createMock(\PDO::class);
         $pdo->expects($this->never())->method('exec');
 
-        $store = new Store($pdo, 'embeddings_table', vectorType: 'bit');
+        $store = new Store($pdo, 'embeddings_table', 'embedding', Metric::L2, 'english', 1536, 'bit');
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The "bit" vector type is not supported, use "vector" or "halfvec".');
@@ -596,7 +596,7 @@ final class StoreTest extends TestCase
         $pdo = $this->createMock(\PDO::class);
         $statement = $this->createMock(\PDOStatement::class);
 
-        $store = new Store($pdo, 'embeddings_table', 'embedding', lang: 'simple');
+        $store = new Store($pdo, 'embeddings_table', 'embedding', Metric::L2, 'simple');
 
         $expectedQuery = "SELECT id, \"embedding\" AS embedding, metadata,
                    ts_rank(\"search_tsv\", plainto_tsquery('simple', :search_text_0)) AS score
@@ -636,7 +636,7 @@ final class StoreTest extends TestCase
         $pdo = $this->createMock(\PDO::class);
         $pdo->expects($this->never())->method('exec');
 
-        $store = new Store($pdo, 'embeddings_table', 'embedding', Metric::L1, indexMethod: 'ivfflat');
+        $store = new Store($pdo, 'embeddings_table', 'embedding', Metric::L1, 'english', 1536, 'vector', 'ivfflat');
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The "ivfflat" index method does not support the L1 distance, use "hnsw".');

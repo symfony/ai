@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Mistral\Factory;
 use Symfony\AI\Platform\Bridge\Mistral\Mistral;
+use Symfony\AI\Platform\Bridge\Mistral\ModelCatalog;
 use Symfony\AI\Platform\Bridge\Mistral\Moderation;
 use Symfony\AI\Platform\Bridge\Mistral\Moderation\ModelClient;
 use Symfony\AI\Platform\Bridge\Mistral\Moderation\Result\ModerationResult;
@@ -286,7 +287,7 @@ final class ModelClientTest extends TestCase
             return new JsonMockResponse(['results' => [['categories' => ['sexual' => false], 'category_scores' => ['sexual' => 0.001]]]]);
         });
 
-        $platform = Factory::createPlatform('test-key', $httpClient, baseUrl: 'https://mistral.example.com/');
+        $platform = Factory::createPlatform('test-key', $httpClient, new ModelCatalog(), null, null, 'mistral', null, 'https://mistral.example.com/');
 
         $platform->invoke('mistral-moderation-latest', 'Hello world')->asObject(ModerationResult::class);
         $platform->invoke('mistral-moderation-latest', new MessageBag(Message::ofUser('Hello world')))->asObject(ModerationResult::class);

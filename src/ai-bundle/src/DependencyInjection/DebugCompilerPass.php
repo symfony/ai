@@ -87,8 +87,9 @@ final class DebugCompilerPass implements CompilerPassInterface
                 ->setDecoratedService($agent, priority: -1024)
                 ->setArguments([
                     new Reference('.inner'),
-                    '$stopwatch' => new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
-                    '$callerStack' => $callerStack,
+                    new Reference(ClockInterface::class),
+                    new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    $callerStack,
                 ])
                 ->addTag('ai.traceable_agent', ['name' => $agent])
                 ->addTag('kernel.reset', ['method' => 'reset']);

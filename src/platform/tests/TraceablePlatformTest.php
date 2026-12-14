@@ -312,7 +312,7 @@ final class TraceablePlatformTest extends TestCase
         $platform = $this->createStub(PlatformInterface::class);
         $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new TextResult('Hi')), $this->createStub(RawResultInterface::class)));
         $callerStack = new CallerStack();
-        $traceablePlatform = new TraceablePlatform($platform, callerStack: $callerStack);
+        $traceablePlatform = new TraceablePlatform($platform, null, $callerStack);
         $agent = ['agent' => 'conference', 'call' => 0];
 
         $traceablePlatform->invoke('gpt-4o', 'Outside');

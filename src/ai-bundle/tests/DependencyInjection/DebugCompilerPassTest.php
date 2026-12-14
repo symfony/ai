@@ -73,7 +73,7 @@ final class DebugCompilerPassTest extends TestCase
         $traceableAgent = $container->getDefinition('ai.traceable_agent.my_agent');
         $this->assertSame(TraceableAgent::class, $traceableAgent->getClass());
         $this->assertSame(['ai.agent.my_agent', null, -1024], $traceableAgent->getDecoratedService());
-        $this->assertEquals([new Reference('.inner'), '$stopwatch' => new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE), '$callerStack' => new Reference('ai.traceable.caller_stack')], $traceableAgent->getArguments());
+        $this->assertEquals([new Reference('.inner'), new Reference(ClockInterface::class), new Reference('debug.stopwatch', ContainerInterface::NULL_ON_INVALID_REFERENCE), new Reference('ai.traceable.caller_stack')], $traceableAgent->getArguments());
         $this->assertTrue($traceableAgent->hasTag('ai.traceable_agent'));
         $this->assertSame([['method' => 'reset']], $traceableAgent->getTag('kernel.reset'));
 

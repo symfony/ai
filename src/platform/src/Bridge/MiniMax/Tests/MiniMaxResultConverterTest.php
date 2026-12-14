@@ -169,7 +169,7 @@ final class MiniMaxResultConverterTest extends TestCase
         $chunks = iterator_to_array($result->getContent(), false);
 
         $this->assertCount(3, $chunks);
-        $this->assertEquals(new TokenUsage(promptTokens: 10, completionTokens: 20, thinkingTokens: 15, totalTokens: 30, model: 'MiniMax-M4'), $chunks[1]);
+        $this->assertEquals(new TokenUsage(10, 20, 15, null, null, null, null, null, null, null, 30, 'MiniMax-M4'), $chunks[1]);
         $this->assertInstanceOf(MetadataDelta::class, $chunks[2]);
     }
 

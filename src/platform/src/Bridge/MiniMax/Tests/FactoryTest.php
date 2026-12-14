@@ -57,7 +57,7 @@ final class FactoryTest extends TestCase
     public function testVideoNormalizationRespectsTheModelCapabilities()
     {
         $client = new MockHttpClient(new JsonMockResponse(['choices' => [['message' => ['content' => 'Blue.']]]]));
-        $platform = Factory::createPlatform('key', $client, modelCatalog: new ModelCatalog([
+        $platform = Factory::createPlatform('key', $client, 'https://api.minimax.io/v1', new ModelCatalog([
             'text-only' => ['class' => MiniMax::class, 'capabilities' => [Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT]],
         ]));
         $messages = new MessageBag(Message::ofUser('Which color?', new Video('video', 'video/mp4')));
@@ -72,7 +72,7 @@ final class FactoryTest extends TestCase
     {
         $httpClient = new MockHttpClient(new JsonMockResponse(['task_id' => '789', 'base_resp' => ['status_code' => 0]]));
 
-        $handle = Factory::createProvider('key', $httpClient, name: 'minimax-eu')
+        $handle = Factory::createProvider('key', $httpClient, 'https://api.minimax.io/v1', new ModelCatalog(), null, null, 'minimax-eu')
             ->invoke('MiniMax-Hailuo-02', 'A cat playing piano')
             ->asJob();
 

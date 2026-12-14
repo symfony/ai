@@ -14,6 +14,7 @@ namespace Symfony\AI\Store\Tests\EventListener;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
+use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Event\PostQueryEvent;
 use Symfony\AI\Store\Event\PreQueryEvent;
@@ -27,7 +28,7 @@ final class RerankerListenerTest extends TestCase
     {
         $doc1 = new VectorDocument('doc-1', new Vector([0.1, 0.2]));
         $doc2 = new VectorDocument('doc-2', new Vector([0.3, 0.4]));
-        $rerankedDoc = new VectorDocument('doc-2', new Vector([0.3, 0.4]), score: 0.95);
+        $rerankedDoc = new VectorDocument('doc-2', new Vector([0.3, 0.4]), new Metadata(), 0.95);
 
         $reranker = $this->createMock(RerankerInterface::class);
         $reranker->expects($this->once())
@@ -71,7 +72,7 @@ final class RerankerListenerTest extends TestCase
             ->with('test query', [$doc], 3)
             ->willReturn([$doc]);
 
-        $listener = new RerankerListener($reranker, 5, overFetchFactor: 4);
+        $listener = new RerankerListener($reranker, 5, 4);
 
         $preQueryEvent = new PreQueryEvent('test query', ['limit' => 3, 'semanticRatio' => 0.5]);
         $listener($preQueryEvent);
@@ -91,7 +92,7 @@ final class RerankerListenerTest extends TestCase
             ->with('test query', [$doc], 5)
             ->willReturn([$doc]);
 
-        $listener = new RerankerListener($reranker, 5, overFetchFactor: 4);
+        $listener = new RerankerListener($reranker, 5, 4);
 
         $preQueryEvent = new PreQueryEvent('test query');
         $listener($preQueryEvent);
@@ -111,7 +112,7 @@ final class RerankerListenerTest extends TestCase
             ->with('test query', [$doc], 7)
             ->willReturn([$doc]);
 
-        $listener = new RerankerListener($reranker, 5, overFetchFactor: 4);
+        $listener = new RerankerListener($reranker, 5, 4);
         $listener(new PreQueryEvent('test query', ['limit' => 3]));
         $listener->reset();
 
@@ -125,6 +126,6 @@ final class RerankerListenerTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage(\sprintf('The over-fetch factor must be at least 1, %d given.', $overFetchFactor));
 
-        new RerankerListener($this->createStub(RerankerInterface::class), overFetchFactor: $overFetchFactor);
+        new RerankerListener($this->createStub(RerankerInterface::class), 5, $overFetchFactor);
     }
 }
