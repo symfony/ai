@@ -13,12 +13,15 @@ namespace Symfony\AI\Platform\Bridge\Bedrock\Tests\Nova;
 
 use AsyncAws\BedrockRuntime\Result\InvokeModelResponse;
 use AsyncAws\Core\Test\ResultMockFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Bedrock\Nova\Nova;
 use Symfony\AI\Platform\Bridge\Bedrock\Nova\NovaResultConverter;
 use Symfony\AI\Platform\Bridge\Bedrock\RawBedrockResult;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\FinishReason\FinishReason;
+use Symfony\AI\Platform\FinishReason\FinishReasonCase;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
@@ -94,6 +97,75 @@ final class NovaResultConverterTest extends TestCase
         $this->assertSame('nova-tool-123', $toolCalls[0]->getId());
         $this->assertSame('calculate', $toolCalls[0]->getName());
         $this->assertSame(['expression' => '2+2'], $toolCalls[0]->getArguments());
+    }
+
+    #[TestDox('Converts response with tool use and no text to ToolCallResult')]
+    public function testConvertToolCallResultWithoutText()
+    {
+        $invokeResponse = ResultMockFactory::create(InvokeModelResponse::class, [
+            'body' => json_encode([
+                'output' => [
+                    'message' => [
+                        'content' => [
+                            [
+                                'toolUse' => [
+                                    'toolUseId' => 'nova-tool-456',
+                                    'name' => 'get_weather',
+                                    'input' => ['location' => 'Berlin'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+                'stopReason' => 'tool_use',
+            ]),
+        ]);
+        $rawResult = new RawBedrockResult($invokeResponse);
+
+        $converter = new NovaResultConverter();
+        $result = $converter->convert($rawResult);
+
+        $this->assertInstanceOf(ToolCallResult::class, $result);
+        $toolCalls = $result->getContent();
+        $this->assertCount(1, $toolCalls);
+        $this->assertSame('nova-tool-456', $toolCalls[0]->getId());
+        $this->assertSame('get_weather', $toolCalls[0]->getName());
+        $this->assertSame(['location' => 'Berlin'], $toolCalls[0]->getArguments());
+
+        $finishReason = $result->getMetadata()->get('finish_reason');
+        $this->assertInstanceOf(FinishReason::class, $finishReason);
+        $this->assertSame(FinishReasonCase::TOOL_CALL, $finishReason->getCase());
+    }
+
+    /**
+     * @param list<array<string, mixed>> $content
+     */
+    #[DataProvider('provideTextContent')]
+    #[TestDox('Collects the text of all text blocks')]
+    public function testConvertCollectsTextBlocks(array $content, string $expectedText)
+    {
+        $rawResult = new RawBedrockResult(ResultMockFactory::create(InvokeModelResponse::class, [
+            'body' => json_encode([
+                'output' => ['message' => ['content' => $content]],
+                'stopReason' => 'end_turn',
+            ]),
+        ]));
+
+        $result = (new NovaResultConverter())->convert($rawResult);
+
+        $this->assertInstanceOf(TextResult::class, $result);
+        $this->assertSame($expectedText, $result->getContent());
+    }
+
+    /**
+     * @return iterable<string, array{list<array<string, mixed>>, string}>
+     */
+    public static function provideTextContent(): iterable
+    {
+        $reasoning = ['reasoningContent' => ['reasoningText' => ['text' => '[REDACTED].']]];
+
+        yield 'text after reasoning' => [[$reasoning, ['text' => '391']], '391'];
+        yield 'multiple text blocks' => [[['text' => 'Hello '], ['text' => 'World']], 'Hello World'];
     }
 
     #[TestDox('Converts response with multiple tool calls to ToolCallResult')]
@@ -249,7 +321,7 @@ final class NovaResultConverterTest extends TestCase
         $rawResult = new RawBedrockResult($invokeResponse);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Response content does not contain any text.');
+        $this->expectExceptionMessage('Response does not contain any content.');
 
         $converter = new NovaResultConverter();
         $converter->convert($rawResult);

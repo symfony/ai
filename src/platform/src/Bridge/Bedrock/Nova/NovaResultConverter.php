@@ -39,25 +39,28 @@ class NovaResultConverter implements ResultConverterInterface
     {
         $data = $result->getData();
 
-        if (!isset($data['output']) || [] === $data['output']) {
+        if (!isset($data['output']['message']['content']) || !\is_array($data['output']['message']['content'])) {
             throw new RuntimeException('Response does not contain any content.');
         }
 
-        if (!isset($data['output']['message']['content'][0]['text'])) {
-            throw new RuntimeException('Response content does not contain any text.');
-        }
-
+        $text = null;
         $toolCalls = [];
         foreach ($data['output']['message']['content'] as $content) {
             if (isset($content['toolUse'])) {
                 $toolCalls[] = new ToolCall($content['toolUse']['toolUseId'], $content['toolUse']['name'], $content['toolUse']['input']);
+            } elseif (isset($content['text'])) {
+                $text .= $content['text'];
             }
         }
         if ([] !== $toolCalls) {
             return $this->withFinishReason(new ToolCallResult($toolCalls), FinishReasonMapper::map($data['stopReason'] ?? null));
         }
 
-        return $this->withFinishReason(new TextResult($data['output']['message']['content'][0]['text']), FinishReasonMapper::map($data['stopReason'] ?? null));
+        if (null === $text) {
+            throw new RuntimeException('Response content does not contain any text.');
+        }
+
+        return $this->withFinishReason(new TextResult($text), FinishReasonMapper::map($data['stopReason'] ?? null));
     }
 
     public function getTokenUsageExtractor(): ?TokenUsageExtractorInterface

@@ -189,6 +189,28 @@ final class NovaModelClientTest extends TestCase
         $this->assertInstanceOf(RawBedrockResult::class, $response);
     }
 
+    public function testPassesReasoningConfig()
+    {
+        $reasoningConfig = ['type' => 'enabled', 'maxReasoningEffort' => 'low'];
+
+        $this->bedrockClient->expects($this->once())
+            ->method('invokeModel')
+            ->with($this->callback(function ($arg) use ($reasoningConfig) {
+                $body = json_decode($arg->getBody(), true);
+                $this->assertSame(['maxTokens' => 1000, 'reasoningConfig' => $reasoningConfig], $body['inferenceConfig']);
+
+                return true;
+            }))
+            ->willReturn($this->createMock(InvokeModelResponse::class));
+
+        $this->modelClient = new NovaModelClient($this->bedrockClient);
+
+        $this->modelClient->request(new Nova('nova-2-lite'), ['message' => 'test'], [
+            'max_tokens' => 1000,
+            'reasoningConfig' => $reasoningConfig,
+        ]);
+    }
+
     /**
      * @param array<string, mixed> $options
      */

@@ -24,6 +24,16 @@ usual AWS conventions::
 
     echo $result->asText();
 
+Nova 2 models can reason before they answer. Enable it with the ``reasoningConfig`` option::
+
+    $result = $platform->invoke('nova-2-lite', $messages, [
+        'reasoningConfig' => ['type' => 'enabled', 'maxReasoningEffort' => 'low'],
+    ]);
+
+The effort is ``low``, ``medium`` or ``high``. With ``high``, AWS rejects requests that also set
+``max_tokens`` or ``temperature``. AWS redacts the reasoning text, so the result only contains the
+answer. See `Nova 2 extended thinking`_ for details.
+
 The second one is `Bedrock Mantle`_, which speaks the OpenAI-compatible Chat Completions and
 Responses protocols as well as the Anthropic Messages API, and serves the open-weight models
 alongside Claude. Each protocol is a separate route on the same host, selected with the ``api``
@@ -162,6 +172,8 @@ thought. Registering a model of the other family means passing the matching ``pa
 Code Examples
 -------------
 
+* `Bedrock Nova 2 Reasoning`_
+* `Bedrock Nova 2 Tool Calling`_
 * `Bedrock Mantle Chat`_
 * `Bedrock Mantle Chat with SigV4`_
 * `Bedrock Mantle Streaming`_
@@ -172,6 +184,9 @@ Code Examples
 * `Bedrock Mantle Anthropic Messages`_
 * `Bedrock Mantle Anthropic Messages Streaming`_
 
+.. _`Nova 2 extended thinking`: https://docs.aws.amazon.com/nova/latest/nova2-userguide/extended-thinking.html
+.. _`Bedrock Nova 2 Reasoning`: https://github.com/symfony/ai/blob/main/examples/bedrock/reasoning-nova-2-lite.php
+.. _`Bedrock Nova 2 Tool Calling`: https://github.com/symfony/ai/blob/main/examples/bedrock/toolcall-nova-2-lite.php
 .. _`Bedrock Mantle`: https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-mantle.html
 .. _`Bedrock Mantle Chat`: https://github.com/symfony/ai/blob/main/examples/bedrock/chat-mantle.php
 .. _`Bedrock Mantle Chat with SigV4`: https://github.com/symfony/ai/blob/main/examples/bedrock/chat-mantle-sigv4.php
