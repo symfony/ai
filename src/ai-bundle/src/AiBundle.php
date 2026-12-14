@@ -1622,7 +1622,7 @@ final class AiBundle extends AbstractBundle
             if ($config['fault_tolerant_toolbox']) {
                 $container->setDefinition('ai.fault_tolerant_toolbox.'.$name, new Definition(FaultTolerantToolbox::class))
                     ->setArguments([new Reference('.inner')])
-                    ->setDecoratedService('ai.toolbox.'.$name, priority: -1024);
+                    ->setDecoratedService('ai.toolbox.'.$name, null, -1024);
             }
 
             $agentDefinition
@@ -1771,7 +1771,7 @@ final class AiBundle extends AbstractBundle
                     null !== $config['speech']['speech_to_text_platform'] ? new Reference($config['speech']['speech_to_text_platform']) : null,
                     null !== $config['speech']['text_to_speech_platform'] ? new Reference($config['speech']['text_to_speech_platform']) : null,
                 ])
-                ->setDecoratedService($agentId, priority: -1024);
+                ->setDecoratedService($agentId, null, -1024);
         }
     }
 

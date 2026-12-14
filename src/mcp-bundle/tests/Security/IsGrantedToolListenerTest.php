@@ -71,7 +71,7 @@ final class IsGrantedToolListenerTest extends TestCase
      */
     private function dispatch(array|string $body, string $method = 'POST', string $controller = self::CONTROLLER): ControllerEvent
     {
-        $request = Request::create('http://localhost/mcp', $method, content: \is_string($body) ? $body : json_encode($body, \JSON_THROW_ON_ERROR));
+        $request = Request::create('http://localhost/mcp', $method, [], [], [], [], \is_string($body) ? $body : json_encode($body, \JSON_THROW_ON_ERROR));
         $request->attributes->set('_controller', $controller);
 
         $event = new ControllerEvent($this->createStub(HttpKernelInterface::class), [new FakeMcpController(), 'handle'], $request, HttpKernelInterface::MAIN_REQUEST);

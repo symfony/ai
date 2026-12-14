@@ -43,7 +43,8 @@ class CollectionNormalizerTest extends TestCase
 
         $actual = $serializer->normalize(
             $data,
-            context: [
+            null,
+            [
                 Contract::CONTEXT_MODEL => new Voyage('some-model', [Capability::INPUT_MULTIMODAL]),
             ],
         );

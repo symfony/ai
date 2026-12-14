@@ -43,8 +43,11 @@ class Serializer extends BaseSerializer
             new DateTimeNormalizer(),
             new BackedEnumNormalizer(),
             new ObjectNormalizer(
-                propertyTypeExtractor: $propertyInfo,
-                classDiscriminatorResolver: $discriminator,
+                null,
+                null,
+                null,
+                $propertyInfo,
+                $discriminator,
             ),
             new ArrayDenormalizer(),
         ];

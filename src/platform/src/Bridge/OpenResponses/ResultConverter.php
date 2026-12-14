@@ -118,7 +118,7 @@ class ResultConverter implements ResultConverterInterface
 
             $errorType = $error['type'] ?? null;
 
-            throw new BadRequestException($errorMessage, providerCode: \is_string($errorCode) ? $errorCode : null, errorType: \is_string($errorType) ? $errorType : null);
+            throw new BadRequestException($errorMessage, 0, null, \is_string($errorCode) ? $errorCode : null, \is_string($errorType) ? $errorType : null);
         }
 
         if (429 === $response->getStatusCode()) {

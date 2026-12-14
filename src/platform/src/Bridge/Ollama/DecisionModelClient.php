@@ -46,6 +46,6 @@ final class DecisionModelClient implements ModelClientInterface
         /** @var array<string, mixed> $httpOptions */
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
 
-        return new RawHttpResult($this->httpClient->request('POST', 'v1/systemone', ['json' => RequestBodyBuilder::build($model, $payload, supportsImages: $model->supports(Capability::INPUT_IMAGE))] + $httpOptions));
+        return new RawHttpResult($this->httpClient->request('POST', 'v1/systemone', ['json' => RequestBodyBuilder::build($model, $payload, $model->supports(Capability::INPUT_IMAGE))] + $httpOptions));
     }
 }

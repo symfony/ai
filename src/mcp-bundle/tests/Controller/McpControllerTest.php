@@ -226,6 +226,6 @@ final class McpControllerTest extends TestCase
             $server['HTTP_MCP_SESSION_ID'] = $sessionId;
         }
 
-        return Request::create('http://localhost/mcp', $method, server: $server, content: $body);
+        return Request::create('http://localhost/mcp', $method, [], [], [], $server, $body);
     }
 }

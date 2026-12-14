@@ -112,7 +112,7 @@ final class DebugCompilerPassTest extends TestCase
         $container->register('ai.toolbox.main', Toolbox::class)->setArguments([[]])->addTag('ai.toolbox');
         $container->register('ai.fault_tolerant_toolbox.main', FaultTolerantToolbox::class)
             ->setArguments([new Reference('.inner')])
-            ->setDecoratedService('ai.toolbox.main', priority: -1024);
+            ->setDecoratedService('ai.toolbox.main', null, -1024);
         $container->register('app.toolbox', ChainToolbox::class)
             ->setArguments([[new Reference('.inner')]])
             ->setDecoratedService('ai.toolbox.main');

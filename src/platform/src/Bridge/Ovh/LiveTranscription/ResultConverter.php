@@ -57,12 +57,13 @@ final class ResultConverter implements ResultConverterInterface
         $model = $response->getInfo('user_data');
 
         return new RealtimeSessionResult(
-            id: $data['id'],
-            clientSecret: $data['url'],
-            expiresAt: 0,
-            model: \is_string($model) ? $model : '',
-            modalities: ['text'],
-            raw: $data,
+            $data['id'],
+            $data['url'],
+            0,
+            \is_string($model) ? $model : '',
+            null,
+            ['text'],
+            $data,
         );
     }
 

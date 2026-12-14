@@ -50,8 +50,11 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
                 new DateTimeNormalizer(),
                 new BackedEnumNormalizer(),
                 new ObjectNormalizer(
-                    classDiscriminatorResolver: new ClassDiscriminatorFromClassMetadata($classMetadataFactory),
-                    propertyTypeExtractor: $propertyTypeExtractor,
+                    null,
+                    null,
+                    null,
+                    $propertyTypeExtractor,
+                    new ClassDiscriminatorFromClassMetadata($classMetadataFactory),
                 ),
                 new ArrayDenormalizer(),
             ]);

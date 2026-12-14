@@ -73,7 +73,7 @@ final class ResultConverter extends OpenResponsesResultConverter
         $events = $this->filterStreamEvents($result->getDataStream(), $this->getFunctionNames($options), $searchResultItems);
 
         /** @var StreamResult $stream */
-        $stream = parent::convert(new InMemoryRawResult(dataStream: $events, object: $result->getObject()), $options);
+        $stream = parent::convert(new InMemoryRawResult([], $events, $result->getObject()), $options);
 
         return new StreamResult($this->appendSearchResults($stream->getContent(), $searchResultItems));
     }

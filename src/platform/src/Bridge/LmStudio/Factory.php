@@ -41,12 +41,17 @@ class Factory
         $httpClient = $httpClient instanceof EventSourceHttpClient ? $httpClient : new EventSourceHttpClient($httpClient);
 
         return GenericFactory::createProvider(
-            baseUrl: $baseUrl,
-            httpClient: $httpClient,
-            modelCatalog: $modelCatalog,
-            contract: $contract,
-            eventDispatcher: $eventDispatcher,
-            name: $name,
+            $baseUrl,
+            null,
+            $httpClient,
+            $modelCatalog,
+            $contract,
+            $eventDispatcher,
+            true,
+            true,
+            '/v1/chat/completions',
+            '/v1/embeddings',
+            $name,
         );
     }
 

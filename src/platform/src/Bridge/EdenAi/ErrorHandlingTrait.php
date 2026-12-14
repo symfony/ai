@@ -70,7 +70,7 @@ trait ErrorHandlingTrait
         }
 
         if (400 === $statusCode || 422 === $statusCode) {
-            throw new BadRequestException($message ?? 'Bad Request', providerCode: $this->extractOpenAiErrorField($response, 'code'), errorType: $this->extractOpenAiErrorField($response, 'type'));
+            throw new BadRequestException($message ?? 'Bad Request', 0, null, $this->extractOpenAiErrorField($response, 'code'), $this->extractOpenAiErrorField($response, 'type'));
         }
 
         if (404 === $statusCode) {

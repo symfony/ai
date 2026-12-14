@@ -52,7 +52,7 @@ final class ResultConverter implements ResultConverterInterface
             $errorCode = $error['code'] ?? null;
             $errorType = $error['type'] ?? null;
 
-            throw new BadRequestException($error['message'] ?? 'Bad Request', providerCode: \is_string($errorCode) ? $errorCode : null, errorType: \is_string($errorType) ? $errorType : null);
+            throw new BadRequestException($error['message'] ?? 'Bad Request', 0, null, \is_string($errorCode) ? $errorCode : null, \is_string($errorType) ? $errorType : null);
         }
 
         if (429 === $response->getStatusCode()) {

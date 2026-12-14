@@ -44,7 +44,11 @@ final class RouteLoader extends Loader
             $collection->add('_mcp_endpoint_'.$server['name'], new Route(
                 $server['path'],
                 ['_controller' => $server['controller']],
-                methods: [Request::METHOD_GET, Request::METHOD_POST, Request::METHOD_DELETE, Request::METHOD_OPTIONS],
+                [],
+                [],
+                '',
+                [],
+                [Request::METHOD_GET, Request::METHOD_POST, Request::METHOD_DELETE, Request::METHOD_OPTIONS],
             ));
         }
 

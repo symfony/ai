@@ -160,13 +160,13 @@ final class ProfilerDataProvider
         foreach ($this->storages as $context => $storage) {
             // Reading each storage in full keeps "total" exact across profiler directories.
             $profiles = $storage->find(
-                ip: $criteria['ip'] ?? null,
-                url: $criteria['url'] ?? null,
-                limit: \PHP_INT_MAX,
-                method: $criteria['method'] ?? null,
-                start: false !== $start ? $start : null,
-                end: false !== $end ? $end : null,
-                statusCode: isset($criteria['statusCode']) ? (string) $criteria['statusCode'] : null,
+                $criteria['ip'] ?? null,
+                $criteria['url'] ?? null,
+                \PHP_INT_MAX,
+                $criteria['method'] ?? null,
+                false !== $start ? $start : null,
+                false !== $end ? $end : null,
+                isset($criteria['statusCode']) ? (string) $criteria['statusCode'] : null,
             );
 
             foreach ($profiles as $profileData) {
