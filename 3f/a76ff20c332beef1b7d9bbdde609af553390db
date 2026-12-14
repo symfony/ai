@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-11-14T01:24:27Z
+
+I think we should skip named arguments in examples, docs and demo app as well - feels like promoting a not supported contract 🤔
