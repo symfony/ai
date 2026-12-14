@@ -43,7 +43,7 @@ final class ToolCallIdTest extends TestCase
     {
         $tool = new ToolCallAware();
         $factory = (new MemoryToolFactory())->addTool($tool, 'call_aware', 'Return the call ID');
-        $toolbox = new Toolbox([$tool], toolFactory: $factory);
+        $toolbox = new Toolbox([$tool], $factory);
 
         $this->assertSame(['query'], array_keys($toolbox->getTools()[0]->getParameters()['properties']));
         $this->assertSame('id', $toolbox->execute(new ToolCall('id', 'call_aware', ['query' => 'a']))->getResult()['before']);
