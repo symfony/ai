@@ -25,11 +25,11 @@ For a slow request, one collector read is never enough. A single read shows *tha
 
 For slow, many-query or memory-heavy requests, investigate in a loop. Do not answer from the first read.
 
-1. Triage first: `vendor/bin/mate tools:call symfony-profiler-triage` for the latest request, `--url=/checkout` for a known path. The numbers it returns usually already name the subsystem to look at.
+1. Triage first: `##MATE_INVOCATION## tools:call symfony-profiler-triage` for the latest request, `--url=/checkout` for a known path. The numbers it returns usually already name the subsystem to look at.
 2. Only when triage is not enough, find the exact profile. Do not scroll all profiles.
-   - Error: `vendor/bin/mate tools:call symfony-profiler-list --statusCode=500 --limit=5`
+   - Error: `##MATE_INVOCATION## tools:call symfony-profiler-list --statusCode=500 --limit=5`
    - Known URL: `--url=/checkout`. Latest request: `--limit=1`.
-3. `vendor/bin/mate resources:read symfony-profiler://profile/<token>` to see which collectors exist. Apps differ, only read what is present.
+3. `##MATE_INVOCATION## resources:read symfony-profiler://profile/<token>` to see which collectors exist. Apps differ, only read what is present.
 4. Read the collector the symptom points at (reading order below).
 5. Take **every** number in it that is out of proportion and trace it to a named source: which
    statement, which event, which code path emitted it. One number, one source, named.
@@ -59,7 +59,7 @@ debugged with exactly the tools above:
 
 ```
 bin/console app:import --profile
-vendor/bin/mate tools:call symfony-profiler-triage
+##MATE_INVOCATION## tools:call symfony-profiler-triage
 ```
 
 Without `--url`/`--token`, triage takes the most recent profile, which is the command that
@@ -88,7 +88,7 @@ A non-zero `error_count` or `warning_count` with no matching exception is the ha
 Need more than `logger` captured: a wider time window, a channel outside this request, or entries from before it started? Fetch the profile and search the logs together in one call instead of two separate `tools:call` round-trips (see the `mate-tools-call-batch` skill):
 
 ```bash
-vendor/bin/mate tools:call-batch --json='[{"tool": "symfony-profiler-get", "params": {"token": "<t>"}}, {"tool": "monolog-search", "params": {"level": "ERROR", "from": "-1 hour"}}]'
+##MATE_INVOCATION## tools:call-batch --json='[{"tool": "symfony-profiler-get", "params": {"token": "<t>"}}, {"tool": "monolog-search", "params": {"level": "ERROR", "from": "-1 hour"}}]'
 ```
 
 `from` counts back from now, not from the request, so choose a window that still reaches the request.
@@ -102,7 +102,7 @@ Keep the token you diagnosed on, then after the change reproduce the same reques
 token from `symfony-profiler-list --limit=1`, and compare:
 
 ```
-mate tools:call symfony-profiler-compare --baseline=<old> --current=<new> --collector=db
+##MATE_INVOCATION## tools:call symfony-profiler-compare --baseline=<old> --current=<new> --collector=db
 ```
 
 It returns both summaries, a `delta` per shared numeric metric, a `changed` entry (`{baseline,

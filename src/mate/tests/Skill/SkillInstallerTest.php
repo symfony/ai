@@ -341,6 +341,103 @@ final class SkillInstallerTest extends TestCase
         $this->assertSame(['mate-system-information'], $result->installed);
     }
 
+    public function testMaterializesTheInvocationIntoTheInstalledSkill()
+    {
+        $this->writeSourceSkill('demo', 'Run `##MATE_INVOCATION## tools:list` and then `vendor/bin/mate tools:call x`.');
+
+        $this->installer(null, 'ddev exec vendor/bin/mate')->install($this->discover());
+
+        $installed = (string) file_get_contents($this->rootDir.'/.agents/skills/mate-demo/SKILL.md');
+        $this->assertStringContainsString('`ddev exec vendor/bin/mate tools:list`', $installed);
+        $this->assertStringNotContainsString('##MATE_INVOCATION##', $installed);
+
+        $this->assertStringContainsString('`ddev exec vendor/bin/mate tools:call x`', $installed);
+    }
+
+    public function testLeavesCommandsThatAlreadyNameTheirOwnSetupAlone()
+    {
+        $body = "Run `ddev exec vendor/bin/mate tools:list`, `./vendor/bin/mate tools:list` or `php vendor/bin/mate tools:list`.\n\n```\n$ vendor/bin/mate tools:list && vendor/bin/mate tools:call x\n```";
+        $this->writeSourceSkill('demo', $body);
+
+        $this->installer(null, 'ddev exec vendor/bin/mate')->install($this->discover());
+
+        $installed = (string) file_get_contents($this->rootDir.'/.agents/skills/mate-demo/SKILL.md');
+        $this->assertStringContainsString('`ddev exec vendor/bin/mate tools:list`, `./vendor/bin/mate tools:list` or `php vendor/bin/mate tools:list`', $installed);
+        $this->assertStringContainsString('$ ddev exec vendor/bin/mate tools:list && ddev exec vendor/bin/mate tools:call x', $installed);
+    }
+
+    public function testLeavesPathsAndScriptsAlone()
+    {
+        $body = <<<'MD'
+The binary lives at `vendor/bin/mate`.
+
+["vendor/bin/mate", "tools:list"]
+MATE="vendor/bin/mate"
+[ -x "vendor/bin/mate" ]
+ddev exec bash -c "vendor/bin/mate tools:list"
+ddev exec \
+  vendor/bin/mate tools:list
+MD;
+        $this->writeSourceSkill('demo', $body);
+        $script = $this->sourceSkillDir('demo').'/scripts/run.sh';
+        mkdir(\dirname($script));
+        file_put_contents($script, "vendor/bin/mate tools:list\n");
+
+        $this->installer(null, 'ddev exec vendor/bin/mate')->install($this->discover());
+
+        $installedDir = $this->rootDir.'/.agents/skills/mate-demo';
+        $this->assertStringContainsString($body, (string) file_get_contents($installedDir.'/SKILL.md'));
+        $this->assertSame("vendor/bin/mate tools:list\n", file_get_contents($installedDir.'/scripts/run.sh'));
+    }
+
+    public function testReplacesThePlaceholderInScripts()
+    {
+        $this->writeSourceSkill('demo', 'See the script.');
+        $script = $this->sourceSkillDir('demo').'/run.sh';
+        file_put_contents($script, "##MATE_INVOCATION## tools:list\n");
+
+        $this->installer(null, 'ddev exec vendor/bin/mate')->install($this->discover());
+
+        $this->assertSame("ddev exec vendor/bin/mate tools:list\n", file_get_contents($this->rootDir.'/.agents/skills/mate-demo/run.sh'));
+    }
+
+    public function testMaterializesTheInvocationIntoEveryFileOfTheSkill()
+    {
+        $this->writeSourceSkill('demo', 'See reference.md.');
+        file_put_contents($this->sourceSkillDir('demo').'/reference.md', "Run `##MATE_INVOCATION## tools:list`.\n");
+
+        $this->installer(null, 'symfony php vendor/bin/mate')->install($this->discover());
+
+        $reference = (string) file_get_contents($this->rootDir.'/.agents/skills/mate-demo/reference.md');
+        $this->assertStringContainsString('`symfony php vendor/bin/mate tools:list`', $reference);
+    }
+
+    public function testChangingTheInvocationRebuildsTheInstalledSkill()
+    {
+        $this->writeSourceSkill('demo', 'Run `##MATE_INVOCATION## tools:list`.');
+
+        $skills = $this->discover();
+        $this->installer(null, 'vendor/bin/mate')->install($skills);
+
+        $result = $this->installer(null, 'ddev exec vendor/bin/mate')->install($skills);
+
+        $installed = (string) file_get_contents($this->rootDir.'/.agents/skills/mate-demo/SKILL.md');
+        $this->assertStringContainsString('`ddev exec vendor/bin/mate tools:list`', $installed);
+        $this->assertSame(['mate-demo'], $result->updated);
+    }
+
+    public function testReinstallingWithTheSameInvocationChangesNothing()
+    {
+        $this->writeSourceSkill('demo', 'Run `##MATE_INVOCATION## tools:list`.');
+
+        $skills = $this->discover();
+        $this->installer(null, 'ddev exec vendor/bin/mate')->install($skills);
+
+        $result = $this->installer(null, 'ddev exec vendor/bin/mate')->install($skills);
+
+        $this->assertSame([], $result->updated);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -375,7 +472,22 @@ final class SkillInstallerTest extends TestCase
         ]);
     }
 
-    private function installer(?LinkerInterface $linker = null): SkillInstaller
+    private function sourceSkillDir(string $name): string
+    {
+        return $this->rootDir.'/vendor/vendor/pkg-a/skills/'.$name;
+    }
+
+    private function writeSourceSkill(string $name, string $body): void
+    {
+        $dir = $this->sourceSkillDir($name);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        file_put_contents($dir.'/SKILL.md', "---\nname: ".$name."\ndescription: >-\n  A skill used to check that the project's invocation reaches the installed copy.\n---\n\n# Demo\n\n".$body."\n");
+    }
+
+    private function installer(?LinkerInterface $linker = null, string $invocation = 'vendor/bin/mate'): SkillInstaller
     {
         return new SkillInstaller(
             $this->rootDir,
@@ -385,6 +497,7 @@ final class SkillInstallerTest extends TestCase
             $linker ?? new Linker(),
             new Filesystem(),
             new NullLogger(),
+            $invocation,
         );
     }
 }

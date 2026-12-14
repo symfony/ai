@@ -64,7 +64,8 @@ All skill state lives in ``mate/extensions.php``. Two keys per skill carry your 
 
 Everything else is written by Mate and rewritten on every install: the resulting ``state``
 (``managed``, ``override`` or ``disabled``), the ``source`` it was built from, the ``source_hash``
-and ``hash`` pair used to detect drift, and the generated ``targets``::
+and ``hash`` pair used to detect drift, the ``invocation`` the skill was built with, and the
+generated ``targets``::
 
     // mate/extensions.php
     return [
@@ -78,6 +79,7 @@ and ``hash`` pair used to detect drift, and the generated ``targets``::
                     'source' => 'vendor/vendor/package/skills/demo-skill',
                     'source_hash' => 'sha256:...',
                     'hash' => 'sha256:...',
+                    'invocation' => 'vendor/bin/mate',
                     'targets' => [
                         '.agents/skills/mate-demo-skill',
                         '.claude/skills/mate-demo-skill',
@@ -129,6 +131,8 @@ against the record in ``mate/extensions.php``. It reports:
 * hand-edited content
 * missing folders and a mirror that points at the wrong place
 * sources that changed since the last install
+* a ``mate.invocation`` that changed since the last install, or a skill installed before Mate
+  recorded it
 * a Markdown link in ``SKILL.md`` that points at a file outside the skill (a warning)
 * a description that is shorter than 40 characters or never says when the skill applies
   (a suggestion)

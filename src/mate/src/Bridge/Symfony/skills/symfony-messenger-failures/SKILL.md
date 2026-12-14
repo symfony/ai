@@ -10,8 +10,8 @@ messages by cause: exception class, message pattern (quoted values, paths and id
 the application frame that threw.
 
 ```
-vendor/bin/mate tools:call symfony-messenger-failed
-vendor/bin/mate tools:call symfony-messenger-failed --transport=failed --group=3f2a9c1e    # the messages of one group
+##MATE_INVOCATION## tools:call symfony-messenger-failed
+##MATE_INVOCATION## tools:call symfony-messenger-failed --transport=failed --group=3f2a9c1e    # the messages of one group
 ```
 
 With several kernel contexts (one cache directory each), add `--context=<name>`.

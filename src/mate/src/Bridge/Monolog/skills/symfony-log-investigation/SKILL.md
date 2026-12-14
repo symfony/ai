@@ -17,13 +17,13 @@ These commands accept `--format`: `json` to parse the result, `toon` (when `helg
 
 ## Workflow
 
-1. Orient: `vendor/bin/mate tools:call monolog-list-files`. Confirm the environment you care about is present and recently modified, and check `skipped_files`.
-2. Latest state: `vendor/bin/mate tools:call monolog-tail --level=error --limit=50`. Good for "what just broke", nothing else.
+1. Orient: `##MATE_INVOCATION## tools:call monolog-list-files`. Confirm the environment you care about is present and recently modified, and check `skipped_files`.
+2. Latest state: `##MATE_INVOCATION## tools:call monolog-tail --level=error --limit=50`. Good for "what just broke", nothing else.
 3. Narrow with search:
-   - `vendor/bin/mate tools:call monolog-search --term="Timeout" --level=error`
+   - `##MATE_INVOCATION## tools:call monolog-search --term="Timeout" --level=error`
    - Time-box it: `--from="-1 hour"`, `--from=2026-07-01 --to=2026-07-02`. Any PHP-parseable date works.
-   - Regex: `vendor/bin/mate tools:call monolog-search --term="user \d+ locked" --regex`. A bare pattern is wrapped as `/.../i`; pass your own `/.../` or `#...#` to control anchoring and flags.
-4. Pivot on a field: once you have an identifier (request id, user id, order id), follow it with `vendor/bin/mate tools:call monolog-context-search --key=request_id --value=abc123`. This is how you reconstruct one request or one user across many lines.
+   - Regex: `##MATE_INVOCATION## tools:call monolog-search --term="user \d+ locked" --regex`. A bare pattern is wrapped as `/.../i`; pass your own `/.../` or `#...#` to control anchoring and flags.
+4. Pivot on a field: once you have an identifier (request id, user id, order id), follow it with `##MATE_INVOCATION## tools:call monolog-context-search --key=request_id --value=abc123`. This is how you reconstruct one request or one user across many lines.
 
 ## Hand back to the profiler
 
@@ -36,7 +36,7 @@ The profile only exists if the request was recorded (usually dev) and the storag
 When you need independent results at once, such as two searches with different terms, run them in one call instead of separate `tools:call` round-trips (see the `mate-tools-call-batch` skill). Do not batch calls that depend on each other, such as a profiler list that needs the URL from a log result.
 
 ```bash
-vendor/bin/mate tools:call-batch --json='[{"tool": "monolog-search", "params": {"term": "Timeout", "level": "error"}}, {"tool": "monolog-search", "params": {"term": "Deadlock", "level": "error"}}]'
+##MATE_INVOCATION## tools:call-batch --json='[{"tool": "monolog-search", "params": {"term": "Timeout", "level": "error"}}, {"tool": "monolog-search", "params": {"term": "Deadlock", "level": "error"}}]'
 ```
 
 ## Reading

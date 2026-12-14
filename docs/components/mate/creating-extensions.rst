@@ -266,6 +266,14 @@ and must contain a ``SKILL.md`` file::
 When a project runs ``mate discover``, each skill is copied into ``.agents/skills/mate-my-skill/``
 and mirrored into ``.claude/skills/``. See :doc:`skills` for what happens on the project side.
 
+Write commands as ``##MATE_INVOCATION## tools:call my-tool``. On install, Mate replaces the
+placeholder with the project's ``mate.invocation``, so the command also runs in a container or
+behind a wrapper.
+
+Mate also touches a bare ``vendor/bin/mate`` in your Markdown files. It is replaced when it starts a
+command, at the beginning of a line, after ``&&``, ``;`` or ``|``, or in inline code after a
+backtick or ``(``, and is followed by a subcommand. Paths, arguments, variables and files that are not Markdown stay as they are.
+
 Two things decide whether a skill works:
 
 * **The description.** It is all an agent has when it decides whether to load the skill. Say what
