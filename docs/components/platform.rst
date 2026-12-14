@@ -1836,10 +1836,9 @@ schemas, so discriminated sub-schemas (``anyOf``) are scoped the same way.
 Validating Structured Output
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-When using structured output, you might want to validate the generated data against some constraints. Symfony AI
-provides a ``ValidatorSubscriber`` that uses the Symfony Validator component for this purpose.
-
-To enable validation, register the ``ValidatorSubscriber`` with your platform's event dispatcher::
+The model fills the properties of your class, but it can still break your validation constraints. Register the
+``ValidatorSubscriber`` to validate the object with the Symfony Validator component. It needs the
+``symfony/validator`` package::
 
     use Symfony\AI\Platform\Exception\ValidationException;
     use Symfony\AI\Platform\StructuredOutput\PlatformSubscriber;
@@ -1851,16 +1850,129 @@ To enable validation, register the ``ValidatorSubscriber`` with your platform's 
     $dispatcher->addSubscriber(new ValidatorSubscriber());
 
     $platform = Factory::createPlatform($apiKey, eventDispatcher: $dispatcher);
+    $result = $platform->invoke('gpt-5-mini', $messages, ['response_format' => MathReasoning::class]);
 
     try {
-        $result = $platform->invoke('gpt-4o', $messages, ['response_format' => MathReasoning::class]);
+        $mathReasoning = $result->asObject();
     } catch (ValidationException $e) {
         $violations = $e->getViolations();
-        // handle violations
+        // ...
     }
 
-The ``ValidatorSubscriber`` will automatically validate any :class:`Symfony\\AI\\Platform\\Result\\ObjectResult` produced
-by the ``PlatformSubscriber``. To use this feature, make sure `symfony/validator` is installed in your project.
+The object is validated when you read the result, so ``asObject()`` throws the exception. In a Symfony application,
+the AI Bundle registers the subscriber for you when ``symfony/validator`` is installed.
+
+Validation Groups
+.................
+
+By default, the constraints of the ``Default`` group are validated. Use the ``validate_response`` option to choose
+other groups for one invocation::
+
+    use Symfony\Component\Validator\Constraints\GroupSequence;
+
+    $result = $platform->invoke('gpt-5-mini', $messages, [
+        'response_format' => Invoice::class,
+        // a group, a list of groups, a GroupSequence, or false to skip the validation
+        'validate_response' => new GroupSequence(['Default', 'strict']),
+    ]);
+
+The option applies to streamed structured output too.
+
+Retrying Invalid Answers
+........................
+
+A model can often fix its answer once it knows what was wrong. Use the ``validation_retries`` option to send the
+violations back to the model and ask it again::
+
+    $result = $platform->invoke('gpt-5-mini', $messages, [
+        'response_format' => ProductListing::class,
+        // number of new requests after a failed validation (0 by default)
+        'validation_retries' => 2,
+    ]);
+
+    $productListing = $result->asObject();
+
+For each retry, the subscriber adds the rejected answer and a message with the violations to the conversation. Then
+it calls the same provider again. The token usage of the result includes all requests. If the last answer is still
+invalid, ``asObject()`` throws a ``ValidationException`` with the violations of that answer.
+
+To retry every invocation, pass the number to the subscriber::
+
+    $dispatcher->addSubscriber(new ValidatorSubscriber(retries: 2));
+
+In a Symfony application, redefine the service of the subscriber:
+
+.. code-block:: yaml
+
+    # config/services.yaml
+    services:
+        ai.platform.structured_output.validator_subscriber:
+            class: Symfony\AI\Platform\StructuredOutput\Validator\ValidatorSubscriber
+            arguments:
+                $validator: '@validator'
+                $retries: 2
+                $violationFormatter: '@ai.platform.structured_output.violation_formatter'
+            tags: ['kernel.event_subscriber']
+
+.. warning::
+
+    Pass ``validate_response`` and ``validation_retries`` to ``invoke()``. As options of the model, they have no
+    effect and are sent to the provider.
+
+Retries have these limits:
+
+* The input must be a ``MessageBag``, because the subscriber adds messages to it.
+* Streamed structured output is never retried.
+* Only violations are retried. An answer that doesn't fit the types of your class throws a ``RuntimeException``.
+* When you populate an existing object, every answer is written to it, including the rejected ones.
+
+Each retry dispatches its own ``InvocationEvent`` and ``ResultEvent``. The ``ResultConvertedEvent`` or
+``ResultErrorEvent`` is dispatched once, after the last answer.
+
+Changing the Retry Message
+..........................
+
+The ``ViolationFormatter`` writes the message that lists the violations. Each one becomes a line like
+``- name: This value should not be blank.``.
+Pass your own template to change the text around them. The template must contain the ``{violations}`` placeholder::
+
+    use Symfony\AI\Platform\StructuredOutput\Validator\ViolationFormatter;
+
+    $formatter = new ViolationFormatter(<<<'TEXT'
+        The object you returned was rejected for these reasons:
+        {violations}
+
+        Send the whole object again and change only the values listed above.
+        TEXT);
+
+    $dispatcher->addSubscriber(new ValidatorSubscriber(retries: 2, violationFormatter: $formatter));
+
+The Validator component translates the violation messages. To translate the template too, pass a translatable
+message and a translator. The template is then translated on each retry, in the current locale of the translator::
+
+    use Symfony\Component\Translation\TranslatableMessage;
+
+    $formatter = new ViolationFormatter(new TranslatableMessage('ai.fix_violations', [], 'ai'), $translator);
+
+In a Symfony application, the AI Bundle registers the formatter as the
+``ai.platform.structured_output.violation_formatter`` service. Redefine this service to change the template, and pass
+the ``translator`` service if your template is translatable:
+
+.. code-block:: yaml
+
+    # config/services.yaml
+    services:
+        ai.platform.structured_output.violation_formatter:
+            class: Symfony\AI\Platform\StructuredOutput\Validator\ViolationFormatter
+            arguments:
+                $template: !service
+                    class: Symfony\Component\Translation\TranslatableMessage
+                    arguments: ['ai.fix_violations', [], 'ai']
+                $translator: '@translator'
+
+To build the message in your own way, implement
+:class:`Symfony\\AI\\Platform\\StructuredOutput\\Validator\\ViolationFormatterInterface` and pass it to the subscriber.
+In a Symfony application, define your class as the ``ai.platform.structured_output.violation_formatter`` service.
 
 Streaming Partial Objects
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1953,6 +2065,7 @@ Code Examples
 
 * `Structured Output with PHP class`_
 * `Structured Output with array`_
+* `Retrying invalid structured output`_
 * `Populating existing objects`_
 * `Partial JSON streaming via DeferredResult`_
 * `Streaming Structured Output`_
@@ -2528,6 +2641,7 @@ Code Examples
 .. _`Embeddings with Mistral`: https://github.com/symfony/ai/blob/main/examples/mistral/embeddings.php
 .. _`Structured Output with PHP class`: https://github.com/symfony/ai/blob/main/examples/openai/structured-output-math.php
 .. _`Structured Output with array`: https://github.com/symfony/ai/blob/main/examples/openai/structured-output-clock.php
+.. _`Retrying invalid structured output`: https://github.com/symfony/ai/blob/main/examples/openai/structured-output-validation-retry.php
 .. _`Populating existing objects`: https://github.com/symfony/ai/blob/main/examples/platform/structured-output-populate-object.php
 .. _`Partial JSON streaming via DeferredResult`: https://github.com/symfony/ai/blob/main/examples/platform/partial-json-stream.php
 .. _`Streaming Structured Output`: https://github.com/symfony/ai/blob/main/examples/platform/streaming-structured-output.php
