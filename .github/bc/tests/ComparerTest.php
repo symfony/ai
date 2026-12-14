@@ -353,6 +353,54 @@ final class ComparerTest extends TestCase
             [[Finding::NOTICE, 'The argument $a is renamed to $b']],
         ];
 
+        yield 'argument with a stable name renamed' => [
+            'final class Foo { /** @stable-parameter-names */ public function bar(int $a) {} }',
+            'final class Foo { /** @stable-parameter-names */ public function bar(int $b) {} }',
+            [[Finding::BREAK, 'The argument $a is renamed to $b']],
+        ];
+
+        yield 'argument of a class with stable names renamed' => [
+            '/** @stable-parameter-names */ final class Foo { public function bar(int $a) {} }',
+            '/** @stable-parameter-names */ final class Foo { public function bar(int $b) {} }',
+            [[Finding::BREAK, 'The argument $a is renamed to $b']],
+        ];
+
+        yield 'optional argument with a stable name removed' => [
+            'final class Foo { /** @stable-parameter-names */ public function bar(int $a = 1) {} }',
+            'final class Foo { /** @stable-parameter-names */ public function bar() {} }',
+            [[Finding::BREAK, 'The argument $a is removed.']],
+        ];
+
+        yield 'stable names added' => [
+            'final class Foo { public function bar(int $a) {} }',
+            'final class Foo { /** @stable-parameter-names */ public function bar(int $a) {} }',
+            [],
+        ];
+
+        yield 'stable names removed' => [
+            'final class Foo { /** @stable-parameter-names */ public function bar(int $a) {} }',
+            'final class Foo { public function bar(int $a) {} }',
+            [[Finding::BREAK, 'The tag "@stable-parameter-names" is removed']],
+        ];
+
+        yield 'stable names of a class removed' => [
+            '/** @stable-parameter-names */ final class Foo { public function bar(int $a) {} public function baz() {} }',
+            'final class Foo { public function bar(int $a) {} public function baz() {} }',
+            [[Finding::BREAK, 'The tag "@stable-parameter-names" is removed']],
+        ];
+
+        yield 'stable names moved to the class' => [
+            'final class Foo { /** @stable-parameter-names */ public function bar(int $a) {} }',
+            '/** @stable-parameter-names */ final class Foo { public function bar(int $a) {} }',
+            [],
+        ];
+
+        yield 'optional argument of an attribute removed' => [
+            '#[\Attribute] final class Foo { public function __construct(int $a, int $b = 1) {} }',
+            '#[\Attribute] final class Foo { public function __construct(int $a) {} }',
+            [[Finding::BREAK, 'The argument $b is removed.']],
+        ];
+
         yield 'argument of an attribute renamed' => [
             '#[\Attribute] final class Foo { public function __construct(public int $a) {} }',
             '#[\Attribute] final class Foo { public function __construct(public int $b) {} }',
