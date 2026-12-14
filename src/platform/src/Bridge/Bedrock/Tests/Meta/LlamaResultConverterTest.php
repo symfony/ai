@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Bridge\Bedrock\RawBedrockResult;
 use Symfony\AI\Platform\Bridge\Meta\Llama;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\TokenUsage\TokenUsage;
 
 /**
  * @author Oskar Stark <oskarstark@googlemail.com>
@@ -208,5 +209,37 @@ final class LlamaResultConverterTest extends TestCase
 
         $this->assertInstanceOf(TextResult::class, $result);
         $this->assertSame('{"response": "JSON formatted text"}', $result->getContent());
+    }
+
+    #[TestDox('Extracts token usage from the Bedrock response body')]
+    public function testTokenUsageIsExtracted()
+    {
+        $rawResult = new RawBedrockResult(ResultMockFactory::create(InvokeModelResponse::class, [
+            'body' => json_encode([
+                'generation' => 'Hello from Llama!',
+                'prompt_token_count' => 10,
+                'generation_token_count' => 5,
+                'stop_reason' => 'stop',
+            ]),
+        ]));
+
+        $tokenUsage = (new LlamaResultConverter())->getTokenUsageExtractor()?->extract($rawResult);
+
+        $this->assertInstanceOf(TokenUsage::class, $tokenUsage);
+        $this->assertSame(10, $tokenUsage->getPromptTokens());
+        $this->assertSame(5, $tokenUsage->getCompletionTokens());
+        $this->assertNull($tokenUsage->getTotalTokens());
+    }
+
+    #[TestDox('Extracts no token usage when the response body does not report any')]
+    public function testTokenUsageIsNullWithoutUsage()
+    {
+        $rawResult = new RawBedrockResult(ResultMockFactory::create(InvokeModelResponse::class, [
+            'body' => json_encode([
+                'generation' => 'Hello from Llama!',
+            ]),
+        ]));
+
+        $this->assertNull((new LlamaResultConverter())->getTokenUsageExtractor()?->extract($rawResult));
     }
 }
