@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-13T15:38:49Z
+
+Updated, thanks for the review. The bare `vendor/bin/mate` is now only replaced as a command in Markdown files, all other points are in as well.
