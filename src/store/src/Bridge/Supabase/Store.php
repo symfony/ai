@@ -135,6 +135,10 @@ final class Store implements StoreInterface
 
     public function clear(array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         // PostgREST refuses a DELETE without filter. Only the "is" operator treats "null" as SQL NULL,
         // every other one binds it as the string "null" - which fails to cast on a uuid or bigint id.
         $response = $this->httpClient->request(

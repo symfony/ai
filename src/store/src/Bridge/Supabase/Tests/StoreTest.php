@@ -290,6 +290,16 @@ class StoreTest extends TestCase
         $store->remove('doc-id-123', ['foo' => 'bar']);
     }
 
+    public function testClearRejectsOptions()
+    {
+        $store = $this->createStore(new MockHttpClient());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->clear(['foo' => 'bar']);
+    }
+
     public function testRemoveMultipleDocuments()
     {
         $httpClient = new MockHttpClient(new MockResponse('', ['http_code' => 204]));

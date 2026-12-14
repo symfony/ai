@@ -105,6 +105,10 @@ final class OrmStore implements StoreInterface
      */
     public function clear(array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         $this->entityManager->createQueryBuilder()
             ->update($this->entityClass, 'e')
             ->set($this->vectorField(), 'NULL')

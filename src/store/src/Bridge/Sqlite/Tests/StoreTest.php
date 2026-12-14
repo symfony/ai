@@ -251,6 +251,16 @@ final class StoreTest extends TestCase
         $store->remove('doc-1', ['foo' => 'bar']);
     }
 
+    public function testClearRejectsOptions()
+    {
+        $store = new Store(new \PDO('sqlite::memory:'), 'test_vectors');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->clear(['foo' => 'bar']);
+    }
+
     public function testRemoveWithMultipleIds()
     {
         $pdo = $this->createPdo();

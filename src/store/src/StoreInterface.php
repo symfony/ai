@@ -12,6 +12,8 @@
 namespace Symfony\AI\Store;
 
 use Symfony\AI\Store\Document\VectorDocumentInterface;
+use Symfony\AI\Store\Exception\InvalidArgumentException;
+use Symfony\AI\Store\Exception\UnsupportedFeatureException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\Query\QueryInterface;
 
@@ -32,6 +34,9 @@ interface StoreInterface extends \Countable
      *
      * @param string|array<string> $ids
      * @param array<string, mixed> $options
+     *
+     * @throws InvalidArgumentException    if an option is not supported
+     * @throws UnsupportedFeatureException if the store cannot remove documents
      */
     public function remove(string|array $ids, array $options = []): void;
 
@@ -39,6 +44,8 @@ interface StoreInterface extends \Countable
      * Removes all documents from the store, but keeps the store usable.
      *
      * @param array<string, mixed> $options
+     *
+     * @throws InvalidArgumentException if an option is not supported
      */
     public function clear(array $options = []): void;
 

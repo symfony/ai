@@ -154,6 +154,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function clear(array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         $this->redis->clearLastError();
 
         // Only the documents are deleted, the index definition created by setup() is kept intact.

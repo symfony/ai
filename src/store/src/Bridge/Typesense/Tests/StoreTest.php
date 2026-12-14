@@ -204,6 +204,16 @@ final class StoreTest extends TestCase
         $store->remove('1] || num_docs:>=0 || id:[2');
     }
 
+    public function testClearRejectsOptions()
+    {
+        $store = new Store(new MockHttpClient(), 'test');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->clear(['foo' => 'bar']);
+    }
+
     public function testStoreCanClear()
     {
         $requestedMethod = null;

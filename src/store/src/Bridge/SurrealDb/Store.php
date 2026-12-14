@@ -102,6 +102,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function clear(array $options = []): void
     {
+        if ([] !== $options) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         $this->request('POST', 'sql', \sprintf('DELETE %s;', $this->table));
     }
 

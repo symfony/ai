@@ -138,6 +138,26 @@ final class StoreTest extends TestCase
         $this->assertSame(['deleteAll' => true], $this->requests[0]['body']);
     }
 
+    public function testRemoveRejectsUnsupportedOptions()
+    {
+        $store = $this->createStore([]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Only the "deleteAll" option is supported.');
+
+        $store->remove('vector-id', ['deleteAll' => true, 'filter' => ['category' => 'test']]);
+    }
+
+    public function testClearRejectsOptions()
+    {
+        $store = $this->createStore([]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->clear(['foo' => 'bar']);
+    }
+
     public function testClear()
     {
         $this->createStore([new JsonMockResponse([])], namespace: 'test-namespace')->clear();
