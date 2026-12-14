@@ -11,6 +11,23 @@ Symfony\AI\Platform\Bridge\Gemini\Contract\ToolNormalizer: final class extends S
 Symfony\AI\Platform\Bridge\Gemini\Contract\ToolNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
 Symfony\AI\Platform\Bridge\Gemini\Contract\UserMessageNormalizer: final class extends Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer
 Symfony\AI\Platform\Bridge\Gemini\Contract\UserMessageNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
+Symfony\AI\Platform\Bridge\Gemini\Decision: final class extends Symfony\AI\Platform\Model
+Symfony\AI\Platform\Bridge\Gemini\Decision\InputNormalizer: final class implements Symfony\Component\Serializer\Normalizer\NormalizerInterface
+Symfony\AI\Platform\Bridge\Gemini\Decision\InputNormalizer::getSupportedTypes(): public function getSupportedTypes(null|string $format): array
+Symfony\AI\Platform\Bridge\Gemini\Decision\InputNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
+Symfony\AI\Platform\Bridge\Gemini\Decision\InputNormalizer::supportsNormalization(): public function supportsNormalization(mixed $data, null|string $format = null, array $context = []): bool
+Symfony\AI\Platform\Bridge\Gemini\Decision\ModelClient: final class implements Symfony\AI\Platform\ModelClientInterface
+Symfony\AI\Platform\Bridge\Gemini\Decision\ModelClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $apiKey, string $baseUrl = 'https://generativelanguage.googleapis.com')
+Symfony\AI\Platform\Bridge\Gemini\Decision\ModelClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult
+Symfony\AI\Platform\Bridge\Gemini\Decision\ModelClient::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
+Symfony\AI\Platform\Bridge\Gemini\Decision\QuestionNormalizer: final class extends Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer
+Symfony\AI\Platform\Bridge\Gemini\Decision\QuestionNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
+Symfony\AI\Platform\Bridge\Gemini\Decision\ResultConverter: final class implements Symfony\AI\Platform\ResultConverterInterface uses Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait
+Symfony\AI\Platform\Bridge\Gemini\Decision\ResultConverter::convert(): public function convert(Symfony\AI\Platform\Result\RawHttpResult|Symfony\AI\Platform\Result\RawResultInterface $result, array $options = []): Symfony\AI\Platform\Result\ObjectResult
+Symfony\AI\Platform\Bridge\Gemini\Decision\ResultConverter::getTokenUsageExtractor(): public function getTokenUsageExtractor(): Symfony\AI\Platform\Bridge\Gemini\Decision\TokenUsageExtractor
+Symfony\AI\Platform\Bridge\Gemini\Decision\ResultConverter::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
+Symfony\AI\Platform\Bridge\Gemini\Decision\TokenUsageExtractor: final class implements Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface
+Symfony\AI\Platform\Bridge\Gemini\Decision\TokenUsageExtractor::extract(): public function extract(Symfony\AI\Platform\Result\RawResultInterface $rawResult, array $options = []): Symfony\AI\Platform\TokenUsage\TokenUsage|null
 Symfony\AI\Platform\Bridge\Gemini\Embeddings: class extends Symfony\AI\Platform\Model
 Symfony\AI\Platform\Bridge\Gemini\Embeddings::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [])
 Symfony\AI\Platform\Bridge\Gemini\Embeddings\ModelClient: final class implements Symfony\AI\Platform\ModelClientInterface

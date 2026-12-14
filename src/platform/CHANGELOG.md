@@ -8,6 +8,9 @@ CHANGELOG
  * Add `Capability::OUTPUT_VIDEO`
  * Add the status code and the request URL, without its query and credentials, to the message of the exceptions `HttpStatusErrorHandlingTrait` throws
  * Throw a `BadRequestException` on HTTP 422 in `HttpStatusErrorHandlingTrait` and read the `detail` of FastAPI error bodies, which Mistral sends for validation errors
+ * Accept strings and `Stringable` objects in the constructor of `Message\Content\Collection`, wrapped into `Text`
+ * Add the `Decision\Question\*` and `Decision\Answer\*` classes, moved from the Decision bridge
+ * Add the `questions` option and `Capability::DECISION` for decision models: the contract normalizes the questions with `Contract::createQuestionsOption()`, and a model without the capability throws `MissingModelSupportException::forDecision()`
  * Add the serving provider to `InvocationEvent` and `ResultEvent`, as `ResultConvertedEvent` and `ResultErrorEvent` already have it, so a listener can attribute these events to the provider serving the call
  * Stream the string answers of `Test\MockPlatformFactory` word by word when the invocation has the `stream` option
  * Add `PlatformOptions::HTTP_OPTIONS`, the options of the HTTP request sent to the provider for a single invocation, like `timeout` or `max_duration`, supported by every model client calling its provider over HTTP

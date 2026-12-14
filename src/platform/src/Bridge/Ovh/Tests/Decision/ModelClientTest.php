@@ -12,15 +12,10 @@
 namespace Symfony\AI\Platform\Bridge\Ovh\Tests\Decision;
 
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Platform\Bridge\Decision\Evaluation;
-use Symfony\AI\Platform\Bridge\Decision\Question\ChoiceQuestion;
-use Symfony\AI\Platform\Bridge\Decision\Question\NoulQuestion;
-use Symfony\AI\Platform\Bridge\Decision\Question\ScoreQuestion;
 use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Ovh\Decision\ModelClient;
 use Symfony\AI\Platform\Bridge\Ovh\DecisionModel;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
-use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -29,6 +24,8 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  */
 final class ModelClientTest extends TestCase
 {
+    private const QUESTIONS = ['is_bug' => ['type' => 'noul', 'instructions' => 'Is this a software defect?']];
+
     public function testItSupportsOnlyDecisionModels()
     {
         $client = new ModelClient(new MockHttpClient(), 'test-key');
@@ -37,23 +34,18 @@ final class ModelClientTest extends TestCase
         $this->assertFalse($client->supports(new CompletionsModel('gpt-oss-120b')));
     }
 
-    public function testItSendsTheEvaluationToTheSystemOneEndpoint()
+    public function testItSendsTheDecisionToTheSystemOneEndpoint()
     {
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
             $this->assertSame('POST', $method);
             $this->assertSame('https://oai.endpoints.kepler.ai.cloud.ovh.net/api/v1/systemone', $url);
             $this->assertContains('Authorization: Bearer test-key', $options['headers']);
-            $this->assertSame('{"model":"clef-flash","state":"My invoice is wrong.","questions":{"department":{"type":"choice","instructions":"Which team should handle this?","criteria":{"billing":"Payment issues","technical":null}},"frustration":{"type":"score","instructions":"How frustrated is the customer?","criteria":["Calm","Angry"]},"is_bug":{"type":"noul","instructions":"Is this a software defect?","criteria":{"true":"Broken behavior","false":"A question"}}}}', $options['body']);
+            $this->assertSame('{"model":"clef-flash","state":"My invoice is wrong.","questions":{"is_bug":{"type":"noul","instructions":"Is this a software defect?"}}}', $options['body']);
 
             return new MockResponse();
         });
 
-        $client = new ModelClient($httpClient, 'test-key');
-        $client->request(new DecisionModel('clef-flash'), (new Evaluation('My invoice is wrong.', [
-            'department' => new ChoiceQuestion('Which team should handle this?', ['billing' => 'Payment issues', 'technical' => null]),
-            'frustration' => new ScoreQuestion('How frustrated is the customer?', ['Calm', 'Angry']),
-            'is_bug' => new NoulQuestion('Is this a software defect?', 'Broken behavior', 'A question'),
-        ]))->jsonSerialize());
+        (new ModelClient($httpClient, 'test-key'))->request(new DecisionModel('clef-flash'), ['state' => 'My invoice is wrong.'], ['questions' => self::QUESTIONS]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
@@ -66,40 +58,41 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         });
 
-        (new ModelClient($httpClient, 'test-key', 'https://example.com/'))->request(new DecisionModel('clef-flash'), $this->createPayload());
+        (new ModelClient($httpClient, 'test-key', 'https://example.com/'))->request(new DecisionModel('clef-flash'), ['state' => 'My invoice is wrong.'], ['questions' => self::QUESTIONS]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
-    public function testItRejectsImages()
+    public function testHttpOptionsAreSentWithTheRequest()
     {
-        $client = new ModelClient(new MockHttpClient(), 'test-key');
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->assertSame(30.0, $options['max_duration']);
+            $this->assertSame('clef-flash', json_decode($options['body'], true)['model']);
 
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('The decision model "clef-flash" does not support image inputs.');
+            return new MockResponse();
+        });
 
-        $client->request(new DecisionModel('clef-flash'), (new Evaluation('Is this a cat?', [
-            'is_cat' => new NoulQuestion('Does the image show a cat?', 'A cat', 'No cat'),
-        ], [new Image('image data', 'image/png')]))->jsonSerialize());
+        (new ModelClient($httpClient, 'test-key'))->request(new DecisionModel('clef-flash'), ['state' => 'My invoice is wrong.'], [
+            'questions' => self::QUESTIONS,
+            'http_options' => ['max_duration' => 30, 'json' => ['overridden']],
+        ]);
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
-    public function testItRejectsInvalidPayloads()
+    public function testItRejectsAnInvocationWithoutQuestions()
     {
-        $client = new ModelClient(new MockHttpClient(), 'test-key');
-
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Decision payload must be an array with a "state" key and a "questions" map.');
+        $this->expectExceptionMessage('The decision model "clef-flash" requires the "questions" option.');
 
-        $client->request(new DecisionModel('clef-flash'), 'not an evaluation');
+        (new ModelClient(new MockHttpClient(), 'test-key'))->request(new DecisionModel('clef-flash'), ['state' => 'My invoice is wrong.']);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function createPayload(): array
+    public function testItRejectsAnUnnormalizedPayload()
     {
-        return (new Evaluation('My invoice is wrong.', [
-            'is_bug' => new NoulQuestion('Is this a software defect?', 'Broken behavior', 'A question'),
-        ]))->jsonSerialize();
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The decision model "clef-flash" requires a string, an array, a "Text" or a "Collection" input.');
+
+        (new ModelClient(new MockHttpClient(), 'test-key'))->request(new DecisionModel('clef-flash'), 'My invoice is wrong.', ['questions' => self::QUESTIONS]);
     }
 }

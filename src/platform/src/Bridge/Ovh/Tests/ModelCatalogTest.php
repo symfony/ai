@@ -72,7 +72,7 @@ final class ModelCatalogTest extends ModelCatalogTestCase
         yield 'stable-diffusion-xl-base-v10' => ['stable-diffusion-xl-base-v10', Image::class, [Capability::INPUT_TEXT, Capability::OUTPUT_IMAGE, Capability::TEXT_TO_IMAGE]];
 
         // Decision models
-        yield 'clef-flash' => ['clef-flash', DecisionModel::class, [Capability::INPUT_TEXT]];
+        yield 'clef-flash' => ['clef-flash', DecisionModel::class, [Capability::DECISION, Capability::INPUT_TEXT]];
 
         // Live transcription models
         yield 'solaria-3' => ['solaria-3', LiveTranscription::class, [Capability::REALTIME_SESSION]];
