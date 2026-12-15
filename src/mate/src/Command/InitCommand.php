@@ -243,26 +243,27 @@ class InitCommand extends Command
      */
     private function askInvocation(SymfonyStyle $io): string
     {
-        $default = is_dir($this->rootDir.'/.ddev') ? 'ddev exec '.self::BINARY : self::BINARY;
+        $binary = $this->resolveBinaryPath();
+        $default = is_dir($this->rootDir.'/.ddev') ? 'ddev exec '.$binary : $binary;
 
-        $answer = $io->ask(\sprintf('Which command should your coding agent use to run Mate? A wrapper alone ("symfony php", "ddev exec") is enough, "%s" is appended', self::BINARY), $default);
+        $answer = $io->ask(\sprintf('Which command should your coding agent use to run Mate? A wrapper alone ("symfony php", "ddev exec") is enough, "%s" is appended', $binary), $default);
 
         if (!\is_string($answer) || '' === trim($answer)) {
             return $default;
         }
 
-        return $this->completeInvocation(trim($answer));
+        return $this->completeInvocation(trim($answer), $binary);
     }
 
     /**
      * Accepts a full command as well as a bare wrapper, so that "symfony php" is not materialized
      * as "symfony php tools:list", which names no binary at all.
      */
-    private function completeInvocation(string $answer): string
+    private function completeInvocation(string $answer, string $binary): string
     {
         $tokens = preg_split('/\s+/', $answer);
         if (false === $tokens || [] === $tokens) {
-            return self::BINARY;
+            return $binary;
         }
 
         $last = (string) end($tokens);
@@ -270,7 +271,33 @@ class InitCommand extends Command
             return $answer;
         }
 
-        return $answer.' '.self::BINARY;
+        return $answer.' '.$binary;
+    }
+
+    private function resolveBinaryPath(): string
+    {
+        $composerJsonPath = $this->rootDir.'/composer.json';
+        $binDir = 'vendor/bin';
+
+        if (is_file($composerJsonPath)) {
+            $content = @file_get_contents($composerJsonPath);
+            $composerJson = false === $content ? null : json_decode($content, true);
+
+            if (\is_array($composerJson)) {
+                $config = \is_array($composerJson['config'] ?? null) ? $composerJson['config'] : [];
+                $configuredBinDir = $config['bin-dir'] ?? null;
+
+                if (\is_string($configuredBinDir) && '' !== trim($configuredBinDir)) {
+                    $binDir = trim($configuredBinDir);
+                } else {
+                    $vendorDir = $config['vendor-dir'] ?? null;
+                    $vendorDir = \is_string($vendorDir) && '' !== trim($vendorDir) ? trim($vendorDir) : 'vendor';
+                    $binDir = rtrim($vendorDir, '/\\').'/bin';
+                }
+            }
+        }
+
+        return rtrim($binDir, '/\\').'/mate';
     }
 
     private function fillPlaceholders(string $destination): void

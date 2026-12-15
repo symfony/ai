@@ -24,8 +24,8 @@ use Composer\Script\ScriptEvents;
  * after composer install/update operations.
  *
  * If the project has been initialized (mate/extensions.php exists),
- * runs `vendor/bin/mate discover` automatically. Otherwise, suggests
- * running `vendor/bin/mate init`.
+ * runs `mate discover` automatically. Otherwise, suggests
+ * running `mate init`.
  *
  * @author Johannes Wachter <johannes@sulu.io>
  */
@@ -62,21 +62,23 @@ final class MatePlugin implements PluginInterface, EventSubscriberInterface
         // vendor-dir may lie outside the project and InstalledVersions describes Composer itself in a run.
         $composerFile = Factory::getComposerFile();
         $rootDir = \dirname(realpath($composerFile) ?: $composerFile);
+        $binDir = $this->resolveBinDir($event->getComposer(), $rootDir);
+        $mateBin = $binDir.'/mate';
         $extensionsFile = $rootDir.'/mate/extensions.php';
 
         if (!file_exists($extensionsFile)) {
+            $displayBin = $this->relativePath($mateBin, $rootDir);
             $this->io->write('');
             $this->io->write('<bg=blue;fg=white>                                                        </>');
             $this->io->write('<bg=blue;fg=white>  AI Mate installed! Run the following to get started:  </>');
             $this->io->write('<bg=blue;fg=white>                                                        </>');
-            $this->io->write('<bg=blue;fg=white>    <fg=yellow>vendor/bin/mate init</>                              </>');
+            $this->io->write('<bg=blue;fg=white>    <fg=yellow>'.$displayBin.' init</>                              </>');
             $this->io->write('<bg=blue;fg=white>                                                        </>');
             $this->io->write('');
 
             return;
         }
 
-        $mateBin = $rootDir.'/vendor/bin/mate';
         if (!file_exists($mateBin)) {
             return;
         }
@@ -113,5 +115,70 @@ final class MatePlugin implements PluginInterface, EventSubscriberInterface
         if ('' !== $output) {
             $this->io->write($output);
         }
+    }
+
+    private function resolveBinDir(Composer $composer, string $rootDir): string
+    {
+        $configuredBinDir = $this->readConfiguredBinDir($rootDir);
+
+        try {
+            $binDir = $composer->getConfig()->get('bin-dir');
+        } catch (\Throwable) {
+            $binDir = null;
+        }
+
+        if (!\is_string($binDir) || '' === trim($binDir)) {
+            $binDir = $configuredBinDir ?? 'vendor/bin';
+        } elseif ('vendor/bin' === trim(str_replace('\\', '/', $binDir), '/') && null !== $configuredBinDir) {
+            $binDir = $configuredBinDir;
+        }
+
+        $binDir = rtrim(str_replace('\\', '/', trim($binDir)), '/');
+
+        if (str_starts_with($binDir, '/') || 1 === preg_match('/^[a-z]:\//i', $binDir)) {
+            return $binDir;
+        }
+
+        return rtrim(str_replace('\\', '/', $rootDir), '/').'/'.$binDir;
+    }
+
+    private function readConfiguredBinDir(string $rootDir): ?string
+    {
+        $composerJsonPath = $rootDir.'/composer.json';
+        if (!is_file($composerJsonPath)) {
+            return null;
+        }
+
+        $content = @file_get_contents($composerJsonPath);
+        $composerJson = false === $content ? null : json_decode($content, true);
+        if (!\is_array($composerJson)) {
+            return null;
+        }
+
+        $config = \is_array($composerJson['config'] ?? null) ? $composerJson['config'] : [];
+
+        $binDir = $config['bin-dir'] ?? null;
+        if (\is_string($binDir) && '' !== trim($binDir)) {
+            return trim($binDir);
+        }
+
+        $vendorDir = $config['vendor-dir'] ?? null;
+        if (\is_string($vendorDir) && '' !== trim($vendorDir)) {
+            return rtrim(trim($vendorDir), '/\\').'/bin';
+        }
+
+        return null;
+    }
+
+    private function relativePath(string $path, string $rootDir): string
+    {
+        $normalizedPath = str_replace('\\', '/', $path);
+        $normalizedRoot = rtrim(str_replace('\\', '/', $rootDir), '/').'/';
+
+        if (str_starts_with($normalizedPath, $normalizedRoot)) {
+            return substr($normalizedPath, \strlen($normalizedRoot));
+        }
+
+        return $normalizedPath;
     }
 }

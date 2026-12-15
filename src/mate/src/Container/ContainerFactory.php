@@ -71,12 +71,39 @@ final class ContainerFactory
         $loader = new PhpFileLoader($container, new FileLocator(\dirname(__DIR__)));
         $loader->load('default.config.php');
         $container->setParameter('mate.root_dir', $this->rootDir);
+        $container->setParameter('mate.invocation', $this->resolveDefaultInvocation());
         $this->resolveDebugLogFile($container);
 
         $userSuffix = (getenv('USER') ?: getenv('USERNAME')) ?: 'default';
         $userSuffix = preg_replace('/[^a-zA-Z0-9]/', '', $userSuffix);
         $projectHash = substr(md5($this->rootDir), 0, 8);
         $container->setParameter('mate.cache_dir', sys_get_temp_dir().'/mate/'.$userSuffix.'_'.$projectHash);
+    }
+
+    private function resolveDefaultInvocation(): string
+    {
+        $composerJsonPath = $this->rootDir.'/composer.json';
+        $binDir = 'vendor/bin';
+
+        if (is_file($composerJsonPath)) {
+            $content = @file_get_contents($composerJsonPath);
+            $composerJson = false === $content ? null : json_decode($content, true);
+
+            if (\is_array($composerJson)) {
+                $config = \is_array($composerJson['config'] ?? null) ? $composerJson['config'] : [];
+                $configuredBinDir = $config['bin-dir'] ?? null;
+
+                if (\is_string($configuredBinDir) && '' !== trim($configuredBinDir)) {
+                    $binDir = trim($configuredBinDir);
+                } else {
+                    $vendorDir = $config['vendor-dir'] ?? null;
+                    $vendorDir = \is_string($vendorDir) && '' !== trim($vendorDir) ? trim($vendorDir) : 'vendor';
+                    $binDir = rtrim($vendorDir, '/\\').'/bin';
+                }
+            }
+        }
+
+        return rtrim($binDir, '/\\').'/mate';
     }
 
     private function loadExtensions(ContainerBuilder $container, ComposerExtensionDiscovery $extensionDiscovery, LoggerInterface $logger): void
