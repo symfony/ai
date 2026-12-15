@@ -11,13 +11,16 @@
 
 namespace Symfony\AI\Agent\Tests\Memory;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Input;
 use Symfony\AI\Agent\Memory\Memory;
 use Symfony\AI\Agent\Memory\MemoryInputProcessor;
 use Symfony\AI\Agent\Memory\MemoryProviderInterface;
+use Symfony\AI\Agent\Memory\StaticMemoryProvider;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\Template;
 
 final class MemoryInputProcessorTest extends TestCase
 {
@@ -32,6 +35,33 @@ final class MemoryInputProcessorTest extends TestCase
         );
 
         $this->assertArrayNotHasKey('use_memory', $input->getOptions());
+    }
+
+    #[DataProvider('provideOriginalPrompts')]
+    public function testDisablingMemoryRestoresTheOriginalPrompt(string|Template|null $prompt)
+    {
+        $processor = new MemoryInputProcessor([new StaticMemoryProvider(['First turn memory'])]);
+        $messages = new MessageBag(Message::ofUser('Hi'));
+        if (null !== $prompt) {
+            $messages = $messages->withSystemMessage(Message::forSystem($prompt));
+        }
+
+        $first = new Input('gpt-4', $messages);
+        $processor->processInput($first);
+        $second = new Input('gpt-4', $first->getMessageBag());
+        $processor->processInput($second);
+        $disabled = new Input('gpt-4', $second->getMessageBag(), ['use_memory' => false]);
+        $processor->processInput($disabled);
+
+        $this->assertSame($prompt, $disabled->getMessageBag()->getSystemMessage()?->getContent());
+        $this->assertStringContainsString('First turn memory', (string) $second->getMessageBag()->getSystemMessage()->getContent());
+    }
+
+    public static function provideOriginalPrompts(): iterable
+    {
+        yield 'no system message' => [null];
+        yield 'plain text' => ['Be concise.'];
+        yield 'template' => [Template::string('Hello {name}')];
     }
 
     public function testItIsDoingNothingWhenThereAreNoProviders()
