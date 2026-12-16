@@ -53,6 +53,24 @@ final class UpdateModelCatalogsTest extends TestCase
         }
     }
 
+    public function testPartialFeedFlagsLargePruneRefusal()
+    {
+        $baseline = array_diff_key((new ModelCatalog())->getModels(), array_flip(OPENROUTER_ROUTING_KEYS));
+        $fresh = \array_slice($baseline, 0, (int) (\count($baseline) / 2), true);
+        $io = new SymfonyStyle(new ArrayInput([]), new BufferedOutput());
+
+        $this->assertFalse(writeCatalog($io, 'OpenRouter', $fresh, true, true, OPENROUTER_ROUTING_KEYS, prune: true, largePruneRefused: $refused));
+        $this->assertTrue($refused);
+    }
+
+    public function testEmptyFeedIsNotFlaggedAsLargePruneRefusal()
+    {
+        $io = new SymfonyStyle(new ArrayInput([]), new BufferedOutput());
+
+        $this->assertFalse(writeCatalog($io, 'OpenRouter', [], true, true, OPENROUTER_ROUTING_KEYS, prune: true, allowLargePrune: true, largePruneRefused: $refused));
+        $this->assertFalse($refused);
+    }
+
     public function testDryRunListsRemovalsWithoutWriting()
     {
         $file = __DIR__.'/../../src/Bridge/OpenRouter/ModelCatalog.php';
