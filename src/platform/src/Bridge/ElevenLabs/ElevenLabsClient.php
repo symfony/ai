@@ -18,6 +18,8 @@ use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
+use Symfony\Component\Mime\Part\DataPart;
+use Symfony\Component\Mime\Part\Multipart\FormDataPart;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -73,9 +75,9 @@ final class ElevenLabsClient implements ModelClientInterface
             throw new InvalidArgumentException('Input audio must be an array with a "path" key for speech-to-text request.');
         }
 
-        $body = [
-            'file' => fopen($payload['input_audio']['path'], 'r'),
-            'model_id' => $model->getName(),
+        $fields = [
+            ['file' => DataPart::fromPath($payload['input_audio']['path'])],
+            ['model_id' => $model->getName()],
         ];
 
         foreach ($options as $key => $value) {
@@ -83,11 +85,23 @@ final class ElevenLabsClient implements ModelClientInterface
                 continue;
             }
 
-            $body[$key] = $this->stringifySpeechToTextOption($key, $value);
+            // ElevenLabs reads a list of scalars, such as "keyterms", from one form field per item.
+            if (\is_array($value) && array_is_list($value) && [] === array_filter($value, static fn (mixed $item): bool => !\is_scalar($item))) {
+                foreach ($value as $item) {
+                    $fields[] = [$key => $this->stringifySpeechToTextOption($key, $item)];
+                }
+
+                continue;
+            }
+
+            $fields[] = [$key => $this->stringifySpeechToTextOption($key, $value)];
         }
 
+        $formData = new FormDataPart($fields);
+
         return new RawHttpResult($this->httpClient->request('POST', 'speech-to-text', [
-            'body' => $body,
+            'headers' => $formData->getPreparedHeaders()->toArray(),
+            'body' => $formData->bodyToIterable(),
         ] + $httpOptions));
     }
 

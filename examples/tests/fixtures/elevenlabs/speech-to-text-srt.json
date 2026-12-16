@@ -60,23 +60,17 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.elevenlabs.io/v1/speech-to-text",
-                "signature": "9d260e3d517ea8b413a5a3286cf66398",
-                "signature_v2": "91037159fcc109155b9800be900c4a0d",
+                "signature": "95383aae177f45a05b0ed48e4d28d19e",
+                "signature_v2": "d1953875395772900378870f578cf5ee",
                 "headers": {
+                    "content-type": [
+                        "multipart/form-data; boundary=zYfdabFE"
+                    ],
                     "xi-api-key": [
                         "[redacted]"
                     ]
                 },
-                "body": {
-                    "file": "[resource audio.mp3, 51019 bytes]",
-                    "model_id": "scribe_v2",
-                    "language_code": "en",
-                    "tag_audio_events": "false",
-                    "num_speakers": "1",
-                    "diarize": "true",
-                    "timestamps_granularity": "word",
-                    "additional_formats": "[{\"format\":\"srt\",\"include_timestamps\":true}]"
-                }
+                "body": {}
             },
             "response": {
                 "status": 200,

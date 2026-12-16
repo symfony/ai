@@ -1545,7 +1545,8 @@ through ``asText()``::
 
 ElevenLabs Scribe accepts provider-specific options that are forwarded to the
 ``/v1/speech-to-text`` request, such as ``language_code``, ``diarize``,
-``num_speakers``, ``timestamps_granularity`` and ``additional_formats``. When
+``num_speakers``, ``timestamps_granularity``, ``keyterms``,
+``secondary_language_codes`` and ``additional_formats``. When
 ``additional_formats`` is requested, the result is exposed as a structured
 :class:`Symfony\\AI\\Platform\\Bridge\\ElevenLabs\\Result\\Transcript` object through
 ``asObject()`` instead of a plain text result::

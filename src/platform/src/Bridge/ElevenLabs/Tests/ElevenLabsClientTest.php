@@ -169,6 +169,45 @@ final class ElevenLabsClientTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testClientSendsEachItemOfAListOfScalarsAsItsOwnSpeechToTextField()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
+            $body = '';
+            $readChunk = $options['body'];
+            while ('' !== $chunk = $readChunk(8192)) {
+                $body .= $chunk;
+            }
+
+            $this->assertSame(2, substr_count($body, 'Content-Disposition: form-data; name="keyterms"'));
+            $this->assertStringContainsString("keyterms\"\r\n\r\nSymfony\r\n", $body);
+            $this->assertStringContainsString("keyterms\"\r\n\r\nFabien Potencier\r\n", $body);
+            $this->assertStringNotContainsString('["Symfony","Fabien Potencier"]', $body);
+            $this->assertSame(1, substr_count($body, 'Content-Disposition: form-data; name="additional_formats"'));
+            $this->assertStringContainsString('[{"format":"srt","include_timestamps":true}]', $body);
+
+            return new JsonMockResponse([
+                'text' => 'foo',
+            ]);
+        }, 'https://api.elevenlabs.io/v1/');
+
+        $client = new ElevenLabsClient($httpClient);
+
+        $payload = (new AudioNormalizer())->normalize(Audio::fromFile(\dirname(__DIR__, 6).'/fixtures/audio.mp3'));
+
+        $client->request(new ElevenLabs('scribe_v2', [
+            Capability::INPUT_AUDIO,
+            Capability::OUTPUT_TEXT,
+            Capability::SPEECH_TO_TEXT,
+        ]), $payload, [
+            'keyterms' => ['Symfony', 'Fabien Potencier'],
+            'additional_formats' => [
+                ['format' => 'srt', 'include_timestamps' => true],
+            ],
+        ]);
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
     public function testInvokeOptionOverridesModelDefaultOptionForSpeechToText()
     {
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
