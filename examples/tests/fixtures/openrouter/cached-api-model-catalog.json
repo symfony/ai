@@ -5,7 +5,7 @@
                 "method": "GET",
                 "url": "https://openrouter.ai/api/v1/models",
                 "signature": "b7bdcdbbeffb247ab10331cfb7ff4431",
-                "signature_v2": "0eef3def72e50708987b351a9c2ebcf0",
+                "signature_v2": "1c281ee166bd5da83799cac08d439b72",
                 "headers": {
                     "accept": [
                         "*/*"
@@ -62,7 +62,7 @@
                 "method": "GET",
                 "url": "https://openrouter.ai/api/v1/embeddings/models",
                 "signature": "7b338bd184d2465c21dc81cdd458e7a6",
-                "signature_v2": "55ba28d315bd9384f764dc39f99177d5",
+                "signature_v2": "92bed8fe09543f4d6d638fc6293d8cf9",
                 "headers": {
                     "accept": [
                         "*/*"
