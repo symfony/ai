@@ -204,6 +204,81 @@ final class CassetteHttpClientTest extends TestCase
         $client->request('GET', 'https://example.com')->getContent();
     }
 
+    /**
+     * @return iterable<string, array{0: array<string, mixed>, 1: array<string, mixed>}>
+     */
+    public static function provideEquivalentEmptyRequestOptions(): iterable
+    {
+        yield 'empty query and body recorded, omitted on replay' => [
+            ['query' => [], 'body' => ''],
+            [],
+        ];
+
+        yield 'omitted on record, empty query and body on replay' => [
+            [],
+            ['query' => [], 'body' => ''],
+        ];
+
+        yield 'empty body recorded, omitted on replay' => [
+            ['body' => ''],
+            [],
+        ];
+
+        yield 'empty query recorded, omitted on replay' => [
+            ['query' => []],
+            [],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $recordedOptions
+     * @param array<string, mixed> $replayedOptions
+     */
+    #[DataProvider('provideEquivalentEmptyRequestOptions')]
+    public function testReplaysWhenEmptyQueryAndBodyAreRepresentedDifferently(array $recordedOptions, array $replayedOptions)
+    {
+        $recorder = new HttpCassette($this->path);
+        $recorder->record(
+            self::GET_METHOD,
+            self::REQUEST_URL,
+            $recordedOptions,
+            200,
+            [self::CONTENT_TYPE_HEADER => [self::JSON_CONTENT_TYPE]],
+            self::REPLAY_RESPONSE,
+        );
+
+        $client = new CassetteHttpClient(new HttpCassette($this->path), null, false);
+
+        $this->assertSame(['ok' => true], $client->request(self::GET_METHOD, self::REQUEST_URL, $replayedOptions)->toArray());
+    }
+
+    public function testReplaysCassetteWhoseSignatureSignedEmptyQueryAndBody()
+    {
+        file_put_contents($this->path, json_encode([
+            'interactions' => [
+                [
+                    'request' => [
+                        'method' => self::GET_METHOD,
+                        'url' => self::REQUEST_URL,
+                        'signature' => hash('xxh128', self::GET_METHOD.'|'.self::REQUEST_URL.'|'.json_encode(null)),
+                        'signature_v2' => hash('xxh128', self::GET_METHOD.'|'.self::REQUEST_URL.'|'.json_encode(['query' => [], 'body' => ''])),
+                        'body' => '',
+                    ],
+                    'response' => [
+                        'status' => 200,
+                        'headers' => [self::CONTENT_TYPE_HEADER => [self::JSON_CONTENT_TYPE]],
+                        'body_format' => 'json',
+                        'body' => self::REPLAY_RESPONSE,
+                    ],
+                ],
+            ],
+        ], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE)."\n");
+
+        $client = new CassetteHttpClient(new HttpCassette($this->path), null, false);
+
+        $this->assertSame(['ok' => true], $client->request(self::GET_METHOD, self::REQUEST_URL)->toArray());
+    }
+
     public function testReplayThrowsWhenRequestSignatureDiffers()
     {
         $recorder = new HttpCassette($this->path);

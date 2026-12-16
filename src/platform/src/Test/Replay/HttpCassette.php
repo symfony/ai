@@ -309,7 +309,15 @@ final class HttpCassette
      */
     private static function requestBody(array $options): mixed
     {
-        $body = $options['json'] ?? $options['body'] ?? null;
+        if (isset($options['json'])) {
+            $body = $options['json'];
+        } else {
+            $body = $options['body'] ?? null;
+
+            if ('' === $body || [] === $body) {
+                $body = null;
+            }
+        }
 
         if (!\is_array($body)) {
             return self::stubBinary($body);
@@ -328,10 +336,12 @@ final class HttpCassette
         $query = $options['query'] ?? null;
 
         if (!\is_array($query)) {
-            return $query;
+            return '' === $query ? null : $query;
         }
 
-        return self::redactParameters($query);
+        $query = self::redactParameters($query);
+
+        return [] === $query ? null : $query;
     }
 
     /**
@@ -421,6 +431,22 @@ final class HttpCassette
         return hash('xxh128', $method.'|'.$url.'|'.json_encode($normalized, \JSON_PRESERVE_ZERO_FRACTION));
     }
 
+    private static function matchesSignature(string $recordedSignature, string $method, string $url, mixed $query, mixed $body): bool
+    {
+        $queries = null === $query ? [null, [], ''] : [$query];
+        $bodies = null === $body ? [null, ''] : [$body];
+
+        foreach ($queries as $candidateQuery) {
+            foreach ($bodies as $candidateBody) {
+                if ($recordedSignature === self::signature($method, $url, $candidateQuery, $candidateBody)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @param array<string, mixed> $options
      */
@@ -433,8 +459,9 @@ final class HttpCassette
         $body = self::requestBody($options);
         if (isset($recordedRequest[self::REQUEST_SIGNATURE_V2]) && \is_string($recordedRequest[self::REQUEST_SIGNATURE_V2])) {
             $query = self::requestQuery($options);
+            $recordedSignature = $recordedRequest[self::REQUEST_SIGNATURE_V2];
 
-            if ($recordedRequest[self::REQUEST_SIGNATURE_V2] === self::signature($method, $url, $query, $body)) {
+            if (self::matchesSignature($recordedSignature, $method, $url, $query, $body)) {
                 return;
             }
 
@@ -447,7 +474,7 @@ final class HttpCassette
             // that redact to the same form are indistinguishable here - by construction, since the
             // cassette no longer holds what would tell them apart.
             $body = $this->redactor()->redact($body);
-            if ($recordedRequest[self::REQUEST_SIGNATURE_V2] === self::signature($method, $url, $query, $body)) {
+            if (self::matchesSignature($recordedSignature, $method, $url, $query, $body)) {
                 return;
             }
 
@@ -504,6 +531,9 @@ final class HttpCassette
         // which can only mean the body was added. It is NOT comparable when a recorded body may
         // have been elided on write (a binary stub keeps no body), so that case stays unnamed.
         $recordedBody = $recordedRequest['body'] ?? null;
+        if ('' === $recordedBody) {
+            $recordedBody = null;
+        }
         $encodedRecorded = self::encodedForComparison($recordedBody);
         $encodedLive = self::encodedForComparison($body);
         $bodyComparable = null !== $encodedRecorded && null !== $encodedLive
@@ -606,11 +636,12 @@ final class HttpCassette
             return null === $body;
         }
 
-        $recordedBody = self::normalizeJsonBody($recordedRequest['body']);
+        $recorded = '' === $recordedRequest['body'] ? null : $recordedRequest['body'];
+        $recordedBody = self::normalizeJsonBody($recorded);
         $requestBody = self::normalizeJsonBody($body);
 
         if (null === $recordedBody || null === $requestBody) {
-            return $recordedRequest['body'] === $body;
+            return $recorded === $body;
         }
 
         return $recordedBody === $requestBody;
