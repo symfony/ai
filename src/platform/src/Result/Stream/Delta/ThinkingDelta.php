@@ -27,7 +27,7 @@ final class ThinkingDelta implements DeltaInterface
         return $this->thinking;
     }
 
-    public function getType(): string
+    public function getType(): ?string
     {
         return $this->type;
     }

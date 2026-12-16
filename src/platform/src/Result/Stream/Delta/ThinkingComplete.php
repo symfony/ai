@@ -35,7 +35,7 @@ final class ThinkingComplete implements DeltaInterface
         return $this->signature;
     }
 
-    public function getType(): string
+    public function getType(): ?string
     {
         return $this->type;
     }
