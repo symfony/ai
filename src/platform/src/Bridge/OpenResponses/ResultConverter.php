@@ -633,7 +633,7 @@ class ResultConverter implements ResultConverterInterface
 
             foreach (['response.reasoning_summary_text.done', 'response.reasoning_text.done'] as $reasoningType) {
                 if ($reasoningType === $type) {
-                    yield new ThinkingComplete($currentThinking ?? '', type: $reasoningType);
+                    yield new ThinkingComplete($currentThinking ?? '', null, $reasoningType);
                     $currentThinking = null;
                 }
             }
