@@ -18,11 +18,17 @@ final class ThinkingDelta implements DeltaInterface
 {
     public function __construct(
         private readonly string $thinking,
+        private readonly ?string $type = null,
     ) {
     }
 
     public function getThinking(): string
     {
         return $this->thinking;
+    }
+
+    public function getType(): string
+    {
+        return $this->type;
     }
 }

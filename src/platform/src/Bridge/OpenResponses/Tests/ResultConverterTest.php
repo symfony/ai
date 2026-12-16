@@ -519,6 +519,9 @@ final class ResultConverterTest extends TestCase
             'summary' => [
                 ['type' => 'summary_text', 'text' => 'Thinking it through.'],
             ],
+            'content' => [
+                ['type' => 'reasoning_text', 'text' => 'The complete detail of thinking it through.'],
+            ],
             'encrypted_content' => 'gAAAAA-encrypted',
         ];
         $httpResponse->method('toArray')->willReturn([
