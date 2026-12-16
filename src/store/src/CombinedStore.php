@@ -150,16 +150,20 @@ final class CombinedStore implements StoreInterface
         /** @var array<string, VectorDocumentInterface> $documentsById */
         $documentsById = [];
 
-        foreach ($list1 as $rank => $document) {
-            $id = (string) $document->getId();
-            $scores[$id] = ($scores[$id] ?? 0.0) + 1.0 / ($this->rrfK + $rank + 1);
-            $documentsById[$id] = $document;
-        }
+        foreach ([$list1, $list2] as $list) {
+            $seen = [];
 
-        foreach ($list2 as $rank => $document) {
-            $id = (string) $document->getId();
-            $scores[$id] = ($scores[$id] ?? 0.0) + 1.0 / ($this->rrfK + $rank + 1);
-            $documentsById[$id] = $document;
+            foreach ($list as $rank => $document) {
+                $id = (string) $document->getId();
+
+                if (isset($seen[$id])) {
+                    continue;
+                }
+
+                $seen[$id] = true;
+                $scores[$id] = ($scores[$id] ?? 0.0) + 1.0 / ($this->rrfK + $rank + 1);
+                $documentsById[$id] = $document;
+            }
         }
 
         arsort($scores);
