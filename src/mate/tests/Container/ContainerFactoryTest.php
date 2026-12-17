@@ -98,6 +98,13 @@ final class ContainerFactoryTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->otherDir.'/custom');
     }
 
+    public function testDefaultCacheDirIsInTheProjectRoot()
+    {
+        $container = (new ContainerFactory($this->rootDir))->create();
+
+        $this->assertSame($this->rootDir.'/var/cache/mate', $container->getParameter('mate.cache_dir'));
+    }
+
     private function logThroughContainer(): void
     {
         $logger = (new ContainerFactory($this->rootDir))->create()->get(LoggerInterface::class);

@@ -51,12 +51,25 @@ class ClearCacheCommand extends Command
         $io->text(\sprintf('Cache directory: <info>%s</info>', $this->cacheDir));
         $io->newLine();
 
-        $cacheDir = $this->cacheDir;
+        // A trailing slash makes is_link() resolve the link
+        $cacheDir = rtrim($this->cacheDir, '/\\');
+
+        if (is_link($cacheDir)) {
+            $io->error(\sprintf('Refusing to clear the cache directory "%s" because it is a symbolic link.', $this->cacheDir));
+
+            return Command::FAILURE;
+        }
 
         if (!is_dir($cacheDir)) {
             $io->note('Cache directory does not exist. Nothing to clear.');
 
             return Command::SUCCESS;
+        }
+
+        if (\function_exists('posix_geteuid') && fileowner($cacheDir) !== posix_geteuid()) {
+            $io->error(\sprintf('Refusing to clear the cache directory "%s" because it is not owned by the current user.', $this->cacheDir));
+
+            return Command::FAILURE;
         }
 
         $finder = new Finder();
@@ -73,7 +86,7 @@ class ClearCacheCommand extends Command
                 basename($file->getFilename()),
                 $this->formatBytes($size),
             ];
-            unlink($file->getRealPath());
+            unlink($file->getPathname());
             ++$count;
         }
 
@@ -81,7 +94,11 @@ class ClearCacheCommand extends Command
         $dirFinder = new Finder();
         $dirFinder->directories()->in($cacheDir);
         foreach (array_reverse(iterator_to_array($dirFinder)) as $dir) {
-            @rmdir($dir->getRealPath());
+            if ($dir->isLink()) {
+                unlink($dir->getPathname());
+            } else {
+                @rmdir($dir->getPathname());
+            }
         }
 
         if ($count > 0) {

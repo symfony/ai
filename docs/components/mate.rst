@@ -263,7 +263,7 @@ The core parameters:
     An env file to load, relative to the project root. Default ``null``.
 
 ``mate.cache_dir``
-    Mate's cache directory. Defaults to a directory below ``sys_get_temp_dir()``.
+    Mate's cache directory. Default ``var/cache/mate`` in the project root.
 
 ``mate.root_dir``
     The project root. Read-only, use it to build paths.
