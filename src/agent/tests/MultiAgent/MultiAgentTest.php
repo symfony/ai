@@ -104,19 +104,32 @@ class MultiAgentTest extends TestCase
 
         $orchestrator = $this->createMock(AgentInterface::class);
         $orchestrator->method('getName')->willReturn('orchestrator');
-        $orchestrator->method('call')->willReturn($this->execution($orchestratorResult));
+        $orchestrator->expects($this->once())->method('call')
+            ->with($this->callback(static function (MessageBag $messages): bool {
+                $prompt = $messages->getUserMessage()?->asText() ?? '';
+
+                return str_contains($prompt, 'How do I implement a function?') && !str_contains($prompt, 'When do you open?');
+            }))
+            ->willReturn($this->execution($orchestratorResult));
 
         $expectedResult = new TextResult('Technical response');
         $technicalAgent = $this->createMock(AgentInterface::class);
         $technicalAgent->method('getName')->willReturn('technical');
-        $technicalAgent->method('call')->willReturn($this->execution($expectedResult));
+        $technicalAgent->expects($this->once())->method('call')
+            ->with($this->callback(static fn (MessageBag $messages): bool => 1 === \count($messages)
+                && 'How do I implement a function?' === $messages->getUserMessage()?->asText()))
+            ->willReturn($this->execution($expectedResult));
 
         $fallback = new MockAgent([], 'fallback');
         $handoff = new Handoff($technicalAgent, ['technical', 'coding']);
 
         $multiAgent = new MultiAgent($orchestrator, [$handoff], $fallback);
 
-        $messages = new MessageBag(Message::ofUser('How do I implement a function?'));
+        $messages = new MessageBag(
+            Message::ofUser('When do you open?'),
+            Message::ofAssistant('We open at nine.'),
+            Message::ofUser('How do I implement a function?'),
+        );
 
         $result = $multiAgent->call($messages)->getResult();
 
