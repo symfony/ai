@@ -17,6 +17,7 @@ use Symfony\AI\Mate\Bridge\Symfony\Capability\ProfilerResourceTemplate;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Service\CollectorRegistry;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Service\ProfilerDataProvider;
 use Symfony\AI\Mate\Encoding\ResponseEncoder;
+use Symfony\AI\Mate\Exception\InvalidArgumentException;
 
 /**
  * @author Johannes Wachter <johannes@sulu.io>
@@ -90,6 +91,14 @@ final class ProfilerResourceTemplateTest extends TestCase
         $this->assertSame('Profile not found', $data['error']);
     }
 
+    public function testGetProfileResourceRejectsInvalidToken()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The profiler token "../../23/c1/abc123" is invalid');
+
+        $this->template->getProfileResource('../../23/c1/abc123');
+    }
+
     public function testGetCollectorResourceReturnsValidStructure()
     {
         $resource = $this->template->getCollectorResource('abc123', 'request');
@@ -131,6 +140,15 @@ final class ProfilerResourceTemplateTest extends TestCase
         $data = Toon::decode($resource['text']);
         $this->assertIsArray($data);
         $this->assertArrayHasKey('error', $data);
+    }
+
+    public function testGetCollectorResourceRejectsInvalidToken()
+    {
+        $resource = $this->template->getCollectorResource('../../23/c1/abc123', 'request');
+
+        $data = Toon::decode($resource['text']);
+        $this->assertIsArray($data);
+        $this->assertStringStartsWith('The profiler token "../../23/c1/abc123" is invalid', $data['error']);
     }
 
     public function testResourcesReturnAvailabilityErrorWhenProfilerSupportIsUnavailable()
