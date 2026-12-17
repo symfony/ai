@@ -69,9 +69,9 @@ final class SystemPromptInputProcessor implements InputProcessorInterface
             $message = (string) $this->systemPrompt;
         }
 
-        if ($this->toolbox instanceof ToolboxInterface
-            && [] !== $this->toolbox->getTools()
-        ) {
+        $exposedTools = $this->toolbox instanceof ToolboxInterface ? $this->exposedTools($this->toolbox->getTools(), $input->getOptions()) : [];
+
+        if ([] !== $exposedTools) {
             $this->logger->debug('Append tool definitions to system prompt.');
 
             $tools = implode("\n\n", array_map(
@@ -79,7 +79,7 @@ final class SystemPromptInputProcessor implements InputProcessorInterface
                     ## {$tool->getName()}
                     {$tool->getDescription()}
                     TOOL,
-                $this->toolbox->getTools()
+                $exposedTools
             ));
 
             if ($message instanceof Template) {
@@ -105,5 +105,29 @@ final class SystemPromptInputProcessor implements InputProcessorInterface
         }
 
         $input->setMessageBag($messages->withSystemMessage(Message::forSystem($message)));
+    }
+
+    /**
+     * Keep in sync with Runner::exposeTools().
+     *
+     * @param Tool[]               $tools
+     * @param array<string, mixed> $options
+     *
+     * @return Tool[]
+     */
+    private function exposedTools(array $tools, array $options): array
+    {
+        if (!isset($options['tools']) || !\is_array($options['tools'])) {
+            return $tools;
+        }
+
+        $names = array_filter($options['tools'], static fn (mixed $tool): bool => \is_string($tool));
+
+        // only restrict tools if tool names are provided as option, an empty option allows no tool at all
+        if ([] === $names && [] !== $options['tools']) {
+            return $tools;
+        }
+
+        return array_filter($tools, static fn (Tool $tool): bool => \in_array($tool->getName(), $names, true));
     }
 }
