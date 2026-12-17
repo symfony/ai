@@ -213,27 +213,22 @@ final class Filesystem
      * Check if a file or directory exists.
      *
      * @return array{exists: bool, type: string|null}
-     *
-     * @throws PathSecurityException If the path violates security constraints
      */
     public function exists(string $path): array
     {
         try {
             $resolvedPath = $this->pathValidator->validateDirectory($path);
-            $exists = true;
-            $type = is_dir($resolvedPath) ? 'directory' : 'file';
-        } catch (PathSecurityException $e) {
-            if (str_contains($e->getMessage(), 'does not exist')) {
-                $exists = false;
-                $type = null;
-            } else {
-                throw $e;
-            }
+        } catch (PathSecurityException) {
+            // A refused path answers as a missing one, so the answer does not tell whether it exists
+            return [
+                'exists' => false,
+                'type' => null,
+            ];
         }
 
         return [
-            'exists' => $exists,
-            'type' => $type,
+            'exists' => true,
+            'type' => is_dir($resolvedPath) ? 'directory' : 'file',
         ];
     }
 
@@ -296,6 +291,12 @@ final class Filesystem
         $items = [];
 
         foreach ($finder as $item) {
+            try {
+                $this->pathValidator->validateDirectory($item->getPathname());
+            } catch (PathSecurityException) {
+                continue;
+            }
+
             $items[] = [
                 'name' => $item->getRelativePathname(),
                 'type' => $item->isDir() ? 'directory' : 'file',

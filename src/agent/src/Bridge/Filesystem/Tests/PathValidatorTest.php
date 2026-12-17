@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Bridge\Filesystem\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Filesystem\Exception\PathSecurityException;
 use Symfony\AI\Agent\Bridge\Filesystem\PathValidator;
@@ -356,6 +357,159 @@ class PathValidatorTest extends TestCase
         $base = $this->createSandbox();
 
         $this->assertSame(realpath($base).'/new.txt', (new PathValidator($base, [], [], []))->validate('new.txt', false));
+    }
+
+    #[DataProvider('provideOutsidePaths')]
+    public function testValidateThrowsOnPathOutsideBasePathWhetherItExistsOrNot(string $outsidePath, bool $mustExist)
+    {
+        $base = $this->createSandbox();
+        symlink(\dirname($base).'/outside/existing.txt', \dirname($base).'/outside/link.txt');
+        $path = \dirname($base).'/'.$outsidePath;
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage(\sprintf('Path "%s" is outside the allowed base path.', $path));
+
+        (new PathValidator($base, [], [], []))->validate($path, $mustExist);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function provideOutsidePaths(): iterable
+    {
+        yield 'existing file' => ['outside/existing.txt', true];
+        yield 'missing file' => ['outside/missing.txt', true];
+        yield 'new file' => ['outside/new.txt', false];
+        yield 'new file in missing directory' => ['outside/missing/new.txt', false];
+        yield 'symbolic link' => ['outside/link.txt', false];
+    }
+
+    #[DataProvider('provideDeniedPaths')]
+    public function testValidateThrowsOnDeniedPathWhetherItExistsOrNot(string $path, bool $mustExist, string $pattern)
+    {
+        $base = $this->createSandbox();
+        file_put_contents($base.'/.env', 'SECRET=1');
+        mkdir($base.'/private');
+        file_put_contents($base.'/private/existing.txt', 'secret');
+        symlink($base.'/private/existing.txt', $base.'/private/link.txt');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage(\sprintf('Path "%s" matches denied pattern "%s".', $path, $pattern));
+
+        (new PathValidator($base, [], [], ['.*', 'private/*']))->validate($path, $mustExist);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool, string}>
+     */
+    public static function provideDeniedPaths(): iterable
+    {
+        yield 'existing dotfile' => ['.env', true, '.*'];
+        yield 'missing dotfile' => ['.env.local', true, '.*'];
+        yield 'existing file' => ['private/existing.txt', true, 'private/*'];
+        yield 'missing file' => ['private/missing.txt', true, 'private/*'];
+        yield 'new file in missing directory' => ['private/missing/new.txt', false, 'private/*'];
+        yield 'symbolic link' => ['private/link.txt', false, 'private/*'];
+    }
+
+    public function testValidateAcceptsAbsolutePathsThroughAnotherLinkToTheBasePath()
+    {
+        $base = $this->createSandbox();
+        file_put_contents($base.'/file.txt', 'content');
+        symlink($base, \dirname($base).'/link');
+
+        $validator = new PathValidator($base, [], [], []);
+
+        $this->assertSame(realpath($base.'/file.txt'), $validator->validate(\dirname($base).'/link/file.txt'));
+        $this->assertSame(realpath($base).'/new.txt', $validator->validate(\dirname($base).'/link/new.txt', false));
+    }
+
+    #[DataProvider('provideDeniedPathsThroughAnotherLinkToTheBasePath')]
+    public function testValidateThrowsOnDeniedPathThroughAnotherLinkToTheBasePathWhetherItExistsOrNot(string $name)
+    {
+        $base = $this->createSandbox();
+        file_put_contents($base.'/.env', 'SECRET=1');
+        symlink($base, \dirname($base).'/link');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage(\sprintf('Path "%s" matches denied pattern ".*".', $name));
+
+        (new PathValidator($base, [], [], ['.*']))->validate(\dirname($base).'/link/'.$name);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideDeniedPathsThroughAnotherLinkToTheBasePath(): iterable
+    {
+        yield 'existing dotfile' => ['.env'];
+        yield 'missing dotfile' => ['.env.local'];
+    }
+
+    #[DataProvider('providePathsBelowALinkLeavingTheBasePath')]
+    public function testValidateThrowsOnPathBelowALinkLeavingTheBasePathWhetherItExistsOrNot(string $path, bool $mustExist, bool $directory)
+    {
+        $base = $this->createSandbox();
+        mkdir(\dirname($base).'/outside/directory');
+        symlink(\dirname($base).'/outside', $base.'/link');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage(\sprintf('Path "%s" is outside the allowed base path.', $path));
+
+        $validator = new PathValidator($base, [], [], []);
+
+        if ($directory) {
+            $validator->validateDirectory($path, $mustExist);
+        } else {
+            $validator->validate($path, $mustExist);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, bool, bool}>
+     */
+    public static function providePathsBelowALinkLeavingTheBasePath(): iterable
+    {
+        yield 'existing file' => ['link/existing.txt', true, false];
+        yield 'missing file' => ['link/missing.txt', true, false];
+        yield 'existing directory' => ['link/directory', true, true];
+        yield 'missing directory' => ['link/missing', true, true];
+        yield 'new file' => ['link/new.txt', false, false];
+        yield 'new file in existing directory' => ['link/directory/new.txt', false, false];
+        yield 'new file in missing directory' => ['link/missing/new.txt', false, false];
+    }
+
+    #[DataProvider('provideFilesWithDeniedExtension')]
+    public function testValidateThrowsOnDeniedExtensionWhetherTheFileExistsOrNot(string $path)
+    {
+        $base = $this->createSandbox();
+        file_put_contents($base.'/existing.php', '<?php');
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Extension "php" is not allowed.');
+
+        (new PathValidator($base))->validate($path);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideFilesWithDeniedExtension(): iterable
+    {
+        yield 'existing file' => ['existing.php'];
+        yield 'missing file' => ['missing.php'];
+    }
+
+    public function testValidateAcceptsAbsolutePathsBelowTheBasePathAndItsRealPath()
+    {
+        $base = $this->createSandbox();
+        file_put_contents($base.'/file.txt', 'content');
+        symlink($base, \dirname($base).'/link');
+
+        $validator = new PathValidator(\dirname($base).'/link', [], [], []);
+
+        $this->assertSame(realpath($base.'/file.txt'), $validator->validate(\dirname($base).'/link/file.txt'));
+        $this->assertSame(realpath($base.'/file.txt'), $validator->validate(realpath($base).'/file.txt'));
     }
 
     /**

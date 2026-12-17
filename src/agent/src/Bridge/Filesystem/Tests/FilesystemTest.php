@@ -309,6 +309,24 @@ class FilesystemTest extends TestCase
         $this->assertNull($result['type']);
     }
 
+    public function testExistsAnswersTheSameForMissingAndRefusedPaths()
+    {
+        $outsidePath = sys_get_temp_dir().'/filesystem_outside_'.uniqid();
+        $this->symfonyFilesystem->dumpFile($outsidePath.'/existing.txt', 'secret');
+        $this->symfonyFilesystem->symlink($outsidePath, $this->tempPath.'/linkdir');
+        $this->symfonyFilesystem->dumpFile($this->tempPath.'/.env', 'SECRET=1');
+
+        $filesystem = $this->createFilesystem();
+
+        try {
+            foreach (['.env', '.env.local', $outsidePath.'/existing.txt', $outsidePath.'/missing.txt', 'linkdir/existing.txt', 'linkdir/missing.txt'] as $path) {
+                $this->assertSame(['exists' => false, 'type' => null], $filesystem->exists($path), $path);
+            }
+        } finally {
+            $this->symfonyFilesystem->remove($outsidePath);
+        }
+    }
+
     public function testInfo()
     {
         $filesystem = $this->createFilesystem();
@@ -351,6 +369,31 @@ class FilesystemTest extends TestCase
         $this->assertContains('sample.txt', $names);
         $this->assertContains('nested', $names);
         $this->assertContains('nested/file.txt', $names);
+    }
+
+    public function testListSkipsRefusedEntries()
+    {
+        $outsidePath = sys_get_temp_dir().'/filesystem_outside_'.uniqid();
+        $this->symfonyFilesystem->dumpFile($outsidePath.'/secret.txt', 'secret');
+        $this->symfonyFilesystem->symlink($outsidePath.'/secret.txt', $this->tempPath.'/link.txt');
+        $this->symfonyFilesystem->dumpFile($this->tempPath.'/prod.env.local', 'SECRET=1');
+        $this->symfonyFilesystem->dumpFile($this->tempPath.'/private/payroll.csv', 'secret');
+
+        $filesystem = $this->createFilesystem(deniedPatterns: ['.*', '*.env*', 'private/*']);
+
+        try {
+            $names = array_column($filesystem->list('.', true), 'name');
+        } finally {
+            $this->symfonyFilesystem->remove($outsidePath);
+        }
+
+        $this->assertContains('sample.txt', $names);
+        $this->assertContains('nested/file.txt', $names);
+        $this->assertContains('private', $names);
+        $this->assertNotContains('prod.env.local', $names);
+        $this->assertNotContains('private/payroll.csv', $names);
+        $this->assertNotContains('link.txt', $names);
+        $this->assertSame([], $filesystem->list('private'));
     }
 
     public function testListThrowsOnFile()
@@ -583,6 +626,40 @@ class FilesystemTest extends TestCase
         }
 
         $this->assertSame('Path "link.txt" is outside the allowed base path.', $result);
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, string>}>
+     */
+    public static function provideToolCallsWithPath(): iterable
+    {
+        yield 'read' => ['filesystem_read', []];
+        yield 'info' => ['filesystem_info', []];
+        yield 'list' => ['filesystem_list', []];
+        yield 'write' => ['filesystem_write', ['content' => 'changed']];
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     */
+    #[DataProvider('provideToolCallsWithPath')]
+    public function testModelIsNotToldWhetherARefusedPathExists(string $tool, array $arguments)
+    {
+        $outsidePath = sys_get_temp_dir().'/filesystem_outside_'.uniqid();
+        $this->symfonyFilesystem->dumpFile($outsidePath.'/existing/file.txt', 'secret');
+        $this->symfonyFilesystem->dumpFile($this->tempPath.'/.env', 'SECRET=1');
+
+        try {
+            foreach ([$outsidePath.'/existing/file.txt', $outsidePath.'/missing/file.txt'] as $path) {
+                $this->assertSame(\sprintf('Path "%s" is outside the allowed base path.', $path), $this->executeToolCall($tool, $arguments + ['path' => $path]));
+            }
+
+            foreach (['.env', '.env.local'] as $path) {
+                $this->assertSame(\sprintf('Path "%s" matches denied pattern ".*".', $path), $this->executeToolCall($tool, $arguments + ['path' => $path]));
+            }
+        } finally {
+            $this->symfonyFilesystem->remove($outsidePath);
+        }
     }
 
     /**
