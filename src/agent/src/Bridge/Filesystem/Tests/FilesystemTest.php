@@ -411,6 +411,65 @@ class FilesystemTest extends TestCase
         yield 'uppercase' => ['shell.PHTML'];
     }
 
+    #[DataProvider('provideFilenamesEndingWithDotOrSpace')]
+    public function testWriteDeniesFilenameEndingWithDotOrSpace(string $filename)
+    {
+        $result = $this->executeToolCall('filesystem_write', ['path' => $filename, 'content' => '<?php echo "test";']);
+
+        $this->assertSame(\sprintf('File name "%s" must not end with a dot or a space.', $filename), $result);
+        $this->assertFileDoesNotExist($this->tempPath.'/'.$filename);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideFilenamesEndingWithDotOrSpace(): iterable
+    {
+        yield 'dot' => ['shell.php.'];
+        yield 'space' => ['shell.php '];
+    }
+
+    /**
+     * @param array<string, string> $arguments
+     */
+    #[DataProvider('provideWritingToolCalls')]
+    public function testAllowedExtensionsDenyWritingFileWithoutExtension(string $tool, array $arguments)
+    {
+        $result = $this->executeToolCall($tool, $this->targetArguments($arguments, 'Makefile'), $this->createFilesystem(allowedExtensions: ['txt']));
+
+        $this->assertSame('Files without an extension are not in the allowed list.', $result);
+        $this->assertFileDoesNotExist($this->tempPath.'/Makefile');
+    }
+
+    public function testAllowedExtensionsDenyMovingFileToNameWithoutExtension()
+    {
+        $result = $this->executeToolCall('filesystem_move', ['source' => 'sample.txt', 'destination' => 'nested/console'], $this->createFilesystem(allowedExtensions: ['txt']));
+
+        $this->assertSame('Files without an extension are not in the allowed list.', $result);
+        $this->assertFileExists($this->tempPath.'/sample.txt');
+        $this->assertFileDoesNotExist($this->tempPath.'/nested/console');
+    }
+
+    public function testAllowedExtensionsKeepDirectoriesUsable()
+    {
+        $filesystem = $this->createFilesystem(allowDelete: true, allowedExtensions: ['txt']);
+
+        $filesystem->mkdir('docs');
+        $filesystem->mkdir('docs/guides');
+        $filesystem->write('docs/guides/intro.txt', 'intro');
+        $filesystem->move('docs', 'archive');
+
+        $this->assertSame([
+            ['name' => 'guides', 'type' => 'directory', 'size' => 0],
+            ['name' => 'guides/intro.txt', 'type' => 'file', 'size' => 5],
+        ], $filesystem->list('archive', true));
+        $this->assertSame('directory', $filesystem->info('archive')['type']);
+
+        $filesystem->delete('archive');
+
+        $this->assertDirectoryDoesNotExist($this->tempPath.'/archive');
+    }
+
     public function testMoveDeniesRenamingToExecutableExtension()
     {
         $filesystem = $this->createFilesystem();
@@ -732,11 +791,13 @@ class FilesystemTest extends TestCase
     }
 
     /**
+     * @param list<string> $allowedExtensions
      * @param list<string> $deniedPatterns
      */
     private function createFilesystem(
         bool $allowWrite = true,
         bool $allowDelete = false,
+        array $allowedExtensions = [],
         int $maxReadSize = 10485760,
         array $deniedPatterns = ['.*', '*.env*'],
     ): Filesystem {
@@ -745,7 +806,7 @@ class FilesystemTest extends TestCase
             $this->tempPath,
             $allowWrite,
             $allowDelete,
-            [],
+            $allowedExtensions,
             PathValidator::DEFAULT_DENIED_EXTENSIONS,
             $deniedPatterns,
             $maxReadSize,

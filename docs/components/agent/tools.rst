@@ -153,7 +153,8 @@ files of the person running them. In a web application, prefer tools that are sp
     Never use a directory that a web server serves as ``basePath``. The tool denies common
     executable extensions like ``php`` or ``phtml`` by default, but a list of denied extensions can
     never cover every web server configuration. To limit the files the agent can write, set
-    ``allowedExtensions`` to the extensions it needs, e.g. ``['txt', 'md', 'json']``.
+    ``allowedExtensions`` to the extensions it needs, e.g. ``['txt', 'md', 'json']``. Files without
+    an extension, like ``Makefile`` or ``bin/console``, are then denied too, reads included.
 
 Date & Time
 -----------

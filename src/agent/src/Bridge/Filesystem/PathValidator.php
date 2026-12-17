@@ -28,7 +28,7 @@ final class PathValidator
     private readonly string $basePath;
 
     /**
-     * @param list<string> $allowedExtensions Extensions that are allowed (e.g., ['txt', 'md']). Empty means all allowed.
+     * @param list<string> $allowedExtensions Extensions that are allowed (e.g., ['txt', 'md']). When set, files without an extension are denied. Empty means all allowed.
      * @param list<string> $deniedExtensions  Extensions that are denied (e.g., ['php', 'exe']).
      * @param list<string> $deniedPatterns    Glob patterns for files to deny (e.g., ['.*', '*.env*', '.git/*']), matched against the base-relative path and each of its ancestor directories.
      */
@@ -191,10 +191,20 @@ final class PathValidator
 
     private function assertExtensionAllowed(string $path): void
     {
+        $filename = basename($path);
+
+        // Windows strips trailing dots and spaces, so "index.php." would be created as "index.php"
+        if (str_ends_with($filename, '.') || str_ends_with($filename, ' ')) {
+            throw new PathSecurityException(\sprintf('File name "%s" must not end with a dot or a space.', $filename));
+        }
+
         $extension = strtolower(pathinfo($path, \PATHINFO_EXTENSION));
 
-        // If no extension, it might be a directory or extensionless file
         if ('' === $extension) {
+            if ([] !== $this->allowedExtensions) {
+                throw new PathSecurityException('Files without an extension are not in the allowed list.');
+            }
+
             return;
         }
 

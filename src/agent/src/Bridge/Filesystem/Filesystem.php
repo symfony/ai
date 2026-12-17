@@ -40,7 +40,7 @@ final class Filesystem
     private readonly PathValidator $pathValidator;
 
     /**
-     * @param list<string> $allowedExtensions Extensions that are allowed (e.g., ['txt', 'md']). Empty means all allowed.
+     * @param list<string> $allowedExtensions Extensions that are allowed (e.g., ['txt', 'md']). When set, files without an extension are denied. Empty means all allowed.
      * @param list<string> $deniedExtensions  Extensions that are denied (e.g., ['php', 'exe']).
      * @param list<string> $deniedPatterns    Glob patterns for files to deny (e.g., ['.*', '*.env*']).
      */
