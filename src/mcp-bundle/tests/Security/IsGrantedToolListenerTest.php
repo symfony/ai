@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\McpBundle\Tests\Security;
 
+use Mcp\Server\Transport\StreamableHttpTransport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\McpBundle\Security\IsGrantedToolListener;
@@ -38,6 +39,43 @@ final class IsGrantedToolListenerTest extends TestCase
         ]);
 
         $this->assertSame(['ROLE_CONTROLLER', 'ROLE_ACCOUNTS', 'ROLE_ADMIN', 'ROLE_ACCOUNTS', 'ROLE_USER'], $this->grantedAttributes($event));
+    }
+
+    public function testChecksABodyAtTheLimit()
+    {
+        $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'delete_account']], \JSON_THROW_ON_ERROR);
+
+        $event = $this->dispatch($body, 'POST', self::CONTROLLER, \strlen($body));
+
+        $this->assertSame(['ROLE_CONTROLLER', 'ROLE_ACCOUNTS', 'ROLE_ADMIN'], $this->grantedAttributes($event));
+    }
+
+    public function testLeavesABodyOverTheLimitToTheTransport()
+    {
+        $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'delete_account']], \JSON_THROW_ON_ERROR);
+
+        $event = $this->dispatch($body.' ', 'POST', self::CONTROLLER, \strlen($body));
+
+        $this->assertSame(['ROLE_CONTROLLER'], $this->grantedAttributes($event));
+    }
+
+    public function testLeavesABodyOverTheDefaultLimitOfTheTransportToTheTransport()
+    {
+        $body = json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'delete_account']], \JSON_THROW_ON_ERROR);
+
+        $event = $this->dispatch(str_pad($body, StreamableHttpTransport::DEFAULT_MAX_BODY_BYTES + 1));
+
+        $this->assertSame(['ROLE_CONTROLLER'], $this->grantedAttributes($event));
+    }
+
+    public function testChecksTheDeepestCallThatTheTransportAccepts()
+    {
+        $depth = 509;
+        $body = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"delete_account","arguments":'.str_repeat('[', $depth).str_repeat(']', $depth).'}}';
+
+        $event = $this->dispatch($body);
+
+        $this->assertSame(['ROLE_CONTROLLER', 'ROLE_ACCOUNTS', 'ROLE_ADMIN'], $this->grantedAttributes($event));
     }
 
     /**
@@ -69,7 +107,7 @@ final class IsGrantedToolListenerTest extends TestCase
     /**
      * @param array<array-key, mixed>|string $body
      */
-    private function dispatch(array|string $body, string $method = 'POST', string $controller = self::CONTROLLER): ControllerEvent
+    private function dispatch(array|string $body, string $method = 'POST', string $controller = self::CONTROLLER, ?int $maxBodyBytes = null): ControllerEvent
     {
         $request = Request::create('http://localhost/mcp', $method, [], [], [], [], \is_string($body) ? $body : json_encode($body, \JSON_THROW_ON_ERROR));
         $request->attributes->set('_controller', $controller);
@@ -79,7 +117,7 @@ final class IsGrantedToolListenerTest extends TestCase
         $listener = new IsGrantedToolListener([self::CONTROLLER => [
             'delete_account' => [AccountTools::class, 'deleteAccount'],
             'list_accounts' => [AccountTools::class, 'listAccounts'],
-        ]]);
+        ]], [self::CONTROLLER => $maxBodyBytes]);
         $listener->onKernelController($event);
 
         return $event;

@@ -422,6 +422,7 @@ class McpBundleTest extends TestCase
         $container = $this->buildContainer($this->config(['default' => []]));
 
         $this->assertNull($container->getDefinition('mcp.server.default.controller')->getArgument(7));
+        $this->assertSame(['default' => null], $container->getParameter('mcp.servers.max_body_bytes'));
     }
 
     public function testMaxBodyBytesIsPassedToTheController()
@@ -429,6 +430,7 @@ class McpBundleTest extends TestCase
         $container = $this->buildContainer($this->config(['default' => ['http' => ['max_body_bytes' => 20971520]]]));
 
         $this->assertSame(20971520, $container->getDefinition('mcp.server.default.controller')->getArgument(7));
+        $this->assertSame(['default' => 20971520], $container->getParameter('mcp.servers.max_body_bytes'));
     }
 
     public function testMaxBodyBytesMustBePositive()

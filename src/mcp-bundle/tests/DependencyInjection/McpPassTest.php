@@ -397,6 +397,7 @@ final class McpPassTest extends TestCase
     public function testRegistersTheIsGrantedToolListenerWithSecurity()
     {
         $container = $this->containerWithBuilder(['default' => [], 'stdio' => []]);
+        $container->setParameter('mcp.servers.max_body_bytes', ['default' => 20971520, 'stdio' => null]);
         $container->setDefinition('controller.is_granted_attribute_listener', new Definition());
         $container->setDefinition('mcp.server.default.controller', new Definition());
         $container->setDefinition(TimeTool::class, (new Definition(TimeTool::class))->addTag('mcp.tool', ['method' => 'getCurrentTime']));
@@ -408,13 +409,14 @@ final class McpPassTest extends TestCase
         (new McpPass())->process($container);
 
         $this->assertTrue($container->getDefinition('mcp.security.is_granted_tool_listener')->hasTag('kernel.event_subscriber'));
-        $this->assertSame([[
-            'mcp.server.default.controller::handle' => [
+        $this->assertSame([
+            ['mcp.server.default.controller::handle' => [
                 'delete-account' => [GrantedTool::class, 'deleteAccount'],
                 'listAccounts' => [GrantedTool::class, 'listAccounts'],
                 'GrantedClassTool' => [GrantedClassTool::class, '__invoke'],
-            ],
-        ]], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArguments());
+            ]],
+            ['mcp.server.default.controller::handle' => 20971520],
+        ], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArguments());
     }
 
     public function testRegistersTheIsGrantedToolListenerForAppTools()
@@ -430,12 +432,13 @@ final class McpPassTest extends TestCase
 
         (new McpPass())->process($container);
 
-        $this->assertSame([[
-            'mcp.server.default.controller::handle' => [
+        $this->assertSame([
+            ['mcp.server.default.controller::handle' => [
                 'dashboard' => [GrantedClassTool::class, '__invoke'],
                 'delete_from_app' => [GrantedTool::class, 'deleteAccount'],
-            ],
-        ]], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArguments());
+            ]],
+            ['mcp.server.default.controller::handle' => null],
+        ], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArguments());
     }
 
     public function testIsGrantedWithoutSecurityThrows()

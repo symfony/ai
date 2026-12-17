@@ -68,6 +68,13 @@ final class IsGrantedToolTest extends TestCase
         $this->assertStringStartsWith('Basic', (string) $response->headers->get('WWW-Authenticate'));
     }
 
+    public function testToolCallOverTheBodyLimitIsRefusedByTheTransport()
+    {
+        $response = $this->post(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'admin_only', 'arguments' => ['padding' => str_repeat('a', 4096)]]], null);
+
+        $this->assertSame(413, $response->getStatusCode());
+    }
+
     public function testClassLevelAttributeAppliesToTheToolsOfTheClass()
     {
         $this->assertSame(403, $this->callTool('reviewers_only', 'alice')->getStatusCode());
@@ -182,7 +189,7 @@ class IsGrantedToolKernel extends Kernel
         $container->extension('mcp', [
             'servers' => ['default' => [
                 'registry' => [AdminTools::class, ReviewerTools::class, AdminDashboardApp::class, WeatherApp::class],
-                'http' => ['path' => '/mcp'],
+                'http' => ['path' => '/mcp', 'max_body_bytes' => 4096],
             ]],
         ]);
 
