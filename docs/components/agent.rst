@@ -1000,6 +1000,10 @@ tools option with a list of tool names::
 
     $this->agent->call($messages, ['tools' => ['tavily_search']]);
 
+A call of any tool outside this list, including an unknown tool name, throws a
+:class:`Symfony\\AI\\Agent\\Toolbox\\Exception\\ToolNotFoundException`, even with the
+:class:`Symfony\\AI\\Agent\\Toolbox\\FaultTolerantToolbox`.
+
 Tool Result Interception
 ~~~~~~~~~~~~~~~~~~~~~~~~
 

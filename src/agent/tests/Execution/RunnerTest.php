@@ -162,28 +162,37 @@ final class RunnerTest extends TestCase
         $this->drive($this->createRunner($platform, $toolbox), new MessageBag(), ['tools' => ['tool2']]);
     }
 
-    public function testUnknownToolIsLeftToTheToolboxWithToolsOption()
+    public function testUnknownToolIsNotExecutedWithToolsOption()
     {
         $tool1 = new Tool(new ExecutionReference('ClassTool1', 'method1'), 'tool1', 'description1', null);
-        $toolCall = new ToolCall('id1', 'unknown');
 
         $toolbox = $this->createMock(ToolboxInterface::class);
         $toolbox->method('getTools')->willReturn([$tool1]);
-        $toolbox
-            ->expects($this->once())
-            ->method('execute')
-            ->with($toolCall)
-            ->willReturn(new ToolResult($toolCall, 'Tool "unknown" was not found'));
+        $toolbox->expects($this->never())->method('execute');
 
-        $messageBag = new MessageBag();
-        $platform = $this->platform(new ToolCallResult([$toolCall]), new TextResult('Final response'));
+        $platform = $this->platform(new ToolCallResult([new ToolCall('id1', 'unknown')]));
 
-        $result = $this->drive($this->createRunner($platform, $toolbox), $messageBag, ['tools' => ['tool1']]);
+        $this->expectException(ToolNotFoundException::class);
+        $this->expectExceptionMessage('Tool not found for call: unknown.');
 
-        $this->assertSame('Final response', $result->getContent());
-        $toolCallMessage = $this->lastInvokedMessages()->getMessages()[1];
-        $this->assertInstanceOf(ToolCallMessage::class, $toolCallMessage);
-        $this->assertSame('Tool "unknown" was not found', $toolCallMessage->asText());
+        $this->drive($this->createRunner($platform, $toolbox), new MessageBag(), ['tools' => ['tool1']]);
+    }
+
+    public function testToolListedOnlyAtExecutionIsNotExecutedWhenNotAllowed()
+    {
+        $tool1 = new Tool(new ExecutionReference('ClassTool1', 'method1'), 'tool1', 'description1', null);
+        $tool2 = new Tool(new ExecutionReference('ClassTool2', 'method1'), 'tool2', 'description2', null);
+
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturnOnConsecutiveCalls([$tool1], [$tool1], [$tool1, $tool2]);
+        $toolbox->expects($this->never())->method('execute');
+
+        $platform = $this->platform(new ToolCallResult([new ToolCall('id1', 'tool2')]));
+
+        $this->expectException(ToolNotFoundException::class);
+        $this->expectExceptionMessage('Tool not found for call: tool2.');
+
+        $this->drive($this->createRunner($platform, $toolbox), new MessageBag(), ['tools' => ['tool1']]);
     }
 
     public function testToolRegisteredDuringTheRunIsNotExecutedWhenNotAllowed()
