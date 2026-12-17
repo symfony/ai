@@ -16,6 +16,8 @@ CHANGELOG
    `psr/simple-cache` is no longer required
  * Cache the built tools, prompts, resources and resource templates of each server in `cache.system` instead of
    reflecting every handler when a server is built, unless `kernel.debug` is enabled
+ * Add the `server` attribute to the `mcp.loader`, `mcp.request_handler` and `mcp.notification_handler` tags,
+   to run the service on that server only
 
 0.15
 ----
