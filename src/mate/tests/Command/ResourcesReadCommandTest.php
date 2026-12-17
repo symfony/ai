@@ -12,6 +12,7 @@
 namespace Symfony\AI\Mate\Tests\Command;
 
 use HelgeSverre\Toon\Toon;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\AI\Mate\Command\ResourcesReadCommand;
@@ -55,6 +56,44 @@ final class ResourcesReadCommandTest extends TestCase
         $output = $tester->getDisplay();
         $this->assertStringContainsString('Reading Resource: sample://echo/world', $output);
         $this->assertStringContainsString('echo: world', $output);
+    }
+
+    public function testReadPrintsTheTextAsPlainText()
+    {
+        $tester = new CommandTester($this->createCommand());
+
+        $tester->execute(['uri' => 'sample://log'], ['decorated' => true]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+
+        // without the style of the title and the labels
+        $display = preg_replace('/\e\[[0-9;]*m/', '', $tester->getDisplay());
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $display);
+        $this->assertStringContainsString(" Upload of <error>invoice</error>]52;c;aGVsbG8= failed[2J\nin C:\\<tmp>\tdone", $display);
+    }
+
+    /**
+     * @return iterable<string, array{string, \Closure(string): mixed}>
+     */
+    public static function provideMachineReadableFormats(): iterable
+    {
+        yield 'json' => ['json', static fn (string $output): mixed => json_decode($output, true, flags: \JSON_THROW_ON_ERROR)];
+        yield 'toon' => ['toon', static fn (string $output): mixed => Toon::decode($output)];
+    }
+
+    /**
+     * @param \Closure(string): mixed $decode
+     */
+    #[DataProvider('provideMachineReadableFormats')]
+    public function testMachineReadableFormatsKeepTheTextUnchanged(string $format, \Closure $decode)
+    {
+        $tester = new CommandTester($this->createCommand());
+
+        $tester->execute(['uri' => 'sample://log', '--format' => $format]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertSame((new SampleResources())->getLog(), $decode($tester->getDisplay())[0]['text']);
     }
 
     public function testReadWithJsonFormat()

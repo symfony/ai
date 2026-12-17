@@ -12,12 +12,14 @@
 namespace Symfony\AI\Mate\Tests\Command;
 
 use HelgeSverre\Toon\Toon;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\AI\Mate\Capability\ServerInfo;
 use Symfony\AI\Mate\Command\ToolsCallCommand;
 use Symfony\AI\Mate\Discovery\CapabilityRegistry;
 use Symfony\AI\Mate\Discovery\ReflectionDiscoverer;
+use Symfony\AI\Mate\Encoding\ResponseEncoder;
 use Symfony\AI\Mate\Exception\InvalidArgumentException;
 use Symfony\AI\Mate\Invocation\HandlerInvoker;
 use Symfony\AI\Mate\Invocation\ToolInvoker;
@@ -35,6 +37,8 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  */
 final class ToolsCallCommandTest extends TestCase
 {
+    private const TEXT_WITH_MARKUP = "Upload of <error>invoice</error>\e]52;c;aGVsbG8=\x07 failed\e[2J\r\nin C:\\<tmp>\tdone";
+
     public function testExecuteCallsToolSuccessfully()
     {
         $tester = new CommandTester($this->createServerInfoCommand());
@@ -218,6 +222,103 @@ final class ToolsCallCommandTest extends TestCase
         $result = Toon::decode($output);
         $this->assertIsArray($result);
         $this->assertSame(9000, \strlen($result['blob']));
+    }
+
+    public function testPrettyFormatPrintsATextResultAsPlainText()
+    {
+        $tester = new CommandTester($this->createSampleToolCommand());
+
+        $tester->execute(['tool-name' => 'sample-echo', '--json' => json_encode(['text' => self::TEXT_WITH_MARKUP])], ['decorated' => true]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+
+        // without the style of the title and the section
+        $display = preg_replace('/\e\[[0-9;]*m/', '', $tester->getDisplay());
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $display);
+        $this->assertStringContainsString(" Upload of <error>invoice</error>]52;c;aGVsbG8= failed[2J\nin C:\\<tmp>\tdone", $display);
+    }
+
+    public function testPrettyFormatPrintsKeyValueLinesAsPlainText()
+    {
+        $tester = new CommandTester($this->createSampleToolCommand());
+
+        $tester->execute(['tool-name' => 'sample-tags', '--json' => json_encode(['sku' => "<error>A-1</error>\e[2J", 'tags' => ['<info>x</info>']])], ['decorated' => true]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+
+        // without the style of the title, the section and the keys
+        $display = preg_replace('/\e\[[0-9;]*m/', '', $tester->getDisplay());
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $display);
+        $this->assertMatchesRegularExpression('/^ sku: <error>A-1<\/error>\[2J$/m', $display);
+        $this->assertMatchesRegularExpression('/^ tags: \["<info>x<\/info>"\]$/m', $display);
+    }
+
+    public function testPrettyFormatPrintsKeysAsPlainText()
+    {
+        $tester = new CommandTester($this->createSampleToolCommand());
+
+        $tester->execute(['tool-name' => 'sample-echo', '--json' => json_encode(['text' => ResponseEncoder::encode(["<error>k</error>\e[2J" => 'v', 'App\\' => 'w'])])], ['decorated' => true]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+
+        // without the style of the title, the section and the keys
+        $display = preg_replace('/\e\[[0-9;]*m/', '', $tester->getDisplay());
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $display);
+        $this->assertMatchesRegularExpression('/^ <error>k<\/error>\[2J: v$/m', $display);
+        $this->assertMatchesRegularExpression('/^ App\\\\: w$/m', $display);
+    }
+
+    public function testPrettyFormatPrintsListItemsAsPlainText()
+    {
+        $tester = new CommandTester($this->createSampleToolCommand());
+
+        $tester->execute(['tool-name' => 'sample-echo', '--json' => json_encode(['text' => ResponseEncoder::encode(["<error>a</error>\e[2J", 'b'])])], ['decorated' => true]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+
+        // without the style of the title and the section
+        $display = preg_replace('/\e\[[0-9;]*m/', '', $tester->getDisplay());
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $display);
+        $this->assertMatchesRegularExpression('/^ <error>a<\/error>\[2J$/m', $display);
+    }
+
+    public function testJsonFallbackKeepsTheResultUnchanged()
+    {
+        $text = str_repeat('x', 9000).self::TEXT_WITH_MARKUP;
+        $tester = new CommandTester($this->createSampleToolCommand());
+
+        $tester->execute(['tool-name' => 'sample-echo', '--json' => json_encode(['text' => $text])]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertStringContainsString('Pretty rendering was skipped', $tester->getDisplay());
+        $this->assertStringContainsString(json_encode($text, \JSON_UNESCAPED_SLASHES), $tester->getDisplay());
+    }
+
+    /**
+     * @return iterable<string, array{string, \Closure(string): mixed}>
+     */
+    public static function provideMachineReadableFormats(): iterable
+    {
+        yield 'json' => ['json', static fn (string $output): mixed => json_decode($output, true, flags: \JSON_THROW_ON_ERROR)];
+        yield 'toon' => ['toon', static fn (string $output): mixed => Toon::decode($output)];
+    }
+
+    /**
+     * @param \Closure(string): mixed $decode
+     */
+    #[DataProvider('provideMachineReadableFormats')]
+    public function testMachineReadableFormatsKeepTheResultUnchanged(string $format, \Closure $decode)
+    {
+        $tester = new CommandTester($this->createSampleToolCommand());
+
+        $tester->execute(['tool-name' => 'sample-tags', '--json' => json_encode(['sku' => self::TEXT_WITH_MARKUP]), '--format' => $format]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertSame(['sku' => self::TEXT_WITH_MARKUP, 'tags' => []], $decode($tester->getDisplay()));
     }
 
     public function testExecuteWithJsonParameters()

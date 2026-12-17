@@ -116,13 +116,13 @@ HELP
         $contents = $result['contents'];
 
         if ('json' === $format) {
-            $output->writeln(json_encode($this->decodeContents($contents), \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES));
+            $output->writeln(json_encode($this->decodeContents($contents), \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES), OutputInterface::OUTPUT_RAW);
 
             return Command::SUCCESS;
         }
 
         if ('toon' === $format) {
-            $output->writeln(Toon::encode($this->decodeContents($contents)));
+            $output->writeln(Toon::encode($this->decodeContents($contents)), OutputInterface::OUTPUT_RAW);
 
             return Command::SUCCESS;
         }
@@ -177,7 +177,7 @@ HELP
         );
 
         if (isset($content['text'])) {
-            $io->text($content['text']);
+            $io->text(ConsoleText::toPlainText($content['text']));
 
             return;
         }
