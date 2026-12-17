@@ -181,6 +181,86 @@ class FilesystemTest extends TestCase
         $filesystem->move('sample.txt', 'moved.txt');
     }
 
+    public function testMoveOverwritesExistingFile()
+    {
+        $this->symfonyFilesystem->dumpFile($this->tempPath.'/existing.txt', 'existing');
+
+        $this->createFilesystem()->move('sample.txt', 'existing.txt');
+
+        $this->assertFileDoesNotExist($this->tempPath.'/sample.txt');
+        $this->assertStringContainsString('Hello, World!', file_get_contents($this->tempPath.'/existing.txt'));
+    }
+
+    public function testMoveRenamesDirectory()
+    {
+        $this->createFilesystem()->move('nested', 'renamed');
+
+        $this->assertDirectoryDoesNotExist($this->tempPath.'/nested');
+        $this->assertFileExists($this->tempPath.'/renamed/file.txt');
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideOverlappingMovePaths(): iterable
+    {
+        yield 'same directory' => ['nested', 'nested'];
+        yield 'into a subdirectory' => ['nested', 'nested/inner/moved'];
+        yield 'onto the parent directory' => ['nested/inner', 'nested'];
+    }
+
+    #[DataProvider('provideOverlappingMovePaths')]
+    public function testMoveRefusesPathsContainingEachOther(string $source, string $destination)
+    {
+        $this->symfonyFilesystem->dumpFile($this->tempPath.'/nested/inner/deep.txt', 'deep');
+
+        try {
+            $this->createFilesystem(allowDelete: true)->move($source, $destination);
+            $this->fail('Expected PathSecurityException was not thrown.');
+        } catch (PathSecurityException $e) {
+            $this->assertSame(\sprintf('Cannot move "%s" to "%s" as one contains the other.', $source, $destination), $e->getMessage());
+        }
+
+        $this->assertFileExists($this->tempPath.'/nested/file.txt');
+        $this->assertFileExists($this->tempPath.'/nested/inner/deep.txt');
+    }
+
+    public function testMoveOntoExistingDirectoryRequiresDeletePermission()
+    {
+        $this->symfonyFilesystem->dumpFile($this->tempPath.'/other/kept.txt', 'kept');
+
+        try {
+            $this->createFilesystem(allowDelete: false)->move('nested', 'other');
+            $this->fail('Expected OperationNotPermittedException was not thrown.');
+        } catch (OperationNotPermittedException $e) {
+            $this->assertSame('Delete operations are not permitted.', $e->getMessage());
+        }
+
+        $this->assertFileExists($this->tempPath.'/nested/file.txt');
+        $this->assertFileExists($this->tempPath.'/other/kept.txt');
+    }
+
+    public function testMoveOntoEmptyDirectoryDoesNotRequireDeletePermission()
+    {
+        $this->symfonyFilesystem->mkdir($this->tempPath.'/other');
+
+        $this->createFilesystem(allowDelete: false)->move('nested', 'other');
+
+        $this->assertDirectoryDoesNotExist($this->tempPath.'/nested');
+        $this->assertFileExists($this->tempPath.'/other/file.txt');
+    }
+
+    public function testMoveOverwritesExistingDirectoryWhenDeleteIsAllowed()
+    {
+        $this->symfonyFilesystem->dumpFile($this->tempPath.'/other/replaced.txt', 'replaced');
+
+        $this->createFilesystem(allowDelete: true)->move('nested', 'other');
+
+        $this->assertDirectoryDoesNotExist($this->tempPath.'/nested');
+        $this->assertFileExists($this->tempPath.'/other/file.txt');
+        $this->assertFileDoesNotExist($this->tempPath.'/other/replaced.txt');
+    }
+
     public function testMoveValidatesPathBeforeCheckingItsType()
     {
         StatTrackingStreamWrapper::$statCalls = 0;
@@ -514,7 +594,7 @@ class FilesystemTest extends TestCase
     {
         $this->symfonyFilesystem->dumpFile($this->tempPath.'/other/.env', 'SECRET=1');
 
-        $filesystem = $this->createFilesystem();
+        $filesystem = $this->createFilesystem(allowDelete: true);
 
         $this->expectException(PathSecurityException::class);
         $this->expectExceptionMessage('Path "other/.env" matches denied pattern ".*"');
