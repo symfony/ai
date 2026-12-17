@@ -682,6 +682,23 @@ final class ProfilerToolTest extends TestCase
         $tool->triage('/never-requested');
     }
 
+    public function testProfileUrlsAreGivenWithoutTheirQueryString()
+    {
+        $dir = sys_get_temp_dir().'/mate-profiler-url-'.bin2hex(random_bytes(8));
+        mkdir($dir, 0755, true);
+        $this->temporaryDirs[] = $dir;
+
+        $storage = new FileProfilerStorage('file:'.$dir);
+        $this->assertTrue($storage->write($this->createTriageProfile('withquery', 'http://localhost/reset-password?token=reset-secret', time(), [])));
+        clearstatcache();
+
+        $tool = new ProfilerTool(new ProfilerDataProvider($dir, new CollectorRegistry([])));
+
+        $this->assertSame('http://localhost/reset-password?***REDACTED***', $this->decodeUntrusted($tool->listProfiles())['profiles'][0]['url']);
+        $this->assertSame('http://localhost/reset-password?***REDACTED***', $this->decodeUntrusted($tool->getProfile('withquery'))['url']);
+        $this->assertSame('http://localhost/reset-password?***REDACTED***', $this->decodeUntrusted($tool->triage(null, 'withquery'))['url']);
+    }
+
     public function testTriageThrowsExceptionWhenProfilerStorageIsEmpty()
     {
         $dir = sys_get_temp_dir().'/mate-profiler-triage-empty-'.bin2hex(random_bytes(8));
