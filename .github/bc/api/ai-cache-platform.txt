@@ -20,6 +20,7 @@ Symfony\AI\Platform\Bridge\Cache\MessageBagCacheKeyGenerator::__construct(): pub
 Symfony\AI\Platform\Bridge\Cache\MessageBagCacheKeyGenerator::generate(): public function generate(object $input): string
 Symfony\AI\Platform\Bridge\Cache\MessageBagCacheKeyGenerator::supports(): public function supports(object $input): bool
 Symfony\AI\Platform\Bridge\Cache\ResultNormalizer: final class implements Symfony\Component\Serializer\Normalizer\NormalizerInterface, Symfony\Component\Serializer\Normalizer\DenormalizerInterface, Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface uses Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait
+Symfony\AI\Platform\Bridge\Cache\ResultNormalizer::CACHE_ENTRY: public const
 Symfony\AI\Platform\Bridge\Cache\ResultNormalizer::__construct(): public function __construct(Symfony\Component\Serializer\Normalizer\ObjectNormalizer $objectNormalizer)
 Symfony\AI\Platform\Bridge\Cache\ResultNormalizer::denormalize(): public function denormalize(mixed $data, string $type, null|string $format = null, array $context = []): Symfony\AI\Platform\Result\ResultInterface
 Symfony\AI\Platform\Bridge\Cache\ResultNormalizer::getSupportedTypes(): public function getSupportedTypes(null|string $format): array

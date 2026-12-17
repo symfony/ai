@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\Cache\Tests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Cache\ResultNormalizer;
+use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\City;
 use Symfony\AI\Platform\Contract\Normalizer\Result\ToolCallNormalizer;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Result\BinaryResult;
@@ -29,6 +30,8 @@ use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\Result\VectorResult;
 use Symfony\AI\Platform\Vector\Vector;
+use Symfony\Component\Serializer\Encoder\JsonEncoder;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Component\Serializer\Serializer;
@@ -54,10 +57,56 @@ final class ResultNormalizerTest extends TestCase
         $this->assertFalse($normalizer->supportsNormalization(new \stdClass()));
         $this->assertTrue($normalizer->supportsNormalization($result));
         $this->assertFalse($normalizer->supportsDenormalization(null, \stdClass::class));
-        $this->assertTrue($normalizer->supportsDenormalization(null, ResultInterface::class));
+        $this->assertFalse($normalizer->supportsDenormalization(null, \stdClass::class, null, [ResultNormalizer::CACHE_ENTRY => true]));
+        $this->assertFalse($normalizer->supportsDenormalization(null, ResultInterface::class));
+        $this->assertTrue($normalizer->supportsDenormalization(null, ResultInterface::class, null, [ResultNormalizer::CACHE_ENTRY => true]));
         $this->assertSame([
-            ResultInterface::class => true,
+            ResultInterface::class => false,
         ], $normalizer->getSupportedTypes(''));
+    }
+
+    public function testSerializerDenormalizesResultOnlyForCacheEntries()
+    {
+        $serializer = new Serializer([new ResultNormalizer(new ObjectNormalizer()), new ObjectNormalizer()], [new JsonEncoder()]);
+        $json = json_encode(['class' => TextResult::class, 'payload' => 'foo']);
+
+        $this->assertEquals(new TextResult('foo'), $serializer->deserialize($json, ResultInterface::class, 'json', [ResultNormalizer::CACHE_ENTRY => true]));
+
+        $this->expectException(NotNormalizableValueException::class);
+        $serializer->deserialize($json, ResultInterface::class, 'json');
+    }
+
+    public function testNormalizerCanDenormalizeObjectResultOfUserlandClass()
+    {
+        $resultNormalizer = new ResultNormalizer(new ObjectNormalizer());
+
+        $this->assertEquals(new ObjectResult(new City('Paris')), $resultNormalizer->denormalize([
+            'class' => ObjectResult::class,
+            'payload' => ['type' => City::class, 'content' => ['name' => 'Paris']],
+        ], ResultInterface::class));
+    }
+
+    #[DataProvider('provideUnsupportedObjectResultType')]
+    public function testNormalizerCannotDenormalizeObjectResultOfUnsupportedType(string $type)
+    {
+        $resultNormalizer = new ResultNormalizer(new ObjectNormalizer());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(\sprintf('Unsupported object result type: "%s".', $type));
+
+        $resultNormalizer->denormalize([
+            'class' => ObjectResult::class,
+            'payload' => ['type' => $type, 'content' => []],
+        ], ResultInterface::class);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideUnsupportedObjectResultType(): iterable
+    {
+        yield 'built-in class' => [\ArrayObject::class];
+        yield 'unknown class' => ['App\\Unknown'];
     }
 
     public function testNormalizerCannotNormalizeStreamResult()
