@@ -77,7 +77,7 @@ final class CachePlatform implements PlatformInterface
 
         $normalizedInput = match (true) {
             \is_string($input) => md5($input),
-            \is_array($input) => json_encode($input),
+            \is_array($input) => null,
             default => $this->generateInputCacheKey($input),
         };
 
@@ -87,9 +87,10 @@ final class CachePlatform implements PlatformInterface
         unset($options['prompt_cache_key'], $options['prompt_cache_ttl']);
 
         try {
+            $normalizedInput ??= hash('xxh128', serialize($input));
             $normalizedOptions = hash('xxh128', serialize($model instanceof Model ? array_merge($model->getOptions(), $options) : $options));
         } catch (\Exception) {
-            // options holding closures can't be keyed
+            // inputs or options holding closures can't be keyed
             return $this->platform->invoke($model, $input, $options);
         }
 
