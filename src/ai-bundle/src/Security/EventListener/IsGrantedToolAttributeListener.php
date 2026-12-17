@@ -20,6 +20,7 @@ use Symfony\Component\Security\Core\Authorization\AccessDecision;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\Exception\RuntimeException;
+use Symfony\Component\VarExporter\LazyObjectInterface;
 
 /**
  * Checks {@see IsGrantedTool} attributes on tools just before they are called.
@@ -37,7 +38,16 @@ class IsGrantedToolAttributeListener
     public function __invoke(ToolCallArgumentsResolved $event): void
     {
         $tool = $event->getTool();
+        if ($tool instanceof LazyObjectInterface) {
+            $tool = $tool->initializeLazyObject();
+        }
+
         $class = new \ReflectionClass($tool);
+        // Lazy ghosts extend the class of the service, whose attributes they don't inherit
+        if ($tool instanceof LazyObjectInterface && false !== $class->getParentClass()) {
+            $class = $class->getParentClass();
+        }
+
         $method = $class->getMethod($event->getDefinition()->getReference()->getMethod());
         $classAttributes = $class->getAttributes(IsGrantedTool::class);
         $methodAttributes = $method->getAttributes(IsGrantedTool::class);
