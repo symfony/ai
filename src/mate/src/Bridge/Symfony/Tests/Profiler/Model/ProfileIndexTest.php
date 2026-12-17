@@ -66,6 +66,19 @@ final class ProfileIndexTest extends TestCase
         $this->assertSame('test-context', $array['context']);
     }
 
+    public function testToArrayGivesTheUrlWithoutItsQueryString()
+    {
+        $profile = new ProfileIndex(
+            'abc123',
+            '127.0.0.1',
+            'GET',
+            'http://localhost/reset-password?token=reset-secret#top',
+            1704448800,
+        );
+
+        $this->assertSame('http://localhost/reset-password?***REDACTED***', $profile->toArray()['url']);
+    }
+
     public function testToArrayFormatsTimeCorrectly()
     {
         $timestamp = 1704448800;

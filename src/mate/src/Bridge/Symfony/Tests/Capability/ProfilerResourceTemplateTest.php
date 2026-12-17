@@ -18,6 +18,9 @@ use Symfony\AI\Mate\Bridge\Symfony\Profiler\Service\CollectorRegistry;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Service\ProfilerDataProvider;
 use Symfony\AI\Mate\Encoding\ResponseEncoder;
 use Symfony\AI\Mate\Exception\InvalidArgumentException;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpKernel\Profiler\FileProfilerStorage;
+use Symfony\Component\HttpKernel\Profiler\Profile;
 
 /**
  * @author Johannes Wachter <johannes@sulu.io>
@@ -77,6 +80,30 @@ final class ProfilerResourceTemplateTest extends TestCase
             $this->assertArrayHasKey('name', $collector);
             $this->assertArrayHasKey('uri', $collector);
             $this->assertStringStartsWith('symfony-profiler://profile/abc123/', $collector['uri']);
+        }
+    }
+
+    public function testGetProfileResourceGivesTheUrlWithoutItsQueryString()
+    {
+        $dir = sys_get_temp_dir().'/mate-profiler-resource-'.bin2hex(random_bytes(8));
+        mkdir($dir, 0755, true);
+
+        try {
+            $profile = new Profile('withquery');
+            $profile->setIp('127.0.0.1');
+            $profile->setMethod('GET');
+            $profile->setUrl('http://localhost/login/check?user=jane&hash=link-secret');
+            $profile->setStatusCode(302);
+            $profile->setTime(time());
+            $this->assertTrue((new FileProfilerStorage('file:'.$dir))->write($profile));
+            clearstatcache();
+
+            $template = new ProfilerResourceTemplate(new ProfilerDataProvider($dir, new CollectorRegistry([])));
+            $data = $this->decodeUntrusted($template->getProfileResource('withquery')['text']);
+
+            $this->assertSame('http://localhost/login/check?***REDACTED***', $data['url']);
+        } finally {
+            (new Filesystem())->remove($dir);
         }
     }
 

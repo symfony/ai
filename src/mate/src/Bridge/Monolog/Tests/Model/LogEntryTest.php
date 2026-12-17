@@ -76,6 +76,32 @@ final class LogEntryTest extends TestCase
         $this->assertStringNotContainsString('sess-secret', $serialized);
     }
 
+    public function testToArrayScrubsSecretsFromTheMessageAndStringValues()
+    {
+        $entry = new LogEntry(
+            new \DateTimeImmutable('2024-01-01T00:00:00+00:00'),
+            'http_client',
+            'INFO',
+            'Request: "GET https://api.example.com/v1/users?access_token=query-secret"',
+            [
+                'url' => 'https://api.example.com/v1/users?api_key=key-secret&page=2',
+                'headers' => ['Authorization: Token header-secret'],
+            ],
+            ['dsn' => 'mysql://app:dsn-secret@db:3306/app'],
+        );
+
+        $array = $entry->toArray();
+
+        $serialized = json_encode($array);
+        foreach (['query-secret', 'key-secret', 'header-secret', 'dsn-secret'] as $secret) {
+            $this->assertStringNotContainsString($secret, $serialized);
+        }
+
+        $this->assertStringStartsWith('Request: "GET https://api.example.com/v1/users?access_token=', $array['message']);
+        $this->assertStringStartsWith('https://api.example.com/v1/users?api_key=', $array['context']['url']);
+        $this->assertStringContainsString('db:3306/app', $array['extra']['dsn']);
+    }
+
     public function testContextRemainsSearchableDespiteRedaction()
     {
         $entry = new LogEntry(

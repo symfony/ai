@@ -163,6 +163,48 @@ final class LoggerCollectorFormatterTest extends TestCase
         $this->assertStringNotContainsString('k-secret', $serialized);
     }
 
+    public function testFormatScrubsSecretsFromMessagesAndStringContextValues()
+    {
+        $context = $this->createMock(Data::class);
+        $context->method('getValue')->with(true)->willReturn([
+            'url' => 'https://api.example.com/v1/users?api_key=key-secret&page=2',
+            'dsn' => 'redis://:dsn-secret@localhost:6379',
+            'headers' => ['Authorization: Bearer bearer-secret'],
+            'note' => 'visible',
+        ]);
+
+        $collector = $this->createMock(LoggerDataCollector::class);
+        $collector->method('countErrors')->willReturn(0);
+        $collector->method('countWarnings')->willReturn(0);
+        $collector->method('countDeprecations')->willReturn(0);
+        $collector->method('countScreams')->willReturn(0);
+        $collector->method('getProcessedLogs')->willReturn([
+            [
+                'type' => 'info',
+                'timestamp' => 1234567890.0,
+                'priority' => 200,
+                'priorityName' => 'INFO',
+                'channel' => 'http_client',
+                'message' => 'Request: "GET https://api.example.com/v1/users?access_token=query-secret"',
+                'context' => $context,
+                'errorCount' => 0,
+            ],
+        ]);
+
+        $result = $this->formatter->format($collector);
+
+        $serialized = json_encode($result);
+        foreach (['query-secret', 'key-secret', 'dsn-secret', 'bearer-secret'] as $secret) {
+            $this->assertStringNotContainsString($secret, $serialized);
+        }
+
+        $log = $result['logs'][0];
+        $this->assertStringStartsWith('Request: "GET https://api.example.com/v1/users?access_token=', $log['message']);
+        $this->assertStringStartsWith('https://api.example.com/v1/users?api_key=', $log['context']['url']);
+        $this->assertStringContainsString('localhost:6379', $log['context']['dsn']);
+        $this->assertSame('visible', $log['context']['note']);
+    }
+
     public function testFormatTruncatesAt100Logs()
     {
         $logs = [];
