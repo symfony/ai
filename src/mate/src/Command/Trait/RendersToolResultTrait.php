@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Mate\Command\Trait;
 
+use Symfony\AI\Mate\Command\ConsoleText;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -37,7 +38,7 @@ trait RendersToolResultTrait
     private function renderJsonFallback(mixed $result, SymfonyStyle $io, OutputInterface $output): void
     {
         $io->note('Pretty rendering was skipped because the result is too large to display readably. Use "--format=pretty" to force it anyway, or "--format=toon" for a token-efficient alternative.');
-        $output->writeln(json_encode($result, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES));
+        $output->writeln(json_encode($result, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES), OutputInterface::OUTPUT_RAW);
     }
 
     /**
@@ -49,7 +50,8 @@ trait RendersToolResultTrait
     private function renderPrettyList(array $result, SymfonyStyle $io): void
     {
         foreach ($result as $key => $value) {
-            $io->text(\sprintf('<info>%s</info>: %s', $key, $this->formatValue($value)));
+            // the colon sits inside the tag, so that a key ending with a backslash cannot escape the closing tag
+            $io->text(\sprintf('<info>%s:</info> %s', ConsoleText::toPlainText((string) $key), ConsoleText::toPlainText($this->formatValue($value))));
         }
     }
 
@@ -58,13 +60,13 @@ trait RendersToolResultTrait
         if (\is_array($result)) {
             if (array_is_list($result)) {
                 foreach ($result as $item) {
-                    $io->text($this->formatValue($item));
+                    $io->text(ConsoleText::toPlainText($this->formatValue($item)));
                 }
             } else {
                 $this->renderPrettyList($result, $io);
             }
         } elseif (\is_string($result)) {
-            $io->text($result);
+            $io->text(ConsoleText::toPlainText($result));
         } elseif (\is_bool($result)) {
             $io->text($result ? 'true' : 'false');
         } elseif (null === $result) {
