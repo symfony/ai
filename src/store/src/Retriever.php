@@ -49,11 +49,15 @@ final class Retriever implements RetrieverInterface
             [$query, $options] = $this->dispatchPreQuery($query, $options);
         }
 
-        $queryObject = $this->createQuery($query, $options);
+        if ('' === trim($query)) {
+            $documents = [];
+        } else {
+            $queryObject = $this->createQuery($query, $options);
 
-        $this->logger->debug('Searching store', ['query_type' => $queryObject::class]);
+            $this->logger->debug('Searching store', ['query_type' => $queryObject::class]);
 
-        $documents = $this->store->query($queryObject, $options);
+            $documents = $this->store->query($queryObject, $options);
+        }
 
         if (null !== $this->eventDispatcher) {
             $documents = $this->dispatchPostQuery($query, $documents, $options);
@@ -110,22 +114,24 @@ final class Retriever implements RetrieverInterface
      */
     private function createQuery(string $query, array $options): QueryInterface
     {
+        $keywords = preg_split('/\s+/', $query, -1, \PREG_SPLIT_NO_EMPTY) ?: [];
+
         if (null === $this->vectorizer) {
             $this->logger->debug('No vectorizer configured, using TextQuery if supported');
 
-            return new TextQuery(explode(' ', $query));
+            return new TextQuery($keywords);
         }
 
         if (!$this->store->supports(VectorQuery::class)) {
             $this->logger->debug('Store does not support vector queries, falling back to TextQuery');
 
-            return new TextQuery(explode(' ', $query));
+            return new TextQuery($keywords);
         }
 
         if ($this->store->supports(HybridQuery::class)) {
             $this->logger->debug('Store supports hybrid queries, using HybridQuery with semantic ratio', ['semanticRatio' => $options['semanticRatio'] ?? 0.5]);
 
-            return new HybridQuery($this->vectorizer->vectorize($query), explode(' ', $query), $options['semanticRatio'] ?? 0.5);
+            return new HybridQuery($this->vectorizer->vectorize($query), $keywords, $options['semanticRatio'] ?? 0.5);
         }
 
         $this->logger->debug('Store supports vector queries, using VectorQuery');
