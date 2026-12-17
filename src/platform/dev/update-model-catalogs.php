@@ -61,6 +61,9 @@ const BRIDGE_NS = 'Symfony\\AI\\Platform\\Bridge\\';
 // static list.
 const OPENROUTER_ROUTING_KEYS = ['openrouter/auto', 'openrouter/bodybuilder', 'openrouter/free', '@preset'];
 
+// Upstream model IDs that don't match are skipped, as they are written in generated PHP code.
+const MODEL_ID_PATTERN = '/^[A-Za-z0-9._:\/@~+-]+$/D';
+
 // Number of the most downloaded models listed per task pipeline of the Hugging Face inference service.
 const HUGGINGFACE_MODELS_PER_PIPELINE = 20;
 
@@ -363,6 +366,13 @@ function writeCatalog(SymfonyStyle $io, string $bridge, array $fresh, bool $merg
         return false;
     }
 
+    foreach (array_keys($fresh) as $id) {
+        if (!preg_match(MODEL_ID_PATTERN, (string) $id)) {
+            $io->warning(sprintf('%s: skipped the model ID %s, it contains unexpected characters.', $bridge, json_encode((string) $id, \JSON_UNESCAPED_SLASHES | \JSON_INVALID_UTF8_SUBSTITUTE)));
+            unset($fresh[$id]);
+        }
+    }
+
     $catalogClass = BRIDGE_NS.$bridge.'\\ModelCatalog';
     $existing = [];
     if ($merge) {
@@ -399,16 +409,8 @@ function writeCatalog(SymfonyStyle $io, string $bridge, array $fresh, bool $merg
     }
 
     $source = ensureUseStatements($source, $namespace, $models);
-    $block = renderBlock($models);
-
-    $marked = '~[ ]{8}// STATIC LIST START\n.*?\n[ ]{8}// STATIC LIST END~s';
-    $bare = '~[ ]{8}\$defaultModels = \[.*?\n[ ]{8}\];~s';
-
-    if (preg_match($marked, $source)) {
-        $new = preg_replace($marked, $block, $source, 1);
-    } elseif (preg_match($bare, $source)) {
-        $new = preg_replace($bare, $block, $source, 1);
-    } else {
+    $new = replaceStaticList($source, renderBlock($models));
+    if (null === $new) {
         $io->error(sprintf('%s: no $defaultModels block found.', $bridge));
 
         return false;
@@ -476,6 +478,25 @@ function ensureUseStatements(string $source, string $namespace, array $models): 
 }
 
 /**
+ * The block is inserted through a callback, as a replacement string would interpret its backslashes and "$n".
+ */
+function replaceStaticList(string $source, string $block): ?string
+{
+    $marked = '~[ ]{8}// STATIC LIST START\n.*?\n[ ]{8}// STATIC LIST END~s';
+    $bare = '~[ ]{8}\$defaultModels = \[.*?\n[ ]{8}\];~s';
+
+    if (preg_match($marked, $source)) {
+        return preg_replace_callback($marked, static fn (): string => $block, $source, 1);
+    }
+
+    if (preg_match($bare, $source)) {
+        return preg_replace_callback($bare, static fn (): string => $block, $source, 1);
+    }
+
+    return null;
+}
+
+/**
  * @param array<string, array{class: class-string, capabilities: list<Capability>}> $models
  */
 function renderBlock(array $models): string
@@ -486,7 +507,7 @@ function renderBlock(array $models): string
 
     foreach ($models as $id => $config) {
         $class = substr($config['class'], strrpos($config['class'], '\\') + 1);
-        $out .= '            '.exportString((string) $id)." => [\n";
+        $out .= '            '.var_export((string) $id, true)." => [\n";
         $out .= '                '."'class' => ".$class."::class,\n";
         $out .= "                'capabilities' => [\n";
         foreach ($config['capabilities'] as $capability) {
@@ -501,9 +522,4 @@ function renderBlock(array $models): string
     $out .= '        // STATIC LIST END';
 
     return $out;
-}
-
-function exportString(string $value): string
-{
-    return "'".strtr($value, ['\\' => '\\\\', "'" => "\\'"])."'";
 }

@@ -12,8 +12,10 @@
 namespace Symfony\AI\Platform\Tests\Dev;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Bridge\Anthropic\Claude;
 use Symfony\AI\Platform\Bridge\OpenAi\ModelCatalog as OpenAiModelCatalog;
 use Symfony\AI\Platform\Bridge\OpenRouter\ModelCatalog;
+use Symfony\AI\Platform\Capability;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -110,5 +112,26 @@ final class UpdateModelCatalogsTest extends TestCase
 
         $this->assertFalse(writeCatalog($io, 'OpenRouter', [], true, false, OPENROUTER_ROUTING_KEYS, prune: true, allowLargePrune: true));
         $this->assertSame($source, file_get_contents($file));
+    }
+
+    public function testStaticListKeepsBackslashesAndDollarSigns()
+    {
+        $source = file_get_contents(__DIR__.'/../../src/Bridge/Anthropic/ModelCatalog.php');
+        $block = renderBlock(['a\\\'b$1' => ['class' => Claude::class, 'capabilities' => [Capability::INPUT_MESSAGES]]]);
+
+        $this->assertStringContainsString("'a\\\\\\'b\$1' => [", $block);
+        $this->assertStringContainsString($block, replaceStaticList($source, $block));
+    }
+
+    public function testSkipsModelIdsWithUnexpectedCharacters()
+    {
+        $output = new BufferedOutput();
+        $io = new SymfonyStyle(new ArrayInput([]), $output);
+        $fresh = ["claude-x'y" => ['class' => Claude::class, 'capabilities' => [Capability::INPUT_MESSAGES]]];
+
+        $this->assertTrue(writeCatalog($io, 'Anthropic', $fresh, true, true));
+        $text = $output->fetch();
+        $this->assertStringContainsString('skipped the model ID "claude-x\'y"', $text);
+        $this->assertStringContainsString('(0 new, 0 removed)', $text);
     }
 }
