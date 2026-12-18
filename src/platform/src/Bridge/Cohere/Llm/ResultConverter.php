@@ -15,6 +15,7 @@ use Symfony\AI\Platform\Bridge\Cohere\Cohere;
 use Symfony\AI\Platform\Exception\ExceedContextSizeException;
 use Symfony\AI\Platform\Exception\IncompleteStreamException;
 use Symfony\AI\Platform\Exception\MalformedToolCallException;
+use Symfony\AI\Platform\Exception\MaxOutputTokensException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\FinishReason\FinishReasonAwareTrait;
 use Symfony\AI\Platform\Model;
@@ -81,8 +82,17 @@ final class ResultConverter implements ResultConverterInterface
 
         $finishReason = $data['finish_reason'] ?? null;
 
-        if ('COMPLETE' === $finishReason) {
-            $text = $data['message']['content'][0]['text'] ?? '';
+        if (\in_array($finishReason, ['COMPLETE', 'MAX_TOKENS', 'STOP_SEQUENCE'], true)) {
+            $text = '';
+            foreach ($data['message']['content'] ?? [] as $part) {
+                if (isset($part['text']) && 'text' === ($part['type'] ?? 'text')) {
+                    $text .= $part['text'];
+                }
+            }
+
+            if ('MAX_TOKENS' === $finishReason && ([] !== ($data['message']['tool_calls'] ?? []) || '' === $text)) {
+                throw new MaxOutputTokensException('Model truncated the response before any text or inside a tool call after reaching the output token limit. Raise the output token budget or reduce the request scope.');
+            }
 
             return $this->withFinishReason(new TextResult($text), FinishReasonMapper::map($finishReason));
         }

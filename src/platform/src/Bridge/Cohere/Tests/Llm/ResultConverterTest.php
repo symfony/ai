@@ -11,16 +11,20 @@
 
 namespace Symfony\AI\Platform\Bridge\Cohere\Tests\Llm;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Cohere\Cohere;
 use Symfony\AI\Platform\Bridge\Cohere\Llm\ResultConverter;
 use Symfony\AI\Platform\Exception\ExceedContextSizeException;
 use Symfony\AI\Platform\Exception\IncompleteStreamException;
 use Symfony\AI\Platform\Exception\MalformedToolCallException;
+use Symfony\AI\Platform\Exception\MaxOutputTokensException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
+use Symfony\AI\Platform\FinishReason\FinishReasonCase;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
+use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallStart;
@@ -87,6 +91,82 @@ final class ResultConverterTest extends TestCase
 
         $this->assertInstanceOf(TextResult::class, $result);
         $this->assertSame('Hello, world!', $result->getContent());
+    }
+
+    #[DataProvider('provideTextFinishReasons')]
+    public function testItConvertsAnIncompleteResponseToTextResult(string $finishReason, FinishReasonCase $expected)
+    {
+        $result = $this->convertBody([
+            'finish_reason' => $finishReason,
+            'message' => [
+                'content' => [
+                    ['type' => 'thinking', 'thinking' => 'Let me think.'],
+                    ['type' => 'text', 'text' => 'Hello, '],
+                    ['type' => 'text', 'text' => 'wor'],
+                ],
+            ],
+        ]);
+
+        $this->assertInstanceOf(TextResult::class, $result);
+        $this->assertSame('Hello, wor', $result->getContent());
+        $this->assertTrue($result->getMetadata()->get('finish_reason')->is($expected));
+    }
+
+    /**
+     * @return iterable<string, array{string, FinishReasonCase}>
+     */
+    public static function provideTextFinishReasons(): iterable
+    {
+        yield 'max tokens' => ['MAX_TOKENS', FinishReasonCase::LENGTH];
+        yield 'stop sequence' => ['STOP_SEQUENCE', FinishReasonCase::STOP_SEQUENCE];
+    }
+
+    public function testPreservesCompletedTextWithoutAType()
+    {
+        $result = $this->convertBody([
+            'finish_reason' => 'COMPLETE',
+            'message' => ['content' => [['text' => 'Complete answer']]],
+        ]);
+
+        $this->assertSame('Complete answer', $result->getContent());
+    }
+
+    public function testItThrowsWhenMaxTokensReturnsAnEmptyTextBlock()
+    {
+        $this->expectException(MaxOutputTokensException::class);
+
+        $this->convertBody([
+            'finish_reason' => 'MAX_TOKENS',
+            'message' => ['content' => [['type' => 'text', 'text' => '']]],
+        ]);
+    }
+
+    public function testItThrowsWhenMaxTokensCutsAToolCall()
+    {
+        $this->expectException(MaxOutputTokensException::class);
+
+        $this->convertBody([
+            'finish_reason' => 'MAX_TOKENS',
+            'message' => [
+                'tool_calls' => [
+                    ['id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'get_time', 'arguments' => '{"tz":']],
+                ],
+            ],
+        ]);
+    }
+
+    public function testItThrowsWhenMaxTokensCutsTheResponseBeforeAnyText()
+    {
+        $this->expectException(MaxOutputTokensException::class);
+
+        $this->convertBody([
+            'finish_reason' => 'MAX_TOKENS',
+            'message' => [
+                'content' => [
+                    ['type' => 'thinking', 'thinking' => 'Let me think.'],
+                ],
+            ],
+        ]);
     }
 
     public function testItConvertsToolCallResponseToToolCallResult()
@@ -429,5 +509,17 @@ final class ResultConverterTest extends TestCase
         $this->expectExceptionMessage('Server error (HTTP 500');
 
         $converter->convert(new RawHttpResult($httpResponse), ['stream' => true]);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private function convertBody(array $body): ResultInterface
+    {
+        $response = $this->createStub(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+        $response->method('toArray')->willReturn($body);
+
+        return (new ResultConverter())->convert(new RawHttpResult($response));
     }
 }
