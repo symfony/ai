@@ -4,6 +4,8 @@ Symfony\AI\Store\CombinedStore::__construct(): public function __construct(Symfo
 Symfony\AI\Store\CombinedStore::add(): public function add(Symfony\AI\Store\Document\VectorDocumentInterface|array $documents): void
 Symfony\AI\Store\CombinedStore::clear(): public function clear(array $options = []): void
 Symfony\AI\Store\CombinedStore::count(): public function count(): int
+Symfony\AI\Store\CombinedStore::find(): public function find(string $id, array $options = []): Symfony\AI\Store\Document\VectorDocumentInterface|null
+Symfony\AI\Store\CombinedStore::findSimilar(): public function findSimilar(string $id, array $options = []): iterable
 Symfony\AI\Store\CombinedStore::query(): public function query(Symfony\AI\Store\Query\QueryInterface $query, array $options = []): iterable
 Symfony\AI\Store\CombinedStore::remove(): public function remove(array|string $ids, array $options = []): void
 Symfony\AI\Store\CombinedStore::supports(): public function supports(string $queryClass): bool
@@ -182,12 +184,15 @@ Symfony\AI\Store\Exception\RuntimeException: class extends RuntimeException impl
 Symfony\AI\Store\Exception\UnsupportedFeatureException: class extends LogicException implements Symfony\AI\Store\Exception\ExceptionInterface
 Symfony\AI\Store\Exception\UnsupportedQueryTypeException: final class extends RuntimeException
 Symfony\AI\Store\Exception\UnsupportedQueryTypeException::__construct(): public function __construct(string $queryClass, Symfony\AI\Store\StoreInterface $store)
-Symfony\AI\Store\InMemory\Store: final class implements Symfony\AI\Store\ManagedStoreInterface, Symfony\AI\Store\StoreInterface, Symfony\Contracts\Service\ResetInterface
+Symfony\AI\Store\FindSimilarTrait: trait
+Symfony\AI\Store\FindSimilarTrait::findSimilar(): public function findSimilar(string $id, array $options = []): iterable
+Symfony\AI\Store\InMemory\Store: final class implements Symfony\AI\Store\ManagedStoreInterface, Symfony\AI\Store\StoreInterface, Symfony\Contracts\Service\ResetInterface uses Symfony\AI\Store\FindSimilarTrait
 Symfony\AI\Store\InMemory\Store::__construct(): public function __construct(Symfony\AI\Store\Distance\DistanceCalculator $distanceCalculator = new \Symfony\AI\Store\Distance\DistanceCalculator())
 Symfony\AI\Store\InMemory\Store::add(): public function add(Symfony\AI\Store\Document\VectorDocumentInterface|array $documents): void
 Symfony\AI\Store\InMemory\Store::clear(): public function clear(array $options = []): void
 Symfony\AI\Store\InMemory\Store::count(): public function count(): int
 Symfony\AI\Store\InMemory\Store::drop(): public function drop(array $options = []): void
+Symfony\AI\Store\InMemory\Store::find(): public function find(string $id, array $options = []): Symfony\AI\Store\Document\VectorDocumentInterface|null
 Symfony\AI\Store\InMemory\Store::query(): public function query(Symfony\AI\Store\Query\QueryInterface $query, array $options = []): iterable
 Symfony\AI\Store\InMemory\Store::remove(): public function remove(array|string $ids, array $options = []): void
 Symfony\AI\Store\InMemory\Store::reset(): public function reset(): void
@@ -238,6 +243,8 @@ Symfony\AI\Store\RetrieverInterface::retrieve(): public function retrieve(string
 Symfony\AI\Store\StoreInterface: interface extends Countable
 Symfony\AI\Store\StoreInterface::add(): public function add(Symfony\AI\Store\Document\VectorDocumentInterface|array $documents): void
 Symfony\AI\Store\StoreInterface::clear(): public function clear(array $options = []): void
+Symfony\AI\Store\StoreInterface::find(): public function find(string $id, array $options = []): Symfony\AI\Store\Document\VectorDocumentInterface|null
+Symfony\AI\Store\StoreInterface::findSimilar(): public function findSimilar(string $id, array $options = []): iterable
 Symfony\AI\Store\StoreInterface::query(): public function query(Symfony\AI\Store\Query\QueryInterface $query, array $options = []): iterable
 Symfony\AI\Store\StoreInterface::remove(): public function remove(array|string $ids, array $options = []): void
 Symfony\AI\Store\StoreInterface::supports(): public function supports(string $queryClass): bool
@@ -254,6 +261,11 @@ Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testClearStore(): public
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testCountDocumentsAfterInsert(): public function testCountDocumentsAfterInsert()
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testCountDocumentsAfterRemove(): public function testCountDocumentsAfterRemove()
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testDropStore(): public function testDropStore()
+Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testFindDocument(): public function testFindDocument()
+Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testFindDocumentWithAnIdThatIsNotAUuid(): public function testFindDocumentWithAnIdThatIsNotAUuid()
+Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testFindSimilarDocuments(): public function testFindSimilarDocuments()
+Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testFindSimilarDocumentsToAnUnknownDocument(): public function testFindSimilarDocumentsToAnUnknownDocument()
+Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testFindUnknownDocument(): public function testFindUnknownDocument()
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testQueryDocuments(): public function testQueryDocuments()
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testQueryDocumentsWithHybridQuery(): public function testQueryDocumentsWithHybridQuery()
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testQueryDocumentsWithHybridQueryFindsVectorMatchesSharingNoKeyword(): public function testQueryDocumentsWithHybridQueryFindsVectorMatchesSharingNoKeyword()
@@ -270,6 +282,8 @@ Symfony\AI\Store\TraceableStore::add(): public function add(Symfony\AI\Store\Doc
 Symfony\AI\Store\TraceableStore::clear(): public function clear(array $options = []): void
 Symfony\AI\Store\TraceableStore::count(): public function count(): int
 Symfony\AI\Store\TraceableStore::drop(): public function drop(array $options = []): void
+Symfony\AI\Store\TraceableStore::find(): public function find(string $id, array $options = []): Symfony\AI\Store\Document\VectorDocumentInterface|null
+Symfony\AI\Store\TraceableStore::findSimilar(): public function findSimilar(string $id, array $options = []): iterable
 Symfony\AI\Store\TraceableStore::getCalls(): public function getCalls(): array
 Symfony\AI\Store\TraceableStore::getDecoratedStore(): public function getDecoratedStore(): Symfony\AI\Store\StoreInterface
 Symfony\AI\Store\TraceableStore::query(): public function query(Symfony\AI\Store\Query\QueryInterface $query, array $options = []): iterable
