@@ -421,6 +421,20 @@ final class HttpCassette
         return hash('xxh128', $method.'|'.$url.'|'.json_encode($normalized, \JSON_PRESERVE_ZERO_FRACTION));
     }
 
+    private static function matchesSignature(string $recordedSignature, string $method, string $url, mixed $query, mixed $body): bool
+    {
+        // An omitted query and an empty one send the same request, and decorators may forward either.
+        $queries = null === $query || [] === $query ? [null, []] : [$query];
+
+        foreach ($queries as $candidate) {
+            if ($recordedSignature === self::signature($method, $url, $candidate, $body)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @param array<string, mixed> $options
      */
@@ -434,7 +448,7 @@ final class HttpCassette
         if (isset($recordedRequest[self::REQUEST_SIGNATURE_V2]) && \is_string($recordedRequest[self::REQUEST_SIGNATURE_V2])) {
             $query = self::requestQuery($options);
 
-            if ($recordedRequest[self::REQUEST_SIGNATURE_V2] === self::signature($method, $url, $query, $body)) {
+            if (self::matchesSignature($recordedRequest[self::REQUEST_SIGNATURE_V2], $method, $url, $query, $body)) {
                 return;
             }
 
@@ -447,7 +461,7 @@ final class HttpCassette
             // that redact to the same form are indistinguishable here - by construction, since the
             // cassette no longer holds what would tell them apart.
             $body = $this->redactor()->redact($body);
-            if ($recordedRequest[self::REQUEST_SIGNATURE_V2] === self::signature($method, $url, $query, $body)) {
+            if (self::matchesSignature($recordedRequest[self::REQUEST_SIGNATURE_V2], $method, $url, $query, $body)) {
                 return;
             }
 
