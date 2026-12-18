@@ -47,6 +47,7 @@ use Symfony\AI\Platform\StructuredOutput\Validator\ValidatorResultConverter;
 use Symfony\AI\Platform\StructuredOutput\Validator\ValidatorSubscriber;
 use Symfony\AI\Platform\Test\MockModelClient;
 use Symfony\AI\Platform\Test\MockPlatformFactory;
+use Symfony\AI\Platform\Test\MockResultConverter;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\UserWithConstraints;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\UserWithValidationGroups;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
@@ -524,6 +525,91 @@ final class ValidatorSubscriberTest extends TestCase
         $deferred->asObject();
 
         $this->assertSame(111, $deferred->getMetadata()->get('token_usage')->getTotalTokens());
+    }
+
+    public function testOptionsOfTheModelAreUsedAndNotSentToTheProvider()
+    {
+        $answers = ['{"id":-1,"name":""}', '{"id":-2,"name":""}', '{"id":1,"name":"Alice"}'];
+        $client = new MockModelClient(static function () use (&$answers): string {
+            return array_shift($answers);
+        });
+
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new PlatformSubscriber());
+        $dispatcher->addSubscriber(new ValidatorSubscriber());
+
+        $provider = new Provider('mock', [$client], [new MockResultConverter()], new FallbackModelCatalog(), null, $dispatcher);
+        $model = new Model('gpt-4o', Capability::cases(), [
+            PlatformSubscriber::RESPONSE_FORMAT => UserWithConstraints::class,
+            ValidatorSubscriber::VALIDATE_RESPONSE => true,
+            ValidatorSubscriber::VALIDATION_RETRIES => 2,
+        ]);
+
+        $user = $provider->invoke($model, new MessageBag(Message::ofUser('Who is the user?')))->asObject(UserWithConstraints::class);
+
+        $this->assertSame('Alice', $user->name);
+        $this->assertCount(3, $client->getCalls());
+        foreach ($client->getCalls() as $call) {
+            $this->assertSame([PlatformSubscriber::RESPONSE_FORMAT], array_keys($call['options']));
+        }
+    }
+
+    public function testRetryDoesNotKeepTheOptionsOfAReplacedModel()
+    {
+        $answers = ['{"id":-1,"name":""}', '{"id":1,"name":"Alice"}'];
+        $client = new MockModelClient(static function () use (&$answers): string {
+            return array_shift($answers);
+        });
+
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new PlatformSubscriber());
+        $dispatcher->addSubscriber(new ValidatorSubscriber());
+        $dispatcher->addListener(InvocationEvent::class, static function (InvocationEvent $event): void {
+            $event->setModel(new Model('replacement', Capability::cases(), ['temperature' => 0.1]));
+        });
+
+        $provider = new Provider('mock', [$client], [new MockResultConverter()], new FallbackModelCatalog(), null, $dispatcher);
+        $model = new Model('original', Capability::cases(), ['temperature' => 0.9, 'reasoning' => 'high']);
+
+        $provider->invoke($model, new MessageBag(Message::ofUser('Who is the user?')), [
+            PlatformSubscriber::RESPONSE_FORMAT => UserWithConstraints::class,
+            ValidatorSubscriber::VALIDATION_RETRIES => 1,
+        ])->asObject();
+
+        $this->assertCount(2, $client->getCalls());
+        foreach ($client->getCalls() as $call) {
+            $this->assertSame(0.1, $call['options']['temperature']);
+            $this->assertArrayNotHasKey('reasoning', $call['options']);
+        }
+    }
+
+    public function testRetryDoesNotKeepTheOptionsOfAModelReplacedBeforeTheSubscriber()
+    {
+        $answers = ['{"id":-1,"name":""}', '{"id":1,"name":"Alice"}'];
+        $client = new MockModelClient(static function () use (&$answers): string {
+            return array_shift($answers);
+        });
+
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new PlatformSubscriber());
+        $dispatcher->addSubscriber(new ValidatorSubscriber());
+        $dispatcher->addListener(InvocationEvent::class, static function (InvocationEvent $event): void {
+            $event->setModel(new Model('replacement', Capability::cases(), ['temperature' => 0.1]));
+        }, 20);
+
+        $provider = new Provider('mock', [$client], [new MockResultConverter()], new FallbackModelCatalog(), null, $dispatcher);
+        $model = new Model('original', Capability::cases(), ['temperature' => 0.9, 'reasoning' => 'high']);
+
+        $provider->invoke($model, new MessageBag(Message::ofUser('Who is the user?')), [
+            PlatformSubscriber::RESPONSE_FORMAT => UserWithConstraints::class,
+            ValidatorSubscriber::VALIDATION_RETRIES => 1,
+        ])->asObject();
+
+        $this->assertCount(2, $client->getCalls());
+        foreach ($client->getCalls() as $call) {
+            $this->assertSame(0.1, $call['options']['temperature']);
+            $this->assertArrayNotHasKey('reasoning', $call['options']);
+        }
     }
 
     public function testNoRetryHappensByDefault()

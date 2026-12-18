@@ -60,6 +60,44 @@ final class InvocationEventTest extends TestCase
         $this->assertSame($newInput, $event->getInput());
     }
 
+    public function testOptionsOfTheModelAreMergedUnderTheInvocationOptions()
+    {
+        $event = new InvocationEvent(new Model('gpt-4o', [], ['temperature' => 0.5, 'top_p' => 0.9]), 'Hello', ['temperature' => 1.0]);
+
+        $this->assertSame(['temperature' => 1.0, 'top_p' => 0.9], $event->getOptions());
+    }
+
+    public function testSetModelReplacesTheOptionsOfThePreviousModel()
+    {
+        $event = new InvocationEvent(
+            new Model('original', [], ['consumed' => true, 'changed' => 'original', 'reasoning' => 'high', 'top_p' => 0.9, 'temperature' => 0.5]),
+            'Hello',
+            ['temperature' => 0.5],
+        );
+
+        $options = $event->getOptions();
+        unset($options['consumed']);
+        $options['changed'] = 'by listener';
+        $event->setOptions($options);
+
+        $event->setModel(new Model('replacement', [], ['consumed' => true, 'changed' => 'replacement', 'top_p' => 0.1, 'seed' => 42, 'temperature' => 0.7]));
+
+        $options = $event->getOptions();
+        ksort($options);
+        $this->assertSame(['changed' => 'by listener', 'seed' => 42, 'temperature' => 0.5, 'top_p' => 0.1], $options);
+    }
+
+    public function testSetModelWithTheSameModelKeepsTheOptions()
+    {
+        $model = new Model('gpt-4o', [], ['temperature' => 0.5]);
+        $event = new InvocationEvent($model, 'Hello');
+        $event->setOptions([]);
+
+        $event->setModel($model);
+
+        $this->assertSame([], $event->getOptions());
+    }
+
     public function testWorksWithDifferentInputTypes()
     {
         $model = new class('test-model', [Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT]) extends Model {

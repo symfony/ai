@@ -102,7 +102,7 @@ final class Provider implements ProviderInterface
 
         $model = $invocationEvent->getModel();
         $input = $invocationEvent->getInput();
-        $options = array_merge($model->getOptions(), $invocationEvent->getOptions());
+        $options = $invocationEvent->getOptions();
 
         $questions = isset($options['questions']) ? $this->contract->createQuestionsOption($options['questions'], $model) : null;
         $payload = $this->contract->createRequestPayload($model, $input, $options);

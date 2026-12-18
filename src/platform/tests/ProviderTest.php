@@ -19,13 +19,20 @@ use Symfony\AI\Platform\Event\InvocationEvent;
 use Symfony\AI\Platform\Event\ResultConvertedEvent;
 use Symfony\AI\Platform\Event\ResultErrorEvent;
 use Symfony\AI\Platform\Event\ResultEvent;
+use Symfony\AI\Platform\EventListener\TemplateRendererListener;
 use Symfony\AI\Platform\Exception\MissingModelSupportException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Message\Content\Collection;
 use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Content\Text;
+use Symfony\AI\Platform\Message\Message;
+use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\Template;
+use Symfony\AI\Platform\Message\TemplateRenderer\StringTemplateRenderer;
+use Symfony\AI\Platform\Message\TemplateRenderer\TemplateRendererRegistry;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\ModelCatalog\FallbackModelCatalog;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\Provider;
@@ -33,6 +40,11 @@ use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\ResultConverterInterface;
+use Symfony\AI\Platform\StructuredOutput\PlatformSubscriber;
+use Symfony\AI\Platform\Test\MockModelClient;
+use Symfony\AI\Platform\Test\MockResultConverter;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\User;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final class ProviderTest extends TestCase
@@ -378,6 +390,71 @@ final class ProviderTest extends TestCase
         $this->assertInstanceOf(ResultErrorEvent::class, $dispatchedEvents[2]);
         $this->assertSame($exception, $dispatchedEvents[2]->getError());
         $this->assertSame($provider, $dispatchedEvents[2]->getProvider());
+    }
+
+    public function testInvocationListenersHandleModelOptionsLikeInvocationOptions()
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new TemplateRendererListener(new TemplateRendererRegistry([new StringTemplateRenderer()])));
+        $dispatcher->addSubscriber(new PlatformSubscriber());
+
+        $client = new MockModelClient('{"id":1,"name":"Alice","createdAt":"2026-01-01T00:00:00+00:00","isActive":true}');
+        $provider = new Provider('mock', [$client], [new MockResultConverter()], new FallbackModelCatalog(), null, $dispatcher);
+
+        $model = new Model('gpt-4o', [Capability::INPUT_MESSAGES, Capability::OUTPUT_STRUCTURED], [
+            'response_format' => User::class,
+            'template_vars' => ['name' => 'Alice'],
+            'temperature' => 0.5,
+        ]);
+
+        $result = $provider->invoke($model, new MessageBag(Message::ofUser(Template::string('Find {name}'))));
+
+        $this->assertInstanceOf(User::class, $result->asObject());
+
+        $call = $client->getCalls()[0];
+        $this->assertSame('Find Alice', $call['payload']['messages'][0]['content']);
+        $this->assertSame('json_schema', $call['options']['response_format']['type']);
+        $this->assertSame(['response_format', 'temperature'], array_keys($call['options']));
+    }
+
+    public function testInvocationOptionsOverrideModelOptionsForListeners()
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(InvocationEvent::class, static function (InvocationEvent $event) use (&$options): void {
+            $options = $event->getOptions();
+        });
+
+        $client = new MockModelClient('Hello');
+        $provider = new Provider('mock', [$client], [new MockResultConverter()], new FallbackModelCatalog(), null, $dispatcher);
+        $provider->invoke(new Model('gpt-4o', [], ['temperature' => 0.5, 'top_p' => 0.9]), 'Hello', ['temperature' => 1.0]);
+
+        $this->assertSame(['temperature' => 1.0, 'top_p' => 0.9], $options);
+        $this->assertSame($options, $client->getCalls()[0]['options']);
+    }
+
+    public function testReplacingTheModelReplacesItsOptions()
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(InvocationEvent::class, static function (InvocationEvent $event): void {
+            $options = $event->getOptions();
+            unset($options['consumed']);
+            $options['changed'] = 'by listener';
+
+            $event->setOptions($options);
+            $event->setModel(new Model('replacement', [], ['consumed' => true, 'changed' => 'replacement', 'top_p' => 0.1, 'seed' => 42]));
+        });
+
+        $client = new MockModelClient('Hello');
+        $provider = new Provider('mock', [$client], [new MockResultConverter()], new FallbackModelCatalog(), null, $dispatcher);
+        $provider->invoke(
+            new Model('original', [], ['consumed' => true, 'changed' => 'original', 'reasoning' => 'high', 'top_p' => 0.9, 'temperature' => 0.5]),
+            'Hello',
+            ['temperature' => 0.5],
+        );
+
+        $options = $client->getCalls()[0]['options'];
+        ksort($options);
+        $this->assertSame(['changed' => 'by listener', 'seed' => 42, 'temperature' => 0.5, 'top_p' => 0.1], $options);
     }
 
     public function testGetModelCatalog()

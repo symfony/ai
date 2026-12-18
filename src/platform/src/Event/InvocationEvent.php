@@ -23,6 +23,11 @@ use Symfony\Contracts\EventDispatcher\Event;
 final class InvocationEvent extends Event
 {
     /**
+     * @var array<string, mixed>
+     */
+    private readonly array $invocationOptions;
+
+    /**
      * @param array<string, mixed>|string|object $input
      * @param array<string, mixed>               $options
      */
@@ -32,6 +37,8 @@ final class InvocationEvent extends Event
         private array $options = [],
         private readonly ?ProviderInterface $provider = null,
     ) {
+        $this->invocationOptions = $options;
+        $this->options = array_merge($model->getOptions(), $options);
     }
 
     public function getProvider(): ?ProviderInterface
@@ -44,8 +51,25 @@ final class InvocationEvent extends Event
         return $this->model;
     }
 
+    /**
+     * The options of the new model replace the ones of the previous model, unless set on invocation or by a listener.
+     */
     public function setModel(Model $model): void
     {
+        if ($model === $this->model) {
+            return;
+        }
+
+        $previousOptions = $this->model->getOptions();
+        $removedByListeners = array_diff_key($previousOptions, $this->options);
+
+        foreach (array_diff_key($previousOptions, $this->invocationOptions) as $name => $value) {
+            if (\array_key_exists($name, $this->options) && $value === $this->options[$name]) {
+                unset($this->options[$name]);
+            }
+        }
+
+        $this->options = array_merge(array_diff_key($model->getOptions(), $removedByListeners), $this->options);
         $this->model = $model;
     }
 
