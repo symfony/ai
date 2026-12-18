@@ -59,6 +59,7 @@ use Symfony\AI\AiBundle\DependencyInjection\ProfilerDependenciesPass;
 use Symfony\AI\AiBundle\DependencyInjection\SchemaProviderValidationPass;
 use Symfony\AI\AiBundle\Exception\InvalidArgumentException;
 use Symfony\AI\AiBundle\Mcp\ConnectionToolset;
+use Symfony\AI\AiBundle\Platform\ModelOptionsPlatform;
 use Symfony\AI\AiBundle\Profiler\DeferredToolbox;
 use Symfony\AI\AiBundle\Security\Attribute\IsGrantedTool;
 use Symfony\AI\McpBundle\Client\ServerConnectionInterface;
@@ -1563,8 +1564,7 @@ final class AiBundle extends AbstractBundle
         $agentDefinition = (new Definition(Agent::class))
             ->addTag('ai.agent', ['name' => $name])
             ->setArguments([
-                new Reference($config['platform']),
-                $config['model'],
+                ...$this->createModelArguments($config['platform'], $config['model']),
                 [], // placeholder until ProcessorCompilerPass process.
                 [], // placeholder until ProcessorCompilerPass process.
                 $name,
@@ -2972,6 +2972,30 @@ final class AiBundle extends AbstractBundle
     }
 
     /**
+     * @param string|array{name: string, options: array<string, mixed>} $model
+     *
+     * @return array{Reference|Definition, string}
+     */
+    private function createModelArguments(string $platform, string|array $model): array
+    {
+        if (\is_string($model)) {
+            return [new Reference($platform), $model];
+        }
+
+        $options = $model['options'];
+        array_walk_recursive($options, static function (mixed &$value): void {
+            if (\is_string($value)) {
+                $value = str_replace('%', '%%', $value);
+            }
+        });
+
+        return [
+            new Definition(ModelOptionsPlatform::class, [new Reference($platform), $model['name'], $options]),
+            $model['name'],
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $config
      */
     private function processVectorizerConfig(string $name, array $config, ContainerBuilder $container): void
@@ -2980,8 +3004,7 @@ final class AiBundle extends AbstractBundle
         $definition
             ->setLazy(true)
             ->setArguments([
-                new Reference($config['platform']),
-                $config['model'],
+                ...$this->createModelArguments($config['platform'], $config['model']),
                 new Reference('logger', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
             ])
             ->addTag('proxy', ['interface' => VectorizerInterface::class])

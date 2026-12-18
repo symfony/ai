@@ -253,9 +253,12 @@ return static function (DefinitionConfigurator $configurator): void {
                                         }
                                     }
 
-                                    // Return model string with options as query parameters
                                     if ([] === $options) {
                                         return $model;
+                                    }
+
+                                    if ([] !== ($v['options'] ?? [])) {
+                                        return ['name' => $model, 'options' => $options];
                                     }
 
                                     array_walk_recursive($options, static function (mixed &$value): void {
@@ -555,9 +558,12 @@ return static function (DefinitionConfigurator $configurator): void {
                                         }
                                     }
 
-                                    // Return model string with options as query parameters
                                     if ([] === $options) {
                                         return $model;
+                                    }
+
+                                    if ([] !== ($v['options'] ?? [])) {
+                                        return ['name' => $model, 'options' => $options];
                                     }
 
                                     array_walk_recursive($options, static function (mixed &$value): void {
