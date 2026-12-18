@@ -15,6 +15,7 @@ use Symfony\AI\Mate\Bridge\Symfony\Profiler\Exception\InvalidCollectorException;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Exception\ProfileNotFoundException;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Model\ProfileData;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Model\ProfileIndex;
+use Symfony\AI\Mate\Exception\InvalidArgumentException;
 use Symfony\Component\HttpKernel\DataCollector\DataCollector;
 use Symfony\Component\HttpKernel\DataCollector\DataCollectorInterface;
 use Symfony\Component\HttpKernel\Profiler\FileProfilerStorage;
@@ -129,6 +130,8 @@ final class ProfilerDataProvider
 
     public function findProfile(string $token): ?ProfileData
     {
+        $this->validateToken($token);
+
         foreach ($this->storages as $context => $storage) {
             $profile = $storage->read($token);
 
@@ -268,6 +271,16 @@ final class ProfilerDataProvider
         $profiles = $this->readIndex(1);
 
         return $profiles[0] ?? null;
+    }
+
+    /**
+     * FileProfilerStorage turns the token into a file path, and older http-kernel versions do not check it.
+     */
+    private function validateToken(string $token): void
+    {
+        if (1 !== preg_match('/^[a-zA-Z0-9_-]++$/D', $token)) {
+            throw new InvalidArgumentException(\sprintf('The profiler token "%s" is invalid: only letters, digits, dashes and underscores are allowed.', $token));
+        }
     }
 
     /**

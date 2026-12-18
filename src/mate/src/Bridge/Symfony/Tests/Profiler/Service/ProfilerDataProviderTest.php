@@ -11,12 +11,14 @@
 
 namespace Symfony\AI\Mate\Bridge\Symfony\Tests\Profiler\Service;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Exception\InvalidCollectorException;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Exception\ProfileNotFoundException;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Service\CollectorRegistry;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Service\ProfilerDataProvider;
 use Symfony\AI\Mate\Bridge\Symfony\Tests\Fixtures\TestCollector;
+use Symfony\AI\Mate\Exception\InvalidArgumentException;
 use Symfony\Component\HttpClient\DataCollector\HttpClientDataCollector;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -80,6 +82,44 @@ final class ProfilerDataProviderTest extends TestCase
         $profile = $this->provider->findProfile('nonexistent');
 
         $this->assertNull($profile);
+    }
+
+    #[DataProvider('provideInvalidTokens')]
+    public function testFindProfileRejectsInvalidToken(string $token)
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(\sprintf('The profiler token "%s" is invalid', $token));
+
+        $this->provider->findProfile($token);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideInvalidTokens(): iterable
+    {
+        yield 'parent directory' => ['../../23/c1/abc123'];
+        yield 'slash' => ['abc/123'];
+        yield 'backslash' => ['abc\\123'];
+        yield 'dot' => ['abc.123'];
+        yield 'trailing newline' => ["abc123\n"];
+        yield 'empty' => [''];
+    }
+
+    public function testGetCollectorDataRejectsInvalidToken()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The profiler token "../../23/c1/abc123" is invalid');
+
+        $this->provider->getCollectorData('../../23/c1/abc123', 'request');
+    }
+
+    public function testListAvailableCollectorsRejectsInvalidToken()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The profiler token "../../23/c1/abc123" is invalid');
+
+        $this->provider->listAvailableCollectors('../../23/c1/abc123');
     }
 
     public function testFindProfileUsesNestedDirectoryStructure()

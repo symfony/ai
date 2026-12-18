@@ -216,6 +216,14 @@ final class ProfilerToolTest extends TestCase
         $this->tool->getProfile('nonexistent');
     }
 
+    public function testGetProfileRejectsInvalidToken()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The profiler token "../../23/c1/abc123" is invalid');
+
+        $this->tool->getProfile('../../23/c1/abc123');
+    }
+
     public function testListProfilesIncludesResourceUri()
     {
         $result = $this->decodeUntrusted($this->tool->listProfiles());
@@ -538,6 +546,16 @@ final class ProfilerToolTest extends TestCase
         $tool->compare('baseline', 'nonexistent');
     }
 
+    public function testCompareRejectsInvalidToken()
+    {
+        $tool = $this->createComparableTool(['query_count' => 1], ['query_count' => 1]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The profiler token "../../23/c1/abc123" is invalid');
+
+        $tool->compare('baseline', 'current,../../23/c1/abc123');
+    }
+
     public function testCompareThrowsExceptionForUnknownCollector()
     {
         $tool = $this->createComparableTool(['query_count' => 1], ['query_count' => 1]);
@@ -670,6 +688,14 @@ final class ProfilerToolTest extends TestCase
         $this->expectExceptionMessage('Profile not found for token: "nonexistent"');
 
         $tool->triage(null, 'nonexistent');
+    }
+
+    public function testTriageRejectsInvalidToken()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The profiler token "../../23/c1/abc123" is invalid');
+
+        $this->tool->triage(null, '../../23/c1/abc123');
     }
 
     public function testTriageThrowsExceptionWhenNoProfileMatchesTheUrl()
