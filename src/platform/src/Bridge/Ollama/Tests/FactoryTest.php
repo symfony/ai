@@ -146,6 +146,23 @@ final class FactoryTest extends TestCase
         $this->assertSame('Hello', $result->asText());
     }
 
+    public function testTheDefaultNumCtxIsSentWithChatRequests()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse(['capabilities' => ['completion']]),
+            function (string $method, string $url, array $options): JsonMockResponse {
+                $this->assertSame('http://127.0.0.1:11434/api/chat', $url);
+                $this->assertSame(['num_ctx' => 8192], json_decode($options['body'], true)['options']);
+
+                return new JsonMockResponse(['message' => ['role' => 'assistant', 'content' => 'Hello'], 'done' => true]);
+            },
+        ]);
+
+        $platform = Factory::createPlatform('http://127.0.0.1:11434', null, $httpClient, null, null, 'ollama', null, null, 8192);
+
+        $this->assertSame('Hello', $platform->invoke('ministral-3:8b', new MessageBag(Message::ofUser('Hello')))->asText());
+    }
+
     public function testItGeneratesSpeechWithASpeechModel()
     {
         $httpClient = new MockHttpClient([

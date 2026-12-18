@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Bridge\Ollama\Tests;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Ollama\Decision;
 use Symfony\AI\Platform\Bridge\Ollama\Factory;
@@ -225,6 +226,93 @@ final class OllamaClientTest extends TestCase
                 'num_predict' => 64,
             ]
         );
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testChatRequestSendsTheDefaultNumCtx()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options) {
+            $this->assertSame(['temperature' => 0.2, 'num_ctx' => 8192], $this->decodeRequestJson($options)['options']);
+
+            return new JsonMockResponse([
+                'model' => 'llama3.2',
+                'message' => ['role' => 'assistant', 'content' => 'ok'],
+                'done' => true,
+            ]);
+        }, 'http://127.0.0.1:1234');
+
+        $client = new OllamaClient($httpClient, 8192);
+
+        $client->request(
+            new Ollama('llama3.2', [Capability::INPUT_MESSAGES]),
+            ['model' => 'llama3.2', 'messages' => [['role' => 'user', 'content' => 'hi']]],
+            ['temperature' => 0.2]
+        );
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    #[TestWith([['num_ctx' => 4096]])]
+    #[TestWith([['options' => ['num_ctx' => 4096]]])]
+    public function testChatRequestKeepsTheNumCtxOfTheCall(array $options)
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options) {
+            $this->assertSame(['num_ctx' => 4096], $this->decodeRequestJson($options)['options']);
+
+            return new JsonMockResponse([
+                'model' => 'llama3.2',
+                'message' => ['role' => 'assistant', 'content' => 'ok'],
+                'done' => true,
+            ]);
+        }, 'http://127.0.0.1:1234');
+
+        $client = new OllamaClient($httpClient, 8192);
+
+        $client->request(
+            new Ollama('llama3.2', [Capability::INPUT_MESSAGES]),
+            ['model' => 'llama3.2', 'messages' => [['role' => 'user', 'content' => 'hi']]],
+            $options
+        );
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testChatRequestSendsNoNumCtxByDefault()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options) {
+            $this->assertArrayNotHasKey('options', $this->decodeRequestJson($options));
+
+            return new JsonMockResponse([
+                'model' => 'llama3.2',
+                'message' => ['role' => 'assistant', 'content' => 'ok'],
+                'done' => true,
+            ]);
+        }, 'http://127.0.0.1:1234');
+
+        (new OllamaClient($httpClient))->request(
+            new Ollama('llama3.2', [Capability::INPUT_MESSAGES]),
+            ['model' => 'llama3.2', 'messages' => [['role' => 'user', 'content' => 'hi']]],
+        );
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testEmbedRequestDoesNotSendTheDefaultNumCtx()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options) {
+            $this->assertArrayNotHasKey('options', $this->decodeRequestJson($options));
+
+            return new JsonMockResponse([
+                'model' => 'embeddinggemma',
+                'embeddings' => [[0.1, 0.2]],
+            ]);
+        }, 'http://127.0.0.1:1234');
+
+        (new OllamaClient($httpClient, 8192))->request(new Ollama('embeddinggemma', [Capability::EMBEDDINGS]), 'hello');
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }

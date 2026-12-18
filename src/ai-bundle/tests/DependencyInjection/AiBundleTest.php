@@ -5493,6 +5493,22 @@ class AiBundleTest extends TestCase
         $this->assertSame('ai.platform.model_catalog.bedrock', (string) $definition->getArgument(1));
     }
 
+    public function testOllamaNumCtxCanBeConfigured()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'ollama' => [
+                        'endpoint' => 'http://127.0.0.1:11434',
+                        'num_ctx' => 8192,
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->assertSame(8192, $container->findDefinition('ai.platform.ollama')->getArgument(8));
+    }
+
     public function testOllamaCanBeConfigured()
     {
         // Main use case (local Ollama)
@@ -5512,7 +5528,8 @@ class AiBundleTest extends TestCase
         $this->assertSame([OllamaFactory::class, 'createPlatform'], $definition->getFactory());
         $this->assertTrue($definition->isLazy());
 
-        $this->assertCount(8, $definition->getArguments());
+        $this->assertCount(9, $definition->getArguments());
+        $this->assertNull($definition->getArgument(8));
         $this->assertSame([OllamaFactory::class, 'createModelCatalog'], $definition->getArgument(7)->getFactory());
         $this->assertSame('http://127.0.0.1:11434', $definition->getArgument(0));
         $this->assertNull($definition->getArgument(1));
@@ -5544,7 +5561,7 @@ class AiBundleTest extends TestCase
         $this->assertSame([OllamaFactory::class, 'createPlatform'], $definition->getFactory());
         $this->assertTrue($definition->isLazy());
 
-        $this->assertCount(8, $definition->getArguments());
+        $this->assertCount(9, $definition->getArguments());
         $this->assertSame('https://ollama.com', $definition->getArgument(0));
         $this->assertSame('foo', $definition->getArgument(1));
         $this->assertInstanceOf(Reference::class, $definition->getArgument(2));
@@ -5574,7 +5591,7 @@ class AiBundleTest extends TestCase
         $this->assertSame([OllamaFactory::class, 'createPlatform'], $definition->getFactory());
         $this->assertTrue($definition->isLazy());
 
-        $this->assertCount(8, $definition->getArguments());
+        $this->assertCount(9, $definition->getArguments());
         $this->assertNull($definition->getArgument(0));
         $this->assertNull($definition->getArgument(1));
         $this->assertInstanceOf(Reference::class, $definition->getArgument(2));

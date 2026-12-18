@@ -453,6 +453,25 @@ To use your own catalog, pass the ID of a service that implements
                 # a string is short for the "service" option
                 # model_catalog: 'app.model_catalog'
 
+Setting the Context Window of Ollama Models
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Ollama loads a model with the ``num_ctx`` of the request. Without one, Ollama chooses the
+context length itself, up to the full context window of the model, which can make a chat call
+very slow or run into a timeout. Set the ``num_ctx`` option to send a default with every
+chat request:
+
+.. code-block:: yaml
+
+    # config/packages/ai.yaml
+    ai:
+        platform:
+            ollama:
+                endpoint: '%env(OLLAMA_HOST_URL)%'
+                num_ctx: 8192
+
+A ``num_ctx`` in the options of a call or of a model takes precedence.
+
 Fetching Models from the Provider API
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
