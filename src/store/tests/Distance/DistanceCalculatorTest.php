@@ -167,6 +167,24 @@ final class DistanceCalculatorTest extends TestCase
         $this->assertNotNull($result[1]->getScore());
     }
 
+    #[TestDox('Keeps the angular distance of parallel vectors finite')]
+    public function testAngularDistanceOfIdenticalVectorsIsNotNan()
+    {
+        $calculator = new DistanceCalculator(DistanceStrategy::ANGULAR_DISTANCE);
+
+        // the cosine similarity of this vector with itself rounds to 1.0000000000000002
+        $vector = [1.0, 1.0, 1.0];
+        $other = new VectorDocument(Uuid::v4(), new Vector([1.0, 0.0, 0.0]));
+        $same = new VectorDocument(Uuid::v4(), new Vector($vector));
+        $opposite = new VectorDocument(Uuid::v4(), new Vector(array_map(static fn (float $value): float => -$value, $vector)));
+
+        $result = $calculator->calculate([$other, $opposite, $same], new Vector($vector));
+
+        $this->assertSame([$same->getId(), $other->getId(), $opposite->getId()], array_map(static fn (VectorDocumentInterface $document) => $document->getId(), $result));
+        $this->assertEqualsWithDelta(0.0, $result[0]->getScore(), 1e-7);
+        $this->assertEqualsWithDelta(1.0, $result[2]->getScore(), 1e-7);
+    }
+
     #[TestDox('Calculates Chebyshev distance using maximum absolute difference')]
     public function testChebyshevDistanceCalculation()
     {

@@ -165,6 +165,9 @@ final class DistanceCalculator
     private function angularDistance(VectorDocumentInterface $embedding, VectorInterface $against): float
     {
         $cosineSimilarity = $this->cosineSimilarity($embedding, $against);
+        if (is_finite($cosineSimilarity)) {
+            $cosineSimilarity = max(-1.0, min(1.0, $cosineSimilarity));
+        }
 
         return fdiv(acos($cosineSimilarity), \M_PI);
     }
