@@ -308,7 +308,10 @@ final class McpBundle extends AbstractBundle
         $this->assertServersAreIsolated($servers);
 
         $elements = [];
+        $maxBodyBytes = [];
         foreach ($servers as $name => $server) {
+            $maxBodyBytes[$name] = $server['http']['max_body_bytes'];
+
             foreach (array_keys(self::ELEMENT_KINDS) as $kind) {
                 // Normalized so a leading backslash in the configuration is irrelevant.
                 $elements[$name][$kind] = array_values(array_map(
@@ -321,8 +324,9 @@ final class McpBundle extends AbstractBundle
         }
 
         // The compiler passes are registered in build(), before this extension is loaded, so a
-        // container parameter is the only channel to hand them the per-server element lists.
+        // container parameter is the only channel to hand them the per-server element lists and body limits.
         $container->setParameter('mcp.servers.elements', $elements);
+        $container->setParameter('mcp.servers.max_body_bytes', $maxBodyBytes);
 
         $this->registerServerLocator('mcp.server_locator.builder', array_keys($servers), 'builder', $container);
         $this->registerServerLocator('mcp.server_locator.registry', array_keys($servers), 'registry', $container);

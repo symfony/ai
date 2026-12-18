@@ -251,8 +251,11 @@ final class McpPass implements CompilerPassInterface
     private function registerIsGrantedToolListener(ContainerBuilder $container, array $guardedTools): void
     {
         $hasSecurity = $container->hasDefinition('controller.is_granted_attribute_listener');
+        /** @var array<string, int|null> $serverMaxBodyBytes */
+        $serverMaxBodyBytes = $container->hasParameter('mcp.servers.max_body_bytes') ? $container->getParameter('mcp.servers.max_body_bytes') : [];
 
         $tools = [];
+        $maxBodyBytes = [];
         foreach ($guardedTools as $server => $serverTools) {
             if (!$container->hasDefinition($controller = 'mcp.server.'.$server.'.controller')) {
                 continue;
@@ -265,6 +268,7 @@ final class McpPass implements CompilerPassInterface
             }
 
             $tools[$controller.'::handle'] = $serverTools;
+            $maxBodyBytes[$controller.'::handle'] = $serverMaxBodyBytes[$server] ?? null;
         }
 
         if ([] === $tools) {
@@ -272,7 +276,7 @@ final class McpPass implements CompilerPassInterface
         }
 
         $container->register('mcp.security.is_granted_tool_listener', IsGrantedToolListener::class)
-            ->setArguments([LiteralArguments::escape($tools)])
+            ->setArguments([LiteralArguments::escape($tools), LiteralArguments::escape($maxBodyBytes)])
             ->addTag('kernel.event_subscriber');
     }
 

@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\McpBundle\Security;
 
+use Mcp\Server\Transport\StreamableHttpTransport;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ControllerAttributeEvent;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
@@ -30,10 +31,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class IsGrantedToolListener implements EventSubscriberInterface
 {
     /**
-     * @param array<string, array<string, array{class-string, string}>> $tools the handler of each tool that has #[IsGranted] attributes, by tool name, by controller
+     * @param array<string, array<string, array{class-string, string}>> $tools        the handler of each tool that has #[IsGranted] attributes, by tool name, by controller
+     * @param array<string, int|null>                                   $maxBodyBytes the "max_body_bytes" option of the server, by controller
      */
     public function __construct(
         private readonly array $tools,
+        private readonly array $maxBodyBytes,
     ) {
     }
 
@@ -46,8 +49,15 @@ final class IsGrantedToolListener implements EventSubscriberInterface
             return;
         }
 
+        $body = $request->getContent();
+
+        // The transport answers a larger body with a 413 before any tool runs
+        if (\strlen($body) > ($this->maxBodyBytes[$controller] ?? StreamableHttpTransport::DEFAULT_MAX_BODY_BYTES)) {
+            return;
+        }
+
         $attributes = [];
-        foreach ($this->getCalledTools($request->getContent()) as $name) {
+        foreach ($this->getCalledTools($body) as $name) {
             if (!isset($this->tools[$controller][$name])) {
                 continue;
             }
@@ -86,7 +96,8 @@ final class IsGrantedToolListener implements EventSubscriberInterface
      */
     private function getCalledTools(string $body): iterable
     {
-        $messages = json_decode($body, true);
+        // Same depth as the transport: a lower one would skip the check of deeply nested calls
+        $messages = json_decode($body, true, 512);
 
         if (!\is_array($messages)) {
             return;
