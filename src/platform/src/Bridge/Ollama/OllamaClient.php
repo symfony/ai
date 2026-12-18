@@ -45,8 +45,12 @@ final class OllamaClient implements ModelClientInterface
         'dimensions',
     ];
 
+    /**
+     * @param positive-int|null $numCtx The context window chat models are loaded with when a call sets no "num_ctx" option
+     */
     public function __construct(
         private readonly HttpClientInterface $httpClient,
+        private readonly ?int $numCtx = null,
     ) {
     }
 
@@ -88,6 +92,10 @@ final class OllamaClient implements ModelClientInterface
         }
 
         $options = $this->normalizeOllamaOptions($options, self::CHAT_TOP_LEVEL_KEYS);
+
+        if (null !== $this->numCtx) {
+            $options['options']['num_ctx'] ??= $this->numCtx;
+        }
 
         $response = $this->httpClient->request('POST', '/api/chat', [
             'headers' => ['Content-Type' => 'application/json'],

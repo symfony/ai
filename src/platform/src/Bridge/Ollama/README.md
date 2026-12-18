@@ -66,10 +66,35 @@ audio while it is generated; the bridge buffers it into a binary result, so `str
 `stream_format` are rejected locally. An unknown voice or another unsupported option is rejected
 by Ollama with a 400 error listing the available voices or supported values.
 
+Context window
+--------------
+
+Ollama loads a model with the `num_ctx` of the request. Without one, it chooses the
+context length itself, up to the full context window of the model. Loading a model
+with a large window needs a lot of memory, moves parts of it to the CPU, and can make
+a simple chat call very slow or run into a timeout.
+
+Pass a default `num_ctx` to the factory to send it with every chat request:
+
+```php
+use Symfony\AI\Platform\Bridge\Ollama\Factory;
+
+$platform = Factory::createPlatform('http://127.0.0.1:11434', numCtx: 8192);
+
+// loads the model with a context window of 8192 tokens
+$platform->invoke('ministral-3:8b', $messages);
+
+// the option of a call takes precedence
+$platform->invoke('ministral-3:8b', $messages, ['num_ctx' => 32768]);
+```
+
+No `num_ctx` is sent by default. Embedding, decision and speech requests are not affected.
+
 Ollama Documentation
 --------------------
 
  * [API reference (chat, embed, NDJSON streaming)](https://github.com/ollama/ollama/blob/main/docs/api.md)
+ * [Context length](https://docs.ollama.com/context-length)
  * [Modelfile / capabilities](https://github.com/ollama/ollama/blob/main/docs/modelfile.mdx)
  * [Vision (image input)](https://docs.ollama.com/capabilities/vision)
  * [Decision models](https://docs.ollama.com/capabilities/decision)

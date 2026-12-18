@@ -30,7 +30,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class Factory
 {
     /**
-     * @param non-empty-string $name
+     * @param non-empty-string  $name
+     * @param positive-int|null $numCtx The context window chat models are loaded with when a call sets no "num_ctx" option
      */
     public static function createProvider(
         ?string $endpoint = null,
@@ -40,12 +41,13 @@ final class Factory
         ?EventDispatcherInterface $eventDispatcher = null,
         string $name = 'ollama',
         ?ModelCatalogInterface $modelCatalog = null,
+        ?int $numCtx = null,
     ): ProviderInterface {
         $httpClient = self::createHttpClient($endpoint, $apiKey, $httpClient);
 
         return new Provider(
             $name,
-            [new DecisionModelClient($httpClient), new TextToSpeech\ModelClient($httpClient), new OllamaClient($httpClient)],
+            [new DecisionModelClient($httpClient), new TextToSpeech\ModelClient($httpClient), new OllamaClient($httpClient, $numCtx)],
             [new DecisionResultConverter(), new TextToSpeech\ResultConverter(), new OllamaResultConverter()],
             $modelCatalog ?? new ModelCatalog($httpClient),
             $contract ?? OllamaContract::create(),
@@ -54,7 +56,8 @@ final class Factory
     }
 
     /**
-     * @param non-empty-string $name
+     * @param non-empty-string  $name
+     * @param positive-int|null $numCtx The context window chat models are loaded with when a call sets no "num_ctx" option
      */
     public static function createPlatform(
         ?string $endpoint = null,
@@ -65,9 +68,10 @@ final class Factory
         string $name = 'ollama',
         ?ModelRouterInterface $modelRouter = null,
         ?ModelCatalogInterface $modelCatalog = null,
+        ?int $numCtx = null,
     ): Platform {
         return new Platform(
-            [self::createProvider($endpoint, $apiKey, $httpClient, $contract, $eventDispatcher, $name, $modelCatalog)],
+            [self::createProvider($endpoint, $apiKey, $httpClient, $contract, $eventDispatcher, $name, $modelCatalog, $numCtx)],
             $modelRouter ?? new CatalogBasedModelRouter(),
             $eventDispatcher,
         );

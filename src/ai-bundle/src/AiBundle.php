@@ -1189,6 +1189,7 @@ final class AiBundle extends AbstractBundle
                         $platform['api_key'] ?? null,
                         new Reference($platform['http_client']),
                     ])),
+                    $platform['num_ctx'] ?? null,
                 ])
                 ->addTag('proxy', ['interface' => PlatformInterface::class])
                 ->addTag('ai.platform', ['name' => $platformName]);
