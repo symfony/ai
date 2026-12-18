@@ -41,6 +41,7 @@ use Symfony\AI\AiBundle\DependencyInjection\FilePromptTemplateFactory;
 use Symfony\AI\AiBundle\DependencyInjection\ProcessorCompilerPass;
 use Symfony\AI\AiBundle\Exception\InvalidArgumentException;
 use Symfony\AI\AiBundle\Mcp\ConnectionToolset;
+use Symfony\AI\AiBundle\Platform\ModelOptionsPlatform;
 use Symfony\AI\AiBundle\Profiler\DeferredToolbox;
 use Symfony\AI\Platform\Bridge\AmazeeAi\Factory as AmazeeAiFactory;
 use Symfony\AI\Platform\Bridge\Bedrock\Factory as BedrockFactory;
@@ -7714,7 +7715,44 @@ class AiBundleTest extends TestCase
         ]);
 
         $agentDefinition = $container->getDefinition('ai.agent.test');
-        $this->assertSame('gpt-4o-mini?temperature=0.7&max_tokens=1500', $agentDefinition->getArgument(1));
+        $this->assertSame('gpt-4o-mini', $agentDefinition->getArgument(1));
+        $this->assertModelOptionsPlatform($agentDefinition->getArgument(0), PlatformInterface::class, 'gpt-4o-mini', ['temperature' => 0.7, 'max_tokens' => 1500]);
+    }
+
+    #[TestDox('Model configuration with separate options array keeps the type of the options')]
+    public function testModelConfigurationWithSeparateOptionsKeepsTypes()
+    {
+        $options = [
+            'user' => '007',
+            'flag' => 'true',
+            'ratio' => '50%',
+            'metadata' => ['order' => '42'],
+            'seed' => 42,
+        ];
+        $container = $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'test' => [
+                        'model' => ['name' => 'gpt-4o-mini', 'options' => $options],
+                    ],
+                ],
+                'vectorizer' => [
+                    'test' => [
+                        'model' => ['name' => 'text-embedding-3-small', 'options' => $options],
+                    ],
+                ],
+            ],
+        ]);
+
+        $expected = $options;
+        $expected['ratio'] = '50%%';
+
+        foreach (['ai.agent.test' => 'gpt-4o-mini', 'ai.vectorizer.test' => 'text-embedding-3-small'] as $id => $model) {
+            $definition = $container->getDefinition($id);
+            $this->assertSame($model, $definition->getArgument(1));
+
+            $this->assertModelOptionsPlatform($definition->getArgument(0), PlatformInterface::class, $model, $expected);
+        }
     }
 
     #[TestDox('Model configuration keeps periods in option names given in the model name')]
@@ -7753,7 +7791,8 @@ class AiBundleTest extends TestCase
         ]);
 
         $agentDefinition = $container->getDefinition('ai.agent.test');
-        $this->assertSame('gpt-5?reasoning.effort=medium', $agentDefinition->getArgument(1));
+        $this->assertSame('gpt-5', $agentDefinition->getArgument(1));
+        $this->assertModelOptionsPlatform($agentDefinition->getArgument(0), PlatformInterface::class, 'gpt-5', ['reasoning.effort' => 'medium']);
     }
 
     #[TestDox('Model configuration throws exception when using both query parameters and options array')]
@@ -7862,8 +7901,8 @@ class AiBundleTest extends TestCase
         $this->assertSame(Vectorizer::class, $vectorizerDefinition->getClass());
         $this->assertTrue($vectorizerDefinition->hasTag('ai.vectorizer'));
 
-        // Check that model is passed as a string with options as query params
-        $this->assertSame('text-embedding-3-small?dimension=512', $vectorizerDefinition->getArgument(1));
+        $this->assertSame('text-embedding-3-small', $vectorizerDefinition->getArgument(1));
+        $this->assertModelOptionsPlatform($vectorizerDefinition->getArgument(0), 'my_platform_service_id', 'text-embedding-3-small', ['dimension' => 512]);
 
         $this->assertTrue($vectorizerDefinition->hasTag('ai.vectorizer'));
         $this->assertSame([
@@ -9654,7 +9693,8 @@ class AiBundleTest extends TestCase
 
         $agentDefinition = $container->getDefinition('ai.agent.test');
 
-        $this->assertSame('qwen3?stream=false&think=true&nested%%5Bbool%%5D=false', $agentDefinition->getArgument(1));
+        $this->assertSame('qwen3', $agentDefinition->getArgument(1));
+        $this->assertModelOptionsPlatform($agentDefinition->getArgument(0), PlatformInterface::class, 'qwen3', ['stream' => false, 'think' => true, 'nested' => ['bool' => false]]);
     }
 
     public function testVectorizerModelBooleanOptionsArePreserved()
@@ -9680,7 +9720,8 @@ class AiBundleTest extends TestCase
 
         $vectorizerDefinition = $container->getDefinition('ai.vectorizer.test');
 
-        $this->assertSame('text-embedding-3-small?normalize=false&cache=true&nested%%5Bbool%%5D=false', $vectorizerDefinition->getArgument(1));
+        $this->assertSame('text-embedding-3-small', $vectorizerDefinition->getArgument(1));
+        $this->assertModelOptionsPlatform($vectorizerDefinition->getArgument(0), PlatformInterface::class, 'text-embedding-3-small', ['normalize' => false, 'cache' => true, 'nested' => ['bool' => false]]);
     }
 
     public function testCachePlatformCanBeUsed()
@@ -11447,6 +11488,18 @@ class AiBundleTest extends TestCase
         $this->assertSame(['voice_id' => 'abc123'], $speechConfigDefinition->getArgument(1));
         $this->assertSame('whisper', $speechConfigDefinition->getArgument(2));
         $this->assertSame(['language' => 'fr'], $speechConfigDefinition->getArgument(3));
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function assertModelOptionsPlatform(mixed $platform, string $innerPlatform, string $model, array $options): void
+    {
+        $this->assertInstanceOf(Definition::class, $platform);
+        $this->assertSame(ModelOptionsPlatform::class, $platform->getClass());
+        $this->assertSame($innerPlatform, (string) $platform->getArgument(0));
+        $this->assertSame($model, $platform->getArgument(1));
+        $this->assertSame($options, $platform->getArgument(2));
     }
 
     /**

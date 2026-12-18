@@ -22,7 +22,6 @@ use Symfony\AI\Agent\Agent;
 use Symfony\AI\AiBundle\AiBundle;
 use Symfony\AI\Platform\Bridge\OpenAi\Gpt;
 use Symfony\AI\Platform\Capability;
-use Symfony\AI\Platform\ModelOptionsParser;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
@@ -82,10 +81,7 @@ class BridgeConfigCompilationTest extends TestCase
 
         $agent = $container->get('ai.agent.test');
         $this->assertInstanceOf(Agent::class, $agent);
-        $model = $agent->getModel();
-
-        $this->assertSame('gpt-6-luna?reasoning%5Beffort%5D=low', $model);
-        $this->assertSame(['reasoning' => ['effort' => 'low']], ModelOptionsParser::parse(explode('?', $model, 2)[1]));
+        $this->assertSame('gpt-6-luna', $agent->getModel());
     }
 
     #[TestWith(['text-embedding-3-small'])]
@@ -118,7 +114,7 @@ class BridgeConfigCompilationTest extends TestCase
         $platform = $this->createMock(PlatformInterface::class);
         $platform->expects($this->once())
             ->method('invoke')
-            ->with('text-embedding-3-small?nested%5Ba%5D=value', 'test input', [])
+            ->with('text-embedding-3-small', 'test input', ['nested' => ['a' => 'value']])
             ->willReturn(new DeferredResult(new PlainConverter(new VectorResult([$vector])), new InMemoryRawResult([])));
         $container->set('test_platform', $platform);
 
