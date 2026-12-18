@@ -142,6 +142,47 @@ final class CombinedStoreTest extends TestCase
         $this->assertEqualsWithDelta($expectedScore, $results[0]->getScore(), 0.0001);
     }
 
+    public function testRrfCountsEachIdOncePerList()
+    {
+        $docA = new VectorDocument('doc-a', new Vector([0.1, 0.2]));
+        $docB = new VectorDocument('doc-b', new Vector([0.3, 0.4]));
+
+        $vectorStore = $this->createStub(StoreInterface::class);
+        $vectorStore->method('query')->willReturn([$docA, $docB, $docB]);
+
+        $textStore = $this->createStub(StoreInterface::class);
+        $textStore->method('query')->willReturn([$docA, $docB, $docB]);
+
+        $store = new CombinedStore($vectorStore, $textStore);
+        $results = iterator_to_array($store->query(new HybridQuery(new Vector([0.1, 0.2]), 'test query')));
+
+        $this->assertCount(2, $results);
+        $this->assertSame('doc-a', $results[0]->getId());
+        $this->assertEqualsWithDelta(2.0 / 61.0, $results[0]->getScore(), 1e-12);
+        $this->assertSame('doc-b', $results[1]->getId());
+        $this->assertEqualsWithDelta(2.0 / 62.0, $results[1]->getScore(), 1e-12);
+    }
+
+    public function testRrfKeepsTheFirstCopyOfEachId()
+    {
+        $first = new VectorDocument('doc-a', new Vector([0.1, 0.2]), new Metadata([Metadata::KEY_TEXT => 'first']));
+        $second = new VectorDocument('doc-a', new Vector([0.3, 0.4]), new Metadata([Metadata::KEY_TEXT => 'second']));
+
+        $vectorStore = $this->createStub(StoreInterface::class);
+        $vectorStore->method('query')->willReturn([$first, $second]);
+
+        $textStore = $this->createStub(StoreInterface::class);
+        $textStore->method('query')->willReturn([$first, $second]);
+
+        $store = new CombinedStore($vectorStore, $textStore);
+        $results = iterator_to_array($store->query(new HybridQuery(new Vector([0.1, 0.2]), 'test query')));
+
+        $this->assertCount(1, $results);
+        $this->assertSame('first', $results[0]->getMetadata()->getText());
+        $this->assertSame($first->getVector(), $results[0]->getVector());
+        $this->assertEqualsWithDelta(2.0 / 61.0, $results[0]->getScore(), 1e-12);
+    }
+
     public function testHybridQueryDecomposesIntoVectorAndTextQueries()
     {
         $vectorStore = $this->createMock(StoreInterface::class);
