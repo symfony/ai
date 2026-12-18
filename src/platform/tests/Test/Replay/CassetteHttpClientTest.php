@@ -244,6 +244,37 @@ final class CassetteHttpClientTest extends TestCase
         $client->request(self::GET_METHOD, self::REQUEST_URL, ['query' => [self::QUERY_MODEL_KEY => self::REPLAYED_MODEL]])->getContent();
     }
 
+    /**
+     * @param array<string, mixed> $recordedOptions
+     * @param array<string, mixed> $replayedOptions
+     */
+    #[DataProvider('provideEquivalentEmptyQueries')]
+    public function testReplayTreatsEmptyQueryLikeOmittedQuery(array $recordedOptions, array $replayedOptions)
+    {
+        $recorder = new HttpCassette($this->path);
+        $recorder->record(
+            self::GET_METHOD,
+            self::REQUEST_URL,
+            $recordedOptions,
+            200,
+            [self::CONTENT_TYPE_HEADER => [self::JSON_CONTENT_TYPE]],
+            self::REPLAY_RESPONSE,
+        );
+
+        $client = new CassetteHttpClient(new HttpCassette($this->path), null, false);
+
+        $this->assertSame(self::REPLAY_RESPONSE, $client->request(self::GET_METHOD, self::REQUEST_URL, $replayedOptions)->getContent());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, array<string, mixed>}>
+     */
+    public static function provideEquivalentEmptyQueries(): iterable
+    {
+        yield 'recorded empty, replayed omitted' => [['query' => []], []];
+        yield 'recorded omitted, replayed empty' => [[], ['query' => []]];
+    }
+
     public function testReplayThrowsWhenJsonFloatSignatureDiffersFromInteger()
     {
         $recorder = new HttpCassette($this->path);
