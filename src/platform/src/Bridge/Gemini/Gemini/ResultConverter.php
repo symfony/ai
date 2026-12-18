@@ -44,7 +44,7 @@ use Symfony\AI\Platform\ResultConverterInterface;
 
 /**
  * @phpstan-type Part array{
- *     functionCall?: array{id?: string, name: string, args: mixed[]},
+ *     functionCall?: array{id?: string, name: string, args?: mixed[]},
  *     text?: string,
  *     thought?: bool,
  *     thoughtSignature?: string,
@@ -351,12 +351,12 @@ final class ResultConverter implements ResultConverterInterface
      * @param array{
      *     id?: string,
      *     name: string,
-     *     args: mixed[]
+     *     args?: mixed[]
      * } $toolCall
      */
     private function convertToolCall(array $toolCall, ?string $signature = null): ToolCall
     {
-        return new ToolCall($toolCall['id'] ?? '', $toolCall['name'], $this->normalizeArguments($toolCall['args']), $signature);
+        return new ToolCall($toolCall['id'] ?? '', $toolCall['name'], $this->normalizeArguments($toolCall['args'] ?? []), $signature);
     }
 
     /**
