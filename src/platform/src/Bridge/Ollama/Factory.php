@@ -92,6 +92,10 @@ final class Factory
             return $httpClient;
         }
 
+        // A trailing slash keeps the clients' relative paths ("api/chat"…) below the endpoint path
+        // prefix instead of resolving them against the host root.
+        $endpoint = rtrim($endpoint, '/').'/';
+
         $defaultOptions = [];
         if (null !== $apiKey) {
             $defaultOptions['auth_bearer'] = $apiKey;
