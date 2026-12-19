@@ -344,6 +344,7 @@ Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer::supportsNormalizatio
 Symfony\AI\Agent\Toolbox\SuspendableTrait: trait
 Symfony\AI\Agent\Toolbox\SuspendableTrait::suspend(): protected function suspend(): void
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver: final class implements Symfony\AI\Agent\Toolbox\ToolCallArgumentResolverInterface
+Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver::TOOL_CALL_ID_PARAMETER: public const
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver::__construct(): public function __construct(Symfony\Component\Serializer\Normalizer\DenormalizerInterface|null $denormalizer = null, Symfony\Component\TypeInfo\TypeResolver\TypeResolver|null $typeResolver = null)
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver::resolveArguments(): public function resolveArguments(Symfony\AI\Platform\Tool\Tool $metadata, Symfony\AI\Platform\Result\ToolCall $toolCall): array
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolverInterface: interface
