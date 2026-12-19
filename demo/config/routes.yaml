@@ -26,6 +26,10 @@ movies:
     defaults:
         context: { chat: 'movies' }
 
+party_game:
+    path: '/party-game'
+    template: 'party_game.html.twig'
+
 crop:
     path: '/crop'
     template: 'crop.html.twig'

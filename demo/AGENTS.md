@@ -4,7 +4,7 @@ AI agent guidance for the Symfony AI demo application.
 
 ## Project Overview
 
-Symfony 8.2 demo application showcasing the Symfony AI components: RAG over the Symfony blog, streaming chat, multi-agent orchestration, voice/speech, image cropping, webcam video captioning, YouTube transcript Q&A, Wikipedia-grounded answers, a chat drawing its tools from remote MCP servers, a demo MCP server, and the AI Mate development CLI.
+Symfony 8.2 demo application showcasing the Symfony AI components: RAG over the Symfony blog, streaming chat, multi-agent orchestration, voice/speech, image cropping, webcam video captioning, YouTube transcript Q&A, Wikipedia-grounded answers, a party game judged by a classification model, a chat drawing its tools from remote MCP servers, a demo MCP server, and the AI Mate development CLI.
 
 ## Development Commands
 
@@ -31,7 +31,7 @@ vendor/bin/phpstan analyse                    # Static analysis (phpstan.dist.ne
 # There is no enforced formatter in this package — php-cs-fixer is configured at the monorepo root.
 ```
 
-The `e2e` suite drives all eleven use cases in a real browser and asserts the Symfony AI panel of the
+The `e2e` suite drives all twelve use cases in a real browser and asserts the Symfony AI panel of the
 profiler (platform calls, tools, tool calls, token usage). It runs the app in the `dev` environment,
 calls the AI platforms for real, and is excluded from the default suite — never add it to CI.
 
@@ -55,6 +55,8 @@ symfony console app:blog:stream               # Streams the blog agent to the te
 `config/packages/ai.yaml` registers two platforms: `openai` and `huggingface`. Every agent except `document` (Mistral `mistral-medium-latest`) routes to OpenAI `gpt-6-luna` (`wikipedia` and `movies` need it for the commentary phase of gpt-5.4+). Speech also uses OpenAI `whisper-1` for STT and `gpt-4o-mini-tts` for TTS; the vectorizer uses `text-embedding-ada-002`. Hugging Face is configured but unused by any agent — wire it in explicitly if needed.
 
 The `Video` feature is the exception: `src/Video/TwigComponent.php` calls `PlatformInterface::invoke('gpt-6-luna', ...)` directly (no agent in `ai.yaml`, no session, no tools) for one-shot webcam frame captioning.
+
+`PartyGame` has no agent either: `Game` keeps the game state in the session, `Judge` scores every answer with the TypeSafe `jev-latest` decision model through the `questions` option, and `TranscriptCleaner` turns a recorded answer into text with `whisper-1` and tidies it with `gpt-6-luna`.
 
 ### Chat Feature Pattern
 Most user-facing features under `src/<Feature>/` are a trio:
