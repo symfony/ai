@@ -10,6 +10,7 @@ CHANGELOG
  * Add `resources:list` and `resources:inspect`, the resource counterparts of `tools:list` and `tools:inspect`: they show resources and resource templates with URI, type, MIME type and URI parameters, and accept `--filter`, `--extension` and `--format`
  * Change `init` and `discover` to stop creating a `CLAUDE.md`, since Claude Code falls back to `AGENTS.md` without one; an existing `CLAUDE.md` or `.claude/CLAUDE.md` still gets the managed `@AGENTS.md` import
  * Remove the `symfony/ai-mate-composer-plugin` requirement, the `symfony/ai-mate` Symfony Flex recipe refreshes the discovered extensions through `auto-scripts` instead
+ * Remove the `symfony/ai-mate-composer-plugin` package, use the `symfony/ai-mate` Flex recipe or Composer scripts instead
 
 0.14
 ----
