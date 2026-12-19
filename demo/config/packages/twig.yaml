@@ -93,7 +93,7 @@ twig:
                 icon: 'microphone'
                 gradient: 'linear-gradient(180deg, #42DEEE, #7069B0)'
                 source: 'src/Speech/Chat.php'
-                line: 25
+                line: 24
             video:
                 label: 'Video'
                 name: 'Video Bot'

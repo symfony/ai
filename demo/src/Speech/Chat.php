@@ -11,16 +11,15 @@
 
 namespace App\Speech;
 
+use App\Audio\RecordingFactory;
 use App\Conversation\ConversationIds;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
-use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Filesystem\Filesystem;
 
 final class Chat
 {
@@ -32,17 +31,13 @@ final class Chat
         private readonly MessageStoreInterface $messageStore,
         #[Autowire(service: 'ai.agent.speech')]
         private readonly AgentInterface $agent,
-        private readonly Filesystem $filesystem,
+        private readonly RecordingFactory $recordingFactory,
     ) {
     }
 
-    public function say(string $base64audio): void
+    public function say(string $audio, string $format): void
     {
-        // Convert base64 to temporary binary file
-        $path = $this->filesystem->tempnam(sys_get_temp_dir(), 'audio-', '.wav');
-        $this->filesystem->dumpFile($path, base64_decode($base64audio));
-
-        $messages = MessageBag::forId($this->conversationIds->get(self::CHAT), Message::ofUser(Audio::fromFile($path)));
+        $messages = MessageBag::forId($this->conversationIds->get(self::CHAT), Message::ofUser($this->recordingFactory->createAudio($audio, $format)));
 
         $execution = $this->agent->call($messages);
         $result = $execution->getResult();
