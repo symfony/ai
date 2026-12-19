@@ -11,13 +11,14 @@
 
 namespace Symfony\AI\Agent\Bridge\Firecrawl;
 
+use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\Clock\Clock;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
-use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * @author Guillaume Loulier <personal@guillaumeloulier.fr>
@@ -87,7 +88,7 @@ final class Firecrawl implements HasSourcesInterface
      */
     public function scrape(string $url): array
     {
-        $response = $this->httpClient->request('POST', \sprintf('%s/v1/scrape', $this->endpoint), [
+        $response = $this->httpClient->request('POST', \sprintf('%s/v2/scrape', $this->endpoint), [
             'auth_bearer' => $this->apiKey,
             'json' => [
                 'url' => $url,
@@ -99,51 +100,60 @@ final class Firecrawl implements HasSourcesInterface
 
         return [
             'url' => $url,
-            'markdown' => $scrapingPayload['data']['markdown'],
-            'html' => $scrapingPayload['data']['html'],
+            'markdown' => $scrapingPayload['data']['markdown'] ?? '',
+            'html' => $scrapingPayload['data']['html'] ?? '',
         ];
     }
 
     /**
+     * @param int $limit The maximum number of pages to crawl
+     *
      * @return array<int, array{
      *     url: string,
      *     markdown: string,
      *     html: string,
      * }>|array{}
      */
-    public function crawl(string $url): array
-    {
-        $response = $this->httpClient->request('POST', \sprintf('%s/v1/crawl', $this->endpoint), [
+    public function crawl(
+        string $url,
+        #[Schema(minimum: 1, maximum: 50)]
+        int $limit = 10,
+    ): array {
+        $response = $this->httpClient->request('POST', \sprintf('%s/v2/crawl', $this->endpoint), [
             'auth_bearer' => $this->apiKey,
             'json' => [
                 'url' => $url,
+                'limit' => $limit,
                 'scrapeOptions' => [
                     'formats' => ['markdown', 'html'],
                 ],
             ],
         ]);
 
-        $crawlingPayload = $response->toArray();
+        $crawlId = $response->toArray()['id'];
+        $statusUrl = \sprintf('%s/v2/crawl/%s', $this->endpoint, $crawlId);
 
-        $scrapingStatusRequest = fn (array $crawlingPayload): ResponseInterface => $this->httpClient->request('GET', \sprintf('%s/v1/crawl/%s', $this->endpoint, $crawlingPayload['id']), [
-            'auth_bearer' => $this->apiKey,
-        ]);
-
-        while ('scraping' === $scrapingStatusRequest($crawlingPayload)->toArray()['status']) {
-            usleep(500);
+        while ('scraping' === ($crawlingPayload = $this->requestCrawlStatus($statusUrl))['status']) {
+            Clock::get()->sleep(0.5);
         }
 
-        $scrapingPayload = $this->httpClient->request('GET', \sprintf('%s/v1/crawl/%s', $this->endpoint, $crawlingPayload['id']), [
-            'auth_bearer' => $this->apiKey,
-        ]);
+        if ('completed' !== $crawlingPayload['status']) {
+            throw new RuntimeException(\sprintf('The Firecrawl crawl "%s" of "%s" ended with the status "%s".', $crawlId, $url, $crawlingPayload['status']));
+        }
 
-        $finalPayload = $scrapingPayload->toArray();
+        $scrapedItems = $crawlingPayload['data'] ?? [];
 
-        return array_map(static fn (array $scrapedItem) => [
-            'url' => $scrapedItem['metadata']['og:url'],
-            'markdown' => $scrapedItem['markdown'],
-            'html' => $scrapedItem['html'],
-        ], $finalPayload['data']);
+        // a completed crawl larger than 10MB is split into several responses
+        while (\is_string($crawlingPayload['next'] ?? null) && '' !== $crawlingPayload['next']) {
+            $crawlingPayload = $this->requestCrawlStatus($crawlingPayload['next']);
+            $scrapedItems = [...$scrapedItems, ...$crawlingPayload['data'] ?? []];
+        }
+
+        return array_map(static fn (array $scrapedItem): array => [
+            'url' => $scrapedItem['metadata']['url'] ?? $scrapedItem['metadata']['sourceURL'] ?? '',
+            'markdown' => $scrapedItem['markdown'] ?? '',
+            'html' => $scrapedItem['html'] ?? '',
+        ], $scrapedItems);
     }
 
     /**
@@ -154,18 +164,26 @@ final class Firecrawl implements HasSourcesInterface
      */
     public function map(string $url): array
     {
-        $response = $this->httpClient->request('POST', \sprintf('%s/v1/map', $this->endpoint), [
+        $response = $this->httpClient->request('POST', \sprintf('%s/v2/map', $this->endpoint), [
             'auth_bearer' => $this->apiKey,
             'json' => [
                 'url' => $url,
             ],
         ]);
 
-        $mappingPayload = $response->toArray();
-
         return [
             'url' => $url,
-            'links' => $mappingPayload['links'],
+            'links' => array_map(static fn (array $link): string => $link['url'], $response->toArray()['links'] ?? []),
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function requestCrawlStatus(string $url): array
+    {
+        return $this->httpClient->request('GET', $url, [
+            'auth_bearer' => $this->apiKey,
+        ])->toArray();
     }
 }

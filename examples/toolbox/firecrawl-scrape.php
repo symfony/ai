@@ -28,7 +28,7 @@ $firecrawl = new Firecrawl(
 
 $toolbox = new Toolbox([$firecrawl], logger: logger());
 
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox);
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox);
 
 $messages = new MessageBag(Message::ofUser('Scrape the following URL: https://symfony.com/doc/current/setup.html then resume it in less than 200 words.'));
 $result = $agent->call($messages);

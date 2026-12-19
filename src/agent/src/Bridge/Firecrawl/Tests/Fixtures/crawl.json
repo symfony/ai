@@ -1,22 +1,19 @@
 {
-    "status": "scraping",
-    "total": 36,
-    "completed": 10,
-    "creditsUsed": 10,
-    "expiresAt": "2024-00-00T00:00:00.000Z",
-    "next": "https://api.firecrawl.dev/v1/crawl/123-456-789?skip=10",
+    "status": "completed",
+    "total": 2,
+    "completed": 2,
+    "creditsUsed": 2,
+    "expiresAt": "2026-01-01T00:00:00.000Z",
+    "next": null,
     "data": [
         {
-            "markdown": "[Firecrawl Docs home page![light logo](https://mintlify.s3-us-west-1.amazonaws.com/firecrawl/logo/light.svg)!...",
-            "html": "<!DOCTYPE html><html lang=\"en\" class=\"js-focus-visible lg:[--scroll-mt:9.5rem]\" data-js-focus-visible=\"\">...",
+            "markdown": "# Symfony Docs",
+            "html": "<!DOCTYPE html><html lang=\"en\"><body><h1>Symfony Docs</h1></body></html>",
             "metadata": {
-                "title": "Build a 'Chat with website' using Groq Llama 3 | Firecrawl",
+                "title": "Symfony Docs",
                 "language": "en",
-                "sourceURL": "https://docs.firecrawl.dev/learn/rag-llama3",
-                "description": "Learn how to use Firecrawl, Groq Llama 3, and Langchain to build a 'Chat with your website' bot.",
-                "ogLocaleAlternate": [],
-                "statusCode": 200,
-                "og:url": "https://www.symfony.com"
+                "sourceURL": "https://www.symfony.com/doc",
+                "statusCode": 200
             }
         }
     ]

@@ -1,3 +1,9 @@
 {
-    "status": "scraping"
+    "status": "scraping",
+    "total": 2,
+    "completed": 0,
+    "creditsUsed": 0,
+    "expiresAt": "2026-01-01T00:00:00.000Z",
+    "next": "https://127.0.0.1:3002/v2/crawl/123-456-789?skip=0",
+    "data": []
 }

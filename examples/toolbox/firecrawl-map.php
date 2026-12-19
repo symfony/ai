@@ -28,7 +28,7 @@ $firecrawl = new Firecrawl(
 
 $toolbox = new Toolbox([$firecrawl], logger: logger());
 
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox);
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox);
 
 $messages = new MessageBag(Message::ofUser('Retrieve all the links from https://symfony.com then list only the ones related to the Messenger component.'));
 $result = $agent->call($messages);

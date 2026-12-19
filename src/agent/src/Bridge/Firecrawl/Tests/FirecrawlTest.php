@@ -13,11 +13,15 @@ namespace Symfony\AI\Agent\Bridge\Firecrawl\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Firecrawl\Firecrawl;
+use Symfony\AI\Agent\Exception\RuntimeException;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
 final class FirecrawlTest extends TestCase
 {
+    use ClockSensitiveTrait;
+
     public function testSearch()
     {
         $response = JsonMockResponse::fromFile(__DIR__.'/Fixtures/search.json');
@@ -94,9 +98,8 @@ final class FirecrawlTest extends TestCase
 
     public function testScrape()
     {
-        $httpClient = new MockHttpClient([
-            JsonMockResponse::fromFile(__DIR__.'/Fixtures/scrape.json'),
-        ]);
+        $response = JsonMockResponse::fromFile(__DIR__.'/Fixtures/scrape.json');
+        $httpClient = new MockHttpClient($response);
 
         $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
 
@@ -106,43 +109,133 @@ final class FirecrawlTest extends TestCase
         $this->assertNotEmpty($scrapingResult['markdown']);
         $this->assertNotEmpty($scrapingResult['html']);
         $this->assertSame(1, $httpClient->getRequestsCount());
+
+        $this->assertSame('POST', $response->getRequestMethod());
+        $this->assertSame('https://127.0.0.1:3002/v2/scrape', $response->getRequestUrl());
+        $this->assertContains('Authorization: Bearer test', $response->getRequestOptions()['headers']);
+        $this->assertSame([
+            'url' => 'https://www.symfony.com',
+            'formats' => ['markdown', 'html'],
+        ], json_decode($response->getRequestOptions()['body'], true));
     }
 
     public function testCrawl()
     {
-        $httpClient = new MockHttpClient([
+        $clock = self::mockTime();
+        $startedAt = $clock->now();
+
+        $responses = [
             JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-wait.json'),
             JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-status.json'),
             JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-status-done.json'),
             JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl.json'),
-        ]);
+        ];
+        $httpClient = new MockHttpClient($responses);
 
         $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
 
         $scrapingResult = $firecrawl->crawl('https://www.symfony.com');
 
-        $this->assertCount(1, $scrapingResult);
-        $this->assertNotEmpty($scrapingResult[0]);
-
-        $firstItem = $scrapingResult[0];
-        $this->assertSame('https://www.symfony.com', $firstItem['url']);
-        $this->assertNotEmpty($firstItem['markdown']);
-        $this->assertNotEmpty($firstItem['html']);
+        $this->assertSame([
+            [
+                'url' => 'https://www.symfony.com',
+                'markdown' => '# Symfony',
+                'html' => '<!DOCTYPE html><html lang="en"><body><h1>Symfony</h1></body></html>',
+            ],
+            [
+                'url' => 'https://www.symfony.com/doc',
+                'markdown' => '# Symfony Docs',
+                'html' => '<!DOCTYPE html><html lang="en"><body><h1>Symfony Docs</h1></body></html>',
+            ],
+        ], $scrapingResult);
         $this->assertSame(4, $httpClient->getRequestsCount());
+        $this->assertEquals($startedAt->modify('+500 milliseconds'), $clock->now());
+
+        $this->assertSame('POST', $responses[0]->getRequestMethod());
+        $this->assertSame('https://127.0.0.1:3002/v2/crawl', $responses[0]->getRequestUrl());
+        $this->assertSame([
+            'url' => 'https://www.symfony.com',
+            'limit' => 10,
+            'scrapeOptions' => [
+                'formats' => ['markdown', 'html'],
+            ],
+        ], json_decode($responses[0]->getRequestOptions()['body'], true));
+
+        $this->assertSame('GET', $responses[1]->getRequestMethod());
+        $this->assertSame('https://127.0.0.1:3002/v2/crawl/123-456-789', $responses[1]->getRequestUrl());
+        $this->assertSame('https://127.0.0.1:3002/v2/crawl/123-456-789', $responses[2]->getRequestUrl());
+
+        // the rest of a large result is read from the "next" url of the completed crawl
+        $this->assertSame('GET', $responses[3]->getRequestMethod());
+        $this->assertSame('https://127.0.0.1:3002/v2/crawl/123-456-789?skip=1', $responses[3]->getRequestUrl());
+        $this->assertContains('Authorization: Bearer test', $responses[3]->getRequestOptions()['headers']);
+    }
+
+    public function testCrawlWithoutScrapedPages()
+    {
+        $httpClient = new MockHttpClient([
+            JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-wait.json'),
+            new JsonMockResponse(['status' => 'completed', 'total' => 0, 'completed' => 0, 'next' => null, 'data' => []]),
+        ]);
+
+        $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
+
+        $this->assertSame([], $firecrawl->crawl('https://www.symfony.com'));
+        $this->assertSame(2, $httpClient->getRequestsCount());
+    }
+
+    public function testCrawlWithLimit()
+    {
+        $response = JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-wait.json');
+        $httpClient = new MockHttpClient([
+            $response,
+            new JsonMockResponse(['status' => 'completed', 'total' => 0, 'completed' => 0, 'next' => null, 'data' => []]),
+        ]);
+
+        $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
+        $firecrawl->crawl('https://www.symfony.com', 3);
+
+        $this->assertSame(3, json_decode($response->getRequestOptions()['body'], true)['limit']);
+    }
+
+    public function testCrawlThrowsWhenTheCrawlFails()
+    {
+        $httpClient = new MockHttpClient([
+            JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-wait.json'),
+            new JsonMockResponse(['status' => 'failed', 'total' => 0, 'completed' => 0, 'data' => []]),
+        ]);
+
+        $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The Firecrawl crawl "123-456-789" of "https://www.symfony.com" ended with the status "failed".');
+
+        $firecrawl->crawl('https://www.symfony.com');
     }
 
     public function testMap()
     {
-        $httpClient = new MockHttpClient([
-            JsonMockResponse::fromFile(__DIR__.'/Fixtures/map.json'),
-        ]);
+        $response = JsonMockResponse::fromFile(__DIR__.'/Fixtures/map.json');
+        $httpClient = new MockHttpClient($response);
 
         $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
 
         $mapping = $firecrawl->map('https://www.symfony.com');
 
-        $this->assertSame('https://www.symfony.com', $mapping['url']);
-        $this->assertCount(5, $mapping['links']);
+        $this->assertSame([
+            'url' => 'https://www.symfony.com',
+            'links' => [
+                'https://firecrawl.dev',
+                'https://www.firecrawl.dev/pricing',
+                'https://www.firecrawl.dev/blog',
+                'https://www.firecrawl.dev/playground',
+                'https://www.firecrawl.dev/smart-crawl',
+            ],
+        ], $mapping);
         $this->assertSame(1, $httpClient->getRequestsCount());
+
+        $this->assertSame('POST', $response->getRequestMethod());
+        $this->assertSame('https://127.0.0.1:3002/v2/map', $response->getRequestUrl());
+        $this->assertSame(['url' => 'https://www.symfony.com'], json_decode($response->getRequestOptions()['body'], true));
     }
 }

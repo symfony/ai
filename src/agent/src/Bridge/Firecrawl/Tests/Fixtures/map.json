@@ -1,10 +1,23 @@
 {
-    "status": "success",
+    "success": true,
     "links": [
-        "https://firecrawl.dev",
-        "https://www.firecrawl.dev/pricing",
-        "https://www.firecrawl.dev/blog",
-        "https://www.firecrawl.dev/playground",
-        "https://www.firecrawl.dev/smart-crawl"
+        {
+            "url": "https://firecrawl.dev",
+            "title": "Firecrawl",
+            "description": "Turn websites into LLM-ready data"
+        },
+        {
+            "url": "https://www.firecrawl.dev/pricing",
+            "title": "Pricing"
+        },
+        {
+            "url": "https://www.firecrawl.dev/blog"
+        },
+        {
+            "url": "https://www.firecrawl.dev/playground"
+        },
+        {
+            "url": "https://www.firecrawl.dev/smart-crawl"
+        }
     ]
 }

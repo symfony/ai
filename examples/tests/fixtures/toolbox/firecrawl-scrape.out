@@ -1,8 +1,9 @@
-The page explains how to install and start with Symfony. Key points:
+### Symfony setup summary
 
-- Requirements: PHP 8.4+ with common extensions (ctype, iconv, PCRE, Session, SimpleXML, Tokenizer) and Composer. Installing the optional Symfony CLI is recommended—it provides tools (e.g., symfony check:requirements).
-- Creating projects: use symfony new (with --webapp for full web stack) or composer create-project; you can pick specific, LTS, or next versions. A --demo option creates the Symfony Demo app for learning.
-- Existing projects: clone the repo, run composer install, adjust .env, and use php bin/console about to inspect the project.
-- Running apps: in production use Nginx/Apache; for development use the Symfony local server (symfony server:start / symfony serve -d), with commands to open the app automatically.
-- Packages: use Composer and Symfony Flex (recipes, packs) to automate setup. Check dependencies with symfony check:security (or composer audit in CI).
-- Links to Docker integration, web server configuration, permissions, upgrades, and more are provided.
+Symfony requires **PHP 8.4+**, Composer, and several standard PHP extensions. The Symfony CLI is optional but recommended; it can verify system requirements and run a local development server.
+
+Create a web application with `symfony new my_project --webapp`, or a smaller API/microservice project with `symfony new my_project`. Composer can be used instead. To set up an existing project, clone it and run `composer install`; you may also need to configure `.env` and project-specific services.
+
+For local development, start the CLI server with `symfony server:start` or `symfony serve -d`. Production deployments should use a configured server such as Nginx or Apache. Docker is also supported.
+
+Symfony Flex automates package setup through recipes; packs group related dependencies. Regularly check dependencies for vulnerabilities with `symfony check:security` or, in CI, `composer audit`. You can choose stable, LTS, or development versions when creating projects. The Symfony Demo application is available as a learning example.
