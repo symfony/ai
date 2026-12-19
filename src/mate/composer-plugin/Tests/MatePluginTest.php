@@ -103,18 +103,55 @@ final class MatePluginTest extends TestCase
         }
     }
 
+    public function testRunsDiscoverFromConfiguredComposerBinDir()
+    {
+        $hostRoot = $this->createFixtureProject();
+        $projectRoot = $this->createInitializedProject('bin');
+
+        try {
+            $output = $this->runPluginInFixture($hostRoot, $projectRoot);
+
+            $this->assertStringContainsString('MATE-DISCOVER-RAN', $output);
+            $this->assertStringNotContainsString('vendor/bin/mate init', $output);
+        } finally {
+            $this->removeDirectory($hostRoot);
+            $this->removeDirectory($projectRoot);
+        }
+    }
+
+    public function testSuggestsInitWithTheConfiguredComposerBinDir()
+    {
+        $hostRoot = $this->createFixtureProject();
+        $projectRoot = $this->createInitializedProject('bin');
+        unlink($projectRoot.'/mate/extensions.php');
+
+        try {
+            $output = $this->runPluginInFixture($hostRoot, $projectRoot);
+
+            $this->assertStringContainsString('bin/mate init', $output);
+            $this->assertStringNotContainsString('vendor/bin/mate init', $output);
+        } finally {
+            $this->removeDirectory($hostRoot);
+            $this->removeDirectory($projectRoot);
+        }
+    }
+
     /**
-     * The plugin only looks for mate/extensions.php and vendor/bin/mate under the root.
+     * The plugin looks for mate/extensions.php and the Mate binary in Composer's bin-dir under the root.
      */
-    private function createInitializedProject(): string
+    private function createInitializedProject(string $binDir = 'vendor/bin'): string
     {
         $projectRoot = sys_get_temp_dir().'/mate-plugin-project-'.uniqid();
         mkdir($projectRoot.'/mate', 0755, true);
-        mkdir($projectRoot.'/vendor/bin', 0755, true);
+        mkdir($projectRoot.'/'.$binDir, 0755, true);
 
-        file_put_contents($projectRoot.'/composer.json', json_encode(['name' => 'fixture/mate-plugin-project']));
+        $composerJson = ['name' => 'fixture/mate-plugin-project'];
+        if ('vendor/bin' !== $binDir) {
+            $composerJson['config'] = ['bin-dir' => $binDir];
+        }
+        file_put_contents($projectRoot.'/composer.json', json_encode($composerJson));
         file_put_contents($projectRoot.'/mate/extensions.php', "<?php\nreturn [];\n");
-        file_put_contents($projectRoot.'/vendor/bin/mate', "#!/usr/bin/env php\n<?php\necho 'MATE-DISCOVER-RAN';\n");
+        file_put_contents($projectRoot.'/'.$binDir.'/mate', "#!/usr/bin/env php\n<?php\necho 'MATE-DISCOVER-RAN';\n");
 
         return $projectRoot;
     }

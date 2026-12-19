@@ -239,7 +239,7 @@ Symfony\AI\Mate\Exception\SkillNotFoundException: final class extends Symfony\AI
 Symfony\AI\Mate\Invocation\ArgumentCaster: final class
 Symfony\AI\Mate\Invocation\ArgumentCaster::build(): public function build(ReflectionMethod $method, array $arguments): array
 Symfony\AI\Mate\Invocation\HandlerInvoker: final class
-Symfony\AI\Mate\Invocation\HandlerInvoker::__construct(): public function __construct(Psr\Container\ContainerInterface $container, Symfony\AI\Mate\Invocation\ArgumentCaster|null $caster = null)
+Symfony\AI\Mate\Invocation\HandlerInvoker::__construct(): public function __construct(Psr\Container\ContainerInterface $container, Symfony\AI\Mate\Invocation\ArgumentCaster|null $caster = null, string $invocation = 'vendor/bin/mate')
 Symfony\AI\Mate\Invocation\HandlerInvoker::call(): public function call(string $className, string $methodName, array $arguments): mixed
 Symfony\AI\Mate\Invocation\ResourceReader: final class
 Symfony\AI\Mate\Invocation\ResourceReader::__construct(): public function __construct(Symfony\AI\Mate\Discovery\CapabilityRegistry $registry, Symfony\AI\Mate\Invocation\HandlerInvoker $handlerInvoker)

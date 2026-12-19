@@ -4,7 +4,7 @@ description: >-
   Resolve which dependency versions are actually installed, from composer show and
   composer.lock, when diagnosing version-specific behavior such as a method, argument or
   class that does not exist in the release that is really running. For the PHP runtime
-  itself (version, OS, loaded extensions) use the php-environment-check skill instead.
+  itself (version, OS, loaded extensions) use the mate-php-environment-check skill instead.
 ---
 
 # System Information
@@ -17,12 +17,12 @@ class that does not exist in the release that is actually installed.
 
 | Need | Use |
 |---|---|
-| PHP version, OS, OS family, loaded extensions | `php-environment-check` skill |
+| PHP version, OS, OS family, loaded extensions | `mate-php-environment-check` skill |
 | Installed version of a package | `composer show <vendor/package>` |
 | Installed versions of a family of packages | `composer show '<vendor>/<prefix>*'` |
 | Authoritative record of every installed version | `composer.lock` (`packages` / `packages-dev`) |
 
-The `php-environment-check` skill reports the runtime only, it does **not** return
+The `mate-php-environment-check` skill reports the runtime only, it does **not** return
 package versions. Use Composer for those.
 
 ## Resolving package versions
