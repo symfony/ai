@@ -92,6 +92,7 @@ use Symfony\AI\Platform\Bridge\HuggingFace\Factory as HuggingFaceFactory;
 use Symfony\AI\Platform\Bridge\LmStudio\Factory as LmStudioFactory;
 use Symfony\AI\Platform\Bridge\MiniMax\Factory as MiniMaxFactory;
 use Symfony\AI\Platform\Bridge\MiniMax\MiniMaxJobClient;
+use Symfony\AI\Platform\Bridge\Mistral\Batch\JobClient as MistralJobClient;
 use Symfony\AI\Platform\Bridge\Mistral\Factory as MistralFactory;
 use Symfony\AI\Platform\Bridge\Ollama\Factory as OllamaFactory;
 use Symfony\AI\Platform\Bridge\OpenAi\Batch\JobClient as OpenAiJobClient;
@@ -1142,6 +1143,17 @@ final class AiBundle extends AbstractBundle
                 ->addTag('ai.platform', ['name' => $platformName]);
 
             $container->setDefinition($platformId, $definition);
+
+            $jobClientId = 'ai.platform.job_client.'.$platformName;
+            $container->setDefinition($jobClientId, (new Definition(MistralJobClient::class))
+                ->setFactory(MistralFactory::class.'::createJobClient')
+                ->setArguments([
+                    $platform['api_key'],
+                    new Reference($platform['http_client'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    $platform['base_url'],
+                ])
+                ->addTag('ai.platform.job_client', ['key' => $platformName]));
+            $container->registerAliasForArgument($jobClientId, JobClientInterface::class, str_replace('.', '_', $platformName));
 
             return;
         }

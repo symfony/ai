@@ -12,12 +12,16 @@
 namespace Symfony\AI\Platform\Bridge\Mistral\Tests\Llm;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Bridge\Mistral\Batch\JobClient;
 use Symfony\AI\Platform\Bridge\Mistral\Llm\ResultConverter;
 use Symfony\AI\Platform\Bridge\Mistral\Mistral;
+use Symfony\AI\Platform\Exception\BadRequestException;
 use Symfony\AI\Platform\Exception\ExceedContextSizeException;
+use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\FinishReason\FinishReasonCase;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
+use Symfony\AI\Platform\Result\JobResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\Stream\Delta\MetadataDelta;
@@ -250,6 +254,53 @@ final class ResultConverterTest extends TestCase
 
         $this->assertInstanceOf(TextResult::class, $result);
         $this->assertSame('Hello world', $result->getContent());
+    }
+
+    public function testItConvertsABatchSubmissionIntoAJob()
+    {
+        $httpResponse = (new MockHttpClient(new JsonMockResponse([
+            'id' => '2ef2b184-f653-4ae0-af4d-54d2cf57d0c3',
+            'object' => 'batch',
+            'endpoint' => '/v1/chat/completions',
+            'model' => 'mistral-small-latest',
+            'status' => 'QUEUED',
+        ])))->request('POST', 'https://api.mistral.ai/v1/batch/jobs');
+
+        $result = (new ResultConverter('mistral-eu'))->convert(new RawHttpResult($httpResponse), ['batch' => true]);
+
+        $this->assertInstanceOf(JobResult::class, $result);
+
+        $handle = $result->getContent();
+
+        $this->assertSame('2ef2b184-f653-4ae0-af4d-54d2cf57d0c3', $handle->getId());
+        $this->assertSame('mistral-eu', $handle->getProvider());
+        $this->assertSame(JobClient::KIND, $handle->get('kind'));
+        $this->assertSame('/v1/chat/completions', $handle->get('endpoint'));
+        $this->assertSame(JobClient::DEFAULT_MAX_DURATION, $handle->getMaxDuration());
+        $this->assertSame(JobClient::DEFAULT_POLL_INTERVAL, $handle->getPollInterval());
+    }
+
+    public function testItFailsWhenABatchSubmissionCarriesNoIdentifier()
+    {
+        $httpResponse = (new MockHttpClient(new JsonMockResponse(['object' => 'batch'])))->request('POST', 'https://api.mistral.ai/v1/batch/jobs');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The Mistral response does not contain a batch identifier.');
+
+        (new ResultConverter())->convert(new RawHttpResult($httpResponse), ['batch' => true]);
+    }
+
+    public function testItReportsAnErrorOnABatchSubmission()
+    {
+        $httpResponse = (new MockHttpClient(new JsonMockResponse(
+            ['detail' => [['type' => 'value_error', 'loc' => ['body', 'job_in'], 'msg' => 'Value error, Model must be provided']]],
+            ['http_code' => 422],
+        )))->request('POST', 'https://api.mistral.ai/v1/batch/jobs');
+
+        $this->expectException(BadRequestException::class);
+        $this->expectExceptionMessage('Value error, Model must be provided');
+
+        (new ResultConverter())->convert(new RawHttpResult($httpResponse), ['batch' => true]);
     }
 
     private function httpResponseStub(): ResponseInterface
