@@ -134,6 +134,12 @@ final class TypeInfoDescriber implements ObjectDescriberInterface, PropertyDescr
 
                 $items = $this->getTypeSchema($type->getCollectionValueType());
 
+                // A string-keyed map (array<string, V>) is a JSON object, not an array
+                $keyType = $type->getCollectionKeyType();
+                if (!$type->isList() && $keyType->isIdentifiedBy(TypeIdentifier::STRING) && !$keyType->isIdentifiedBy(TypeIdentifier::INT)) {
+                    return ['type' => 'object'] + ($items ? ['additionalProperties' => $items] : []);
+                }
+
                 return ['type' => 'array'] + ($items ? ['items' => $items] : []);
 
             case $type->isIdentifiedBy(TypeIdentifier::OBJECT):
