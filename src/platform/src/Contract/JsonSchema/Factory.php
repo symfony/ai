@@ -108,12 +108,15 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
             $propertyInfoExtractor ?? self::createPropertyInfoExtractor($classMetadataFactory),
             new ShortNameDefinitionPolicy(),
             $classSchemaResolvers ?? [new NativeClassSchemaResolver()],
-            propertySchemaEnrichers: [...$propertySchemaEnrichers, new RequiredPropertyEnricher()],
-            definitionProcessors: $definitionProcessors ?? [],
-            classDiscriminatorResolver: new ClassDiscriminatorFromClassMetadata($classMetadataFactory),
-            typeResolver: $typeResolver,
+            [],
+            [...$propertySchemaEnrichers, new RequiredPropertyEnricher()],
+            $definitionProcessors ?? [],
+            null,
+            null,
+            new ClassDiscriminatorFromClassMetadata($classMetadataFactory),
+            $typeResolver,
         );
-        $this->config = new Configuration(new Dialect('#/$defs/', NullSyntax::Union, supportsConst: false), allowExtraAttributes: false, direction: Direction::Input);
+        $this->config = self::createConfigurationFor(new Dialect('#/$defs/', NullSyntax::Union, false), []);
     }
 
     public function buildParameters(string $className, string $methodName, array $context = []): ?array
@@ -191,7 +194,15 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
             return $this->config;
         }
 
-        return new Configuration($this->config->dialect, $groups, allowExtraAttributes: false, direction: Direction::Input);
+        return self::createConfigurationFor($this->config->dialect, $groups);
+    }
+
+    /**
+     * @param list<string> $groups
+     */
+    private static function createConfigurationFor(?Dialect $dialect, array $groups): Configuration
+    {
+        return new Configuration($dialect, $groups, null, [], false, null, null, null, null, Direction::Input);
     }
 
     /**
