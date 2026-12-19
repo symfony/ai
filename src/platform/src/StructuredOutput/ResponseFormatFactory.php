@@ -76,5 +76,14 @@ final class ResponseFormatFactory implements ResponseFormatFactoryInterface
         if (isset($schema['items']) && \is_array($schema['items'])) {
             $this->requireAllProperties($schema['items']);
         }
+
+        if (isset($schema['$defs']) && \is_array($schema['$defs'])) {
+            foreach ($schema['$defs'] as &$definition) {
+                if (\is_array($definition)) {
+                    $this->requireAllProperties($definition);
+                }
+            }
+            unset($definition);
+        }
     }
 }
