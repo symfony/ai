@@ -1,28 +1,27 @@
 {% import '_message.html.twig' as msg %}
+{% import 'speech/_reply.html.twig' as speech %}
 
-<section class="chat" {{ attributes.defaults(stimulus_controller('speech')) }}>
-    {{ include('_chat_header.html.twig', { demo: demos.speech }) }}
+<section class="chat" {{ attributes.defaults(stimulus_controller('agents/speech')) }}>
+    {{ include('_chat_header.html.twig', { group: 'agents', mode: 'speech', icon: 'microphone', name: 'Speech', description: 'Talk to the other demos, which it asks as subagents', model: 'whisper-1 · gpt-6-luna · gpt-4o-mini-tts' }) }}
     <div id="chat-body" class="chat-body">
+        {# Kept across re-renders, so the connection to the Mercure hub stays open #}
+        <div id="speech-stream" data-live-ignore>{{ turbo_stream_from(this.topic) }}</div>
         {% for message in this.messages %}
             {% if 'user' == message.role.value %}
-                {% include '_message.html.twig' with { message, latest: loop.last } %}
+                {% set question = message %}
             {% else %}
-                <div class="message message-bot">
-                    <span class="bot avatar">{{ ux_icon('bot') }}</span>
-                    <audio class="message-audio" controls {{ loop.last ? 'autoplay' }} src="{{ message.metadata.get('speech') }}"></audio>
-                </div>
+                {{ speech.turn(question, message, loop.last) }}
             {% endif %}
         {% else %}
-            {{ msg.welcome('Speech Bot', 'Hit the button below to start talking, and again to stop. I transcribe what you say, ask my subagent about Symfony news if needed, and read the answer back to you.') }}
+            {{ msg.welcome('Talk to the other demos', 'Hit the button below to start talking, and again to stop. I transcribe what you say, ask the blog, Wikipedia, YouTube, movie or recipe agents if needed, and read the answer back to you.') }}
         {% endfor %}
-        <div id="loading-message" class="d-none">
-            {{ msg.user([{text:'Converting your speech to text ...'}], true) }}
-            {{ msg.bot('The Bot is looking for an answer ...', true) }}
-        </div>
+        {% if this.replying %}
+            {{ speech.answering(this.conversationId) }}
+        {% endif %}
     </div>
     <div class="chat-composer">
         <div class="chat-controls">
-            <button id="micro-start" class="button button-primary button-lg" type="button">
+            <button id="micro-start" class="button button-primary button-lg{{ this.replying ? ' d-none' }}" type="button">
                 {{ ux_icon('microphone') }}
                 Say something
             </button>
@@ -30,9 +29,9 @@
                 {{ ux_icon('microphone-mute') }}
                 Stop
             </button>
-            <button id="bot-thinking" class="button button-muted button-lg d-none" type="button" disabled>
+            <button id="bot-thinking" class="button button-muted button-lg{{ not this.replying ? ' d-none' }}" type="button" disabled>
                 {{ ux_icon('timer') }}
-                Bot is thinking
+                Thinking
             </button>
         </div>
         <p id="micro-error" class="small text-danger text-center mt-2 mb-0" hidden></p>

@@ -1,97 +1,87 @@
 <section id="crop-component" class="chat" {{ attributes }}>
-    {{ include('_chat_header.html.twig', { demo: demos.crop, reset_label: 'Reset' }) }}
+    {{ include('_chat_header.html.twig', { group: 'multimodal', mode: 'crop', icon: 'crop', name: 'Smart Image Cropping', description: 'Object detection keeps what matters in the crop', model: 'facebook/detr-resnet-50' }) }}
     <div id="chat-body" class="chat-body chat-body-panel">
-        <div class="crop-panel">
-            {% set selectedPreset = this.selectedPreset %}
-            {% set originalSrc = selectedPreset ? asset('images/samples/' ~ selectedPreset.file) : imageData %}
+        {% set selectedPreset = this.selectedPreset %}
+        {% set originalSrc = selectedPreset ? asset('images/samples/' ~ selectedPreset.file) : imageData %}
 
-            {% if not croppedImage %}
-                <div data-loading="action(crop)|hide">
-                    {% set form = this.form %}
-                    {{ form_start(form, {
-                        attr: {
-                            'data-action': 'live#action:prevent',
-                            'data-live-action-param': 'crop',
-                            'data-model': 'norender|*'
-                        }
-                    }) }}
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-6">
-                                {{ form_row(form.originalImage, {row_attr: {'data-live-ignore': true}}) }}
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Demo image</label>
-                                <div class="d-flex gap-1">
-                                    {% for preset in this.presets %}
-                                        <button type="button"
-                                                class="btn p-0 border border-3 {{ presetId == preset.id ? 'border-primary' : 'border-transparent' }} flex-fill"
-                                                style="min-width: 0;"
-                                                title="{{ preset.label }} - {{ preset.scenario }}"
-                                                {{ live_action('selectPreset', {id: preset.id}) }}>
-                                            <img src="{{ asset('images/samples/' ~ preset.file) }}"
-                                                 alt="{{ preset.label }}"
-                                                 style="display: block; width: 100%; height: 56px; object-fit: cover;" />
-                                        </button>
-                                    {% endfor %}
-                                </div>
-                                {% if selectedPreset %}
-                                    <div class="small text-muted mt-1">
-                                        Image by {{ selectedPreset.author }} -
-                                        <a href="{{ selectedPreset.licenseUrl }}" target="_blank" rel="noopener">{{ selectedPreset.license }}</a> -
-                                        <a href="{{ selectedPreset.sourceUrl }}" target="_blank" rel="noopener">source on Wikimedia Commons</a>
-                                    </div>
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-6 inline-radios">
-                                {{ form_row(form.ratio) }}
-                            </div>
-                            <div class="col-md-6 inline-radios">
-                                {{ form_row(form.width) }}
-                            </div>
-                        </div>
-                        <div class="text-center">
-                            <button class="btn btn-primary btn-lg" {{ this.hasImage ? '' : 'disabled' }}>
-                                {{ ux_icon('crop') }}
-                                Crop My Image!
-                            </button>
-                        </div>
-                    {{ form_end(form) }}
-                </div>
-            {% else %}
-                <div data-loading="action(crop)|hide">
-                    <div class="row text-start">
-                        <div class="col-md-6">
-                            <h5>Original Image</h5>
-                            <div class="bg-body-secondary rounded-4 text-center p-3">
-                                <img src="{{ originalSrc }}" alt="Original Image" class="img-fluid mt-2" />
-                                {% if selectedPreset %}
-                                    <div class="small text-muted mt-2">
-                                        Image by {{ selectedPreset.author }} -
-                                        <a href="{{ selectedPreset.licenseUrl }}" target="_blank" rel="noopener">{{ selectedPreset.license }}</a> -
-                                        <a href="{{ selectedPreset.sourceUrl }}" target="_blank" rel="noopener">source on Wikimedia Commons</a>
-                                    </div>
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <h5>Cropped Image</h5>
-                            <div class="bg-body-secondary rounded-4 text-center p-3">
-                                <img src="{{ croppedImage }}" alt="Cropped Image" class="img-fluid mt-2" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            {% endif %}
-
-            <div data-loading="action(crop)|show" class="crop-loading text-center py-5">
-                <div class="spinner-border text-primary mb-4" role="status" style="width: 5rem; height: 5rem;">
-                    <span class="visually-hidden">Cropping...</span>
-                </div>
-                <h4 class="text-muted mb-2">Analyzing your image…</h4>
-                <p class="text-secondary small m-0">Finding the most relevant area to crop</p>
+        <div id="welcome" class="message message-bot">
+            <span class="bot avatar">{{ ux_icon('bot') }}</span>
+            <div class="welcome-content">
+                <h4>Crop on what matters</h4>
+                <p>Drop a picture or pick one of ours, choose the ratio and size - object detection finds what is relevant, and the crop keeps it.</p>
             </div>
         </div>
+
+        {% set form = this.form %}
+        {{ form_start(form, { attr: {
+            class: 'crop-form',
+            'data-action': 'live#action:prevent',
+            'data-live-action-param': 'crop',
+            'data-model': 'norender|*',
+        } }) }}
+            <div class="crop-dropzone" data-live-ignore>
+                {{ form_widget(form.originalImage) }}
+            </div>
+
+            <div class="crop-presets">
+                <span class="crop-label">Or pick a demo image</span>
+                <div class="image-edit-presets">
+                    {% for preset in this.presets %}
+                        <button type="button" class="image-edit-preset{{ presetId == preset.id ? ' is-selected' }}" title="{{ preset.label }} - {{ preset.scenario }}" {{ live_action('selectPreset', { id: preset.id }) }}>
+                            <img src="{{ asset('images/samples/' ~ preset.file) }}" alt="{{ preset.label }}">
+                        </button>
+                    {% endfor %}
+                </div>
+                {% if selectedPreset %}
+                    <p class="crop-credit">
+                        Image by {{ selectedPreset.author }} &middot;
+                        <a href="{{ selectedPreset.licenseUrl }}" target="_blank" rel="noopener">{{ selectedPreset.license }}</a> &middot;
+                        <a href="{{ selectedPreset.sourceUrl }}" target="_blank" rel="noopener">source on Wikimedia Commons</a>
+                    </p>
+                {% endif %}
+            </div>
+
+            <div class="crop-controls">
+                {% for field in [form.ratio, form.width] %}
+                    <fieldset class="crop-choices">
+                        <legend class="crop-label">{{ field.vars.label ?? field.vars.name|capitalize }}</legend>
+                        {% for choice in field %}
+                            <label class="crop-chip">
+                                <input type="radio" class="visually-hidden" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}" {{ choice.vars.checked ? 'checked' }}>{{ choice.vars.label }}
+                            </label>
+                        {% endfor %}
+                    </fieldset>
+                {% endfor %}
+                <button class="crop-submit" {{ this.hasImage ? '' : 'disabled' }} data-loading="action(crop)|addAttribute(disabled)">
+                    {{ ux_icon('crop') }}Crop
+                </button>
+            </div>
+            {% do form.ratio.setRendered %}
+            {% do form.width.setRendered %}
+        {{ form_end(form) }}
+
+        <div class="message message-bot crop-loading" data-loading="action(crop)|show">
+            <span class="bot avatar">{{ ux_icon('bot') }}</span>
+            <div class="bot-message loading">
+                <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
+                <i>Finding the most relevant area to crop ...</i>
+            </div>
+        </div>
+
+        {% if croppedImage %}
+            <div class="message message-bot" data-loading="action(crop)|hide">
+                <span class="bot avatar">{{ ux_icon('bot') }}</span>
+                <div class="crop-result">
+                    <figure>
+                        <img src="{{ originalSrc }}" alt="Original Image">
+                        <figcaption>Original Image</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="{{ croppedImage }}" alt="Cropped Image">
+                        <figcaption>Cropped Image</figcaption>
+                    </figure>
+                </div>
+            </div>
+        {% endif %}
     </div>
 </section>

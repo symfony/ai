@@ -11,7 +11,7 @@
 
 namespace App\DataFixtures;
 
-use App\Movies\Movie;
+use App\Structured\Movies\Movie;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;

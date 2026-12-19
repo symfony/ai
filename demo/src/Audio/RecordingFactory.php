@@ -17,7 +17,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * Creates an {@see Audio} from a recording of assets/lib/audio_recorder.js, backed by a temporary file until the request ends.
+ * Writes a recording of assets/lib/audio_recorder.js to a temporary file for speech-to-text, removed when the request ends.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
@@ -43,21 +43,18 @@ final class RecordingFactory
     }
 
     /**
-     * @param string $audio  base64 encoded recording
-     * @param string $format MIME type of the recording, codec parameters included
-     *
      * @throws \InvalidArgumentException if the format is not supported
      */
-    public function createAudio(string $audio, string $format): Audio
+    public function toFile(Audio $recording): Audio
     {
-        $extension = self::EXTENSIONS[strtok($format, ';')] ?? null;
+        $extension = self::EXTENSIONS[strtok($recording->getFormat(), ';')] ?? null;
         if (null === $extension) {
-            throw new \InvalidArgumentException(\sprintf('Recordings in "%s" format are not supported.', $format));
+            throw new \InvalidArgumentException(\sprintf('Recordings in "%s" format are not supported.', $recording->getFormat()));
         }
 
         $path = $this->filesystem->tempnam(sys_get_temp_dir(), 'recording-', '.'.$extension);
         $this->paths[] = $path;
-        $this->filesystem->dumpFile($path, base64_decode($audio, true) ?: '');
+        $this->filesystem->dumpFile($path, $recording->asBinary());
 
         return Audio::fromFile($path);
     }

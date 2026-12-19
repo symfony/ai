@@ -1,0 +1,52 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Agents/Speech/Responder.php' %}
+
+{% block what %}
+    <p>A voice agent that knows little on its own. It passes your question to other agents of this app as subagents and reads their answer out loud.</p>
+{% endblock %}
+
+{% block extra %}
+    <section class="drawer-section">
+        <h3>Sits on top of</h3>
+        <ul class="drawer-stack">
+            <li><strong>symfony_blog</strong><span><code>agent: 'blog'</code></span></li>
+            <li><strong>wikipedia</strong><span><code>agent: 'wikipedia'</code></span></li>
+            <li><strong>youtube</strong><span><code>agent: 'youtube_research'</code></span></li>
+            <li><strong>movies</strong><span><code>agent: 'movies'</code></span></li>
+            <li><strong>recipes</strong><span><code>agent: 'recipe'</code></span></li>
+        </ul>
+    </section>
+{% endblock %}
+
+{% block parts %}
+    <dt>Symfony\AI\Agent\SpeechAgent</dt><dd>The bundle wraps the agent with it when you configure <code>speech</code>. It transcribes the recording with <code>whisper-1</code> before the agent runs, and turns the answer into audio with <code>gpt-4o-mini-tts</code>.</dd>
+    <dt>tools: - agent: 'blog'</dt><dd>Gives the agent another agent of <code>ai.yaml</code> as a tool, called a subagent. The model sees the <code>name</code> and <code>description</code>.</dd>
+    <dt>App\Audio\RecordingFactory</dt><dd>Writes the recording of the browser to a temporary file, because Whisper detects the format from the file extension.</dd>
+    <dt>App\Agents\Speech\Responder</dt><dd>Runs the agent and publishes which subagent it asks.</dd>
+{% endblock %}
+
+{% block transport %}<span class="drawer-badge">Mercure</span> Transcription, subagents and speech take seconds. The live component dispatches a Messenger message, and a worker runs the agent. The worker publishes each status and the answer as a Turbo Stream through Mercure.{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>config/packages/ai.yaml</span><code>speech:
+    model: 'gpt-6-luna'
+    tools:
+        - agent: 'blog'
+          name: 'symfony_blog'
+          description: '...'
+        - agent: 'wikipedia'
+          name: 'wikipedia'
+          description: 'Subagent, that researches facts on Wikipedia.'
+        # ...
+    speech:
+        speech_to_text_platform: 'ai.platform.openai'
+        stt_model: 'whisper-1'
+        text_to_speech_platform: 'ai.platform.openai'
+        tts_model: 'gpt-4o-mini-tts'</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Agent: subagents', path: 'components/agent.rst#subagent' }) }}
+    {{ include('how_it_works/_doc.html.twig', { label: 'AI Bundle: speech', path: 'bundles/ai-bundle.rst#speech' }) }}
+{% endblock %}

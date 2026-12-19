@@ -1,0 +1,32 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Structured/PartyGame/Judge.php' %}
+
+{% block what %}
+    <p>A pass-and-play party game. A decision model judges every answer with four typed questions in one call. When all players have answered, the answers of the round are judged at the same time.</p>
+{% endblock %}
+
+{% block parts %}
+    <dt>invoke('jev-latest', $state, ['questions' => [...]])</dt><dd>One call per answer, on the TypeSafe platform</dd>
+    <dt>NoulQuestion</dt><dd>Convincing: the probability that a skeptical judge believes the answer</dd>
+    <dt>ScoreQuestion</dt><dd>Creativity and chaos, each on four levels</dd>
+    <dt>ChoiceQuestion</dt><dd>The vibe: sincere, smooth, chaotic or lazy</dd>
+    <dt>$result->asObject(Answers::class)</dt><dd>Reads each answer with <code>getNoul()</code>, <code>getScore()</code> or <code>getChoice()</code></dd>
+{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>src/Structured/PartyGame/Judge.php</span><code>// invoke all first, so the HTTP client sends the requests concurrently
+$results = array_map(
+    fn (string $response) => $this->platform->invoke(
+        $this->model,
+        ['scenario' => $scenario, 'players_response' => $response],
+        ['questions' => self::questions()],
+    ),
+    $responses,
+);</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Platform: decision models', path: 'components/platform/decision.rst' }) }}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Platform: TypeSafe', path: 'components/platform/typesafe.rst' }) }}
+{% endblock %}

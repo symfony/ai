@@ -1,0 +1,30 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Multimodal/ImageEdit/Responder.php' %}
+
+{% block what %}
+    <p>Pick a picture and describe a change. Each edit starts from the last picture, so you can refine it step by step.</p>
+{% endblock %}
+
+{% block parts %}
+    <dt>invoke('gpt-image-2', $instruction, ['image' => $picture])</dt><dd>Sends the picture and your instruction to the image edit API of OpenAI. The result is a JPEG at medium quality.</dd>
+    <dt>PlatformOptions::HTTP_OPTIONS</dt><dd>Sets a timeout of 300 seconds, because edits often take longer than the default of 60 seconds</dd>
+    <dt>App\Multimodal\ImageEdit\Pictures</dt><dd>Finds the picture for the next edit: the last edited one, or the one you started with</dd>
+    <dt>BinaryResult::toDataUri()</dt><dd>Stores the edited picture in the metadata of the assistant message</dd>
+    <dt>App\Multimodal\ImageEdit\ImageController</dt><dd>Serves the pictures of the conversation by message ID, so the page does not contain them as data URLs</dd>
+{% endblock %}
+
+{% block transport %}<span class="drawer-badge">Mercure</span> An edit can take more than a minute. A Messenger worker runs it and pushes the finished reply to the page.{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>src/Multimodal/ImageEdit/Responder.php</span><code>$result = $this->platform->invoke('gpt-image-2', $instruction, [
+    'image' => $picture,
+    'output_format' => 'jpeg',
+    'quality' => 'medium',
+    PlatformOptions::HTTP_OPTIONS => ['timeout' => 300],
+])->getResult();</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Platform', path: 'components/platform.rst' }) }}
+{% endblock %}

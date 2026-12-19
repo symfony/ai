@@ -11,22 +11,18 @@
 
 namespace App\Tests\E2E;
 
-use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
-use Symfony\Component\Process\Process;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 final class MoviesTest extends E2ETestCase
 {
-    private ?Process $worker = null;
-
     public function testAnswerIsStreamedToTheBrowserViaMercure()
     {
         $this->startWorker();
 
-        $this->visit('/movies');
+        $this->visit('/structured/movies');
         $this->assertSelectorTextContains('#welcome h4', 'Chat about movies');
 
         $this->chat('Which movies of Christopher Nolan do you have?');
@@ -35,7 +31,7 @@ final class MoviesTest extends E2ETestCase
         $this->waitForElementCount('[id^="movie-steps-"] .movie-tool-call');
         $this->assertSelectorTextContains('[id^="movie-steps-"]', 'search_by_director');
 
-        $this->waitForRemoval('[id^="movie-answering-"]');
+        $this->waitForRemoval('[id^="reply-"]');
         $this->assertNotSame('', trim($this->waitForBotMessage()));
 
         // The agent narrated its searches before running them, which the log keeps next to the tool calls
@@ -45,7 +41,7 @@ final class MoviesTest extends E2ETestCase
         $this->assertSelectorTextContains('.movie-suggestions', 'Inception');
 
         // Back on the chat, which is restored from the message store, a card opens the movie details.
-        $this->client->request('GET', '/movies');
+        $this->client->request('GET', '/structured/movies');
         $this->click('.movie-suggestions .movie-poster-btn');
         $this->client->waitForVisibility('.movie-modal-panel');
 
@@ -57,12 +53,6 @@ final class MoviesTest extends E2ETestCase
         $this->waitForBotMessage(2);
 
         $this->assertSame('Christopher Nolan', $this->textOf('#chat-body .user-message:not(.loading)', 1));
-    }
-
-    #[After]
-    protected function stopWorker(): void
-    {
-        $this->worker?->stop();
     }
 
     #[Before]
@@ -80,17 +70,5 @@ final class MoviesTest extends E2ETestCase
     protected function requiredApiKeys(): array
     {
         return ['OPENAI_API_KEY'];
-    }
-
-    /**
-     * The answer is streamed by a Messenger worker, which `symfony serve` would start - Panther's web
-     * server does not.
-     */
-    private function startWorker(): void
-    {
-        Environment::expose();
-
-        $this->worker = new Process(['php', 'bin/console', 'messenger:consume', 'async', '--time-limit='.self::AI_TIMEOUT], Environment::projectDirectory());
-        $this->worker->start();
     }
 }

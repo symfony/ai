@@ -19,11 +19,12 @@
                 <span class="app-brand-label">Demo</span>
             </a>
             <nav class="app-nav" aria-label="Examples">
-                {% for route, demo in demos %}
-                    {% if route == app.current_route %}
-                        <a class="app-nav-link is-active" href="{{ path(route) }}" aria-current="page" style="--demo-gradient: {{ demo.gradient }}">{{ ux_icon(demo.icon) }}{{ demo.label }}</a>
+                {% import '_group.html.twig' as colors %}
+                {% for route, group in demo_groups %}
+                    {% if app.current_route in group.modes|keys %}
+                        <a class="app-nav-link is-active" href="{{ path(route) }}" aria-current="page" style="{{ colors.style(group) }}">{{ ux_icon(route) }}{{ group.label }}</a>
                     {% else %}
-                        <a class="app-nav-link" href="{{ path(route) }}">{{ ux_icon(demo.icon) }}{{ demo.label }}</a>
+                        <a class="app-nav-link" href="{{ path(route) }}">{{ ux_icon(route) }}{{ group.label }}</a>
                     {% endif %}
                 {% endfor %}
             </nav>

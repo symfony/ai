@@ -1,11 +1,9 @@
 {% import '_message.html.twig' as message %}
 
-<section class="chat" {{ attributes.defaults(stimulus_controller('recipe')) }}>
-    {{ include('_chat_header.html.twig', { demo: demos.recipe }) }}
+<section class="chat" {{ attributes.defaults(stimulus_controller('structured/recipe')) }}>
+    {{ include('_chat_header.html.twig', { group: 'structured', mode: 'recipe', icon: 'recipe', name: 'Recipes', description: 'A recipe as a PHP object, streamed field by field', model: 'gpt-6-luna' }) }}
     <div id="chat-body" class="chat-body position-relative">
-        {# The recipe is streamed into #recipe-stream-target by Turbo, outside of the live component. Without
-           data-skip-morph, a re-render (e.g. opening the share dialog) keeps those nodes and adds the rendered
-           recipe next to them. #}
+        {# Turbo streams the recipe outside of the live component, data-skip-morph keeps a re-render from duplicating it #}
         {% if this.awaitingRecipe %}
             <div id="recipe-stream-target" data-skip-morph></div>
             <turbo-stream-source src="{{ path('recipe_assistant_reply') }}" id="recipe-stream-source"></turbo-stream-source>
@@ -23,24 +21,6 @@
         {% else %}
             {{ message.welcome('Cooking Recipes', 'Tell me what is in your fridge or what you feel like eating, and I propose a recipe - as structured output.') }}
         {% endif %}
-    </div>
-    <div id="recipe-share-overlay" class="share-overlay {{ this.shareOpen ? 'is-open' : '' }}">
-        <div class="share-panel">
-            <button class="share-close" {{ live_action('closeShare') }} aria-label="Close">×</button>
-            <h4 class="mb-2">Share this recipe</h4>
-            <p class="text-muted mb-3">Send the recipe to an email address.</p>
-            <form class="input-group" {{ live_action('share:prevent') }}>
-                <input
-                    type="email"
-                    class="form-control"
-                    placeholder="Email address"
-                    data-model="shareEmail"
-                >
-                <button class="btn btn-primary">
-                    {{ ux_icon('email') }} Send
-                </button>
-            </form>
-        </div>
     </div>
     <div class="chat-composer" data-controller="chat-prompt">
         {{ include('_chat_prompts.html.twig', { prompts: ['Something quick with eggs and spinach', 'A vegan dinner for four', 'Fluffy pancakes for breakfast'] }) }}

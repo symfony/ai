@@ -1,20 +1,21 @@
-<div class="chat-header">
-    <a class="chat-back" href="{{ path('index') }}" aria-label="All examples" title="All examples">{{ ux_icon('arrow-left') }}</a>
-    <span class="chat-icon">{{ ux_icon(demo.icon) }}</span>
+{# The bar of a demo: what it is on the left, the modes of its group and the reset on the right #}
+<div class="chat-bar">
+    <span class="chat-icon">{{ ux_icon(icon) }}</span>
     <div class="chat-title">
-        <div class="chat-title-row">
-            <strong class="chat-name">{{ demo.name }}</strong>
-            <span class="chat-tag">{{ demo.tag }}</span>
-        </div>
-        <div class="chat-meta">{{ demo.description }} &middot; <code>{{ demo.model }}</code></div>
+        <h1 class="chat-name">{{ name }}</h1>
+        <div class="chat-meta">{{ description }} &middot; <code>{{ model }}</code></div>
     </div>
-    <div class="chat-actions">
-        {# Profiler route only available in dev #}
-        {% if 'dev' == app.environment %}
-            <a class="button button-outline" href="{{ path('_profiler_open_file', { file: demo.source, line: demo.line }) }}">{{ ux_icon('code') }} Source</a>
+    <div class="chat-controls">
+        {% if modes is defined %}
+            {{ modes }}
+        {% else %}
+            <nav class="mode-switch" aria-label="{{ demo_groups[group].label }}">
+                {% for route, label in demo_groups[group].modes %}
+                    <a class="mode-switch-link{{ route == mode ? ' is-active' }}" href="{{ path(route) }}"{% if route == mode %} aria-current="page"{% endif %}>{{ label }}</a>
+                {% endfor %}
+            </nav>
         {% endif %}
-        {% if reset ?? true %}
-            <button type="button" class="button button-ghost" {{ live_action('reset') }}>{{ reset_label ?? 'Reset chat' }}</button>
-        {% endif %}
+        <span class="chat-controls-divider" aria-hidden="true"></span>
+        <button type="button" class="chat-reset" {{ live_action('reset') }}>{{ ux_icon('reset') }}Reset</button>
     </div>
 </div>

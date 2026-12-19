@@ -16,9 +16,9 @@ namespace App\Tests\E2E;
  */
 final class RecipeTest extends E2ETestCase
 {
-    public function testRecipeIsStreamedAsStructuredOutputAndCanBeShared()
+    public function testRecipeIsStreamedAsStructuredOutput()
     {
-        $this->visit('/recipe');
+        $this->visit('/structured/recipe');
         $this->assertSelectorTextContains('#chat-body h4', 'Cooking Recipes');
 
         $this->chat('A quick vegetarian pasta recipe, please.');
@@ -44,16 +44,6 @@ final class RecipeTest extends E2ETestCase
         $calls = $panel->platformCalls();
         $this->assertCount(1, $calls);
         $this->assertStringContainsString('stream', $calls[0]['options']);
-
-        // Back on the recipe, which is restored from the cache, it can be shared by email.
-        $this->client->request('GET', '/recipe');
-        $this->click('button[data-live-action-param="openShare"]');
-        $this->client->waitForVisibility('#recipe-share-overlay.is-open');
-
-        $this->type('#recipe-share-overlay input[type="email"]', 'chef@example.com');
-        $this->click('#recipe-share-overlay form button');
-
-        $this->waitForRemoval('#recipe-share-overlay.is-open');
     }
 
     protected function requiredApiKeys(): array

@@ -8,24 +8,55 @@ ai:
             api_key: '%env(MISTRAL_API_KEY)%'
         typesafe:
             api_key: '%env(TYPESAFE_API_KEY)%'
+        cache:
+            # OCR is billed per page, so every document is only read once
+            mistral:
+                platform: 'ai.platform.mistral'
+                service: 'cache.ocr'
     agent:
-        document:
-            platform: 'ai.platform.mistral'
-            model: 'mistral-medium-latest'
-            message_store: 'ai.message_store.session.conversations'
-            # The system prompt is built dynamically in App\Document\Chat::start(), where the
-            # OCR-extracted text is injected, so no static prompt is configured here.
-            tools: false
+        knowledge:
+            platform: 'ai.platform.openai'
+            model: 'gpt-6-luna'
+            message_store: 'ai.message_store.cache.shared_conversations'
+            prompt:
+                text: |
+                    You are a research assistant. Every call gives you only the tools of the sources the user switched
+                    on, among them the Symfony blog, Wikipedia, YouTube videos and documents read with OCR.
+
+                    Research every question with your tools, follow-up questions included. Earlier answers in this
+                    conversation are not a source - if a follow-up asks for something they don't cover, research it.
+                    - 'similarity_search' searches the blog of symfony.com, link the posts you use.
+                    - 'wikipedia_search' and 'wikipedia_article' search and read Wikipedia.
+                    - 'youtube_search' finds videos, read the transcript of the most relevant one with
+                      'youtube_transcript' and name its title and channel.
+                    - 'document_read' reads a PDF or image the user links.
+                    If none of your tools fits the question, say which source the user could switch on. Without any
+                    tool of a source, answer from your own knowledge and say that no source was used.
+
+                    Before every tool call, tell the user in one short sentence what you are about to look up and why.
+
+                    With tools of a source, answer only with what they returned, and say so if they don't cover the
+                    question. Be concise and use markdown.
+                include_tools: true
+            include_sources: true
+            tools:
+                - service: 'clock'
+                  name: 'clock'
+                  description: 'Provides the current date and time.'
+                  method: 'now'
+                - 'Symfony\AI\Agent\Bridge\SimilaritySearch\SimilaritySearch'
+                - 'Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia'
+                - 'App\Knowledge\YouTube\VideoSearch'
+                - 'Symfony\AI\Agent\Bridge\Youtube\YoutubeTranscriber'
+                - 'App\Knowledge\Document\DocumentReader'
+            memory:
+                service: 'App\Knowledge\Blog\SymfonyVersionsMemory'
         blog:
             platform: 'ai.platform.openai'
             model: 'gpt-6-luna'
-            message_store: 'ai.message_store.session.conversations'
             prompt: |
-                You are an helpful assistant that knows about the latest blog content of the Symfony's framework website.
-                To search for content you use the tool 'similarity_search' for generating the answer. Only use content
-                that you get from searching with that tool or your previous answers. Don't make up information and if you
-                can't find something, just say so. Also provide links to the blog posts you use as sources. Use markdown
-                for formatting the answer and links.
+                You answer questions about the latest posts of the Symfony blog. Search them with 'similarity_search' and
+                only use what you find there - if you can't find something, say so. Name the titles of the posts you use.
             tools:
                 - 'Symfony\AI\Agent\Bridge\SimilaritySearch\SimilaritySearch'
                 - service: 'clock'
@@ -33,7 +64,7 @@ ai:
                   description: 'Provides the current date and time.'
                   method: 'now'
             memory:
-                service: 'App\Blog\SymfonyVersionsMemory'
+                service: 'App\Knowledge\Blog\SymfonyVersionsMemory'
         movies:
             platform: 'ai.platform.openai'
             model: 'gpt-6-luna'
@@ -61,19 +92,17 @@ ai:
                 - service: 'app.movies.similarity_search'
                   name: 'movie_search'
                   description: 'Search the movie collection by meaning: a title, theme or mood. Returns the most similar movies, each with an "id".'
-                - 'App\Movies\MovieFilter'
-        stream:
+                - 'App\Structured\Movies\MovieFilter'
+        youtube_research:
             platform: 'ai.platform.openai'
             model: 'gpt-6-luna'
-            message_store: 'ai.message_store.cache.shared_conversations'
-            prompt:
-                file: '%kernel.project_dir%/prompts/stream-chat.txt'
-            tools: false
-        youtube:
-            platform: 'ai.platform.openai'
-            model: 'gpt-6-luna'
-            message_store: 'ai.message_store.session.conversations'
-            tools: false
+            prompt: |
+                You answer questions based on YouTube videos. Search for videos with 'youtube_search', pick the most
+                relevant one, and read its transcript with 'youtube_transcript' before you answer. Only use what is
+                said in the video, and name its title and channel. If no video fits, say so.
+            tools:
+                - 'App\Knowledge\YouTube\VideoSearch'
+                - 'Symfony\AI\Agent\Bridge\Youtube\YoutubeTranscriber'
         recipe:
             platform: 'ai.platform.openai'
             model: 'gpt-6-luna'
@@ -84,43 +113,46 @@ ai:
         wikipedia:
             platform: 'ai.platform.openai'
             model: 'gpt-6-luna'
-            message_store: 'ai.message_store.cache.shared_conversations'
-            prompt:
-                text: |
-                    You are a research assistant answering questions with knowledge from Wikipedia.
-
-                    Research every question with your tools, follow-up questions included: search Wikipedia, then read
-                    the most relevant articles. Earlier answers in this conversation are not a source - if a follow-up
-                    asks for something they don't cover, research it. Resolve references like "he" or "it" from the
-                    conversation and go straight to the article of that person or topic.
-
-                    Before every tool call, tell the user in one short sentence what you are about to look up and why.
-
-                    Answer only with what the articles say, stated as plain facts: don't refer to Wikipedia or the articles
-                    and don't add links, as the articles you read are listed below your answer anyway. If they don't cover
-                    the question, say so. Be concise and use markdown.
-                include_tools: true
+            prompt: |
+                You answer questions with facts from Wikipedia. Search Wikipedia with your tools and read the most
+                relevant articles, then answer only with what they say - if they don't cover the question, say so.
             tools:
                 - 'Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia'
-            include_sources: true
         speech:
             platform: 'ai.platform.openai'
             model: 'gpt-6-luna'
-            message_store: 'ai.message_store.session.conversations'
             prompt: |
                 You are a friendly, positive and energetic voice assistant. You can engage in light discussions, ask
-                questions, and do general small-talk. If asked about the Symfony Framework or their community events,
-                you delegate to your subagent "symfony_blog" and use their answer for answering user's questions.
+                questions, and do general small-talk. For everything beyond that, you delegate to your subagents and
+                use their answer for answering the user's questions:
+                - "symfony_blog" for news around the Symfony Framework and its community events
+                - "wikipedia" for facts about people, places, history or science
+                - "youtube" for what is said in YouTube videos
+                - "movies" for movie recommendations from our collection
+                - "recipes" for cooking recipes
                 If you don't know the answer, say so. Keep in mind that you are in a spoken conversation, so keep your
-                answers concise and to the point. They will be read out loud to the user.
+                answers concise and to the point, and turn lists or structured answers of your subagents into a few
+                natural sentences. They will be read out loud to the user.
             tools:
                 - 'Symfony\AI\Agent\Bridge\Clock\Clock'
-                # Subagent
+                # Subagents
                 - agent: 'blog'
                   name: 'symfony_blog'
                   description: |
                       Subagent, that can answer questions about latest news around the Symfony Framework, like latest
                       features, events or community news.
+                - agent: 'wikipedia'
+                  name: 'wikipedia'
+                  description: 'Subagent, that researches facts on Wikipedia.'
+                - agent: 'youtube_research'
+                  name: 'youtube'
+                  description: 'Subagent, that searches YouTube and answers questions based on the transcript of a video.'
+                - agent: 'movies'
+                  name: 'movies'
+                  description: 'Subagent, that recommends movies from our collection.'
+                - agent: 'recipe'
+                  name: 'recipes'
+                  description: 'Subagent, that proposes cooking recipes.'
             speech:
                 speech_to_text_platform: 'ai.platform.openai'
                 stt_model: 'whisper-1'
@@ -132,7 +164,7 @@ ai:
         mcp:
             platform: 'ai.platform.openai'
             model: 'gpt-6-luna'
-            message_store: 'ai.message_store.session.conversations'
+            message_store: 'ai.message_store.cache.shared_conversations'
             prompt:
                 text: |
                     You are a helpful assistant that answers questions about live football, the New York City
@@ -168,10 +200,7 @@ ai:
             prompt: 'You are a helpful general assistant. Assist users with any questions or tasks they may have.'
             tools: false
     message_store:
-        session:
-            conversations:
-                identifier: 'conversations'
-        # The streamed answers and the Wikipedia worker save outside of the request's session
+        # The streamed answers and the workers save outside of the request's session
         cache:
             shared_conversations:
                 ttl: 3600
@@ -184,7 +213,7 @@ ai:
     store:
         doctrine:
             movies:
-                entity: 'App\Movies\Movie'
+                entity: 'App\Structured\Movies\Movie'
                 vectorizer: 'ai.vectorizer.openai'
         postgres:
             blog:

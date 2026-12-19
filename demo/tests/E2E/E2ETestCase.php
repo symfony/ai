@@ -14,6 +14,7 @@ namespace App\Tests\E2E;
 use Facebook\WebDriver\Exception\StaleElementReferenceException;
 use Facebook\WebDriver\WebDriver;
 use Facebook\WebDriver\WebDriverBy;
+use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
 use Symfony\Component\Panther\Client;
 use Symfony\Component\Panther\DomCrawler\Crawler;
@@ -40,6 +41,8 @@ abstract class E2ETestCase extends PantherTestCase
     protected Client $client;
 
     private static ?string $chromeArguments = null;
+
+    private ?Process $worker = null;
 
     /**
      * API keys are read from `.env.local` by the web server that Panther boots in `dev` - the test
@@ -113,6 +116,7 @@ abstract class E2ETestCase extends PantherTestCase
             '#recipe-loader',
             '#recipe-stream-target',
             '#bot-message-streamed',
+            '[data-pending]',
         ]);
 
         $this->client->wait(10)->until(
@@ -156,29 +160,34 @@ abstract class E2ETestCase extends PantherTestCase
      * Waits for the given number of bot answers and returns the text of the last one. The loading
      * placeholder in `#loading-message` carries the `loading` class and is therefore not matched.
      *
-     * The latest answer is typed out character by character by Typed.js, and there is no hook to
-     * wait for - so the answer counts as complete once its text stopped growing.
+     * An answer is complete once nothing streams into the chat anymore: Turbo removes the source of
+     * a server-sent event stream at its end, and an answer pushed via Mercure replaces its pending
+     * placeholder.
      */
     protected function waitForBotMessage(int $count = 1): string
     {
         $this->waitForElementCount('#chat-body .bot-message:not(.loading)', $count);
+        $this->waitForRemoval('#bot-message-stream, [data-pending]');
 
-        $deadline = microtime(true) + self::AI_TIMEOUT;
-        $text = '';
-        $stable = 0;
+        return $this->textOf('#chat-body .bot-message:not(.loading)', $count - 1);
+    }
 
-        while ($stable < 3) {
-            if (microtime(true) > $deadline) {
-                $this->fail(\sprintf('Timeout waiting for the answer of the bot to be complete, got: "%s".', $text));
-            }
+    /**
+     * Starts the Messenger worker that answers the use cases pushing to the browser via Mercure,
+     * which `symfony serve` would start - Panther's web server does not.
+     */
+    protected function startWorker(): void
+    {
+        Environment::expose();
 
-            usleep(250_000);
-            $current = $this->textOf('#chat-body .bot-message:not(.loading)', $count - 1);
-            $stable = '' !== $current && $current === $text ? $stable + 1 : 0;
-            $text = $current;
-        }
+        $this->worker = new Process(['php', 'bin/console', 'messenger:consume', 'async', '--time-limit='.self::AI_TIMEOUT], Environment::projectDirectory());
+        $this->worker->start();
+    }
 
-        return $text;
+    #[After]
+    protected function stopWorker(): void
+    {
+        $this->worker?->stop();
     }
 
     /**

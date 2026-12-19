@@ -1,0 +1,57 @@
+{% set emojis = { fire: '🔥', thumbs_up: '👍', thinking: '🤔', angry: '😡' } %}
+{% set labels = { allow: 'Allowed', flag: 'Flagged for review', reject: 'Rejected' } %}
+{% set reasons = constant('App\\Structured\\Moderation\\Moderator::DECISIONS') %}
+
+<section class="chat" {{ attributes }}>
+    {{ include('_chat_header.html.twig', { group: 'structured', mode: 'moderation', icon: 'moderation', name: 'Comment Moderation', description: 'Allow, flag or reject each comment, and guess its emoji reaction', model: 'jev-latest' }) }}
+    <div id="chat-body" class="chat-body">
+        <article class="moderation-post">
+            <span class="moderation-kicker">Blog &middot; 3 min read</span>
+            <h2>{{ constant('App\\Structured\\Moderation\\TwigComponent::POST_TITLE') }}</h2>
+            <p>{{ constant('App\\Structured\\Moderation\\TwigComponent::POST_TEASER') }}</p>
+        </article>
+        <div class="moderation-heading">
+            <h3>{{ this.comments|length }} comment{{ this.comments|length != 1 ? 's' }}</h3>
+            <span>Every comment is checked by <code>jev-latest</code> before it shows</span>
+        </div>
+        <ol class="moderation-comments">
+            {% for comment in this.comments %}
+                <li id="comment-{{ loop.index }}" class="moderation-comment is-{{ comment.decision }}">
+                    <span class="moderation-avatar" aria-hidden="true">Y</span>
+                    <div class="moderation-comment-body">
+                        <strong>You</strong>
+                        <p>{{ comment.text }}</p>
+                        {% if comment.decision == 'reject' %}
+                            <p class="moderation-hidden">Hidden from readers. Only you see what you wrote.</p>
+                        {% endif %}
+                        <div class="moderation-verdict">
+                            <span class="moderation-decision">{{ labels[comment.decision] ?? comment.decision }} &middot; {{ comment.probability|number_format(2) }}</span>
+                            <span class="moderation-reason">{{ reasons[comment.decision] ?? '' }}</span>
+                            <span class="moderation-reactions" aria-label="Likely reactions">
+                                {% for reaction, probability in comment.reactions %}
+                                    <span class="moderation-reaction"><span aria-hidden="true">{{ emojis[reaction] ?? reaction }}</span>{{ probability|number_format(2) }}</span>
+                                {% endfor %}
+                            </span>
+                        </div>
+                    </div>
+                </li>
+            {% endfor %}
+        </ol>
+        {# Outside of the list, so the morphing of the next render does not reuse it for the new comment #}
+        <div id="moderation-pending" class="moderation-comment" data-loading="show">
+            <span class="moderation-avatar" aria-hidden="true">Y</span>
+            <div class="moderation-comment-body">
+                <strong>You</strong>
+                <span role="status" class="moderation-status"><span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>Moderating ...</span>
+            </div>
+        </div>
+    </div>
+    <div class="chat-composer" data-controller="chat-prompt">
+        {{ include('_chat_prompts.html.twig', { prompts: ['The decision API is 🔥', 'Buy cheap followers here', 'Who even asked for this?'] }) }}
+        <form class="chat-form" {{ live_action('submit:prevent') }}>
+            <input autofocus id="chat-message" data-model="norender|comment" type="text" class="chat-input" placeholder="Write a comment ..." autocomplete="off" data-loading="addAttribute(disabled)">
+            <span class="chat-hint">↵ send</span>
+            <button class="chat-send" aria-label="Post comment" data-loading="addAttribute(disabled)">{{ ux_icon('send') }}</button>
+        </form>
+    </div>
+</section>

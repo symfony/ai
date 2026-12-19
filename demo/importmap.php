@@ -36,7 +36,4 @@ return [
     '@hotwired/turbo' => [
         'version' => '8.0.21',
     ],
-    'typed.js' => [
-        'version' => '3.0.0',
-    ],
 ];

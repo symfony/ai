@@ -18,14 +18,14 @@ final class CropTest extends E2ETestCase
 {
     public function testImageIsCroppedOnItsRelevantArea()
     {
-        $this->client->request('GET', '/crop');
+        $this->client->request('GET', '/multimodal/crop');
         $this->client->waitForVisibility('#crop-component');
 
         // Instead of uploading an image, one of the demo images shipped with the app is used.
         $this->click('button[data-live-action-param="selectPreset"]');
-        $this->client->waitForVisibility('button.btn-primary:not([disabled])');
+        $this->client->waitForVisibility('.crop-submit:not([disabled])');
 
-        $this->click('button.btn-primary');
+        $this->click('.crop-submit');
         $this->waitForElementCount('img[alt="Cropped Image"]', 1);
 
         $this->assertSelectorExists('img[alt="Original Image"]');

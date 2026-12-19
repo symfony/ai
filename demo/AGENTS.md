@@ -4,7 +4,7 @@ AI agent guidance for the Symfony AI demo application.
 
 ## Project Overview
 
-Symfony 8.2 demo application showcasing the Symfony AI components: RAG over the Symfony blog, streaming chat, multi-agent orchestration, voice/speech, image cropping, webcam video captioning, YouTube transcript Q&A, Wikipedia-grounded answers, a party game judged by a classification model, a chat drawing its tools from remote MCP servers, a demo MCP server, and the AI Mate development CLI.
+Symfony 8.2 demo application showcasing the Symfony AI components: RAG over the Symfony blog, multi-agent orchestration, voice/speech with subagents, image cropping, image editing, webcam video captioning, a knowledge agent answering from the Symfony blog, Wikipedia, YouTube and documents with the tools of the sources switched on, a party game judged by a classification model, a chat drawing its tools from remote MCP servers, a demo MCP server, and the AI Mate development CLI.
 
 ## Development Commands
 
@@ -36,8 +36,8 @@ profiler (platform calls, tools, tool calls, token usage). It runs the app in th
 calls the AI platforms for real, and is excluded from the default suite — never add it to CI.
 
 ### MCP
-`src/Mcp/` holds both sides of MCP, and `config/packages/mcp.yaml` configures both.
-- **Demo MCP server** (`mcp.servers.demo`): `symfony console mcp:server` exposes tools/prompts/resources/resource-templates from `src/Mcp/Tools/`, `src/Mcp/Prompts/` and `src/Mcp/Resources/`. Start it manually when demoing. Test with `{"method":"tools/list","jsonrpc":"2.0","id":1}`.
+`src/Agents/Mcp/` holds both sides of MCP, and `config/packages/mcp.yaml` configures both.
+- **Demo MCP server** (`mcp.servers.demo`): `symfony console mcp:server` exposes tools/prompts/resources/resource-templates from `src/Agents/Mcp/Tools/`, `src/Agents/Mcp/Prompts/` and `src/Agents/Mcp/Resources/`. Start it manually when demoing. Test with `{"method":"tools/list","jsonrpc":"2.0","id":1}`.
 - **MCP client** (`mcp.clients.remotes`): three public, key-less servers - `livescore` (football), `transit` (NYC subway) and `weather`. The `mcp` agent lists them as `mcp_server` tools, so it has no local tools at all. `symfony console debug:mcp --client=remotes --server=<name>` connects and prints what one advertises.
 - `livescore` only speaks the legacy HTTP+SSE transport, which the SDK's `HttpTransport` does not implement, so it is configured as a `stdio` child process running `npx -y mcp-remote`. Needs Node.js.
 
@@ -46,32 +46,36 @@ calls the AI platforms for real, and is excluded from the default suite — neve
 
 ### Example Console Commands
 ```bash
-symfony console app:blog:stream               # Streams the blog agent to the terminal (src/Blog/Command/StreamCommand.php)
 ```
 
 ## Architecture
 
 ### AI Platforms
-`config/packages/ai.yaml` registers two platforms: `openai` and `huggingface`. Every agent except `document` (Mistral `mistral-medium-latest`) routes to OpenAI `gpt-6-luna` (`wikipedia` and `movies` need it for the commentary phase of gpt-5.4+). Speech also uses OpenAI `whisper-1` for STT and `gpt-4o-mini-tts` for TTS; the vectorizer uses `text-embedding-ada-002`. Hugging Face is configured but unused by any agent — wire it in explicitly if needed.
+`config/packages/ai.yaml` registers two platforms: `openai` and `huggingface`. Every agent routes to OpenAI `gpt-6-luna` (`knowledge`, `wikipedia` and `movies` need it for the commentary phase of gpt-5.4+). Speech also uses OpenAI `whisper-1` for STT and `gpt-4o-mini-tts` for TTS; the vectorizer uses `text-embedding-ada-002`. Hugging Face is configured but unused by any agent — wire it in explicitly if needed.
 
-The `Video` feature is the exception: `src/Video/TwigComponent.php` calls `PlatformInterface::invoke('gpt-6-luna', ...)` directly (no agent in `ai.yaml`, no session, no tools) for one-shot webcam frame captioning.
+The `Video` feature is the exception: `src/Multimodal/Video/TwigComponent.php` calls `PlatformInterface::invoke('gpt-6-luna', ...)` directly (no agent in `ai.yaml`, no session, no tools) for one-shot webcam frame captioning.
 
-`PartyGame` has no agent either: `Game` keeps the game state in the session, `Judge` scores every answer with the TypeSafe `jev-latest` decision model through the `questions` option, and `TranscriptCleaner` turns a recorded answer into text with `whisper-1` and tidies it with `gpt-6-luna`.
+`PartyGame` has no agent either: `Game` keeps the game state in the session, `Judge` scores every answer with the TypeSafe `jev-latest` decision model through the `questions` option.
+
+`Moderation` has no agent either: `Moderator` asks `jev-latest` two `ChoiceQuestion`s about a comment in one call - allow, flag or reject, and the likely emoji reaction - and `TwigComponent` keeps the comments in the session.
+
+### Groups and Modes
+`config/packages/twig.yaml` defines the `demo_groups` (Knowledge & Context, Structured Output & Decision, Multi-Modal & Vision, Multi-Agent & MCP) with their `modes` (route => label) and `colors`. Routes are `/<group>/<mode>` and pass `chat` and `group` to `templates/chat.html.twig`, and `/<group>` redirects to its first mode. Every component includes `_chat_header.html.twig` with its group, mode, icon, name, description and model - the bar in the colors of its group with the mode switch and the reset. `templates/chat.html.twig` adds the "How it works" drawer, whose content lives in `templates/how_it_works/<mode>.html.twig` with its `source` and `transport` blocks. A new mode needs an entry in the `modes` of its group, a route, a component and a drawer template.
 
 ### Chat Feature Pattern
 Most user-facing features under `src/<Feature>/` are a trio:
-1. `Chat.php` — loads/saves a `MessageBag` in the session under a feature-specific key (e.g. `blog-chat`), calls the injected agent via `#[Autowire(service: 'ai.agent.<name>')]`, appends the assistant reply.
+1. `Chat.php` — loads/saves a `MessageBag` in the `ai.message_store.cache.shared_conversations` store under a conversation ID kept in the session, calls the injected agent via `#[Autowire(service: 'ai.agent.<name>')]`, appends the assistant reply.
 2. `TwigComponent.php` — a Symfony UX LiveComponent that drives the UI with no custom JS.
 3. Agent definition in `config/packages/ai.yaml` (prompt, tools, memory, platform, model).
 
-Features following this trio: `Blog`, `Stream`, `YouTube`, `Recipe`, `Speech`, `Mcp`.
+Features following this trio: `Recipe`. `YouTube\\VideoSearch` searches YouTube without an API key through the InnerTube endpoint of youtube.com - an unofficial API that may change.
 
-`Wikipedia` runs its agent outside the request: `Chat` stores the conversation in the cache (`Conversations`) and dispatches a `Research` message to the `async` Messenger transport. `ResearchHandler` streams the agent in the worker and publishes Turbo Streams (`templates/wikipedia/_research.html.twig`) to the conversation's Mercure topic, which the component listens to with `turbo_stream_from()`. `Movies` works the same way with an `Answer` message: `AnswerHandler` streams the structured `MovieAnswer` and publishes its commentary, tool calls and partial objects (`templates/movies/_answer.html.twig`). The worker is long-running: restart it after code changes, unless `symfony serve` runs it. Exceptions: `Video` (direct platform call, described above) and `Crop` (custom `CropForm` + `ImageCropper` rather than chat). Reset button clears the session key.
+The Mercure demos (`Knowledge`, `Movies`, `Mcp`, `Speech`, `ImageEdit`) share `App\Conversation`: `Conversations` keeps the conversation of each chat in the session and the cache, `ask()` stores the user message and dispatches a `Reply` to the `async` Messenger transport, and the live components use `ConversationTrait` for the messages, topic and pending state. In the worker, `ReplyHandler` skips redelivered replies, runs the `Responder` of the chat (`#[AsTaggedItem('<chat>')]`), stores the conversation, publishes the blocks of `templates/<chat>/_reply.html.twig` as Turbo Streams to the chat's Mercure topic. Every pending reply has the id `reply-<conversation>` and a hint that shows if no worker picks the question up; `templates/_reply.html.twig` removes the hint once the worker does and replaces the reply with a failure, which the conversation stores as an apology, with the exception message in debug mode. `Knowledge` passes the tool names of the selected `Source`s as `tools` option, so the model only sees the tools of the switched-on sources; `Movies` streams the structured `MovieAnswer`; `ImageEdit` edits the latest picture with `gpt-image-2` and keeps the result as data URL in the metadata of the assistant message, served by `ImageEdit\ImageController`. The worker is long-running: restart it after code changes, unless `symfony serve` runs it. Exceptions: `Recipe` (SSE), `Video` (direct platform call) and `Crop` (custom `CropForm` + `ImageCropper` rather than chat). Reset button starts a new conversation.
 
 ### RAG Pipeline (Blog)
 Index: RSS feed loader → `TextContainsFilter` (keeps only "Week of Symfony" posts, wired as `app.filter.week_of_symfony`) → `TextSplitTransformer` + `TextTrimTransformer` → OpenAI `text-embedding-ada-002` → pgvector store (`symfony_blog` table, cosine distance).
-Retrieval: `SimilaritySearch` is constructed with `$retriever: '@ai.retriever.blog'` in `ai.yaml` services and exposed to the `blog` agent as a tool — the agent decides when to call it.
-The `blog` agent also attaches `App\Blog\SymfonyVersionsMemory` under `memory:` — memories are distinct from tools and are merged into context automatically.
+Retrieval: `SimilaritySearch` is constructed with `$retriever: '@ai.retriever.blog'` in `ai.yaml` services and exposed to the `knowledge` and `blog` agents as a tool — the agent decides when to call it.
+The `knowledge` and `blog` agents also attach `App\Knowledge\Blog\SymfonyVersionsMemory` under `memory:` — memories are distinct from tools and are merged into context automatically.
 
 ### Multi-Agent Orchestration (`support`)
 `ai.multi_agent.support` defines an `orchestrator` that hands off to `technical` on keyword match (`bug`, `problem`, `technical`, `error`, `code`, `debug`) and otherwise falls through to `fallback`. All three are OpenAI `gpt-6-luna` single agents under `ai.agent.*`. Routing changes go under `ai.multi_agent`, model/prompt changes under `ai.agent`.
@@ -79,7 +83,7 @@ The `blog` agent also attaches `App\Blog\SymfonyVersionsMemory` under `memory:` 
 ### Speech Agent + Subagent Pattern
 The `speech` agent demonstrates two composition features:
 - **Speech I/O block** on the agent config (`speech.speech_to_text_platform`, `stt_model`, `text_to_speech_platform`, `tts_model`, `tts_options`) turns an agent into a voice assistant.
-- **Subagent as tool**: the `blog` agent is registered on `speech` as a tool named `symfony_blog` via `agent: 'blog'`. Delegate by declaring the subagent in YAML, not by calling another `Chat` class.
+- **Subagents as tools**: the `blog`, `wikipedia`, `youtube_research`, `movies` and `recipe` agents are registered on `speech` as tools via `agent: '<name>'`. Delegate by declaring the subagent in YAML, not by calling another `Chat` class. `blog`, `wikipedia` and `youtube_research` serve as subagents of `speech`; the knowledge demo uses the combined `knowledge` agent instead. `Document\\DocumentReader` is the `document_read` tool, reading a linked PDF or image with Mistral OCR.
 
 ### Tools vs. Memory vs. Subagents (all three appear in `ai.yaml`)
 - **Tool**: FQCN (e.g. `Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia`), or a `service:` + `method:` entry with `name`/`description`, or an `agent:` entry for a subagent, or an `mcp_server:` entry naming a `<client>.<server>` connection of `mcp.yaml`.

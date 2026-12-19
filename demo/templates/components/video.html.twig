@@ -1,26 +1,32 @@
-<section class="chat" {{ attributes.defaults(stimulus_controller('video')) }}>
-    {{ include('_chat_header.html.twig', { demo: demos.video, reset: false }) }}
+<section class="chat" {{ attributes.defaults(stimulus_controller('multimodal/video')) }}>
+    {{ include('_chat_header.html.twig', { group: 'multimodal', mode: 'video', icon: 'video', name: 'Video', description: 'Describes what your webcam sees', model: 'gpt-6-luna' }) }}
     <div id="chat-body" class="chat-body">
         <div id="welcome" class="message message-bot">
             <span class="bot avatar">{{ ux_icon('bot') }}</span>
             <div class="welcome-content">
                 <h4>What does your webcam see?</h4>
                 <p>Allow access to your webcam and ask me something - I analyze the current frame with a vision model.</p>
-                <video id="videoFeed" class="video-feed" autoplay playsinline></video>
-                <canvas id="canvas" class="d-none"></canvas>
-                <div class="video-caption">
-                    <div id="video-caption" data-loading="action(submit)|hide">{{ this.caption|markdown_to_html }}</div>
-                    <div data-loading="action(submit)|show" class="video-caption-loading">
-                        <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
-                        <i>Analyzing the frame…</i>
-                    </div>
-                </div>
+            </div>
+        </div>
+        <video id="videoFeed" class="video-feed" autoplay playsinline></video>
+        <canvas id="canvas" class="d-none"></canvas>
+        <div class="video-caption">
+            <div id="video-caption" data-loading="action(submit)|hide">
+                {% if this.caption is null %}
+                    <p class="video-caption-hint">Please define an instruction and hit submit.</p>
+                {% else %}
+                    {{ this.caption|markdown_to_html }}
+                {% endif %}
+            </div>
+            <div data-loading="action(submit)|show" class="video-caption-loading">
+                <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
+                <i>Analyzing the frame…</i>
             </div>
         </div>
     </div>
     <div class="chat-composer" data-controller="chat-prompt">
         {{ include('_chat_prompts.html.twig', { prompts: ['What am I holding?', 'Describe the room', 'How many people do you see?'] }) }}
-        <form class="chat-form" data-action="submit->video#submit">
+        <form class="chat-form" data-action="submit->multimodal--video#submit">
             <input autofocus id="chat-message"
                    data-model="norender|instruction"
                    data-loading="action(submit)|addAttribute(disabled)"

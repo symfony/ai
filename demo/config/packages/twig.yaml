@@ -2,128 +2,48 @@ twig:
     file_name_pattern: '*.twig'
     form_themes: [ 'bootstrap_5_layout.html.twig' ]
     globals:
-        # All examples of the demo, keyed by their route - in the order of the navigation and the start page
-        demos:
-            youtube:
-                label: 'YouTube'
-                name: 'YouTube Transcript Bot'
-                tag: 'Context Injection'
-                description: 'Question answering started with a YouTube video ID which gets converted into a transcript.'
-                model: 'gpt-6-luna'
-                icon: 'youtube'
-                gradient: 'linear-gradient(180deg, #C05920, #CF781A)'
-                source: 'src/YouTube/Chat.php'
-                line: 21
-            recipe:
-                label: 'Recipe'
-                name: 'Recipe Bot'
-                tag: 'Structured Output'
-                description: 'Chatbot for proposing cooking recipes - powered by structured output.'
-                model: 'gpt-6-luna'
-                icon: 'recipe'
-                gradient: 'linear-gradient(180deg, #83A659, #71BCB8)'
-                source: 'src/Recipe/Chat.php'
-                line: 22
-            movies:
-                label: 'Movies'
-                name: 'Movie Bot'
-                tag: 'Partial Objects'
-                description: 'Search for movies in our collection, with the structured answer streamed as cards via Mercure, next to the commentary and tool calls of the agent.'
-                model: 'gpt-6-luna'
-                icon: 'movie'
-                gradient: 'linear-gradient(180deg, #1D4ED8, #7F5BFF)'
-                source: 'src/Movies/AnswerHandler.php'
-                line: 70
-            wikipedia:
-                label: 'Wikipedia'
-                name: 'Wikipedia Research Bot'
-                tag: 'Mercure'
-                description: 'A research bot that searches and reads Wikipedia in a background worker, pushing every step to the browser via Mercure.'
-                model: 'gpt-6-luna'
-                icon: 'wikipedia'
-                gradient: 'linear-gradient(180deg, #1CA574, #56AB48)'
-                source: 'src/Wikipedia/ResearchHandler.php'
-                line: 37
-            mcp:
-                label: 'MCP'
-                name: 'MCP Client Bot'
-                tag: 'MCP Client'
-                description: 'An agent without tools of its own, using those of three remote MCP servers: football, subway and weather.'
-                model: 'gpt-6-luna'
-                icon: 'mcp'
-                gradient: 'linear-gradient(180deg, #1F2937, #4B5563)'
-                source: 'src/Mcp/Chat.php'
-                line: 22
-            blog:
-                label: 'Symfony Blog'
-                name: 'Symfony Blog Bot'
-                tag: 'RAG'
-                description: "Retrieval Augmented Generation based on Symfony's blog dumped to a vector store."
-                model: 'gpt-6-luna · text-embedding-ada-002'
-                icon: 'symfony'
-                gradient: 'linear-gradient(180deg, #433F77, #C43BC2)'
-                source: 'src/Blog/Chat.php'
-                line: 21
-            document:
-                label: 'Document OCR'
-                name: 'Document OCR Bot'
-                tag: 'Multi-Modal'
-                description: 'Question answering started with a document URL whose text is extracted via Mistral OCR.'
-                model: 'mistral-ocr-latest · mistral-medium-latest'
-                icon: 'document'
-                gradient: 'linear-gradient(180deg, #4C1D95, #5A55A5)'
-                source: 'src/Document/Chat.php'
-                line: 21
-            crop:
-                label: 'Smart Crop'
-                name: 'Smart Image Cropping'
-                tag: 'Object Detection'
-                description: 'AI-assisted image cropping to focus on key elements while resizing.'
-                model: 'facebook/detr-resnet-50'
-                icon: 'crop'
-                gradient: 'linear-gradient(180deg, #85A72B, #97BC43)'
-                source: 'src/Crop/Image/Analyzer.php'
-                line: 21
-            speech:
-                label: 'Speech'
-                name: 'Speech Bot + Subagent'
-                tag: 'Subagents'
-                description: 'Speech-to-text & text-to-speech and a subagent, combining 4 models in total.'
-                model: 'whisper-1 · gpt-6-luna · gpt-4o-mini-tts'
-                icon: 'microphone'
-                gradient: 'linear-gradient(180deg, #42DEEE, #7069B0)'
-                source: 'src/Speech/Chat.php'
-                line: 24
-            video:
-                label: 'Video'
-                name: 'Video Bot'
-                tag: 'Multi-Modal'
-                description: 'Vision capabilities of GPT in combination with your webcam.'
-                model: 'gpt-6-luna'
-                icon: 'video'
-                gradient: 'linear-gradient(180deg, #3B9D87, #35A781)'
-                source: 'src/Video/TwigComponent.php'
-                line: 41
-            party_game:
-                label: 'Party Game'
-                name: 'Will the AI Buy It?'
-                tag: 'Classification'
-                description: 'A pass-and-play party game judged live by a single multi-question classification call per answer.'
-                model: 'jev-latest · whisper-1 · gpt-6-luna'
-                icon: 'gavel'
-                gradient: 'linear-gradient(180deg, #DB2777, #F59E0B)'
-                source: 'src/PartyGame/Judge.php'
-                line: 98
-            stream:
-                label: 'Turbo Stream'
-                name: 'Turbo Stream Bot'
-                tag: 'Streaming'
-                description: 'Streaming text responses with markdown based on Turbo and SSE.'
-                model: 'gpt-6-luna'
-                icon: 'turbo'
-                gradient: 'linear-gradient(180deg, #E94E77, #D68189)'
-                source: 'src/Stream/TwigComponent.php'
-                line: 41
+        # The groups of examples, keyed by their route - in the order of the navigation and the start page
+        demo_groups:
+            knowledge:
+                label: 'Knowledge & Context'
+                description: 'Answers grounded in your data: a vector store, a search tool, a video transcript or a document.'
+                colors: ['#433F77', '#C43BC2']
+                # darkens the bar behind its white text
+                veil: 0.25
+                tags: ['RAG', 'VectorStore', 'ToolCalling', 'OCR', 'Memory']
+                modes:
+                    knowledge: 'Knowledge'
+                # toggled in the one mode, see App\Knowledge\Source
+            structured:
+                label: 'Structured Output & Decision'
+                description: 'PHP objects and typed decisions instead of text - answers your code can work and branch on.'
+                colors: ['#83A659', '#71BCB8']
+                veil: 0.45
+                tags: ['StructuredOutput', 'PartialObjects', 'Streaming', 'Decisions', 'Classification']
+                modes:
+                    recipe: 'Recipe'
+                    movies: 'Movies'
+                    party_game: 'Party Game'
+                    moderation: 'Moderation'
+            multimodal:
+                label: 'Multi-Modal & Vision'
+                description: 'Beyond text: describing your webcam, cropping on what matters and editing pictures.'
+                colors: ['#DB2777', '#F59E0B']
+                veil: 0.45
+                tags: ['Vision', 'ObjectDetection', 'ImageGeneration', 'ImageEditing']
+                modes:
+                    video: 'Video'
+                    crop: 'Smart Crop'
+                    image_edit: 'Image Editing'
+            agents:
+                label: 'Multi-Agent & MCP'
+                description: 'Agents using the tools of others: remote MCP servers, or the other demos as subagents.'
+                colors: ['#42DEEE', '#7069B0']
+                veil: 0.5
+                tags: ['MCP', 'Subagents', 'SpeechToText', 'TextToSpeech']
+                modes:
+                    mcp: 'MCP'
+                    speech: 'Speech'
 
 when@test:
     twig:

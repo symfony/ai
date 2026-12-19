@@ -1,0 +1,45 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Knowledge/Responder.php' %}
+
+{% block what %}
+    <p>One agent answers from the sources you switch on. Each source adds its own tools to the agent. Each call gives the model only the tools of the selected sources and the <code>clock</code> tool.</p>
+{% endblock %}
+
+{% block parts %}
+    <dt>AgentInterface::call($messages, ['tools' => [...]])</dt><dd>The <code>tools</code> option takes a list of tool names. The model gets only these tools of the toolbox for this call.</dd>
+    <dt>Symfony\AI\Agent\Bridge\SimilaritySearch\SimilaritySearch</dt><dd><code>similarity_search</code> searches the Symfony blog in a Postgres store. The <code>blog</code> indexer fills the store from the RSS feed, with <code>text-embedding-ada-002</code> embeddings.</dd>
+    <dt>Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia</dt><dd><code>wikipedia_search</code> and <code>wikipedia_article</code> search and read Wikipedia.</dd>
+    <dt>App\Knowledge\YouTube\VideoSearch</dt><dd><code>youtube_search</code> finds videos without an API key.</dd>
+    <dt>Symfony\AI\Agent\Bridge\Youtube\YoutubeTranscriber</dt><dd><code>youtube_transcript</code> reads the transcript of a video.</dd>
+    <dt>App\Knowledge\Document\DocumentReader</dt><dd><code>document_read</code> reads a linked PDF or image with <code>mistral-ocr-latest</code>. A cached platform reads each document only once.</dd>
+    <dt>App\Knowledge\Responder</dt><dd>Runs the agent and publishes the commentary of the model, each tool call and the answer.</dd>
+{% endblock %}
+
+{% block transport %}<span class="drawer-badge">Mercure</span> The live component stores your question and dispatches a Messenger message. A worker runs the agent with streaming and publishes each step as a Turbo Stream through Mercure.{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>config/packages/ai.yaml</span><code>knowledge:
+    model: 'gpt-6-luna'
+    prompt:
+        include_tools: true
+    include_sources: true
+    tools:
+        - service: 'clock'
+          # ...
+        - 'Symfony\AI\Agent\Bridge\SimilaritySearch\SimilaritySearch'
+        - 'Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia'
+        - 'App\Knowledge\YouTube\VideoSearch'
+        - 'Symfony\AI\Agent\Bridge\Youtube\YoutubeTranscriber'
+        - 'App\Knowledge\Document\DocumentReader'</code></pre>
+<pre class="drawer-code"><span>src/Knowledge/Responder.php</span><code>// the tools option holds e.g. ['clock', 'similarity_search', 'youtube_search', 'youtube_transcript']
+$execution = $this->agent->call($turn->messages, [
+    'stream' => true,
+    'tools' => $turn->options['tools'] ?? [],
+]);</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Agent: tool filtering', path: 'components/agent.rst#tool-filtering' }) }}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Store: retrieving', path: 'components/store.rst#retrieving' }) }}
+{% endblock %}

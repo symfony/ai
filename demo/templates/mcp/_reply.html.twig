@@ -1,0 +1,60 @@
+{# Turbo Streams the worker publishes via Mercure while it answers, see App\Agents\Mcp\Responder #}
+{# Their targets carry the conversation, so an answer still running after a reset does not end up in the next one #}
+
+{% block tool_called %}
+    {% import _self as mcp %}
+    <turbo-stream action="append" target="mcp-tool-calls-{{ conversation }}"><template>{{ mcp.tool_call(tool) }}</template></turbo-stream>
+{% endblock %}
+
+{% block answer_updated %}
+    <turbo-stream action="replace" target="mcp-answer-{{ conversation }}"><template>
+        <div id="mcp-answer-{{ conversation }}" class="bot-message">{{ answer|markdown_to_html }}</div>
+    </template></turbo-stream>
+{% endblock %}
+
+{% block finished %}
+    {% import _self as mcp %}
+    <turbo-stream action="replace" target="reply-{{ conversation }}"><template>{{ mcp.answer(message) }}</template></turbo-stream>
+{% endblock %}
+
+{% macro answering(conversation) %}
+    {% import '_message.html.twig' as msg %}
+    <div id="reply-{{ conversation }}" class="message message-bot" data-pending>
+        <span class="bot avatar">{{ ux_icon('bot') }}</span>
+        <div class="research">
+            <ol id="mcp-tool-calls-{{ conversation }}" class="research-steps"></ol>
+            <div id="mcp-answer-{{ conversation }}" class="bot-message loading">
+                <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
+                <i>Asking the MCP servers ...</i>
+            </div>
+        </div>
+        {{ msg.waiting(conversation) }}
+    </div>
+{% endmacro %}
+
+{% macro answer(message) %}
+    {% import _self as mcp %}
+    {% import '_message.html.twig' as msg %}
+    {% set tool_calls = message.metadata.get('tool_calls', []) %}
+    {# The id matches the answer Turbo inserted, which the next live render would otherwise keep as a duplicate #}
+    <div id="message-{{ message.id }}" class="message message-bot mcp-message">
+        <span class="bot avatar">{{ ux_icon('bot') }}</span>
+        <div class="research">
+            {% if tool_calls is not empty %}
+                <details class="research-log">
+                    <summary>Called {{ tool_calls|length }} remote tool{{ tool_calls|length > 1 ? 's' }}</summary>
+                    <ol class="research-steps">
+                        {% for tool in tool_calls %}{{ mcp.tool_call(tool) }}{% endfor %}
+                    </ol>
+                </details>
+            {% endif %}
+            <div class="bot-message">{{ message.asText|markdown_to_html }}</div>
+            {# The tools of a server carry its name as prefix #}
+            {{ msg.via(tool_calls|map(tool => tool|split('_')|first)|reduce((servers, server) => server in servers ? servers : servers|merge([server]), [])) }}
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro tool_call(tool) %}
+    <li class="research-step research-step-tool">{{ ux_icon('mcp') }}<span>{{ tool }}</span></li>
+{% endmacro %}

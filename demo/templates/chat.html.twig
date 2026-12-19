@@ -3,7 +3,21 @@
 {% block body_class 'chat-page ' ~ chat %}
 
 {% block content %}
-    <div class="chat-page-content" style="--demo-gradient: {{ demos[chat].gradient }}">
+    {% import '_group.html.twig' as colors %}
+    <div class="chat-page-content" style="{{ colors.style(demo_groups[group]) }}" {{ stimulus_controller('drawer') }}>
         {{ component(chat) }}
+        <button type="button" class="drawer-open" aria-expanded="false" aria-controls="how-it-works" {{ stimulus_target('drawer', 'opener') }} {{ stimulus_action('drawer', 'open') }}>
+            {{ ux_icon('info') }}How it works
+        </button>
+        <div class="drawer-scrim" hidden {{ stimulus_target('drawer', 'scrim') }}></div>
+        <aside id="how-it-works" class="drawer" aria-label="How it works" hidden {{ stimulus_target('drawer', 'panel') }} {{ stimulus_action('drawer', 'closeOnEscape', 'keydown') }}>
+            <div class="drawer-header">
+                <strong>How it works</strong>
+                <button type="button" class="drawer-close" aria-label="Close how it works" {{ stimulus_action('drawer', 'close') }}>{{ ux_icon('close') }}</button>
+            </div>
+            <div class="drawer-body">
+                {{ include('how_it_works/' ~ chat ~ '.html.twig') }}
+            </div>
+        </aside>
     </div>
 {% endblock %}

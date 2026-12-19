@@ -28,7 +28,34 @@ final class SmokeTest extends WebTestCase
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('h1', 'Welcome to the Symfony AI Demo');
-        $this->assertSelectorCount(12, '.demo-card');
+        $this->assertSelectorCount(4, '.demo-card');
+        $this->assertSelectorCount(13, '.demo-card-mode');
+    }
+
+    #[DataProvider('provideGroups')]
+    public function testGroupOpensItsFirstMode(string $path, string $firstMode, int $modes)
+    {
+        $client = static::createClient();
+        $client->request('GET', $path);
+
+        $this->assertResponseRedirects($firstMode);
+
+        $client->followRedirect();
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorCount($modes, '.mode-switch-link');
+        $this->assertSelectorExists(\sprintf('.mode-switch-link.is-active[href="%s"]', $firstMode));
+        $this->assertSelectorExists(\sprintf('.app-nav-link.is-active[href="%s"]', $path));
+    }
+
+    /**
+     * @return iterable<array{string, string, int}>
+     */
+    public static function provideGroups(): iterable
+    {
+        yield 'Structured Output' => ['/structured', '/structured/recipe', 4];
+        yield 'Multi-Modal' => ['/multimodal', '/multimodal/video', 3];
+        yield 'Agents' => ['/agents', '/agents/mcp', 2];
     }
 
     #[DataProvider('provideChats')]
@@ -47,18 +74,16 @@ final class SmokeTest extends WebTestCase
      */
     public static function provideChats(): iterable
     {
-        yield 'Blog' => ['/blog', 'Retrieval Augmented Generation based on the Symfony blog'];
-        yield 'Recipe' => ['/recipe', 'Cooking Recipes'];
-        yield 'Wikipedia' => ['/wikipedia', 'Wikipedia Research'];
-        yield 'MCP' => ['/mcp', 'Remote MCP Servers'];
-        yield 'YouTube' => ['/youtube', 'Chat about a YouTube Video'];
-        yield 'Document' => ['/document', 'Chat about a Document'];
+        yield 'Knowledge' => ['/knowledge', 'Ask the sources you switch on'];
+        yield 'Recipe' => ['/structured/recipe', 'Cooking Recipes'];
+        yield 'Image Editing' => ['/multimodal/image-editing', 'Edit a Picture'];
+        yield 'MCP' => ['/agents/mcp', 'Remote MCP Servers'];
     }
 
     public function testCrop()
     {
         $client = static::createClient();
-        $client->request('GET', '/crop');
+        $client->request('GET', '/multimodal/crop');
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.chat-name', 'Smart Image Cropping');
@@ -70,10 +95,31 @@ final class SmokeTest extends WebTestCase
     public function testPartyGame()
     {
         $client = static::createClient();
-        $client->request('GET', '/party-game');
+        $client->request('GET', '/structured/party-game');
 
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('.chat-name', 'Will the AI Buy It?');
         $this->assertSelectorCount(3, '.party-seg button');
+    }
+
+    public function testModeration()
+    {
+        $client = static::createClient();
+        $client->request('GET', '/structured/moderation');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('.chat-name', 'Comment Moderation');
+        $this->assertSelectorTextContains('.moderation-heading h3', '0 comments');
+    }
+
+    public function testKnowledgeSourcesArePreselected()
+    {
+        $client = static::createClient();
+        $client->request('GET', '/knowledge?sources=blog,youtube');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorCount(4, '.source-toggle');
+        $this->assertSelectorCount(2, '.source-toggle[aria-pressed="true"]');
+        $this->assertSelectorExists('.app-nav-link.is-active[href="/knowledge"]');
     }
 }

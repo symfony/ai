@@ -1,0 +1,105 @@
+{
+  "contents": {
+    "twoColumnSearchResultsRenderer": {
+      "primaryContents": {
+        "sectionListRenderer": {
+          "contents": [
+            {
+              "itemSectionRenderer": {
+                "contents": [
+                  {
+                    "adSlotRenderer": {
+                      "adSlotMetadata": {
+                        "slotId": "ad"
+                      }
+                    }
+                  },
+                  {
+                    "videoRenderer": {
+                      "videoId": "aaaaaaaaaaa",
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Symfony AI in "
+                          }
+                        ]
+                      },
+                      "ownerText": {
+                        "runs": [
+                          {
+                            "text": "Symfony"
+                          }
+                        ]
+                      },
+                      "lengthText": {
+                        "accessibility": {},
+                        "simpleText": "39:45"
+                      },
+                      "publishedTimeText": {
+                        "simpleText": "10 months ago"
+                      }
+                    }
+                  },
+                  {
+                    "shelfRenderer": {
+                      "title": {
+                        "simpleText": "Related"
+                      },
+                      "content": {
+                        "verticalListRenderer": {
+                          "items": [
+                            {
+                              "videoRenderer": {
+                                "videoId": "bbbbbbbbbbb",
+                                "title": {
+                                  "runs": [
+                                    {
+                                      "text": "Nested in a shelf"
+                                    }
+                                  ]
+                                },
+                                "ownerText": {
+                                  "runs": [
+                                    {
+                                      "text": "Other channel"
+                                    }
+                                  ]
+                                },
+                                "lengthText": {
+                                  "accessibility": {},
+                                  "simpleText": "1:02"
+                                },
+                                "publishedTimeText": {
+                                  "simpleText": "2 years ago"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "videoRenderer": {
+                      "videoId": "ccccccccccc",
+                      "title": {
+                        "runs": [
+                          {
+                            "text": "Split "
+                          },
+                          {
+                            "text": "title"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

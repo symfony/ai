@@ -14,11 +14,18 @@ ux_icons:
         crop: demo:crop
         microphone: demo:microphone
         video: demo:video
-        turbo: demo:turbo
+        image-edit: demo:image-edit
         document: demo:document
         movie: demo:movie
         mcp: demo:plug-connected
         gavel: demo:gavel
+        moderation: demo:moderation
+
+        # Groups of examples
+        knowledge: demo:knowledge
+        structured: demo:structured
+        multimodal: demo:multimodal
+        agents: demo:agents
 
         # UI icons
         github: demo:github
@@ -27,6 +34,10 @@ ux_icons:
         code: demo:code
         arrow-left: demo:arrow-left
         arrow-up-right: demo:arrow-up-right
+        arrow-right: demo:arrow-right
+        reset: demo:reset
+        info: demo:info
+        close: demo:close
 
         # Recipe specific icons
         clock: mdi:clock
@@ -34,7 +45,6 @@ ux_icons:
         vegetarian: mdi:leaf
         ingredients: mdi:format-list-checkbox
         steps: mdi:clipboard-list
-        email: mdi:email-send
 
         # Speech specific icons
         microphone-mute: iconoir:microphone-mute-solid

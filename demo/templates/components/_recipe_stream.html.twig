@@ -3,6 +3,12 @@
     <twig:Turbo:Stream:Remove target="#recipe-loader"/>
 {% endblock %}
 
+{% block failed %}
+    {% import '_message.html.twig' as msg %}
+    <turbo-stream action="update" target="recipe-stream-target"><template>{{ msg.failure(error) }}</template></turbo-stream>
+    <twig:Turbo:Stream:Remove target="#recipe-loader"/>
+{% endblock %}
+
 {% block end %}
     <twig:Turbo:Stream:Remove target="#recipe-stream-source"/>
 {% endblock %}

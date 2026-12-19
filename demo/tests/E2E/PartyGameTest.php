@@ -12,16 +12,13 @@
 namespace App\Tests\E2E;
 
 /**
- * Answers with the fake microphone of Chrome, see E2ETestCase, so only the voice input is covered:
- * judging the answers needs a TypeSafe key as well.
- *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 final class PartyGameTest extends E2ETestCase
 {
-    public function testSpokenAnswerIsTranscribedForConfirmation()
+    public function testTypedAnswersAreJudged()
     {
-        $this->visit('/party-game');
+        $this->visit('/structured/party-game');
 
         foreach (['Alice', 'Bob'] as $count => $player) {
             $this->type('input[name="nameInput"]', $player);
@@ -32,32 +29,26 @@ final class PartyGameTest extends E2ETestCase
         $this->click('button[data-live-action-param="startGame"]');
         $this->waitForElementCount('button[data-live-action-param="beginPassing"]');
         $this->click('button[data-live-action-param="beginPassing"]');
-        $this->waitForElementCount('button[data-live-action-param="imHere"]');
-        $this->click('button[data-live-action-param="imHere"]');
-        $this->waitForElementCount('#party-mic-btn');
 
-        $this->click('#party-mic-btn');
-        $this->client->waitForElementToContain('#party-mic-btn', 'Stop recording');
+        foreach (['My dog ate it, he was very hungry.', 'A dragon flew by and took it, I swear.'] as $answer) {
+            $this->waitForElementCount('button[data-live-action-param="imHere"]');
+            $this->click('button[data-live-action-param="imHere"]');
+            $this->waitForElementCount('#party-answer');
+            $this->type('#party-answer', $answer);
+            $this->click('.party-actions button[type="submit"]');
+        }
 
-        // Give the fake microphone time to record the whole audio fixture.
-        sleep(4);
-
-        $this->click('#party-mic-btn');
-        $this->waitForElementCount('.party-voice-heard');
-
-        $this->assertNotSame('', trim($this->textOf('.party-voice-heard'), ' “”'));
-        $this->assertSelectorNotExists('.party-tag-unedited');
+        $this->waitForElementCount('#party-reveal-card');
 
         $panel = $this->openAiPanel(platformCalls: 2);
 
-        // Transcription of the recording, and the cleanup of the transcript.
+        // One decision call per answer.
         $panel->assertMetrics(platformCalls: 2);
-        $panel->assertPlatformCall('whisper-1', tokenUsage: false);
-        $panel->assertPlatformCall('gpt-6-luna');
+        $panel->assertPlatformCall('jev-latest');
     }
 
     protected function requiredApiKeys(): array
     {
-        return ['OPENAI_API_KEY'];
+        return ['TYPESAFE_API_KEY'];
     }
 }

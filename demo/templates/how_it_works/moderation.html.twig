@@ -1,0 +1,38 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Structured/Moderation/Moderator.php' %}
+
+{% block what %}
+    <p>Every new comment gets a decision before readers see it: allow it, flag it for a human or reject it. The model also rates how likely each emoji reaction is.</p>
+{% endblock %}
+
+{% block parts %}
+    <dt>invoke('jev-latest', $state, ['questions' => [...]])</dt><dd>One call answers both questions for a comment, on the TypeSafe platform</dd>
+    <dt>ChoiceQuestion: moderation</dt><dd>Allow, flag or reject. The page shows the description of the chosen option as the reason</dd>
+    <dt>ChoiceQuestion: reaction</dt><dd>One option per emoji. The page shows the probability of each one</dd>
+    <dt>ChoiceAnswer</dt><dd><code>getChoice()</code> and <code>getProbabilities()</code></dd>
+{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>src/Structured/Moderation/Moderator.php</span><code>$result = $this->platform->invoke('jev-latest', [
+    'blog_post' => $post,
+    'comment' => $comment,
+], ['questions' => [
+    'moderation' => new ChoiceQuestion(
+        'Should the comment be published below the blog_post?',
+        ['allow' => 'On topic and respectful', ...],
+    ),
+    'reaction' => new ChoiceQuestion(
+        'Which reaction will readers of the blog_post most likely give the comment?',
+        ['fire' => 'Excited, enthusiastic', ...],
+    ),
+]]);
+
+$answers = $result->asObject(Answers::class);
+$answers->getChoice('moderation')->getChoice();</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Platform: decision models', path: 'components/platform/decision.rst' }) }}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Platform: TypeSafe', path: 'components/platform/typesafe.rst' }) }}
+{% endblock %}

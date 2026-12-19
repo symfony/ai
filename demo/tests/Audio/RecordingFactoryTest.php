@@ -14,6 +14,7 @@ namespace App\Tests\Audio;
 use App\Audio\RecordingFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\Component\Filesystem\Filesystem;
 
 final class RecordingFactoryTest extends TestCase
@@ -22,7 +23,7 @@ final class RecordingFactoryTest extends TestCase
     public function testRecordingIsStoredWithMatchingExtension(string $format, string $extension)
     {
         $recordingFactory = new RecordingFactory(new Filesystem());
-        $audio = $recordingFactory->createAudio(base64_encode('recorded bytes'), $format);
+        $audio = $recordingFactory->toFile(new Audio('recorded bytes', $format));
 
         $this->assertSame('recorded bytes', $audio->asBinary());
         $this->assertStringEndsWith('.'.$extension, (string) $audio->asPath());
@@ -43,8 +44,8 @@ final class RecordingFactoryTest extends TestCase
     public function testRecordingsAreRemovedAtTheEndOfTheRequest()
     {
         $recordingFactory = new RecordingFactory(new Filesystem());
-        $first = (string) $recordingFactory->createAudio(base64_encode('first'), 'audio/webm')->asPath();
-        $second = (string) $recordingFactory->createAudio(base64_encode('second'), 'audio/webm')->asPath();
+        $first = (string) $recordingFactory->toFile(new Audio('first', 'audio/webm'))->asPath();
+        $second = (string) $recordingFactory->toFile(new Audio('second', 'audio/webm'))->asPath();
 
         $recordingFactory->removeFiles();
 
@@ -57,6 +58,6 @@ final class RecordingFactoryTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Recordings in "audio/x-unknown" format are not supported.');
 
-        (new RecordingFactory(new Filesystem()))->createAudio(base64_encode('recorded bytes'), 'audio/x-unknown');
+        (new RecordingFactory(new Filesystem()))->toFile(new Audio('recorded bytes', 'audio/x-unknown'));
     }
 }

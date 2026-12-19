@@ -1,11 +1,18 @@
 {% import '_message.html.twig' as msg %}
+{% import 'mcp/_reply.html.twig' as mcp %}
 {% set messages = this.messages %}
 
-<section class="chat" {{ attributes.defaults(stimulus_controller('mcp')) }}>
-    {{ include('_chat_header.html.twig', { demo: demos.mcp }) }}
+<section class="chat" {{ attributes.defaults(stimulus_controller('chat', { streamed: '.mcp-message' })) }}>
+    {{ include('_chat_header.html.twig', { group: 'agents', mode: 'mcp', icon: 'mcp', name: 'MCP Client', description: 'Tools of remote MCP servers: football, subway and weather', model: 'gpt-6-luna' }) }}
     <div id="chat-body" class="chat-body">
+        {# Kept across re-renders, so the connection to the Mercure hub stays open #}
+        <div id="mcp-stream" data-live-ignore>{{ turbo_stream_from(this.topic) }}</div>
         {% for message in messages %}
-            {% include '_message.html.twig' with { message, latest: loop.last } %}
+            {% if message.role.value == 'assistant' %}
+                {{ mcp.answer(message) }}
+            {% else %}
+                {{ msg.user(message.content) }}
+            {% endif %}
         {% else %}
             <div id="welcome" class="message message-bot">
                 <span class="bot avatar">{{ ux_icon('bot') }}</span>
@@ -20,9 +27,11 @@
                 </div>
             </div>
         {% endfor %}
+        {% if this.replying %}
+            {{ mcp.answering(this.conversationId) }}
+        {% endif %}
         <div id="loading-message" class="d-none">
             {{ msg.user([{text:''}]) }}
-            {{ msg.bot('The MCP Bot is asking its servers ...', true) }}
         </div>
     </div>
     <div class="chat-composer" data-controller="chat-prompt">

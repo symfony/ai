@@ -1,0 +1,45 @@
+{# Turbo Streams the worker publishes via Mercure, see App\Multimodal\ImageEdit\Responder #}
+{# Their targets carry the conversation, so an edit still running after a reset does not end up in the next one #}
+
+{% block finished %}
+    {% import _self as edit %}
+    <turbo-stream action="replace" target="reply-{{ conversation }}"><template>{{ edit.answer(message) }}</template></turbo-stream>
+{% endblock %}
+
+{% macro editing(conversation) %}
+    {% import '_message.html.twig' as msg %}
+    <div id="reply-{{ conversation }}" class="message message-bot" data-pending>
+        <span class="bot avatar">{{ ux_icon('bot') }}</span>
+        <div class="bot-message loading">
+            <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
+            <i>Editing the picture, this can take more than a minute ...</i>
+        </div>
+        {{ msg.waiting(conversation) }}
+    </div>
+{% endmacro %}
+
+{% macro instruction(message) %}
+    <div class="message message-user image-edit-message">
+        {% for content in message.content %}
+            {% if content.text is defined %}
+                <div class="user-message">{{ content.text }}</div>
+            {% else %}
+                <img class="image-edit-picture image-edit-original" src="{{ path('image_edit_image', { id: message.id }) }}" alt="Original picture">
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% macro answer(message) %}
+    {# The id matches the answer Turbo inserted, which the next live render would otherwise keep as a duplicate #}
+    <div id="message-{{ message.id }}" class="message message-bot image-edit-message">
+        <span class="bot avatar">{{ ux_icon('bot') }}</span>
+        {% if message.metadata.has('picture') %}
+            <a href="{{ path('image_edit_image', { id: message.id }) }}" target="_blank" rel="noopener">
+                <img class="image-edit-picture" src="{{ path('image_edit_image', { id: message.id }) }}" alt="Edited picture">
+            </a>
+        {% else %}
+            <div class="bot-message">{{ message.asText }}</div>
+        {% endif %}
+    </div>
+{% endmacro %}

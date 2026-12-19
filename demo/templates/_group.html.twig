@@ -1,0 +1,4 @@
+{# The colors of a group as CSS variables: the gradient of its icons and cards, and the darker band of its bar #}
+{% macro style(group) -%}
+    --demo-gradient: linear-gradient(180deg, {{ group.colors|join(', ') }}); --group-band: linear-gradient(rgba(30, 27, 75, {{ group.veil }}), rgba(30, 27, 75, {{ group.veil }})), linear-gradient(90deg, {{ group.colors|join(', ') }})
+{%- endmacro %}

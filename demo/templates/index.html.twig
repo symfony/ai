@@ -7,29 +7,36 @@
         <h1 class="index-title">{{ 'home.title_prefix'|trans }} <span>Symfony AI</span> {{ 'home.title_suffix'|trans }}</h1>
         <p class="index-intro">
             {{ 'home.intro'|trans }}
-            Each example is one chatbot implemented in <code>src/**/Chat.php</code> - the AI configuration lives in
-            <code>config/packages/ai.yaml</code>.
+            The demos are grouped by topic. Switch between them in the bar at the top of each demo, and open
+            "How it works" to see the components, config and code behind it.
         </p>
         <div class="index-section-header">
             <h2 class="heading-accent">{{ 'home.examples'|trans }}</h2>
-            <span class="eyebrow">{{ demos|length }} chatbots</span>
         </div>
         <div class="demo-grid">
-            {% for route, demo in demos %}
-                <article class="demo-card" style="--demo-gradient: {{ demo.gradient }}">
-                    <div class="demo-card-media">
-                        {{ ux_icon(demo.icon) }}
-                        <span class="demo-tag">{{ demo.tag }}</span>
-                    </div>
+            {% import '_group.html.twig' as colors %}
+            {# shorter labels, so the modes of a card fit in one row #}
+            {% set short_labels = { blog: 'Blog', document: 'OCR', party_game: 'Game' } %}
+            {% for route, group in demo_groups %}
+                <article class="demo-card" style="{{ colors.style(group) }}">
+                    <div class="demo-card-media">{{ ux_icon(route) }}</div>
                     <div class="demo-card-body">
-                        <h3 class="demo-card-title">{{ demo.name }}</h3>
-                        <p class="demo-card-text">{{ demo.description }}</p>
+                        <h3 class="demo-card-title">{{ group.label }}</h3>
+                        <p class="demo-card-text">{{ group.description }}</p>
+                        <p class="demo-card-tags">{% for tag in group.tags %}#{{ tag }} {% endfor %}</p>
                         <div class="demo-card-actions">
-                            <a class="demo-card-link" href="{{ path(route) }}">Try it {{ ux_icon('arrow-up-right') }}</a>
-                            {# Profiler route only available in dev #}
-                            {% if 'dev' == app.environment %}
-                                <a class="demo-card-source" href="{{ path('_profiler_open_file', { file: demo.source, line: demo.line }) }}">{{ ux_icon('code') }} Source</a>
-                            {% endif %}
+                            <a class="demo-card-link" href="{{ path(route) }}">Try it {{ ux_icon('arrow-right') }}</a>
+                            <ul class="demo-card-modes" aria-label="Modes">
+                                {% if 'knowledge' == route %}
+                                    {% for source in enum_cases('App\\Knowledge\\Source') %}
+                                        <li><a class="demo-card-mode" href="{{ path(route, { sources: source.value }) }}">{{ short_labels[source.value] ?? source.label }}</a></li>
+                                    {% endfor %}
+                                {% else %}
+                                    {% for mode, label in group.modes %}
+                                        <li><a class="demo-card-mode" href="{{ path(mode) }}">{{ short_labels[mode] ?? label }}</a></li>
+                                    {% endfor %}
+                                {% endif %}
+                            </ul>
                         </div>
                     </div>
                 </article>
