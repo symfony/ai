@@ -37,7 +37,7 @@ final class ResourcesListCommandTest extends TestCase
         $this->assertStringContainsString('sample://greeting', $output);
         $this->assertStringContainsString('sample://echo/{message}', $output);
         $this->assertStringContainsString('template', $output);
-        $this->assertStringContainsString('Total: 3 resource(s)', $output);
+        $this->assertStringContainsString('Total: 4 resource(s)', $output);
     }
 
     public function testJsonFormatCarriesTypeAndParameters()
@@ -47,7 +47,7 @@ final class ResourcesListCommandTest extends TestCase
         $tester->execute(['--format' => 'json']);
 
         $json = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
-        $this->assertSame(3, $json['summary']['total']);
+        $this->assertSame(4, $json['summary']['total']);
 
         $byName = array_column($json['resources'], null, 'name');
         $this->assertSame('resource', $byName['sample-greeting']['type']);

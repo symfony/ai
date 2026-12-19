@@ -200,9 +200,9 @@ HELP
         }
 
         if ('json' === $format) {
-            $output->writeln(json_encode($result, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES));
+            $output->writeln(json_encode($result, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES), OutputInterface::OUTPUT_RAW);
         } elseif ('toon' === $format) {
-            $output->writeln(Toon::encode($result));
+            $output->writeln(Toon::encode($result), OutputInterface::OUTPUT_RAW);
         } elseif ($this->isTooLargeToRenderPretty($result)) {
             $this->renderJsonFallback($result, $io, $output);
         } else {

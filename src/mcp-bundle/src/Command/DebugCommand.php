@@ -242,21 +242,21 @@ final class DebugCommand
 
             if (null !== $info) {
                 $io->definitionList(
-                    ['Name' => $info->name],
-                    ['Version' => $info->version],
+                    ['Name' => ConsoleText::toPlainText($info->name)],
+                    ['Version' => ConsoleText::toPlainText($info->version)],
                 );
             }
 
             if (null !== ($instructions = $connection->getInstructions())) {
                 $io->section('Instructions');
-                $io->writeln($instructions);
+                $io->writeln(ConsoleText::toPlainText($instructions));
             }
 
             $this->renderRemoteTools($io, $connection->getTools());
             $this->renderRemotePrompts($io, $connection->getPrompts());
             $this->renderRemoteResources($io, $connection->getResources(), $connection->getResourceTemplates());
         } catch (ExceptionInterface $e) {
-            $io->error($e->getMessage());
+            $io->error(ConsoleText::stripControlCharacters($e->getMessage()));
 
             return Command::FAILURE;
         } finally {
@@ -281,9 +281,9 @@ final class DebugCommand
         }
 
         $io->table(['Name', 'Description', 'Required arguments'], array_map(fn (Tool $tool): array => [
-            $tool->name,
-            $this->truncate($tool->description),
-            implode(', ', $tool->inputSchema['required'] ?? []),
+            ConsoleText::toPlainText($tool->name),
+            ConsoleText::toPlainText($this->truncate($tool->description)),
+            ConsoleText::toPlainText(implode(', ', $tool->inputSchema['required'] ?? [])),
         ], $tools));
     }
 
@@ -298,12 +298,12 @@ final class DebugCommand
 
         $io->section(\sprintf('Prompts (%d)', \count($prompts)));
         $io->table(['Name', 'Description', 'Arguments'], array_map(fn (Prompt $prompt): array => [
-            $prompt->name,
-            $this->truncate($prompt->description),
-            implode(', ', array_map(
+            ConsoleText::toPlainText($prompt->name),
+            ConsoleText::toPlainText($this->truncate($prompt->description)),
+            ConsoleText::toPlainText(implode(', ', array_map(
                 static fn ($argument): string => $argument->name.($argument->required ? '' : '?'),
                 $prompt->arguments ?? [],
-            )),
+            ))),
         ], $prompts));
     }
 
@@ -316,9 +316,9 @@ final class DebugCommand
         if ([] !== $resources) {
             $io->section(\sprintf('Resources (%d)', \count($resources)));
             $io->table(['URI', 'Name', 'MIME Type'], array_map(static fn (ResourceDefinition $resource): array => [
-                $resource->uri,
-                $resource->name,
-                $resource->mimeType ?? '',
+                ConsoleText::toPlainText($resource->uri),
+                ConsoleText::toPlainText($resource->name),
+                ConsoleText::toPlainText($resource->mimeType ?? ''),
             ], $resources));
         }
 
@@ -328,9 +328,9 @@ final class DebugCommand
 
         $io->section(\sprintf('Resource Templates (%d)', \count($templates)));
         $io->table(['URI Template', 'Name', 'MIME Type'], array_map(static fn (ResourceTemplate $template): array => [
-            $template->uriTemplate,
-            $template->name,
-            $template->mimeType ?? '',
+            ConsoleText::toPlainText($template->uriTemplate),
+            ConsoleText::toPlainText($template->name),
+            ConsoleText::toPlainText($template->mimeType ?? ''),
         ], $templates));
     }
 

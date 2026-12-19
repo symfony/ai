@@ -130,9 +130,9 @@ HELP
         $results = $this->dispatch($decoded);
 
         if ('json' === $format) {
-            $output->writeln(json_encode($results, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES));
+            $output->writeln(json_encode($results, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES), OutputInterface::OUTPUT_RAW);
         } elseif ('toon' === $format) {
-            $output->writeln(Toon::encode($results));
+            $output->writeln(Toon::encode($results), OutputInterface::OUTPUT_RAW);
         } else {
             $this->renderResultsPretty($results, $io, $output);
         }

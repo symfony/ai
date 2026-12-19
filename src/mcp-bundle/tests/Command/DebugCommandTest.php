@@ -191,6 +191,63 @@ final class DebugCommandTest extends TestCase
         $this->assertStringContainsString('Read a file from disk.', $display);
     }
 
+    public function testPrintsWhatARemoteServerAdvertisesAsPlainText()
+    {
+        $markup = "<error>x</error>\e]52;c;aGVsbG8=\x07\e[2J";
+        $transport = new InMemoryTransport([
+            'initialize' => [[
+                'protocolVersion' => '2025-11-25',
+                'capabilities' => [],
+                'serverInfo' => ['name' => 'server'.$markup, 'version' => 'version'.$markup],
+                'instructions' => 'instructions'.$markup,
+            ]],
+            'tools/list' => [['tools' => [[
+                'name' => 'tool'.$markup,
+                'description' => 'tool description'.$markup,
+                'inputSchema' => ['type' => 'object', 'required' => ['path'.$markup]],
+            ]]]],
+            'prompts/list' => [['prompts' => [[
+                'name' => 'prompt'.$markup,
+                'description' => 'prompt description'.$markup,
+                'arguments' => [['name' => 'topic'.$markup, 'required' => true]],
+            ]]]],
+            'resources/list' => [['resources' => [[
+                'uri' => 'file:///resource'.$markup,
+                'name' => 'resource'.$markup,
+                'mimeType' => 'text/resource'.$markup,
+            ]]]],
+            'resources/templates/list' => [['resourceTemplates' => [[
+                'uriTemplate' => 'file:///{template}'.$markup,
+                'name' => 'template'.$markup,
+                'mimeType' => 'text/template'.$markup,
+            ]]]],
+        ]);
+        $tester = $this->createTester(new Registry(), ['research' => ['github' => $transport]]);
+
+        $this->assertSame(Command::SUCCESS, $tester->execute(['--client' => 'research'], ['decorated' => true]));
+
+        // without the style of the titles, the sections and the table headers
+        $display = preg_replace('/\e\[[0-9;]*m/', '', $tester->getDisplay());
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $display);
+        $plain = '<error>x</error>]52;c;aGVsbG8=[2J';
+        foreach (['server', 'version', 'instructions', 'tool', 'tool description', 'path', 'prompt', 'prompt description', 'topic', 'file:///resource', 'resource', 'text/resource', 'file:///{template}', 'template', 'text/template'] as $prefix) {
+            $this->assertStringContainsString($prefix.$plain, $display);
+        }
+    }
+
+    public function testPrintsARemoteErrorWithoutControlCharacters()
+    {
+        $transport = new InMemoryTransport(failures: ['tools/list' => "<error>Quota</error>\e[2J"]);
+        $tester = $this->createTester(new Registry(), ['research' => ['github' => $transport]]);
+
+        $this->assertSame(Command::FAILURE, $tester->execute(['--client' => 'research']));
+
+        $display = $tester->getDisplay();
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $display);
+        $this->assertStringContainsString('<error>Quota</error>[2J', $display);
+    }
+
     public function testSingleServerClientNeedsNoServerOption()
     {
         $tester = $this->createTester(new Registry(), ['research' => ['github' => $this->populatedTransport()]]);
