@@ -620,18 +620,22 @@ class ResultConverter implements ResultConverterInterface
                 }
             }
 
-            if ('response.reasoning_summary_text.delta' === $type && isset($event['delta'])) {
-                if (null === $currentThinking) {
-                    $currentThinking = '';
-                    yield new ThinkingStart();
+            foreach (['response.reasoning_summary_text.delta', 'response.reasoning_text.delta'] as $reasoningType) {
+                if ($reasoningType === $type && isset($event['delta'])) {
+                    if (null === $currentThinking) {
+                        $currentThinking = '';
+                        yield new ThinkingStart($reasoningType);
+                    }
+                    $currentThinking .= $event['delta'];
+                    yield new ThinkingDelta($event['delta'], $reasoningType);
                 }
-                $currentThinking .= $event['delta'];
-                yield new ThinkingDelta($event['delta']);
             }
 
-            if ('response.reasoning_summary_text.done' === $type) {
-                yield new ThinkingComplete($currentThinking ?? '');
-                $currentThinking = null;
+            foreach (['response.reasoning_summary_text.done', 'response.reasoning_text.done'] as $reasoningType) {
+                if ($reasoningType === $type) {
+                    yield new ThinkingComplete($currentThinking ?? '', null, $reasoningType);
+                    $currentThinking = null;
+                }
             }
 
             // A function call is announced before its arguments stream, which pins its position
@@ -816,10 +820,12 @@ class ResultConverter implements ResultConverterInterface
         // duplication.
         $signature = json_encode($item, \JSON_THROW_ON_ERROR);
 
-        foreach ($item['summary'] ?? [] as $entry) {
-            if ('' !== ($entry['text'] ?? '')) {
-                yield new ThinkingResult($entry['text'], $signature);
-                $signature = null;
+        foreach (['summary', 'content'] as $thinkingType) {
+            foreach ($item[$thinkingType] ?? [] as $entry) {
+                if ('' !== ($entry['text'] ?? '')) {
+                    yield new ThinkingResult($entry['text'], $signature, $entry['type']);
+                    $signature = null;
+                }
             }
         }
 
