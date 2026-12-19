@@ -33,15 +33,15 @@ final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface, 
      * @var array<string, SchemaProviderInterface>
      */
     private readonly array $providers;
+    private readonly ReflectionExtractor $reflectionExtractor;
 
     /**
      * @param iterable<string, SchemaProviderInterface> $providers
      */
-    public function __construct(
-        iterable $providers = [],
-        private readonly ReflectionExtractor $reflectionExtractor = new ReflectionExtractor(),
-    ) {
+    public function __construct(iterable $providers = [])
+    {
         $this->providers = $providers instanceof \Traversable ? iterator_to_array($providers) : $providers;
+        $this->reflectionExtractor = new ReflectionExtractor();
     }
 
     public function enrich(PropertySchema $property, Configuration $config, SchemaDocument $document): PropertySchema
@@ -56,6 +56,9 @@ final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface, 
         return $property;
     }
 
+    /**
+     * @internal
+     */
     public function enrichParameter(\ReflectionParameter $parameter, array $schema): array
     {
         return $this->apply($parameter, $schema);
@@ -65,6 +68,8 @@ final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface, 
      * @param array<string, mixed> $schema
      *
      * @return array<string, mixed>
+     *
+     * @internal
      */
     public function apply(\ReflectionProperty|\ReflectionParameter $reflector, array $schema): array
     {
@@ -93,7 +98,7 @@ final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface, 
 
             if (null !== $attribute->provider) {
                 if (!isset($this->providers[$attribute->provider])) {
-                    throw new RuntimeException(\sprintf('Schema provider "%s" is not registered.', $attribute->provider));
+                    throw new RuntimeException(\sprintf('Schema provider "%s" is not registered. Register it as a service tagged "ai.platform.json_schema.provider" or pass it to the enricher.', $attribute->provider));
                 }
 
                 $fragment = $this->providers[$attribute->provider]->getSchemaFragment($attribute->context);

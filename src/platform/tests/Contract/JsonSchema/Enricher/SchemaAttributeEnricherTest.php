@@ -121,7 +121,7 @@ final class SchemaAttributeEnricherTest extends TestCase
         $schema = ['type' => 'string'];
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Schema provider "'.StatusProvider::class.'" is not registered.');
+        $this->expectExceptionMessage('Schema provider "'.StatusProvider::class.'" is not registered. Register it as a service tagged "ai.platform.json_schema.provider" or pass it to the enricher.');
 
         $schema = $enricher->apply($reflector, $schema);
     }
