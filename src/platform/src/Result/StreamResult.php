@@ -161,7 +161,11 @@ final class StreamResult extends BaseResult
             // and tears the generator down without entering this catch, so it stays unbilled.
             $event = new ErrorEvent($this, $e);
             foreach ($this->listeners as $listener) {
-                $listener->onError($event);
+                try {
+                    $listener->onError($event);
+                } catch (\Throwable) {
+                    // The remaining listeners and the caller must see the original stream error.
+                }
             }
             $this->getMetadata()->merge($event->getMetadata());
 
