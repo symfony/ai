@@ -32,6 +32,9 @@
  * Usage:
  *   php dev/update-model-catalogs.php [--dry-run] [--allow-large-prune] [<bridge>]
  *
+ * Exits with 2 (LARGE_PRUNE_REFUSED) when the only failure is a refused large prune: every other
+ * catalog is written, and the run can be repeated with --allow-large-prune for the refused bridge.
+ *
  * @author Kévin Dunglas <kevin@les-tilleuls.coop>
  */
 
@@ -56,6 +59,10 @@ require __DIR__.'/../vendor/autoload.php';
 
 const PLATFORM_DIR = __DIR__.'/..';
 const BRIDGE_NS = 'Symfony\\AI\\Platform\\Bridge\\';
+
+// Exit code when the only failure is a large prune refused by the guard, so callers can tell it
+// apart from a failed update and decide to repeat the run with --allow-large-prune.
+const LARGE_PRUNE_REFUSED = 2;
 
 // Routing models injected at runtime by AbstractOpenRouterModelCatalog; they must stay out of the
 // static list.
@@ -173,6 +180,7 @@ $application = (new SingleCommandApplication())
         $http = new RetryableHttpClient(HttpClient::create());
         $modelsDevData = null;
         $failed = false;
+        $largePruneRefused = false;
 
         foreach ($modelsDevBridges as $bridge => $config) {
             if (null !== $filter && strtolower($filter) !== strtolower($bridge)) {
@@ -204,7 +212,9 @@ $application = (new SingleCommandApplication())
 
         if (null === $filter || 'openrouter' === strtolower($filter)) {
             $openRouter = fetchOpenRouter($http);
-            $failed = !writeCatalog($io, 'OpenRouter', $openRouter, true, $dryRun, OPENROUTER_ROUTING_KEYS, prune: true, allowLargePrune: (bool) $input->getOption('allow-large-prune')) || $failed;
+            $written = writeCatalog($io, 'OpenRouter', $openRouter, true, $dryRun, OPENROUTER_ROUTING_KEYS, prune: true, allowLargePrune: (bool) $input->getOption('allow-large-prune'), largePruneRefused: $refused);
+            $largePruneRefused = $refused;
+            $failed = (!$written && !$refused) || $failed;
         }
 
         if (null === $filter || 'huggingface' === strtolower($filter)) {
@@ -216,6 +226,12 @@ $application = (new SingleCommandApplication())
             $io->error('One or more catalogs could not be updated.');
 
             return Command::FAILURE;
+        }
+
+        if ($largePruneRefused) {
+            $io->warning('All other catalogs were updated; the large prune needs a review.');
+
+            return LARGE_PRUNE_REFUSED;
         }
 
         $io->success($dryRun ? 'Dry-run complete.' : 'Catalogs updated.');
@@ -353,11 +369,14 @@ function pickClass(array $model, array $config): string
  * Merges fresh entries with the curated baseline (when $merge), renders the PHP array literal and
  * rewrites it between the STATIC LIST markers.
  *
+ * $largePruneRefused is set to true when the only reason for not writing is the large prune guard.
+ *
  * @param array<string, array{class: class-string, capabilities: list<Capability>}> $fresh
  * @param list<string>                                                              $excludeKeys
  */
-function writeCatalog(SymfonyStyle $io, string $bridge, array $fresh, bool $merge, bool $dryRun, array $excludeKeys = [], bool $prune = false, bool $allowLargePrune = false): bool
+function writeCatalog(SymfonyStyle $io, string $bridge, array $fresh, bool $merge, bool $dryRun, array $excludeKeys = [], bool $prune = false, bool $allowLargePrune = false, ?bool &$largePruneRefused = null): bool
 {
+    $largePruneRefused = false;
     $file = PLATFORM_DIR.'/src/Bridge/'.$bridge.'/ModelCatalog.php';
     $source = file_get_contents($file);
     if (false === $source) {
@@ -391,6 +410,7 @@ function writeCatalog(SymfonyStyle $io, string $bridge, array $fresh, bool $merg
         $io->error(sprintf('%s: refusing to remove %d of %d models; the upstream catalog may be incomplete.', $bridge, count($removed), count($baseline)));
         if ([] !== $fresh) {
             $io->note('Review the removed IDs with --dry-run, then use --allow-large-prune to accept the larger removal.');
+            $largePruneRefused = true;
         }
 
         return false;
