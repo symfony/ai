@@ -1,0 +1,102 @@
+<?php
+
+/*
+ * This file is part of the Symfony package.
+ *
+ * (c) Fabien Potencier <fabien@symfony.com>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Symfony\AI\Agent\Tests\Toolbox\EventListener;
+
+use PHPUnit\Framework\TestCase;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
+use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
+use Symfony\AI\Platform\Tool\ExecutionReference;
+use Symfony\AI\Platform\Tool\Tool;
+use Symfony\AI\Platform\Tool\ToolEffectHints;
+
+final class SuspendToolCallsListenerTest extends TestCase
+{
+    public function testCallsOfToolsThatAreNotReadOnlyAreSuspendedByDefault()
+    {
+        $event = $this->event();
+
+        (new SuspendToolCallsListener())($event);
+
+        $this->assertSame([
+            'read_file' => ToolCallState::Requested,
+            'delete_file' => ToolCallState::Suspended,
+            'unknown' => ToolCallState::Suspended,
+        ], $this->states($event));
+        $this->assertSame('The tool call needs approval.', $event->getToolCalls()[1]->getReason());
+    }
+
+    public function testOnlyCallsOfTheGivenToolsAreSuspended()
+    {
+        $event = $this->event();
+
+        (new SuspendToolCallsListener(['read_file'], null, 'Ask the user first.'))($event);
+
+        $this->assertSame([
+            'read_file' => ToolCallState::Suspended,
+            'delete_file' => ToolCallState::Requested,
+            'unknown' => ToolCallState::Requested,
+        ], $this->states($event));
+        $this->assertSame('Ask the user first.', $event->getToolCalls()[0]->getReason());
+    }
+
+    public function testRoundsOfOtherAgentsAreLeftAlone()
+    {
+        $other = $this->event('other');
+        $own = $this->event('assistant');
+
+        $listener = new SuspendToolCallsListener(['delete_file'], 'assistant');
+        $listener($other);
+        $listener($own);
+
+        $this->assertSame(ToolCallState::Requested, $this->states($other)['delete_file']);
+        $this->assertSame(ToolCallState::Suspended, $this->states($own)['delete_file']);
+    }
+
+    public function testCallWithoutIdIsRejectedInsteadOfSuspended()
+    {
+        $event = new ToolCallsRequested([new ToolCall('', 'delete_file')], [], new MessageBag());
+
+        (new SuspendToolCallsListener())($event);
+
+        $this->assertSame(ToolCallState::Rejected, $event->getToolCalls()[0]->getState());
+        $this->assertSame('The tool call needs approval, but has no id to approve it by.', $event->getToolCalls()[0]->getReason());
+    }
+
+    private function event(?string $agentName = null): ToolCallsRequested
+    {
+        $readOnly = new Tool(new ExecutionReference('Files', 'read'), 'read_file', 'Reads a file', null, [], new ToolEffectHints(true));
+        $destructive = new Tool(new ExecutionReference('Files', 'delete'), 'delete_file', 'Deletes a file', null, [], new ToolEffectHints(false, true));
+
+        return new ToolCallsRequested(
+            [new ToolCall('id1', 'read_file'), new ToolCall('id2', 'delete_file'), new ToolCall('id3', 'unknown')],
+            ['read_file' => $readOnly, 'delete_file' => $destructive],
+            new MessageBag(),
+            $agentName,
+        );
+    }
+
+    /**
+     * @return array<string, ToolCallState> keyed by tool name
+     */
+    private function states(ToolCallsRequested $event): array
+    {
+        $states = [];
+        foreach ($event->getToolCalls() as $toolCall) {
+            $states[$toolCall->getName()] = $toolCall->getState();
+        }
+
+        return $states;
+    }
+}

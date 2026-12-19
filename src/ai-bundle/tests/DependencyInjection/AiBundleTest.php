@@ -34,6 +34,8 @@ use Symfony\AI\Agent\MultiAgent\Handoff;
 use Symfony\AI\Agent\MultiAgent\MultiAgent;
 use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\AiBundle\AiBundle;
 use Symfony\AI\AiBundle\DependencyInjection\DebugCompilerPass;
@@ -5769,6 +5771,104 @@ class AiBundleTest extends TestCase
         $agentDefinition = $container->getDefinition('ai.agent.test_agent');
 
         $this->assertSame($maxToolCalls, $agentDefinition->getArgument(7));
+    }
+
+    public function testToolCallsNeedNoApprovalByDefault()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'test_agent' => [
+                        'model' => 'gpt-4',
+                        'tools' => true,
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->assertFalse($container->hasDefinition('ai.agent.test_agent.suspend_tool_calls_listener'));
+    }
+
+    /**
+     * @return iterable<string, array{true|list<string>, list<string>|null}>
+     */
+    public static function provideRequiredApprovals(): iterable
+    {
+        yield 'every tool that is not read-only' => [true, null];
+        yield 'listed tools' => [['delete_file', 'send_mail'], ['delete_file', 'send_mail']];
+    }
+
+    /**
+     * @param true|list<string> $requireApproval
+     * @param list<string>|null $toolNames
+     */
+    #[DataProvider('provideRequiredApprovals')]
+    public function testRequiredApprovalSuspendsTheToolCallsOfTheAgent(bool|array $requireApproval, ?array $toolNames)
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'test_agent' => [
+                        'model' => 'gpt-4',
+                        'tools' => true,
+                        'require_approval' => $requireApproval,
+                    ],
+                ],
+            ],
+        ]);
+
+        $listenerDefinition = $container->getDefinition('ai.agent.test_agent.suspend_tool_calls_listener');
+
+        $this->assertSame(SuspendToolCallsListener::class, $listenerDefinition->getClass());
+        $this->assertSame([$toolNames, 'test_agent'], $listenerDefinition->getArguments());
+        $this->assertSame([['event' => ToolCallsRequested::class]], $listenerDefinition->getTag('kernel.event_listener'));
+    }
+
+    public function testRequiredApprovalNeedsTools()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The agent "test_agent" requires the approval of tool calls, but has no tools.');
+
+        $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'test_agent' => [
+                        'model' => 'gpt-4',
+                        'require_approval' => true,
+                    ],
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function provideInvalidRequiredApprovals(): iterable
+    {
+        yield 'string' => ['delete_file'];
+        yield 'empty list' => [[]];
+        yield 'empty tool name' => [['']];
+        yield 'map' => [['tool' => 'delete_file']];
+    }
+
+    #[DataProvider('provideInvalidRequiredApprovals')]
+    public function testRequiredApprovalMustBeABooleanOrAListOfToolNames(mixed $requireApproval)
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('The "require_approval" option must be a boolean or a non-empty list of tool names');
+
+        $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'test_agent' => [
+                        'model' => 'gpt-4',
+                        'tools' => true,
+                        'require_approval' => $requireApproval,
+                    ],
+                ],
+            ],
+        ]);
     }
 
     #[TestDox('Processors work correctly when using the default toolbox')]

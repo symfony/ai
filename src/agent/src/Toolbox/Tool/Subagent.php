@@ -12,10 +12,12 @@
 namespace Symfony\AI\Agent\Toolbox\Tool;
 
 use Symfony\AI\Agent\AgentInterface;
+use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ToolCall;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -34,7 +36,14 @@ final class Subagent implements HasSourcesInterface
      */
     public function __invoke(string $message): string
     {
-        $result = $this->agent->call($message)->getResult();
+        $execution = $this->agent->call($message);
+        $result = $execution->getResult();
+
+        if ($execution->isSuspended()) {
+            $names = array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $execution->getPendingToolCalls());
+
+            throw new ToolErrorException(\sprintf('The agent "%s" suspended its calls of "%s", which cannot be approved when it runs as a tool.', $this->agent->getName(), implode('", "', $names)));
+        }
 
         \assert($result instanceof TextResult || $result instanceof MultiPartResult);
 
