@@ -465,6 +465,8 @@ You can also put the attribute on the public methods directly, then the ``method
         }
     }
 
+.. _agent-tool-effect-hints:
+
 Tool Effect Hints
 ~~~~~~~~~~~~~~~~~
 
@@ -1063,6 +1065,118 @@ confirmation system using the ``ToolCallRequested`` event.
 
 * `Human-in-the-Loop Confirmation`_
 
+.. _agent-suspending-tool-calls:
+
+Suspending Tool Calls
+~~~~~~~~~~~~~~~~~~~~~
+
+Denying a call answers it right away. To wait for a decision instead - of a human, a worker or another system -
+suspend the call. Every :class:`Symfony\\AI\\Platform\\Result\\ToolCall` carries a
+:class:`Symfony\\AI\\Platform\\Result\\ToolCallState`: the model *requests* a call, and a requested call gets executed.
+The agent dispatches :class:`Symfony\\AI\\Agent\\Toolbox\\Event\\ToolCallsRequested` once per model round, before it
+executes the requested calls, and its listeners can change their state:
+
+* ``$event->suspend($toolCall, $reason)`` holds the call back. The agent executes the remaining calls of the round and
+  ends the execution, waiting for input.
+* ``$event->reject($toolCall, $reason)`` answers the call with the reason instead of executing it.
+
+::
+
+    use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+
+    $eventDispatcher->addListener(ToolCallsRequested::class, function (ToolCallsRequested $event): void {
+        foreach ($event->getToolCalls() as $toolCall) {
+            // fail closed, so a tool without effect hints is suspended as well
+            if (true !== $event->getDefinition($toolCall)?->isReadOnly()) {
+                $event->suspend($toolCall, 'Needs approval.');
+            }
+        }
+    });
+
+The :class:`Symfony\\AI\\Agent\\Toolbox\\EventListener\\SuspendToolCallsListener` implements this policy: it suspends
+the calls of the given tools, or of every tool that is not read-only. With an agent name it leaves the rounds of
+other agents alone, which ``ToolCallsRequested::getAgentName()`` tells apart::
+
+    use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
+
+    $eventDispatcher->addListener(ToolCallsRequested::class, new SuspendToolCallsListener(['delete_file'], 'assistant'));
+
+In the AI Bundle, the ``require_approval`` option of an agent registers this listener for the agent, see
+:ref:`Approving Tool Calls <ai-bundle-approving-tool-calls>`. When a call is suspended, the execution ends waiting
+for input::
+
+    $execution = $agent->call($messages);
+    $execution->getResult();
+
+    $execution->isSuspended();          // true
+
+    foreach ($execution->getPendingToolCalls() as $toolCall) {
+        $toolCall->isSuspended();       // true
+        $toolCall->getReason();         // 'Needs approval.'
+    }
+
+Without an answer of the model, ``asText()``, ``asObject()`` and the other ``as*()`` methods of the execution throw
+a :class:`Symfony\\AI\\Agent\\Exception\\LogicException` that names the suspended tool calls.
+
+The conversation keeps the assistant message with all its tool calls in their state, so a stored conversation still
+knows which calls wait for a decision, while the platforms never see the state. To continue, approve or reject the
+suspended calls in the conversation and hand it to the agent again. It executes the approved calls, answers the
+rejected ones with their reason, and invokes the model::
+
+    $conversation = $execution->getMessages()
+        ->withToolCall($deleteCall->approve())
+        ->withToolCall($moveCall->approve(['target' => 'archive/notes.txt']))
+        ->withToolCall($mailCall->reject('The user rejected this tool call.'));
+
+    $execution = $agent->call($conversation);
+
+Some calls get their answer from the caller instead of the toolbox, for example a tool that asks the user for
+information, or a tool that runs in the browser. Fulfill such a call with the content the model gets as its result::
+
+    $conversation = $execution->getMessages()
+        ->withToolCall($mooringCall->fulfill('Reserved mooring B4 at Sauzon.'));
+
+When the decision comes later, for example from a user who clicks a button, load the stored conversation:
+``getSuspendedToolCalls()`` of the :class:`Symfony\\AI\\Platform\\Message\\MessageBag` lists the calls that
+wait for a decision, and ``getToolCall()`` finds one by its id::
+
+    $toolCall = $conversation->getToolCall($toolCallId);
+
+    if ($toolCall?->isSuspended()) {
+        $conversation = $conversation->withToolCall($toolCall->approve());
+    }
+
+Calls that are still suspended keep the execution waiting without invoking the model. Continuing the conversation
+with a new message instead answers the undecided calls, so the conversation stays valid for the platforms. The rounds
+of the suspended execution count towards ``maxToolCalls``, which limits the tool calling rounds since the last user
+message.
+
+The agent reports each executed call as ``Progress::STAGE_TOOL_CALL``, and each rejected or fulfilled call it
+answers without executing it as ``Progress::STAGE_TOOL_CALL_ANSWERED``, both with the
+:class:`Symfony\\AI\\Platform\\Result\\ToolCall` as payload.
+
+The :class:`Symfony\\AI\\Agent\\Toolbox\\Event\\ToolCallsExecuted` event is dispatched for every round, including the
+round that suspended tool calls and the round answering the decided ones. ``getPendingToolCalls()`` lists
+the calls that stay suspended, and while there are any, ``setResult()`` throws, since the execution has to wait for them.
+
+A call without an id, which some providers like Gemini before 3.0 send, cannot be suspended, since it could not be
+approved by its id later. ``SuspendToolCallsListener`` rejects such a call instead. An agent running as a
+:class:`Symfony\\AI\\Agent\\Toolbox\\Tool\\Subagent` cannot wait for approvals either: a suspension fails its tool call.
+
+An approved call runs through the toolbox like any other call, so its events, argument validation and authorization
+still apply: approving lifts the suspension, not the authorization.
+
+.. warning::
+
+    The approval is part of the conversation. With a :ref:`message store <agent-storing-conversations>`, the agent
+    only takes over the decision on a call that is suspended in the stored conversation and throws an
+    :class:`Symfony\\AI\\Agent\\Exception\\InvalidArgumentException` otherwise. Two decisions on the same call
+    conflict: the store that saves the second one throws a :class:`Symfony\\AI\\Agent\\Exception\\ConflictException`
+    before its call gets executed. Without a message store, never hand the agent a conversation a client sent back,
+    since it could approve or fulfill calls on its own.
+
+* `Suspending Tool Calls Example`_
+
 Customizing Tool Execution
 --------------------------
 
@@ -1650,6 +1764,7 @@ Code Examples
 .. _`Chat with static memory`: https://github.com/symfony/ai/blob/main/examples/memory/static.php
 .. _`Chat with embedding search memory`: https://github.com/symfony/ai/blob/main/examples/memory/mariadb.php
 .. _`Human-in-the-Loop Confirmation`: https://github.com/symfony/ai/blob/main/examples/toolbox/confirmation.php
+.. _`Suspending Tool Calls Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/suspension.php
 .. _`Tool Call Argument Validation`: https://github.com/symfony/ai/blob/main/examples/toolbox/validation.php
 .. _`Parallel Tool Calls with Fibers`: https://github.com/symfony/ai/blob/main/examples/agent/toolcall-fibers.php
 .. _`Cache`: https://symfony.com/doc/current/components/cache.html

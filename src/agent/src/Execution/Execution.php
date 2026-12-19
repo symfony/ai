@@ -16,6 +16,7 @@ use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
+use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Metadata\Metadata;
 use Symfony\AI\Platform\Result\MultiPartResult;
@@ -51,6 +52,7 @@ final class Execution implements ExecutionInterface
     use TypedResultTrait {
         asVectors as private;
         asReranking as private;
+        as as private resultAs;
     }
 
     /**
@@ -306,6 +308,29 @@ final class Execution implements ExecutionInterface
      *
      * @return \Generator<int, UpdateInterface, mixed, void>
      */
+    /**
+     * @template T of ResultInterface
+     *
+     * @param class-string<T> $type
+     *
+     * @return T
+     *
+     * @throws LogicException when the answer is missing, since the execution waits for a decision on suspended tool calls
+     */
+    private function as(string $type): ResultInterface
+    {
+        try {
+            return $this->resultAs($type);
+        } catch (UnexpectedResultTypeException $exception) {
+            $suspended = array_filter($this->getPendingToolCalls(), static fn (ToolCall $toolCall): bool => $toolCall->isSuspended());
+            if ([] === $suspended) {
+                throw $exception;
+            }
+
+            throw new LogicException(\sprintf('The execution waits for a decision on the tool calls "%s"; approve, reject or fulfill them and call the agent again for its answer.', implode('", "', array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $suspended))), previous: $exception);
+        }
+    }
+
     private function consume(): \Generator
     {
         if ($this->consumed) {
