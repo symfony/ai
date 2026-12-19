@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Tests\Message;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Content\Thinking;
@@ -141,5 +142,28 @@ final class AssistantMessageTest extends TestCase
         $this->assertInstanceOf(AbstractUid::class, $message->getId());
         $this->assertInstanceOf(TimeBasedUidInterface::class, $message->getId());
         $this->assertInstanceOf(UuidV7::class, $message->getId());
+    }
+
+    public function testWithToolCallsReplacesTheToolCallsByPosition()
+    {
+        $message = new AssistantMessage(new Text('Checking'), new ToolCall('', 'clock'), new ToolCall('', 'delete'));
+        $message->getMetadata()->add('key', 'value');
+
+        $decided = $message->withToolCalls(new ToolCall('', 'clock'), (new ToolCall('', 'delete'))->reject());
+
+        $this->assertTrue($decided->getId()->equals($message->getId()));
+        $this->assertSame('value', $decided->getMetadata()->get('key'));
+        $this->assertSame('Checking', $decided->asText());
+        $this->assertSame(['clock', 'delete'], array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $decided->getToolCalls()));
+        $this->assertTrue($decided->getToolCalls()[1]->isRejected());
+        $this->assertFalse($message->getToolCalls()[1]->isRejected());
+    }
+
+    public function testWithToolCallsRejectsADifferentNumberOfToolCalls()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The message has 2 tool calls, 1 given.');
+
+        (new AssistantMessage(new ToolCall('id1', 'clock'), new ToolCall('id2', 'delete')))->withToolCalls(new ToolCall('id1', 'clock'));
     }
 }

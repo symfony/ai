@@ -5,7 +5,7 @@ import { getComponent } from '@symfony/ux-live-component';
  * Shows the question while the worker replies via Mercure, and keeps the chat scrolled to the latest message.
  */
 export default class extends Controller {
-    static values = { streamed: String };
+    static values = { streamed: String, decisions: String };
 
     async initialize() {
         this.component = await getComponent(this.element);
@@ -14,7 +14,12 @@ export default class extends Controller {
         this.component.on('loading.state:started', (e,r) => {
             if (r.actions.includes('reset')) {
                 // Answers pushed via Mercure are not removed by the live component's re-render
-                this.element.querySelectorAll(this.streamedValue + ', .message-failed').forEach((answer) => answer.remove());
+                this.element.querySelectorAll([this.streamedValue, this.decisionsValue, '.message-failed'].filter(Boolean).join(', ')).forEach((answer) => answer.remove());
+            }
+
+            if (this.decisionsValue && (r.actions.includes('approve') || r.actions.includes('reject'))) {
+                // A decision pushed via Mercure stays otherwise, the re-render shows the calls still waiting for one
+                this.element.querySelectorAll(this.decisionsValue).forEach((decision) => decision.remove());
             }
 
             if (!r.actions.includes('submit')) {

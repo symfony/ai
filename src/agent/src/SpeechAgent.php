@@ -27,6 +27,7 @@ use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ResultInterface;
+use Symfony\AI\Platform\Result\ToolCallResult;
 
 /**
  * @author Guillaume Loulier <personal@guillaumeloulier.fr>
@@ -75,7 +76,8 @@ final class SpeechAgent implements AgentInterface
                 throw new RuntimeException(\sprintf('The agent "%s" finished without producing a result.', $this->agent->getName()));
             }
 
-            if (!$this->textToSpeechPlatform instanceof PlatformInterface || !$this->configuration->supportsTextToSpeech()) {
+            // suspended tool calls wait for a decision, there is no answer to speak yet
+            if ($this->hasToolCalls($result) || !$this->textToSpeechPlatform instanceof PlatformInterface || !$this->configuration->supportsTextToSpeech()) {
                 yield new ResultUpdate($result, $agentMessages);
 
                 return;
@@ -101,6 +103,17 @@ final class SpeechAgent implements AgentInterface
     public function getName(): string
     {
         return $this->agent->getName();
+    }
+
+    private function hasToolCalls(ResultInterface $result): bool
+    {
+        foreach ($result instanceof MultiPartResult ? $result->getContent() : [$result] as $part) {
+            if ($part instanceof ToolCallResult) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

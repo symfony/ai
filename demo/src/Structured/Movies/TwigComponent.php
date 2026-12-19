@@ -13,7 +13,11 @@ namespace App\Structured\Movies;
 
 use App\Conversation\Conversations;
 use App\Conversation\ConversationTrait;
+use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Message;
+use Symfony\AI\Platform\Message\Role;
+use Symfony\AI\Platform\Message\ToolCallStatus;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -40,7 +44,50 @@ final class TwigComponent
     public function __construct(
         private readonly Conversations $conversations,
         private readonly MovieRepository $movies,
+        private readonly Watchlist $watchlist,
     ) {
+    }
+
+    /**
+     * The message whose tool calls wait for the approval of the user, null when the agent waits for nothing.
+     */
+    public function getWaitingMessage(): ?AssistantMessage
+    {
+        $messages = $this->conversations->load(self::CHAT);
+
+        return [] !== Conversations::getWaitingToolCalls($messages) ? $messages->latestAs(Role::Assistant) : null;
+    }
+
+    /**
+     * @return list<ToolCall>
+     */
+    public function getWaitingToolCalls(): array
+    {
+        return Conversations::getWaitingToolCalls($this->conversations->load(self::CHAT));
+    }
+
+    /**
+     * The steps before the user decided on the suspended tool calls, while the agent resumes after the decision.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getResumedSteps(): array
+    {
+        $messages = $this->conversations->load(self::CHAT);
+
+        if (!$this->conversations->isReplying(self::CHAT) || [] === $messages->getToolCalls(ToolCallStatus::Ready)) {
+            return [];
+        }
+
+        return $messages->latestAs(Role::Assistant)->getMetadata()->get('steps', []);
+    }
+
+    /**
+     * @return list<Movie>
+     */
+    public function getWatchlist(): array
+    {
+        return $this->watchlist->getMovies($this->conversations->getId(self::CHAT));
     }
 
     public function getDetailMovie(): ?Movie
@@ -75,6 +122,18 @@ final class TwigComponent
 
         $this->message = null;
         $this->detailSlug = null;
+    }
+
+    #[LiveAction]
+    public function approve(#[LiveArg] string $toolCall): void
+    {
+        $this->conversations->decide(self::CHAT, $toolCall, true);
+    }
+
+    #[LiveAction]
+    public function reject(#[LiveArg] string $toolCall): void
+    {
+        $this->conversations->decide(self::CHAT, $toolCall, false);
     }
 
     #[LiveAction]

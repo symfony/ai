@@ -1,14 +1,18 @@
 {% import '_message.html.twig' as message %}
 {% import 'movies/_reply.html.twig' as movies %}
 {% set messages = this.messages %}
+{% set waiting = this.waitingMessage %}
 
-<section class="chat" {{ attributes.defaults(stimulus_controller('chat', { streamed: '.movie-message, .movie-modal-overlay' })|stimulus_controller('chat_prompt')) }}>
+<section class="chat" {{ attributes.defaults(stimulus_controller('chat', { streamed: '.movie-message, .movie-modal-overlay', decisions: '.movie-approval' })|stimulus_controller('chat_prompt')) }}>
     {{ include('_chat_header.html.twig', { group: 'structured', mode: 'movies', icon: 'movie', name: 'Movies', description: 'Tools search the collection, the answer comes as movie cards', model: 'gpt-6-luna' }) }}
     <div id="chat-body" class="chat-body">
         {# Kept across re-renders, so the connection to the Mercure hub stays open #}
         <div id="movie-stream" data-live-ignore>{{ turbo_stream_from(this.topic) }}</div>
+        {{ movies.watchlist(this.conversationId, this.watchlist) }}
         {% for msg in messages %}
-            {% if msg.role.value == 'assistant' %}
+            {% if waiting and msg.id.equals(waiting.id) %}
+                {# rendered as approval below #}
+            {% elseif msg.role.value == 'assistant' %}
                 {{ movies.answer(msg, movie_suggestions(msg.metadata.get('movies', []))) }}
             {% else %}
                 {{ message.user(msg.content) }}
@@ -16,8 +20,11 @@
         {% else %}
             {{ message.welcome('Chat about movies', 'Search for movies in our collection by title, director, cast or vibe - a background worker streams the answer via Mercure, with the movie cards and the tool calls of the agent.') }}
         {% endfor %}
+        {% if waiting %}
+            {{ movies.approval(waiting, this.waitingToolCalls) }}
+        {% endif %}
         {% if this.replying %}
-            {{ movies.answering(this.conversationId) }}
+            {{ movies.answering(this.conversationId, this.resumedSteps) }}
         {% endif %}
         <div id="loading-message" class="d-none">
             {{ message.user([{text:''}]) }}
@@ -34,7 +41,7 @@
         </div>
     {% endif %}
     <div class="chat-composer">
-        {{ include('_chat_prompts.html.twig', { prompts: ['Movies by Christopher Nolan', 'Something with Tom Hanks', 'Something about the mafia'] }) }}
+        {{ include('_chat_prompts.html.twig', { prompts: ['Movies by Christopher Nolan', 'Something with Tom Hanks', 'Put a mafia movie on my watchlist'] }) }}
         <form class="chat-form" {{ live_action('submit:prevent') }}>
             <input autofocus id="chat-message" data-model="norender|message" type="text" class="chat-input" placeholder="What kind of movie are you looking for?" autocomplete="off">
             <span class="chat-hint">↵ send</span>

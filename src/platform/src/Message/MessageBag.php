@@ -13,6 +13,8 @@ namespace Symfony\AI\Platform\Message;
 
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Metadata\MetadataAwareTrait;
+use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\Component\Uid\AbstractUid;
 use Symfony\Component\Uid\TimeBasedUidInterface;
 use Symfony\Component\Uid\Uuid;
@@ -131,6 +133,109 @@ class MessageBag implements \Countable, \IteratorAggregate
         $messages->messages = array_merge($messages->messages, $messageBag->getMessages());
 
         return $messages;
+    }
+
+    /**
+     * The round of tool calls the conversation ends with: the last assistant message, as long as it asks for tool
+     * calls and only tool call messages follow it.
+     */
+    public function getToolCallRound(): ?ToolCallRound
+    {
+        $answers = [];
+        foreach (array_reverse($this->messages) as $message) {
+            if ($message instanceof ToolCallMessage) {
+                array_unshift($answers, $message);
+
+                continue;
+            }
+
+            if (!$message instanceof AssistantMessage || !$message->hasToolCalls()) {
+                return null;
+            }
+
+            return new ToolCallRound($message, ...$answers);
+        }
+
+        return null;
+    }
+
+    /**
+     * The tool calls of the round the conversation ends with, see {@see self::getToolCallRound()}.
+     *
+     * @return list<ToolCall> the tool calls with one of the given statuses, or all of them
+     */
+    public function getToolCalls(ToolCallStatus ...$statuses): array
+    {
+        return $this->getToolCallRound()?->getToolCalls(...$statuses) ?? [];
+    }
+
+    /**
+     * A copy of this bag answering the tool calls that a later message left behind unanswered, with their default
+     * content, since platforms reject a conversation with an unanswered tool call before a later message.
+     */
+    public function withAnsweredToolCalls(): self
+    {
+        $messages = [];
+        $assistantMessage = null;
+        $answers = [];
+        foreach ($this->messages as $message) {
+            if ($message instanceof ToolCallMessage) {
+                $answers[] = $message;
+                $messages[] = $message;
+
+                continue;
+            }
+
+            if (null !== $assistantMessage) {
+                $round = new ToolCallRound($assistantMessage, ...$answers);
+                foreach ($round->getToolCalls(ToolCallStatus::Open, ToolCallStatus::AwaitingDecision, ToolCallStatus::Ready, ToolCallStatus::Unfinished) as $toolCall) {
+                    $messages[] = Message::ofToolCall($toolCall, self::leftBehindAnswer($toolCall));
+                }
+            }
+
+            $assistantMessage = $message instanceof AssistantMessage && $message->hasToolCalls() ? $message : null;
+            $answers = [];
+            $messages[] = $message;
+        }
+
+        if (\count($messages) === \count($this->messages)) {
+            return $this;
+        }
+
+        $bag = clone $this;
+        $bag->messages = $messages;
+
+        return $bag;
+    }
+
+    /**
+     * A copy of this bag with the tool call of the same id replaced by the given one, e.g. to approve it.
+     *
+     * @throws InvalidArgumentException if no assistant message has a tool call with the id of the given one, or the latest one has several
+     */
+    public function withToolCall(ToolCall $toolCall): self
+    {
+        foreach (array_reverse($this->messages) as $message) {
+            if (!$message instanceof AssistantMessage) {
+                continue;
+            }
+
+            $toolCalls = $message->getToolCalls();
+            $positions = array_keys(array_filter($toolCalls, static fn (ToolCall $part): bool => $part->getId() === $toolCall->getId()));
+            if ([] === $positions) {
+                continue;
+            }
+
+            if (\count($positions) > 1) {
+                throw new InvalidArgumentException(\sprintf('The assistant message has %d tool calls with id "%s", replace them with AssistantMessage::withToolCalls() instead.', \count($positions), $toolCall->getId()));
+            }
+
+            $toolCalls[$positions[0]] = $toolCall;
+
+            return $this->replace($message->getId(), $message->withToolCalls(...$toolCalls));
+        }
+
+        throw new InvalidArgumentException(\sprintf('No assistant message has a tool call with id "%s".', $toolCall->getId()));
     }
 
     public function replace(AbstractUid&TimeBasedUidInterface $uuid, MessageInterface $newMessage): self
@@ -270,5 +375,16 @@ class MessageBag implements \Countable, \IteratorAggregate
     public function getIterator(): \ArrayIterator
     {
         return new \ArrayIterator($this->messages);
+    }
+
+    private static function leftBehindAnswer(ToolCall $toolCall): string
+    {
+        return match ($toolCall->getState()) {
+            ToolCallState::Requested => 'The tool call was not answered.',
+            ToolCallState::Suspended => 'The tool call was suspended and neither approved nor rejected.',
+            ToolCallState::Approved => $toolCall->isStarted() ? 'The tool call was started, but its result is unknown.' : 'The tool call was approved, but not executed.',
+            ToolCallState::Rejected => $toolCall->getReason() ?? 'The tool call was rejected.',
+            ToolCallState::Fulfilled => $toolCall->getContent() ?? '',
+        };
     }
 }

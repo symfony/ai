@@ -19,13 +19,13 @@ use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Execution\Runner;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
+use Symfony\AI\Agent\MessageStore\StoredConversation;
 use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Exception\ExceptionInterface;
 use Symfony\AI\Platform\Message\MessageBag;
-use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlatformInterface;
@@ -72,6 +72,7 @@ final class Agent implements AgentInterface
             $includeSources,
             $eventDispatcher,
             $toolResultConverter,
+            $name,
         );
     }
 
@@ -107,7 +108,13 @@ final class Agent implements AgentInterface
         $factory = function () use ($input, $options, $cancellation): \Generator {
             $input = InputNormalizer::toMessageBag($input);
             if (null !== $this->messageStore) {
-                $input = $this->continueStored($input, $this->messageStore);
+                $input = StoredConversation::continue($this->messageStore->load($input->getId()), $input);
+            }
+
+            // a new message leaves the undecided tool calls of the last round behind, and platforms reject unanswered calls
+            $input = $input->withAnsweredToolCalls();
+
+            if (null !== $this->messageStore) {
                 $this->messageStore->save($input);
             }
 
@@ -131,12 +138,23 @@ final class Agent implements AgentInterface
             $result = null;
             $resultUpdate = null;
             $onToolRound = null;
+            $onStart = null;
             if (null !== $this->messageStore) {
                 $store = $this->messageStore;
-                $onToolRound = static fn (MessageBag $round) => $store->save($input->merge(new MessageBag(...\array_slice($round->getMessages(), \count($messages)))));
+                $onToolRound = static function (MessageBag $round) use ($store, &$input, $messages): void {
+                    $store->save($input->merge(new MessageBag(...\array_slice($round->getMessages(), \count($messages)))));
+                };
+                // saved before the tools run, so the start token conflicts for any other agent call resuming the same calls
+                $onStart = static function (array $toolCalls) use ($store, &$input): void {
+                    foreach ($toolCalls as $toolCall) {
+                        $input = $input->withToolCall($toolCall);
+                    }
+
+                    $store->save($input);
+                };
             }
 
-            foreach ($this->runner->run($model, $messages, $processedOptions, $cancellation, $onToolRound) as $update) {
+            foreach ($this->runner->run($model, $messages, $processedOptions, $cancellation, $onToolRound, $onStart) as $update) {
                 if ($update instanceof ResultUpdate) {
                     $result = $update->getResult();
                     $resultUpdate = $update;
@@ -185,22 +203,5 @@ final class Agent implements AgentInterface
         };
 
         return new Execution($factory, true === ($options['stream'] ?? false), $cancellation);
-    }
-
-    /**
-     * The stored conversation followed by the given messages it doesn't contain yet.
-     */
-    private function continueStored(MessageBag $input, MessageStoreInterface $store): MessageBag
-    {
-        $stored = $store->load($input->getId());
-        $storedIds = array_flip(array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $stored->getMessages()));
-
-        $messages = $stored->merge(new MessageBag(...array_filter(
-            $input->getMessages(),
-            static fn (MessageInterface $message): bool => !isset($storedIds[$message->getId()->toRfc4122()]),
-        )));
-        $messages->getMetadata()->set(array_replace($stored->getMetadata()->all(), $input->getMetadata()->all()));
-
-        return $messages;
     }
 }

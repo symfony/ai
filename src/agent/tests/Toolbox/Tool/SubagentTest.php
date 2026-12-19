@@ -17,11 +17,14 @@ use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\Update\Result;
 use Symfony\AI\Agent\MockAgent;
 use Symfony\AI\Agent\MockResponse;
+use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
 use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Tool\Subagent;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
+use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallResult;
 
 final class SubagentTest extends TestCase
 {
@@ -69,5 +72,21 @@ final class SubagentTest extends TestCase
 
         $this->assertSame('It will be sunny today!', $subagent('What is the weather?'));
         $this->assertSame([$source], $subagent->getSourceCollection()->all());
+    }
+
+    public function testSuspendedToolCallsOfTheAgentFailTheToolCall()
+    {
+        $suspended = (new ToolCall('id1', 'delete_file'))->suspend();
+
+        $agent = $this->createStub(AgentInterface::class);
+        $agent->method('getName')->willReturn('janitor');
+        $agent->method('call')->willReturn(new Execution(static function () use ($suspended): \Generator {
+            yield new Result(new ToolCallResult([$suspended]));
+        }));
+
+        $this->expectException(ToolErrorException::class);
+        $this->expectExceptionMessage('The agent "janitor" suspended its calls of "delete_file", which cannot be approved when it runs as a tool.');
+
+        (new Subagent($agent))('Clean up');
     }
 }

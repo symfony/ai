@@ -16,6 +16,7 @@ use Psr\Log\NullLogger;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\ExceptionInterface;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
+use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
@@ -26,7 +27,11 @@ use Symfony\AI\Agent\InputNormalizer;
 use Symfony\AI\Agent\MultiAgent\Handoff\Decision;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
+use Symfony\AI\Platform\Result\MultiPartResult;
+use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallResult;
 
 /**
  * A multi-agent system that coordinates multiple specialized agents.
@@ -74,6 +79,11 @@ final class MultiAgent implements AgentInterface
 
         return new Execution(function () use ($input, $options, $cancellation): \Generator {
             $messages = InputNormalizer::toMessageBag($input);
+            $decided = $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Ready, ToolCallStatus::Unfinished);
+            if ([] !== $decided) {
+                throw $this->cannotSuspend($decided);
+            }
+
             $userMessages = $messages->withoutSystemMessage();
 
             $userMessage = $userMessages->getUserMessage();
@@ -160,6 +170,16 @@ final class MultiAgent implements AgentInterface
     }
 
     /**
+     * @param list<ToolCall> $toolCalls
+     */
+    private function cannotSuspend(array $toolCalls): LogicException
+    {
+        $names = array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $toolCalls);
+
+        return new LogicException(\sprintf('The multi agent "%s" cannot suspend or resume the tool calls of "%s", call the agent that suspended them directly instead.', $this->name, implode('", "', $names)));
+    }
+
+    /**
      * Runs a delegated agent and yields its result, unless the execution was canceled.
      *
      * @param array<string, mixed> $options
@@ -172,6 +192,20 @@ final class MultiAgent implements AgentInterface
 
         if (null === $update) {
             return;
+        }
+
+        // routing runs again on every call, so the agent that suspended would not get the decision
+        $result = $update->getResult();
+        $toolCalls = [];
+        foreach ($result instanceof MultiPartResult ? $result->getContent() : [$result] as $part) {
+            if ($part instanceof ToolCallResult) {
+                array_push($toolCalls, ...array_filter($part->getContent(), static fn (ToolCall $toolCall): bool => $toolCall->isSuspended() || $toolCall->isStarted()));
+            }
+        }
+
+        // tool calls of an agent without toolbox pass through, the caller answers them
+        if ([] !== $toolCalls) {
+            throw $this->cannotSuspend($toolCalls);
         }
 
         yield new ResultUpdate($update->getResult(), static function () use ($update, $messages, $input): ?MessageBag {

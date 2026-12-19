@@ -138,4 +138,72 @@
             color: #ffffff;
         }
     }
+
+    .movie-watchlist:not(:empty) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+        margin-bottom: 16px;
+        font-size: .8rem;
+    }
+
+    .movie-watchlist-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+        font-size: .64rem;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+
+        svg {
+            width: 13px;
+            height: 13px;
+        }
+    }
+
+    .movie-approval-call {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+
+        code {
+            font-size: .74rem;
+            color: var(--text-muted);
+        }
+
+        strong {
+            margin-right: auto;
+        }
+    }
+
+    .movie-approve, .movie-reject {
+        padding: 2px 12px;
+        border: 1px solid var(--sf-violet);
+        border-radius: var(--radius-pill);
+        font-size: .8rem;
+        cursor: pointer;
+    }
+
+    .movie-approve {
+        background: var(--sf-violet);
+        color: #fff;
+    }
+
+    .movie-reject {
+        background: transparent;
+        color: var(--sf-violet);
+    }
+
+    .movie-tool-call-rejected code {
+        text-decoration: line-through;
+    }
+
+    .movie-commentary p {
+        margin: 0;
+    }
 }

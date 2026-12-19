@@ -11,10 +11,13 @@
 
 namespace App\Conversation;
 
+use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -58,7 +61,17 @@ final class Conversations
     {
         $messages = $this->load($chat);
 
-        return [] !== $messages->getMessages() && !self::isAnswered($messages);
+        return [] !== $messages->getMessages() && !self::isAnswered($messages) && [] === self::getWaitingToolCalls($messages);
+    }
+
+    /**
+     * The tool calls the agent waits for: suspended ones, and started ones of a worker that died.
+     *
+     * @return list<ToolCall>
+     */
+    public static function getWaitingToolCalls(MessageBag $messages): array
+    {
+        return $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished);
     }
 
     /**
@@ -69,6 +82,47 @@ final class Conversations
         $last = array_last($messages->getMessages());
 
         return $last instanceof AssistantMessage && !$last->hasToolCalls();
+    }
+
+    /**
+     * Stores the decision on a waiting tool call, and hands the reply to the worker once every call is decided.
+     *
+     * A started call may or may not have run, so it can only be rejected.
+     */
+    public function decide(string $chat, string $toolCallId, bool $approve): void
+    {
+        for ($attempt = 1;; ++$attempt) {
+            $messages = $this->load($chat);
+            $toolCall = null;
+            foreach (self::getWaitingToolCalls($messages) as $waiting) {
+                if ($toolCallId === $waiting->getId()) {
+                    $toolCall = $waiting;
+                }
+            }
+
+            // decided already, e.g. by a second click
+            if (null === $toolCall || ($approve && !$toolCall->isSuspended())) {
+                return;
+            }
+
+            $reason = $toolCall->isStarted() ? 'The tool call was interrupted, the user dismissed it.' : 'The user rejected the tool call.';
+            $messages = $messages->withToolCall($approve ? $toolCall->approve() : $toolCall->reject($reason));
+
+            try {
+                $this->messageStore->save($messages);
+
+                break;
+            } catch (ConflictException $exception) {
+                // another call of the same round was decided in the meantime, so decide on top of that one
+                if (3 === $attempt) {
+                    throw $exception;
+                }
+            }
+        }
+
+        if ([] === self::getWaitingToolCalls($messages)) {
+            $this->bus->dispatch(new Reply($chat, $messages->getId()->toRfc4122(), $this->getTopic($chat)));
+        }
     }
 
     /**

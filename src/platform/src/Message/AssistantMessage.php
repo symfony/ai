@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Message;
 
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Content\ContentInterface;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Content\Thinking;
@@ -59,6 +60,27 @@ final class AssistantMessage implements MessageInterface
         }
 
         return false;
+    }
+
+    /**
+     * A copy of this message, keeping its id, with its tool calls replaced by the given ones in the same order.
+     *
+     * @throws InvalidArgumentException if the number of tool calls differs from the message's
+     */
+    public function withToolCalls(ToolCall ...$toolCalls): self
+    {
+        $toolCalls = array_values($toolCalls);
+        if (\count($toolCalls) !== \count($this->getToolCalls())) {
+            throw new InvalidArgumentException(\sprintf('The message has %d tool calls, %d given.', \count($this->getToolCalls()), \count($toolCalls)));
+        }
+
+        $i = 0;
+        $content = [];
+        foreach ($this->content as $part) {
+            $content[] = $part instanceof ToolCall ? $toolCalls[$i++] : $part;
+        }
+
+        return $this->withContent($content);
     }
 
     /**
@@ -116,5 +138,17 @@ final class AssistantMessage implements MessageInterface
         }
 
         return implode('', $textParts);
+    }
+
+    /**
+     * @param ContentInterface[] $content
+     */
+    private function withContent(array $content): self
+    {
+        $message = new self(...$content);
+        $message->id = $this->id;
+        $message->getMetadata()->set($this->getMetadata()->all());
+
+        return $message;
     }
 }
