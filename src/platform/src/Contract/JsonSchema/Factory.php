@@ -72,6 +72,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  *     }>,
  *     required: list<string>,
  *     additionalProperties: false,
+ *     '$defs'?: array<string, array<string, mixed>>,
  * }
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
