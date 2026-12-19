@@ -1,0 +1,41 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-09-22T20:42:21Z
+
+Ha! Nice! Why standalone and not as part of the demo tho? quite an outlier
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-09-23T21:39:13Z
+
+Good point, moved it into `demo/` as a proper Live Component feature (`demo/src/PartyGame`), following the same conventions as `Movies`/`Video`. Reachable at `/party-game` now, no more standalone app.
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-09-24T21:07:04Z
+
+Speaking didn't work for me :thinking:
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-09-25T06:06:16Z
+
+Found it: the mic button's id stays stable across turns, so Live Component's DOM morphing kept reusing the same node, and each player's turn added another click listener on top. Recording after the first player was broken because of that. Fixed, plus surfaced actual SpeechRecognition errors (blocked mic, no speech service, etc.) instead of silently resetting.
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-09-25T06:27:06Z
+
+Also found and fixed an Opera-specific case: it advertises `webkitSpeechRecognition` but its build never fires a single event, not even `error`, so the mic looked permanently dead there. Added a 4s startup timeout that falls back to "type your answer instead" when no `start` event ever arrives.
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-09-27T17:39:18Z
+
+Fair point, dropped it entirely instead of guessing a bigger number. The task has no real length limit to enforce, so it's on the API's own default now.
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-19T12:39:32Z
+
+Rebased onto main and pushed three commits on top - the Decision API moved to the `questions` option in the meantime, and `SpeechRecognition` doesn't work in Chromium forks, so answers are now recorded and transcribed with Whisper, like in the speech demo. Also added screen guards for the actions & tests for `Game`.
