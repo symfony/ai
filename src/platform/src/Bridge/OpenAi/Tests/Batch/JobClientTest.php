@@ -21,6 +21,7 @@ use Symfony\AI\Platform\Job\JobStateCase;
 use Symfony\AI\Platform\Result\BatchItemCase;
 use Symfony\AI\Platform\Result\BatchResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -111,6 +112,35 @@ final class JobClientTest extends TestCase
         $this->assertInstanceOf(TextResult::class, $items[0]->getResult());
         $this->assertSame('Paris', $items[0]->getResult()->getContent());
         $this->assertSame('Berlin', $items[1]->getResult()->getContent());
+    }
+
+    public function testItCarriesTheTokenUsageOfASucceededItem()
+    {
+        $httpClient = new MockHttpClient([
+            new MockResponse('{"id": "batch_123", "status": "completed", "output_file_id": "file-out"}'),
+            new MockResponse(self::outputLine('capital-fr', 'Paris', [
+                'usage' => [
+                    'input_tokens' => 11,
+                    'input_tokens_details' => ['cached_tokens' => 3],
+                    'output_tokens' => 7,
+                    'output_tokens_details' => ['reasoning_tokens' => 2],
+                    'total_tokens' => 18,
+                ],
+            ])."\n".self::outputLine('capital-de', 'Berlin')),
+        ]);
+
+        $items = iterator_to_array((new JobClient($httpClient, 'sk-test'))->getResult(self::handle())->getContent(), false);
+
+        $tokenUsage = $items[0]->getResult()->getMetadata()->get('token_usage');
+
+        $this->assertInstanceOf(TokenUsage::class, $tokenUsage);
+        $this->assertSame(11, $tokenUsage->getPromptTokens());
+        $this->assertSame(3, $tokenUsage->getCachedTokens());
+        $this->assertSame(7, $tokenUsage->getCompletionTokens());
+        $this->assertSame(2, $tokenUsage->getThinkingTokens());
+        $this->assertSame(18, $tokenUsage->getTotalTokens());
+        // A response that reports no usage adds no metadata the synchronous path would not have either.
+        $this->assertNull($items[1]->getResult()->getMetadata()->get('token_usage'));
     }
 
     public function testItReadsALastLineWithoutTrailingNewline()
@@ -330,7 +360,10 @@ final class JobClientTest extends TestCase
         return new JobHandle('batch_123', ['kind' => JobClient::KIND, 'endpoint' => '/v1/responses'], 'openai', 86400);
     }
 
-    private static function outputLine(string $customId, string $text): string
+    /**
+     * @param array<string, mixed> $body
+     */
+    private static function outputLine(string $customId, string $text, array $body = []): string
     {
         return json_encode([
             'id' => 'batch_req_'.$customId,
@@ -345,7 +378,7 @@ final class JobClientTest extends TestCase
                         'role' => 'assistant',
                         'content' => [['type' => 'output_text', 'text' => $text]],
                     ]],
-                ],
+                ] + $body,
             ],
             'error' => null,
         ]);
