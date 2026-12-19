@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Execution;
 
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Execution\Update\Progress;
+use Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
@@ -21,6 +22,7 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Handles the tool calls of a round by their state. It executes the requested and approved calls, answers the
@@ -36,6 +38,7 @@ final class ToolCallRunner
         private readonly ?ToolExecutorInterface $toolExecutor,
         private readonly ToolResultConverter $resultConverter = new ToolResultConverter(),
         private readonly bool $includeSources = false,
+        private readonly ?EventDispatcherInterface $eventDispatcher = null,
     ) {
     }
 
@@ -50,24 +53,23 @@ final class ToolCallRunner
         $toolResults = yield from $this->execute($executable);
 
         // answered in the order the model requested them
+        $answered = [];
         foreach ($toolCalls as $toolCall) {
-            if (ToolCallState::Rejected === $toolCall->getState() || ToolCallState::Fulfilled === $toolCall->getState()) {
-                $content = ToolCallState::Fulfilled === $toolCall->getState() ? $toolCall->getContent() : $toolCall->getReason();
-                $answer = Message::ofToolCall($toolCall, $content ?? 'The tool call was rejected.');
-                $messages = $messages->with($answer);
+            $toolResult = match ($toolCall->getState()) {
+                ToolCallState::Rejected => new ToolResult($toolCall, $toolCall->getReason() ?? 'The tool call was rejected.'),
+                ToolCallState::Fulfilled => new ToolResult($toolCall, $toolCall->getContent()),
+                default => $toolResults[spl_object_id($toolCall)] ?? null,
+            };
 
-                yield new Progress(Progress::STAGE_TOOL_RESULT, \sprintf('Answered the %s tool call "%s".', $toolCall->getState()->value, $toolCall->getName()), $answer);
-
-                continue;
+            if (null !== $toolResult) {
+                $answered[] = $toolResult;
             }
+        }
 
-            $toolResult = $toolResults[spl_object_id($toolCall)] ?? null;
-            if (null === $toolResult) {
-                continue;
-            }
-
-            // a tool returning nothing still has to answer its call
-            $answer = Message::ofToolCall($toolCall, $this->resultConverter->convert($toolResult) ?? '');
+        $converted = $this->convert($answered);
+        foreach ($answered as $toolResult) {
+            $toolCall = $toolResult->getToolCall();
+            $answer = Message::ofToolCall($toolCall, $converted->getContent($toolResult));
 
             if (null !== $toolResult->getSources()) {
                 $sources = $sources->merge($toolResult->getSources());
@@ -80,10 +82,29 @@ final class ToolCallRunner
 
             $messages = $messages->with($answer);
 
-            yield new Progress(Progress::STAGE_TOOL_RESULT, \sprintf('Answered the tool call "%s".', $toolCall->getName()), $answer);
+            $message = ToolCallState::Rejected === $toolCall->getState() || ToolCallState::Fulfilled === $toolCall->getState()
+                ? \sprintf('Answered the %s tool call "%s".', $toolCall->getState()->value, $toolCall->getName())
+                : \sprintf('Answered the tool call "%s".', $toolCall->getName());
+            yield new Progress(Progress::STAGE_TOOL_RESULT, $message, $answer);
         }
 
         return [$messages, $sources, array_values($toolResults)];
+    }
+
+    /**
+     * @param list<ToolResult> $toolResults
+     */
+    private function convert(array $toolResults): ToolResultsConverted
+    {
+        // a tool returning nothing still has to answer its call
+        $contents = array_map(fn (ToolResult $toolResult): string => $this->resultConverter->convert($toolResult) ?? '', $toolResults);
+        $converted = new ToolResultsConverted($toolResults, $contents);
+
+        if ([] !== $toolResults) {
+            $this->eventDispatcher?->dispatch($converted);
+        }
+
+        return $converted;
     }
 
     /**
@@ -106,7 +127,14 @@ final class ToolCallRunner
         // not keyed by id, since providers like Gemini before 3.0 leave the ids empty
         $results = [];
         foreach ($toolCalls as $i => $toolCall) {
-            $results[spl_object_id($toolCall)] = $toolResults[$i];
+            $toolResult = $toolResults[$i];
+
+            // a toolbox can return a shared result, e.g. from a cache, but each call needs its own answer
+            if ($toolResult->getToolCall() !== $toolCall) {
+                $toolResult = new ToolResult($toolCall, $toolResult->getResult(), $toolResult->getSources());
+            }
+
+            $results[spl_object_id($toolCall)] = $toolResult;
         }
 
         return $results;
