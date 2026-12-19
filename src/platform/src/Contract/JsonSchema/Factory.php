@@ -209,8 +209,8 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
     }
 
     /**
-     * Unwraps the empty schemas into arrays, drops the empty items and additionalProperties schemas, which allow any value,
-     * and adds null to the enum of nullable schemas.
+     * Unwraps the schemas into arrays, keeping empty ones as \ArrayObject so they encode as {}, drops the empty items and
+     * additionalProperties schemas, which allow any value, and adds null to the enum of nullable schemas.
      *
      * @param array<string, mixed>|\ArrayObject<string, mixed> $schema
      *
@@ -237,11 +237,23 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
 
             if (\is_array($value) && !\in_array($keyword, ['type', 'enum', 'const', 'required', 'examples'], true)) {
                 $schema[$keyword] = array_is_list($value) || \in_array($keyword, ['properties', '$defs'], true)
-                    ? array_map(static fn (mixed $item): mixed => \is_array($item) || $item instanceof \ArrayObject ? self::normalize($item) : $item, $value)
-                    : self::normalize($value);
+                    ? array_map(static fn (mixed $item): mixed => \is_array($item) || $item instanceof \ArrayObject ? self::normalizeSubschema($item) : $item, $value)
+                    : self::normalizeSubschema($value);
             }
         }
 
         return $schema;
+    }
+
+    /**
+     * @param array<string, mixed>|\ArrayObject<string, mixed> $schema
+     *
+     * @return array<string, mixed>|\ArrayObject<string, mixed>
+     */
+    private static function normalizeSubschema(array|\ArrayObject $schema): array|\ArrayObject
+    {
+        $schema = self::normalize($schema);
+
+        return [] === $schema ? new \ArrayObject() : $schema;
     }
 }

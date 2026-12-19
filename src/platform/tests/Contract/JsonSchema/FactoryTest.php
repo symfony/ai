@@ -19,6 +19,8 @@ use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithBackedEnums;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithObjectAccessors;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithToolParameterAttribute;
 use Symfony\AI\Platform\Contract\JsonSchema\Factory;
+use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesDto;
+use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesTool;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleBackedEnum;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\GroupedDto;
@@ -349,6 +351,22 @@ final class FactoryTest extends TestCase
 
         $this->assertSame(['type' => 'object'], $actual['properties']['metadata']);
         $this->assertSame('{"type":"object"}', json_encode($actual['properties']['metadata']));
+    }
+
+    public function testBuildPropertiesDescribesMixedAsAnyValue()
+    {
+        $actual = $this->factory->buildProperties(CollectionShapesDto::class);
+
+        $this->assertEquals(new \ArrayObject(), $actual['properties']['any']);
+        $this->assertSame('{}', json_encode($actual['properties']['any']));
+    }
+
+    public function testBuildParametersDescribesMixedAsAnyValue()
+    {
+        $actual = $this->factory->buildParameters(CollectionShapesTool::class, '__invoke');
+
+        $this->assertEquals(new \ArrayObject(), $actual['properties']['any']);
+        $this->assertSame('{}', json_encode($actual['properties']['any']));
     }
 
     public function testBuildPropertiesForUnionTypeDto()
