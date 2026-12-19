@@ -31,7 +31,7 @@ $store->setup();
 
 $agent = new Agent(
     $platform,
-    'gpt-5-mini',
+    'gpt-6-luna',
     [new SystemPromptInputProcessor('You are a helpful assistant. You only answer with short sentences.')],
     messageStore: $store,
 );

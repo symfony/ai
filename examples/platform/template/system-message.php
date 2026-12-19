@@ -38,7 +38,7 @@ $messages = new MessageBag(
     Message::ofUser('What is PHP?')
 );
 
-$result = $platform->invoke('gpt-5-mini', $messages, [
+$result = $platform->invoke('gpt-6-luna', $messages, [
     'template_vars' => ['domain' => 'programming'],
 ]);
 

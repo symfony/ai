@@ -1,45 +1,32 @@
 <thinking>
-The user is asking me to:
-1. Define "unicorn" in 30 words
-2. Look up Irish history on Wikipedia and summarize it in 2 sentences
-3. Tell them before I call tools
+The user wants two things:
+1. Define "unicorn" in 30 words (I can do this from my own knowledge, no tool needed)
+2. Look up Irish history on Wikipedia (tool needed)
 
-So I should first tell them what I'm going to do, then make the Wikipedia call, and provide both answers.
+They also want me to tell them before I call tools. So I should:
+1. Provide the unicorn definition first
+2. Tell them I'm about to call the Wikipedia tool for Irish history
+3. Then make the tool call
 
-Let me start by telling them what I'm about to do, then I'll define unicorn, and then call Wikipedia for Irish history.
+Let me do this.
 </thinking>
-I'll help you with both tasks. Let me tell you what I'm going to do:
+Sure! Here's what I'll do:
 
-1. First, I'll define "unicorn" in 30 words
-2. Then, I'll search Wikipedia for information about Irish history and summarize it in 2 sentences
-
-Here's the unicorn definition:
-**Unicorn**: A legendary mythical creature depicted as a horse-like animal with a single spiral horn projecting from its forehead, symbolizing purity, grace, and magic in folklore and medieval art.
-
-Now I'll look up Irish history on Wikipedia:<thinking>
-Good, I found several results. The most appropriate one would be "History of Ireland" as it's the general overview. Let me retrieve that article.
+1. **Unicorn definition** — I can answer this directly from my own knowledge, no tools needed!
+2. **Irish history** — I'll search Wikipedia for this. I'm about to make that tool call now!<thinking>
+Now I'll load the main "History of Ireland" article.
 </thinking>
-<thinking>
-Wow, that's a very long and detailed article about Irish history. Now I need to summarize it in just 2 sentences. Let me think about the most important aspects to capture:
-
-- The history spans from prehistoric times (~34,000 years ago) to the present
-- Early Celtic/Gaelic culture
-- Christianity arrived around 400-795 AD
-- Viking invasions starting 795 AD
-- Norman invasion in 1169
-- English/British control and conflicts for 800+ years
-- Great Famine in 1845
-- Independence movement in early 20th century
-- Partition in 1922 creating Irish Free State and Northern Ireland
-- Troubles in Northern Ireland
-- Modern economic development (Celtic Tiger)
-
-I need to condense this into 2 sentences that give a meaningful overview. Let me try:
-
-"Ireland's history spans from prehistoric settlement around 34,000 years ago through Celtic, Christian, Viking, and Norman periods, followed by over 800 years of English/British political and military involvement beginning with the Norman invasion in 1169. The island was partitioned in 1922, with 26 counties becoming the independent Irish Free State (later the Republic of Ireland) while six northeastern counties remained part of the United Kingdom as Northern Ireland, leading to decades of sectarian conflict known as the Troubles before the 1998 Good Friday Agreement brought relative peace."
-
-That's 2 sentences and captures the main arc of Irish history.
+Let me now retrieve the main article!<thinking>
+Now I have everything I need. Let me provide the unicorn definition and Irish history summary.
 </thinking>
-**Irish History (2 sentences):**
+Here are both answers:
 
-Ireland's history spans from prehistoric settlement around 34,000 years ago through Celtic, Christian, Viking, and Norman periods, followed by over 800 years of English and British political and military involvement beginning with the Norman invasion in 1169. The island was partitioned in 1922, with 26 counties becoming the independent Irish Free State (later the Republic of Ireland) while six northeastern counties remained part of the United Kingdom as Northern Ireland, leading to decades of sectarian conflict known as the Troubles before the 1998 Good Friday Agreement brought relative peace.
+---
+
+### 🦄 Unicorn — Definition (30 words)
+A unicorn is a legendary mythical creature resembling a horse with a single, spiraling horn on its forehead, often symbolizing purity, grace, and magic in folklore, heraldry, and fantasy traditions worldwide.
+
+---
+
+### 🍀 Irish History — 2 Sentences (from Wikipedia)
+Ireland's history spans over 10,000 years, from prehistoric hunter-gatherers and Celtic cultures to Viking settlements, Norman invasions, and centuries of English rule — marked by conflict, famine, rebellion, and a rich cultural and religious identity. In 1922, most of Ireland gained independence from the United Kingdom, becoming the Irish Free State, while the six northeastern counties remained as Northern Ireland, leading to decades of sectarian conflict known as "the Troubles," which were largely resolved by the Good Friday Agreement in 1998.

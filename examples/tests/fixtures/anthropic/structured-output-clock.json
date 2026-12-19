@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "94f2e78c97a467dc3c05f044d8237278",
-                "signature_v2": "2ddffc7cadb4e527b817761dbc13e3c2",
+                "signature": "b43ffecaf1574b15a8970a694115702c",
+                "signature_v2": "4610b5385505a145baa643112caad6e8",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -17,7 +17,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"output_config\":{\"format\":{\"type\":\"json_schema\",\"schema\":{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"The current date in the format YYYY-MM-DD.\"},\"time\":{\"type\":\"string\",\"description\":\"The current time in the format HH:MM:SS.\"}},\"required\":[\"date\",\"time\"],\"additionalProperties\":false}}},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What date and time is it?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"output_config\":{\"format\":{\"type\":\"json_schema\",\"schema\":{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"The current date in the format YYYY-MM-DD.\"},\"time\":{\"type\":\"string\",\"description\":\"The current time in the format HH:MM:SS.\"}},\"required\":[\"date\",\"time\"],\"additionalProperties\":false}}},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What date and time is it?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -32,7 +32,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-11-03T21:08:50Z"
+                        "2026-12-19T14:50:32Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -41,7 +41,7 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-11-03T21:08:50Z"
+                        "2026-12-19T14:50:32Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
@@ -50,7 +50,7 @@
                         "4999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-11-03T21:08:46Z"
+                        "2026-12-19T14:50:26Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -59,19 +59,22 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-11-03T21:08:50Z"
+                        "2026-12-19T14:50:32Z"
+                    ],
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-9cdde1e08dfc27b3d4517228a88d19ed-134bca300a189574-01"
+                        "00-73e49537367e70a5a7e6c175a2c8a122-dae39d67b34bd87b-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
                     ],
                     "anthropic-workspace-id": [
-                        "wrkspc_01VtCNo1p2RhA6Wdyk9fA7Er"
+                        "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
                     "vary": [
                         "Accept-Encoding"
@@ -90,15 +93,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011CgggKwsJa2YpQBqjpzz2F\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01YGp2QM8dNskNPbJXeBfrku\",\"name\":\"clock\",\"input\":{},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":745,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":34,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGgnAm76e2Aed6w4M2e\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_012FUQS7sGogaUUVygUyEXtv\",\"name\":\"clock\",\"input\":{},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":746,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":35,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "de12a2efe3f8c5db430bef563a3541d3",
-                "signature_v2": "0140ea8bd028c292d1fb8f7511844c7a",
+                "signature": "f2ed345e99626243371b57930757ce48",
+                "signature_v2": "2a5129f50318025ac9af2a03efdcdf2a",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -110,7 +113,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"output_config\":{\"format\":{\"type\":\"json_schema\",\"schema\":{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"The current date in the format YYYY-MM-DD.\"},\"time\":{\"type\":\"string\",\"description\":\"The current time in the format HH:MM:SS.\"}},\"required\":[\"date\",\"time\"],\"additionalProperties\":false}}},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What date and time is it?\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01YGp2QM8dNskNPbJXeBfrku\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01YGp2QM8dNskNPbJXeBfrku\",\"content\":\"Current date is 2026-11-03 (YYYY-MM-DD) and the time is 21:08:46 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"output_config\":{\"format\":{\"type\":\"json_schema\",\"schema\":{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"The current date in the format YYYY-MM-DD.\"},\"time\":{\"type\":\"string\",\"description\":\"The current time in the format HH:MM:SS.\"}},\"required\":[\"date\",\"time\"],\"additionalProperties\":false}}},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What date and time is it?\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_012FUQS7sGogaUUVygUyEXtv\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_012FUQS7sGogaUUVygUyEXtv\",\"content\":\"Current date is 2026-12-19 (YYYY-MM-DD) and the time is 14:50:26 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -125,7 +128,7 @@
                         "4999000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-11-03T21:08:51Z"
+                        "2026-12-19T14:50:33Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -134,7 +137,7 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-11-03T21:08:52Z"
+                        "2026-12-19T14:50:33Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
@@ -143,7 +146,7 @@
                         "4999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-11-03T21:08:51Z"
+                        "2026-12-19T14:50:32Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -152,19 +155,22 @@
                         "5999000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-11-03T21:08:51Z"
+                        "2026-12-19T14:50:33Z"
+                    ],
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-372fc89ab73a66eaeb6a6b9c604d955c-06a7b4d09f56b9ea-01"
+                        "00-2d2366308c20bbc83207bbf9bab46be6-0a7229685b10ecf1-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
                     ],
                     "anthropic-workspace-id": [
-                        "wrkspc_01VtCNo1p2RhA6Wdyk9fA7Er"
+                        "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
                     "vary": [
                         "Accept-Encoding"
@@ -183,7 +189,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011CgggLHiQMX5pzm3b4jGbi\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"date\\\": \\\"2026-11-03\\\", \\\"time\\\": \\\"21:08:46\\\"}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":830,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":24,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGhCZTKzeWTFmwYSRHb\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"date\\\":\\\"2026-12-19\\\",\\\"time\\\":\\\"14:50:26\\\"}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":831,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":21,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         }
     ]

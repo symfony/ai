@@ -23,7 +23,7 @@ $platform = Factory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_c
 
 $wikipedia = new Wikipedia(http_client());
 $toolbox = new Toolbox([$wikipedia], logger: logger());
-$agent = new Agent($platform, 'claude-sonnet-4-5-20250929', toolbox: $toolbox, includeSources: true);
+$agent = new Agent($platform, 'claude-sonnet-4-6', toolbox: $toolbox, includeSources: true);
 
 $messages = new MessageBag(Message::ofUser('Who is the current chancellor of Germany?'));
 $result = $agent->call($messages);

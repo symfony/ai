@@ -1,13 +1,13 @@
-Turn 1: The current time is **21:09:08** (9:09 PM), and today's date is **November 3, 2026**.
-Turn 2: You just asked me "What time is it right now?"
-+---+-----------+ Conversation Shape ----------------+
-| # | Role      | Content parts                      |
-+---+-----------+------------------------------------+
-| 0 | system    | Text                               |
-| 1 | user      | Text                               |
-| 2 | assistant | Thinking(signed) + ToolCall(clock) |
-| 3 | tool      | ToolResult(clock)                  |
-| 4 | assistant | Thinking(signed) + Text            |
-| 5 | user      | Text                               |
-| 6 | assistant | Thinking(signed) + Text            |
-+---+-----------+------------------------------------+
+Turn 1: The current date and time is **December 19th, 2026** at **2:50 PM (14:50:17 UTC)**. Keep in mind this may differ from your local time depending on your timezone!
+Turn 2: You just asked me **"What time is it right now?"** — and I used the clock tool to fetch the current date and time for you!
++---+-----------+--- Conversation Shape --------------------+
+| # | Role      | Content parts                             |
++---+-----------+-------------------------------------------+
+| 0 | system    | Text                                      |
+| 1 | user      | Text                                      |
+| 2 | assistant | Thinking(signed) + Text + ToolCall(clock) |
+| 3 | tool      | ToolResult(clock)                         |
+| 4 | assistant | Thinking(signed) + Text                   |
+| 5 | user      | Text                                      |
+| 6 | assistant | Thinking(signed) + Text                   |
++---+-----------+-------------------------------------------+

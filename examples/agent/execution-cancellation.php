@@ -24,7 +24,7 @@ if (!function_exists('pcntl_signal')) {
 }
 
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
-$agent = new Agent($platform, 'gpt-5-mini');
+$agent = new Agent($platform, 'gpt-6-luna');
 
 $messages = new MessageBag(Message::ofUser('Tell me a story about a lighthouse keeper in about 150 words.'));
 

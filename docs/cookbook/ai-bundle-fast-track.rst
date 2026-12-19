@@ -113,7 +113,7 @@ specific one with the ``ai.agent.<name>`` service id:
                 model: 'gpt-4o-mini'
             researcher:
                 platform: 'ai.platform.anthropic'
-                model: 'claude-sonnet-4-5'
+                model: 'claude-sonnet-4-6'
 
 .. code-block:: php
 

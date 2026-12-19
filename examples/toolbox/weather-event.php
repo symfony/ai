@@ -26,7 +26,7 @@ $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 $openMeteo = new OpenMeteo(http_client());
 $toolbox = new Toolbox([$openMeteo], logger: logger());
 $eventDispatcher = new EventDispatcher();
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox, eventDispatcher: $eventDispatcher);
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, eventDispatcher: $eventDispatcher);
 
 // Add tool call result listener to enforce chain exits direct with structured response for weather tools
 $eventDispatcher->addListener(ToolCallsExecuted::class, static function (ToolCallsExecuted $event): void {

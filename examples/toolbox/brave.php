@@ -25,7 +25,7 @@ $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 $brave = new Brave(http_client(), env('BRAVE_API_KEY'));
 $crawler = new Scraper(http_client());
 $toolbox = new Toolbox([$brave, new Clock(clock()), $crawler], logger: logger());
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox, includeSources: true);
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, includeSources: true);
 
 $prompt = <<<PROMPT
     What is the latest blog post of the PHP Foundation about? Give its title, publication date and a short summary

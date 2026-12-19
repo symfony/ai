@@ -1,6 +1,11 @@
-The current temperatures are:
-- **Berlin**: 12°C
-- **Paris**: 15°C
-- **Rome**: 19°C
+Here are the current temperatures for the three cities:
+
+| City   | Temperature |
+|--------|-------------|
+| 🇩🇪 Berlin | 12°C        |
+| 🇫🇷 Paris  | 15°C        |
+| 🇮🇹 Rome   | 19°C        |
+
+Rome is the warmest of the three, while Berlin is the coolest. Paris falls in between. Would you like to know anything else?
 
 Tool executed for: Berlin, Paris, Rome

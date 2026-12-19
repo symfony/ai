@@ -1,99 +1,125 @@
-I'll calculate the total cost of a mortgage with the given parameters using Python.
 <code>
-#!/usr/bin/env python3
-"""
-Mortgage Calculator
-Calculates total cost of a mortgage with given parameters
-"""
+def calculate_mortgage(principal, annual_rate, years):
+    monthly_rate = annual_rate / 100 / 12
+    n_payments = years * 12
 
-# Mortgage parameters
-principal = 100000  # €100,000
-annual_interest_rate = 0.01  # 1% per year
-years = 25
-months = years * 12
+    # Monthly payment formula (annuity)
+    if monthly_rate == 0:
+        monthly_payment = principal / n_payments
+    else:
+        monthly_payment = principal * (monthly_rate * (1 + monthly_rate) ** n_payments) / \
+                          ((1 + monthly_rate) ** n_payments - 1)
 
-# Calculate monthly interest rate
-monthly_interest_rate = annual_interest_rate / 12
+    total_cost     = monthly_payment * n_payments
+    total_interest = total_cost - principal
 
-# Calculate monthly payment using the mortgage formula:
-# M = P * [r(1+r)^n] / [(1+r)^n - 1]
-# Where:
-# M = Monthly payment
-# P = Principal loan amount
-# r = Monthly interest rate
-# n = Number of months
+    print("=" * 45)
+    print("         MORTGAGE SUMMARY")
+    print("=" * 45)
+    print(f"  Principal:          €{principal:>12,.2f}")
+    print(f"  Annual Rate:        {annual_rate:>11.2f} %")
+    print(f"  Maturity:           {years:>11} years")
+    print(f"  Monthly Payments:   {n_payments:>11} months")
+    print("-" * 45)
+    print(f"  Monthly Payment:    €{monthly_payment:>12,.2f}")
+    print(f"  Total Interest:     €{total_interest:>12,.2f}")
+    print(f"  Total Cost:         €{total_cost:>12,.2f}")
+    print("=" * 45)
 
-if monthly_interest_rate > 0:
-    monthly_payment = principal * (monthly_interest_rate * (1 + monthly_interest_rate)**months) / \
-                     ((1 + monthly_interest_rate)**months - 1)
-else:
-    # If interest rate is 0, just divide principal by number of months
-    monthly_payment = principal / months
+    # Amortisation table (yearly)
+    print("\n  YEARLY AMORTISATION TABLE")
+    print("-" * 65)
+    print(f"  {'Year':>4} | {'Opening Balance':>16} | {'Principal Paid':>14} | {'Interest Paid':>13} | {'Closing Balance':>15}")
+    print("-" * 65)
 
-# Calculate total amount paid
-total_paid = monthly_payment * months
+    balance = principal
+    for year in range(1, years + 1):
+        year_interest  = 0
+        year_principal = 0
+        for _ in range(12):
+            interest       = balance * monthly_rate
+            principal_paid = monthly_payment - interest
+            year_interest  += interest
+            year_principal += principal_paid
+            balance        -= principal_paid
+        closing = max(balance, 0)
+        print(f"  {year:>4} | €{(closing + year_principal):>14,.2f} | €{year_principal:>12,.2f} | €{year_interest:>11,.2f} | €{closing:>13,.2f}")
 
-# Calculate total interest paid
-total_interest = total_paid - principal
+    print("-" * 65)
 
-# Display results
-print("=" * 60)
-print("MORTGAGE CALCULATION RESULTS")
-print("=" * 60)
-print(f"\nLoan Details:")
-print(f"  Principal Amount:        €{principal:,.2f}")
-print(f"  Annual Interest Rate:    {annual_interest_rate * 100:.2f}%")
-print(f"  Loan Term:               {years} years ({months} months)")
-print(f"\nPayment Information:")
-print(f"  Monthly Payment:         €{monthly_payment:,.2f}")
-print(f"\nTotal Cost:")
-print(f"  Total Amount Paid:       €{total_paid:,.2f}")
-print(f"  Total Interest Paid:     €{total_interest:,.2f}")
-print(f"  Total Cost of Mortgage:  €{total_paid:,.2f}")
-print(f"\nCost Breakdown:")
-print(f"  Principal:               €{principal:,.2f} ({principal/total_paid*100:.1f}%)")
-print(f"  Interest:                €{total_interest:,.2f} ({total_interest/total_paid*100:.1f}%)")
-print("=" * 60)
+calculate_mortgage(principal=100_000, annual_rate=1, years=25)
 
 </code>
 
 
 <code>
-python3 /tmp/mortgage_calculator.py
+python3 /tmp/mortgage.py
 </code>
 
-============================================================
-MORTGAGE CALCULATION RESULTS
-============================================================
+=============================================
+         MORTGAGE SUMMARY
+=============================================
+  Principal:          €  100,000.00
+  Annual Rate:               1.00 %
+  Maturity:                    25 years
+  Monthly Payments:           300 months
+---------------------------------------------
+  Monthly Payment:    €      376.87
+  Total Interest:     €   13,061.74
+  Total Cost:         €  113,061.74
+=============================================
 
-Loan Details:
-  Principal Amount:        €100,000.00
-  Annual Interest Rate:    1.00%
-  Loan Term:               25 years (300 months)
+  YEARLY AMORTISATION TABLE
+-----------------------------------------------------------------
+  Year |  Opening Balance | Principal Paid | Interest Paid | Closing Balance
+-----------------------------------------------------------------
+     1 | €    100,000.00 | €    3,538.66 | €     983.81 | €    96,461.34
+     2 | €     96,461.34 | €    3,574.21 | €     948.26 | €    92,887.13
+     3 | €     92,887.13 | €    3,610.11 | €     912.35 | €    89,277.02
+     4 | €     89,277.02 | €    3,646.38 | €     876.09 | €    85,630.64
+     5 | €     85,630.64 | €    3,683.01 | €     839.46 | €    81,947.62
+     6 | €     81,947.62 | €    3,720.01 | €     802.46 | €    78,227.61
+     7 | €     78,227.61 | €    3,757.38 | €     765.09 | €    74,470.23
+     8 | €     74,470.23 | €    3,795.13 | €     727.34 | €    70,675.10
+     9 | €     70,675.10 | €    3,833.26 | €     689.21 | €    66,841.84
+    10 | €     66,841.84 | €    3,871.76 | €     650.70 | €    62,970.08
+    11 | €     62,970.08 | €    3,910.66 | €     611.81 | €    59,059.42
+    12 | €     59,059.42 | €    3,949.95 | €     572.52 | €    55,109.47
+    13 | €     55,109.47 | €    3,989.63 | €     532.84 | €    51,119.84
+    14 | €     51,119.84 | €    4,029.71 | €     492.76 | €    47,090.14
+    15 | €     47,090.14 | €    4,070.19 | €     452.28 | €    43,019.95
+    16 | €     43,019.95 | €    4,111.08 | €     411.39 | €    38,908.87
+    17 | €     38,908.87 | €    4,152.38 | €     370.09 | €    34,756.49
+    18 | €     34,756.49 | €    4,194.09 | €     328.38 | €    30,562.40
+    19 | €     30,562.40 | €    4,236.23 | €     286.24 | €    26,326.17
+    20 | €     26,326.17 | €    4,278.78 | €     243.69 | €    22,047.39
+    21 | €     22,047.39 | €    4,321.77 | €     200.70 | €    17,725.62
+    22 | €     17,725.62 | €    4,365.18 | €     157.29 | €    13,360.43
+    23 | €     13,360.43 | €    4,409.04 | €     113.43 | €     8,951.40
+    24 | €      8,951.40 | €    4,453.33 | €      69.14 | €     4,498.07
+    25 | €      4,498.07 | €    4,498.07 | €      24.40 | €         0.00
+-----------------------------------------------------------------
 
-Payment Information:
-  Monthly Payment:         €376.87
+Here are the full results for a **€100,000 mortgage at 1% annual interest over 25 years**:
 
-Total Cost:
-  Total Amount Paid:       €113,061.74
-  Total Interest Paid:     €13,061.74
-  Total Cost of Mortgage:  €113,061.74
+---
 
-Cost Breakdown:
-  Principal:               €100,000.00 (88.4%)
-  Interest:                €13,061.74 (11.6%)
-============================================================
+## 📊 Mortgage Summary
 
-## Summary
+| Parameter | Value |
+|---|---|
+| **Principal** | €100,000.00 |
+| **Annual Interest Rate** | 1.00% |
+| **Maturity** | 25 years (300 monthly payments) |
+| **Monthly Payment** | **€376.87** |
+| **Total Interest Paid** | **€13,061.74** |
+| **💰 Total Cost** | **€113,061.74** |
 
-For a mortgage with:
-- **Principal**: €100,000
-- **Interest Rate**: 1% per year
-- **Term**: 25 years
+---
 
-**The results are:**
-- **Monthly Payment**: €376.87
-- **Total Cost of Mortgage**: €113,061.74
-- **Total Interest Paid**: €13,061.74
+## 📅 Key Highlights from the Amortisation Table
 
-This means you'll pay approximately €13,062 in interest over the life of the loan, which represents about 11.6% of the total amount paid. The relatively low interest cost is due to the very favorable 1% annual interest rate.
+- **Low interest rate = low interest burden**: at 1%, the total interest is only ~13% of the principal — very affordable.
+- **Early years** are slightly more interest-heavy (e.g., Year 1: €983.81 in interest vs €3,538.66 in principal), but the difference is small at this rate.
+- **Later years** are almost entirely principal repayment (e.g., Year 25: only €24.40 in interest).
+- The balance steadily decreases each year, reaching **€0 at the end of Year 25**.

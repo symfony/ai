@@ -24,7 +24,7 @@ $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 $store = new MessageStore(http_client(), 'http://127.0.0.1:9401', env('POGOCACHE_PASSWORD'));
 $agent = new Agent(
     $platform,
-    'gpt-5-mini',
+    'gpt-6-luna',
     [new SystemPromptInputProcessor('You are a helpful assistant. You only answer with short sentences.')],
     messageStore: $store,
 );

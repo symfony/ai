@@ -1,13 +1,24 @@
 ====== Turn 1 ======
-Search: PHP latest stable release version (completed)
-Assistant: **PHP 8.5.12 is the latest stable release of PHP**, published on 21 October 2026. PHP 8.5 is the latest stable PHP branch, having been officially released on November 20, 2025.
+Search: PHP latest stable release 2026 (completed)
+Assistant: Based on the most up-to-date sources, here is the current status of PHP:
 
-As of October 2026, PHP 8.2, 8.3, 8.4, and 8.5 are supported, with PHP 8.5 currently receiving active support.
+The latest **stable release of PHP is 8.6.0**, released on **19 November 2026**. Its latest patch update is **8.6.1**, released on **17 December 2026**.
+
+Here's a quick overview of the currently supported PHP versions:
+
+
+| Version | Released | Active Support Until | Security/EOL | Status |
+|---------|----------|----------------------|--------------|--------|
+| **8.6** | 19 Nov 2026 | 31 Dec 2028 | 31 Dec 2030 | ✅ Supported |
+| **8.5** | 20 Nov 2025 | 31 Dec 2027 | 31 Dec 2029 | ✅ Supported |
+| **8.4** | 21 Nov 2024 | 31 Dec 2026 | 31 Dec 2028 | ✅ Supported |
+| **8.3** | 23 Nov 2023 | 31 Dec 2025 | 31 Dec 2027 | 🔒 Security fixes only |
+| **8.2** | 8 Dec 2022 | 31 Dec 2024 | 31 Dec 2026 | 🔒 Security fixes only |
+
+
+As of December 2026, **5 versions are supported**: PHP 8.6 (until 31 Dec 2030), PHP 8.5 (until 31 Dec 2029), PHP 8.4 (until 31 Dec 2028), PHP 8.3 (until 31 Dec 2027), and PHP 8.2 (until 31 Dec 2026).
 
 ====== Turn 2 ======
-Assistant: I took information from multiple domains:
+Assistant: Based on the release history table I provided, that information came from:
 
-- jonathanbird.com.au
-- cloudways.com
-- benjamincrozat.com
-- herodevs.com
+**tecadmin.net**

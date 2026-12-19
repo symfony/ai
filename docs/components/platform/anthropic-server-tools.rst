@@ -11,7 +11,7 @@ Anthropic's server tools can be enabled when calling the model. These tools are 
 infrastructure. Enable them with the ``server_tools`` option, a map of tool name to parameters (``true`` enables a
 tool with no extra parameters)::
 
-    $result = $platform->invoke('claude-sonnet-4-5-20250929', $messages, [
+    $result = $platform->invoke('claude-sonnet-4-6', $messages, [
         'server_tools' => [
             'web_search' => true,
             'code_execution' => true,
@@ -31,7 +31,7 @@ Web Search
 
 The Web Search tool (``web_search``) lets the model search the web and ground its response in the results::
 
-    $result = $platform->invoke('claude-sonnet-4-5-20250929', $messages, [
+    $result = $platform->invoke('claude-sonnet-4-6', $messages, [
         'server_tools' => [
             'web_search' => ['max_uses' => 3],
         ],
@@ -71,7 +71,7 @@ Anthropic provides two main tools for code execution:
 
 Both are enabled together through the single ``code_execution`` server tool::
 
-    $result = $platform->invoke('claude-sonnet-4-5-20250929', $messages, [
+    $result = $platform->invoke('claude-sonnet-4-6', $messages, [
         'server_tools' => [
             'code_execution' => true,
         ],
@@ -84,7 +84,7 @@ Anthropic offers further server tools (e.g. ``web_fetch``) that the bridge does 
 because their result blocks are not converted into typed results. These remain reachable by passing the raw
 Anthropic tool spec through the ``tools`` option, which is forwarded to the request body as-is::
 
-    $result = $platform->invoke('claude-sonnet-4-5-20250929', $messages, [
+    $result = $platform->invoke('claude-sonnet-4-6', $messages, [
         'tools' => [[
             'type' => 'web_fetch_20250910',
             'name' => 'web_fetch',

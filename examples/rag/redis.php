@@ -59,7 +59,7 @@ $indexer->index($documents);
 $retriever = new Retriever($store, $vectorizer);
 $similaritySearch = new SimilaritySearch($retriever);
 $toolbox = new Toolbox([$similaritySearch], logger: logger());
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox);
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox);
 
 $messages = new MessageBag(
     Message::forSystem('Please answer all user questions only using SimilaritySearch function.'),

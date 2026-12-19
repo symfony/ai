@@ -49,7 +49,7 @@ dispatcher::
 
     $technical = new Agent(
         $platform,
-        'gpt-5-mini',
+        'gpt-6-luna',
         [new SystemPromptInputProcessor(
             'You are a technical support specialist. Help users resolve bugs and errors.',
         )],
@@ -58,7 +58,7 @@ dispatcher::
 
     $billing = new Agent(
         $platform,
-        'gpt-5-mini',
+        'gpt-6-luna',
         [new SystemPromptInputProcessor(
             'You are a billing specialist. Help users with invoices and payments.',
         )],
@@ -74,7 +74,7 @@ point::
 
     $orchestrator = new Agent(
         $platform,
-        'gpt-5-mini',
+        'gpt-6-luna',
         [new SystemPromptInputProcessor(
             'You are an agent orchestrator that routes user questions to specialized agents.',
         )],
@@ -112,7 +112,7 @@ any specialist::
 
     $fallback = new Agent(
         $platform,
-        'gpt-5-mini',
+        'gpt-6-luna',
         [new SystemPromptInputProcessor(
             'You are a general assistant. Help users with any non-specialized questions.',
         )],

@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "42c1ccf75f5752bce8cfe5a735ddf0f2",
-                "signature_v2": "89c7cf32215ac238b041d2c4aeeb14eb",
+                "signature": "f0db4656d2e5189b8d9e0855dd8f761d",
+                "signature_v2": "ebfab45d061510d72795eca507760a26",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -17,7 +17,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"max_tokens\":4096,\"tools\":[{\"type\":\"code_execution_20250825\",\"name\":\"code_execution\"}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Calculate total cost of a mortgage with 1% interest on 100k\\u20ac principal with 25 year maturity\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"max_tokens\":4096,\"tools\":[{\"type\":\"code_execution_20250825\",\"name\":\"code_execution\"}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Calculate total cost of a mortgage with 1% interest on 100k\\u20ac principal with 25 year maturity\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -26,52 +26,55 @@
                         "application/json"
                     ],
                     "anthropic-ratelimit-input-tokens-limit": [
-                        "10000000"
+                        "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-remaining": [
-                        "10000000"
+                        "4999000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-10-06T13:29:28Z"
+                        "2026-12-19T14:50:36Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
-                        "2000000"
+                        "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-remaining": [
-                        "2000000"
+                        "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-10-06T13:29:31Z"
+                        "2026-12-19T14:50:42Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "10000"
+                        "5000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "9999"
+                        "4999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-10-06T13:29:12Z"
+                        "2026-12-19T14:50:23Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
-                        "12000000"
+                        "6000000"
                     ],
                     "anthropic-ratelimit-tokens-remaining": [
-                        "12000000"
+                        "5999000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-10-06T13:29:28Z"
+                        "2026-12-19T14:50:36Z"
+                    ],
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-5461fd86a542344e82bd0ee3fac4b1ea-b332aa82734edd88-01"
+                        "00-1f3e5bf415da9f9c591bb1ed8caf8a07-efd05ed71c3f6b69-01"
                     ],
                     "anthropic-organization-id": [
-                        "67d743a6-d282-4eda-abc1-0a6c52646834"
+                        "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
                     ],
                     "anthropic-workspace-id": [
-                        "wrkspc_01FxLiHRt2EMrvitq9w1edXa"
+                        "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
                     "vary": [
                         "Accept-Encoding"
@@ -90,7 +93,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011Cfm4djaDyTbKuqdiXoyqN\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I'll calculate the total cost of a mortgage with the given parameters using Python.\"},{\"type\":\"server_tool_use\",\"id\":\"srvtoolu_01AFHCiJyWARoZz1V93NzLjH\",\"name\":\"text_editor_code_execution\",\"input\":{\"command\":\"create\",\"path\":\"/tmp/mortgage_calculator.py\",\"file_text\":\"#!/usr/bin/env python3\\n\\\"\\\"\\\"\\nMortgage Calculator\\nCalculates total cost of a mortgage with given parameters\\n\\\"\\\"\\\"\\n\\n# Mortgage parameters\\nprincipal = 100000  # €100,000\\nannual_interest_rate = 0.01  # 1% per year\\nyears = 25\\nmonths = years * 12\\n\\n# Calculate monthly interest rate\\nmonthly_interest_rate = annual_interest_rate / 12\\n\\n# Calculate monthly payment using the mortgage formula:\\n# M = P * [r(1+r)^n] / [(1+r)^n - 1]\\n# Where:\\n# M = Monthly payment\\n# P = Principal loan amount\\n# r = Monthly interest rate\\n# n = Number of months\\n\\nif monthly_interest_rate > 0:\\n    monthly_payment = principal * (monthly_interest_rate * (1 + monthly_interest_rate)**months) / \\\\\\n                     ((1 + monthly_interest_rate)**months - 1)\\nelse:\\n    # If interest rate is 0, just divide principal by number of months\\n    monthly_payment = principal / months\\n\\n# Calculate total amount paid\\ntotal_paid = monthly_payment * months\\n\\n# Calculate total interest paid\\ntotal_interest = total_paid - principal\\n\\n# Display results\\nprint(\\\"=\\\" * 60)\\nprint(\\\"MORTGAGE CALCULATION RESULTS\\\")\\nprint(\\\"=\\\" * 60)\\nprint(f\\\"\\\\nLoan Details:\\\")\\nprint(f\\\"  Principal Amount:        €{principal:,.2f}\\\")\\nprint(f\\\"  Annual Interest Rate:    {annual_interest_rate * 100:.2f}%\\\")\\nprint(f\\\"  Loan Term:               {years} years ({months} months)\\\")\\nprint(f\\\"\\\\nPayment Information:\\\")\\nprint(f\\\"  Monthly Payment:         €{monthly_payment:,.2f}\\\")\\nprint(f\\\"\\\\nTotal Cost:\\\")\\nprint(f\\\"  Total Amount Paid:       €{total_paid:,.2f}\\\")\\nprint(f\\\"  Total Interest Paid:     €{total_interest:,.2f}\\\")\\nprint(f\\\"  Total Cost of Mortgage:  €{total_paid:,.2f}\\\")\\nprint(f\\\"\\\\nCost Breakdown:\\\")\\nprint(f\\\"  Principal:               €{principal:,.2f} ({principal/total_paid*100:.1f}%)\\\")\\nprint(f\\\"  Interest:                €{total_interest:,.2f} ({total_interest/total_paid*100:.1f}%)\\\")\\nprint(\\\"=\\\" * 60)\\n\"}},{\"type\":\"text_editor_code_execution_tool_result\",\"tool_use_id\":\"srvtoolu_01AFHCiJyWARoZz1V93NzLjH\",\"content\":{\"type\":\"text_editor_code_execution_create_result\",\"is_file_update\":false}},{\"type\":\"server_tool_use\",\"id\":\"srvtoolu_01Jzxrs4bvSSHDo9H7KkaHVT\",\"name\":\"bash_code_execution\",\"input\":{\"command\":\"python3 /tmp/mortgage_calculator.py\"}},{\"type\":\"bash_code_execution_tool_result\",\"tool_use_id\":\"srvtoolu_01Jzxrs4bvSSHDo9H7KkaHVT\",\"content\":{\"type\":\"bash_code_execution_result\",\"stdout\":\"============================================================\\nMORTGAGE CALCULATION RESULTS\\n============================================================\\n\\nLoan Details:\\n  Principal Amount:        €100,000.00\\n  Annual Interest Rate:    1.00%\\n  Loan Term:               25 years (300 months)\\n\\nPayment Information:\\n  Monthly Payment:         €376.87\\n\\nTotal Cost:\\n  Total Amount Paid:       €113,061.74\\n  Total Interest Paid:     €13,061.74\\n  Total Cost of Mortgage:  €113,061.74\\n\\nCost Breakdown:\\n  Principal:               €100,000.00 (88.4%)\\n  Interest:                €13,061.74 (11.6%)\\n============================================================\\n\",\"stderr\":\"\",\"return_code\":0,\"content\":[]}},{\"type\":\"text\",\"text\":\"## Summary\\n\\nFor a mortgage with:\\n- **Principal**: €100,000\\n- **Interest Rate**: 1% per year\\n- **Term**: 25 years\\n\\n**The results are:**\\n- **Monthly Payment**: €376.87\\n- **Total Cost of Mortgage**: €113,061.74\\n- **Total Interest Paid**: €13,061.74\\n\\nThis means you'll pay approximately €13,062 in interest over the life of the loan, which represents about 11.6% of the total amount paid. The relatively low interest cost is due to the very favorable 1% annual interest rate.\"}],\"container\":{\"id\":\"container_01UbmvENzS9UX7Tg6SQ44vuL\",\"expires_at\":\"2026-10-06T14:29:27.789495Z\"},\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":14,\"cache_creation_input_tokens\":3214,\"cache_read_input_tokens\":5238,\"cache_creation\":{\"ephemeral_5m_input_tokens\":3214,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":899,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0}},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGgWD4kQMV8ZkizzPwM\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"server_tool_use\",\"id\":\"srvtoolu_016BnVyYUshxCBhroQyqyCrG\",\"name\":\"text_editor_code_execution\",\"input\":{\"command\":\"create\",\"path\":\"/tmp/mortgage.py\",\"file_text\":\"def calculate_mortgage(principal, annual_rate, years):\\n    monthly_rate = annual_rate / 100 / 12\\n    n_payments = years * 12\\n\\n    # Monthly payment formula (annuity)\\n    if monthly_rate == 0:\\n        monthly_payment = principal / n_payments\\n    else:\\n        monthly_payment = principal * (monthly_rate * (1 + monthly_rate) ** n_payments) / \\\\\\n                          ((1 + monthly_rate) ** n_payments - 1)\\n\\n    total_cost     = monthly_payment * n_payments\\n    total_interest = total_cost - principal\\n\\n    print(\\\"=\\\" * 45)\\n    print(\\\"         MORTGAGE SUMMARY\\\")\\n    print(\\\"=\\\" * 45)\\n    print(f\\\"  Principal:          €{principal:>12,.2f}\\\")\\n    print(f\\\"  Annual Rate:        {annual_rate:>11.2f} %\\\")\\n    print(f\\\"  Maturity:           {years:>11} years\\\")\\n    print(f\\\"  Monthly Payments:   {n_payments:>11} months\\\")\\n    print(\\\"-\\\" * 45)\\n    print(f\\\"  Monthly Payment:    €{monthly_payment:>12,.2f}\\\")\\n    print(f\\\"  Total Interest:     €{total_interest:>12,.2f}\\\")\\n    print(f\\\"  Total Cost:         €{total_cost:>12,.2f}\\\")\\n    print(\\\"=\\\" * 45)\\n\\n    # Amortisation table (yearly)\\n    print(\\\"\\\\n  YEARLY AMORTISATION TABLE\\\")\\n    print(\\\"-\\\" * 65)\\n    print(f\\\"  {'Year':>4} | {'Opening Balance':>16} | {'Principal Paid':>14} | {'Interest Paid':>13} | {'Closing Balance':>15}\\\")\\n    print(\\\"-\\\" * 65)\\n\\n    balance = principal\\n    for year in range(1, years + 1):\\n        year_interest  = 0\\n        year_principal = 0\\n        for _ in range(12):\\n            interest       = balance * monthly_rate\\n            principal_paid = monthly_payment - interest\\n            year_interest  += interest\\n            year_principal += principal_paid\\n            balance        -= principal_paid\\n        closing = max(balance, 0)\\n        print(f\\\"  {year:>4} | €{(closing + year_principal):>14,.2f} | €{year_principal:>12,.2f} | €{year_interest:>11,.2f} | €{closing:>13,.2f}\\\")\\n\\n    print(\\\"-\\\" * 65)\\n\\ncalculate_mortgage(principal=100_000, annual_rate=1, years=25)\\n\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"text_editor_code_execution_tool_result\",\"tool_use_id\":\"srvtoolu_016BnVyYUshxCBhroQyqyCrG\",\"content\":{\"type\":\"text_editor_code_execution_create_result\",\"is_file_update\":false}},{\"type\":\"server_tool_use\",\"id\":\"srvtoolu_01NiEmV2cmVnXWdZKVxkFEJV\",\"name\":\"bash_code_execution\",\"input\":{\"command\":\"python3 /tmp/mortgage.py\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"bash_code_execution_tool_result\",\"tool_use_id\":\"srvtoolu_01NiEmV2cmVnXWdZKVxkFEJV\",\"content\":{\"type\":\"bash_code_execution_result\",\"stdout\":\"=============================================\\n         MORTGAGE SUMMARY\\n=============================================\\n  Principal:          €  100,000.00\\n  Annual Rate:               1.00 %\\n  Maturity:                    25 years\\n  Monthly Payments:           300 months\\n---------------------------------------------\\n  Monthly Payment:    €      376.87\\n  Total Interest:     €   13,061.74\\n  Total Cost:         €  113,061.74\\n=============================================\\n\\n  YEARLY AMORTISATION TABLE\\n-----------------------------------------------------------------\\n  Year |  Opening Balance | Principal Paid | Interest Paid | Closing Balance\\n-----------------------------------------------------------------\\n     1 | €    100,000.00 | €    3,538.66 | €     983.81 | €    96,461.34\\n     2 | €     96,461.34 | €    3,574.21 | €     948.26 | €    92,887.13\\n     3 | €     92,887.13 | €    3,610.11 | €     912.35 | €    89,277.02\\n     4 | €     89,277.02 | €    3,646.38 | €     876.09 | €    85,630.64\\n     5 | €     85,630.64 | €    3,683.01 | €     839.46 | €    81,947.62\\n     6 | €     81,947.62 | €    3,720.01 | €     802.46 | €    78,227.61\\n     7 | €     78,227.61 | €    3,757.38 | €     765.09 | €    74,470.23\\n     8 | €     74,470.23 | €    3,795.13 | €     727.34 | €    70,675.10\\n     9 | €     70,675.10 | €    3,833.26 | €     689.21 | €    66,841.84\\n    10 | €     66,841.84 | €    3,871.76 | €     650.70 | €    62,970.08\\n    11 | €     62,970.08 | €    3,910.66 | €     611.81 | €    59,059.42\\n    12 | €     59,059.42 | €    3,949.95 | €     572.52 | €    55,109.47\\n    13 | €     55,109.47 | €    3,989.63 | €     532.84 | €    51,119.84\\n    14 | €     51,119.84 | €    4,029.71 | €     492.76 | €    47,090.14\\n    15 | €     47,090.14 | €    4,070.19 | €     452.28 | €    43,019.95\\n    16 | €     43,019.95 | €    4,111.08 | €     411.39 | €    38,908.87\\n    17 | €     38,908.87 | €    4,152.38 | €     370.09 | €    34,756.49\\n    18 | €     34,756.49 | €    4,194.09 | €     328.38 | €    30,562.40\\n    19 | €     30,562.40 | €    4,236.23 | €     286.24 | €    26,326.17\\n    20 | €     26,326.17 | €    4,278.78 | €     243.69 | €    22,047.39\\n    21 | €     22,047.39 | €    4,321.77 | €     200.70 | €    17,725.62\\n    22 | €     17,725.62 | €    4,365.18 | €     157.29 | €    13,360.43\\n    23 | €     13,360.43 | €    4,409.04 | €     113.43 | €     8,951.40\\n    24 | €      8,951.40 | €    4,453.33 | €      69.14 | €     4,498.07\\n    25 | €      4,498.07 | €    4,498.07 | €      24.40 | €         0.00\\n-----------------------------------------------------------------\\n\",\"stderr\":\"\",\"return_code\":0,\"content\":[]}},{\"type\":\"text\",\"text\":\"Here are the full results for a **€100,000 mortgage at 1% annual interest over 25 years**:\\n\\n---\\n\\n## 📊 Mortgage Summary\\n\\n| Parameter | Value |\\n|---|---|\\n| **Principal** | €100,000.00 |\\n| **Annual Interest Rate** | 1.00% |\\n| **Maturity** | 25 years (300 monthly payments) |\\n| **Monthly Payment** | **€376.87** |\\n| **Total Interest Paid** | **€13,061.74** |\\n| **💰 Total Cost** | **€113,061.74** |\\n\\n---\\n\\n## 📅 Key Highlights from the Amortisation Table\\n\\n- **Low interest rate = low interest burden**: at 1%, the total interest is only ~13% of the principal — very affordable.\\n- **Early years** are slightly more interest-heavy (e.g., Year 1: €983.81 in interest vs €3,538.66 in principal), but the difference is small at this rate.\\n- **Later years** are almost entirely principal repayment (e.g., Year 25: only €24.40 in interest).\\n- The balance steadily decreases each year, reaching **€0 at the end of Year 25**.\"}],\"container\":{\"id\":\"container_014GzozksoJ8Ah9ATxiesTgS\",\"expires_at\":\"2026-12-19T15:50:36.041505Z\"},\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":5,\"cache_creation_input_tokens\":4157,\"cache_read_input_tokens\":5285,\"cache_creation\":{\"ephemeral_5m_input_tokens\":4157,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":1099,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\",\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0}},\"diagnostics\":null}"
             }
         }
     ]

@@ -1,14 +1,14 @@
-+-------------------- Token Usage ---------------------+
-| Model                   | claude-sonnet-4-5-20250929 |
-| Prompt tokens           | 24                         |
-| Completion tokens       | 383                        |
-| Thinking tokens         | n/a                        |
-| Tool tokens             | n/a                        |
-| Cached tokens           | 0                          |
-| Cache creation tokens   | 0                          |
-| Cache read tokens       | 0                          |
-| Remaining tokens minute | n/a                        |
-| Remaining tokens month  | n/a                        |
-| Remaining tokens        | n/a                        |
-| Total tokens            | n/a                        |
-+-------------------------+----------------------------+
++---------------- Token Usage ----------------+
+| Model                   | claude-sonnet-4-6 |
+| Prompt tokens           | 25                |
+| Completion tokens       | 443               |
+| Thinking tokens         | n/a               |
+| Tool tokens             | n/a               |
+| Cached tokens           | 0                 |
+| Cache creation tokens   | 0                 |
+| Cache read tokens       | 0                 |
+| Remaining tokens minute | n/a               |
+| Remaining tokens month  | n/a               |
+| Remaining tokens        | n/a               |
+| Total tokens            | n/a               |
++-------------------------+-------------------+

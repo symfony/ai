@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "97ecb73c393938a31af17a893762acad",
-                "signature_v2": "2c01cfbf1c84cbc73b94cb58afc36723",
+                "signature": "80367ac9e6f3ab52e7d6bcb7d5b50cef",
+                "signature_v2": "124dc0f24e7a81a69a4b9499b66f4fc6",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -20,7 +20,7 @@
                         "interleaved-thinking-2025-05-14"
                     ]
                 },
-                "body": "{\"max_tokens\":4000,\"thinking\":{\"type\":\"enabled\",\"budget_tokens\":1024},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"max_tokens\":4000,\"thinking\":{\"type\":\"enabled\",\"budget_tokens\":1024},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -35,7 +35,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-11-03T21:09:09Z"
+                        "2026-12-19T14:50:18Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -44,16 +44,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-11-03T21:09:10Z"
+                        "2026-12-19T14:50:18Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "4995"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-11-03T21:09:08Z"
+                        "2026-12-19T14:50:17Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -62,22 +62,28 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-11-03T21:09:09Z"
+                        "2026-12-19T14:50:18Z"
+                    ],
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-d1bd564ae3494b082831ebc4c7b02a77-7500c24b00457ed5-01"
+                        "00-2f9d175facd390453816647541f2a553-6bc86cbcde3b3a63-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
                     ],
                     "anthropic-workspace-id": [
-                        "wrkspc_01VtCNo1p2RhA6Wdyk9fA7Er"
+                        "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
                     "vary": [
                         "Accept-Encoding"
+                    ],
+                    "content-security-policy": [
+                        "default-src 'none'; frame-ancestors 'none'"
                     ],
                     "server": [
                         "cloudflare"
@@ -85,23 +91,20 @@
                     "x-robots-tag": [
                         "none"
                     ],
-                    "content-security-policy": [
-                        "default-src 'none'; frame-ancestors 'none'"
-                    ],
                     "content-encoding": [
                         "gzip"
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011CgggMaeQjUtrV1RG2xs9W\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The user is asking for the current time. I have access to a clock function that can provide the current date and time. I should call this function to get the information.\",\"signature\":\"EsgDCroBCBMYAipAHgOTT8poVYHxWchpRP7YHthfQXU8N+4GquR76ovyqJZSb7XzYgsH+cMf9mYWukuYQwLhC+fOy2092C9mASWENzIaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5Mjk4AEIIdGhpbmtpbmdaJGFiNjUxZDk1LWFjNTctNDBjYy04MjE3LThjODA0ZTNmOWYzZJoBHAoaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5MjmoAfaaqdcGEgz7Oh0efdjCHmZeDOUaDGcNTexsvLbvEhgcxCIwr1/y3kIIpVEnLaGuxo+AOylBGBEmgp5Y0dtEs8n9ivEzSQpYat2ek0uEDMQ7LCytKroBz5l2eJ+aT8wEalDIgP56A8qQ5oDwJQsntGDhcV+K/q1m6gvU3mp2MvAispAF2i3gLDkhlLUwBf6Fc0WOa3FgG5SSndkiabiXs7r+dEwYLiD+rJlF0OaVGD3WnyWkxbyJ4tMrcv5hNtkrHmYiQq9qWMtvUmEOG3/Qf4rhremNc2YfiPxOz+vC59eG2+df7veSa2s3c0bNccw3pc1l9SdgNvYUxoud0KuvvGzGZBu0IL5ISU66t7jQ7qmHGAE=\"},{\"type\":\"tool_use\",\"id\":\"toolu_01RCz2WTQHt4kb8odYK4BExa\",\"name\":\"clock\",\"input\":{},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":729,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":77,\"output_tokens_details\":{\"thinking_tokens\":40},\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGg7QsJ38372WYB8iZq\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The user wants to know the current time. I'll use the clock function to get the current date and time.\",\"signature\":\"EvECCqgBCCQYAipAJ+g6duu/JByLzfc0mWtVi4hDJxA0fBqTRFbyM9BYavQZWiTUDsn6gZ3RE7LiR+2pMg2h6JP5DI+5PhzHC4816jIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAaqzmtkGEgxxkUNHGFCnMyAqMawaDEc0rNGw5uDvkz8p+SIwvazGcSe/WyC3bYsnTEbbv0sCDD2v9KCh5QVGRR0cDC6jiiFWla+t/UaAAbHcOT8CKnaGMortabW/Px9FdpBXkaYZeUyYQaXCimHLe8lxw1oDJgoTzRBeN3AL8V4PtP6NiSGEfx7CNpLUnL+Xh/4Xj5dJ+i/yQ4x6SLPaTgshNP2IUvXSKCSCG4nYa97r4Bto3ZtEAS0q0JsPxoh+qtKOOCMpzXjywP13GAE=\"},{\"type\":\"text\",\"text\":\"Sure! Let me check that for you right now!\"},{\"type\":\"tool_use\",\"id\":\"toolu_015NETUoJWEsq3iv4WQHUMen\",\"name\":\"clock\",\"input\":{},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":599,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":77,\"output_tokens_details\":{\"thinking_tokens\":28},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "b6704b822fb36d99c605e5da88b618db",
-                "signature_v2": "290af9e21e13b48b413ad2e2c0f94000",
+                "signature": "bced2880fdc022de862e7dc73d024ee1",
+                "signature_v2": "93c43b351f8d6a728f286512910f9044",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -116,7 +119,7 @@
                         "interleaved-thinking-2025-05-14"
                     ]
                 },
-                "body": "{\"max_tokens\":4000,\"thinking\":{\"type\":\"enabled\",\"budget_tokens\":1024},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now?\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The user is asking for the current time. I have access to a clock function that can provide the current date and time. I should call this function to get the information.\",\"signature\":\"EsgDCroBCBMYAipAHgOTT8poVYHxWchpRP7YHthfQXU8N+4GquR76ovyqJZSb7XzYgsH+cMf9mYWukuYQwLhC+fOy2092C9mASWENzIaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5Mjk4AEIIdGhpbmtpbmdaJGFiNjUxZDk1LWFjNTctNDBjYy04MjE3LThjODA0ZTNmOWYzZJoBHAoaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5MjmoAfaaqdcGEgz7Oh0efdjCHmZeDOUaDGcNTexsvLbvEhgcxCIwr1\\/y3kIIpVEnLaGuxo+AOylBGBEmgp5Y0dtEs8n9ivEzSQpYat2ek0uEDMQ7LCytKroBz5l2eJ+aT8wEalDIgP56A8qQ5oDwJQsntGDhcV+K\\/q1m6gvU3mp2MvAispAF2i3gLDkhlLUwBf6Fc0WOa3FgG5SSndkiabiXs7r+dEwYLiD+rJlF0OaVGD3WnyWkxbyJ4tMrcv5hNtkrHmYiQq9qWMtvUmEOG3\\/Qf4rhremNc2YfiPxOz+vC59eG2+df7veSa2s3c0bNccw3pc1l9SdgNvYUxoud0KuvvGzGZBu0IL5ISU66t7jQ7qmHGAE=\"},{\"type\":\"tool_use\",\"id\":\"toolu_01RCz2WTQHt4kb8odYK4BExa\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01RCz2WTQHt4kb8odYK4BExa\",\"content\":\"Current date is 2026-11-03 (YYYY-MM-DD) and the time is 21:09:08 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"max_tokens\":4000,\"thinking\":{\"type\":\"enabled\",\"budget_tokens\":1024},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now?\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The user wants to know the current time. I\\u0027ll use the clock function to get the current date and time.\",\"signature\":\"EvECCqgBCCQYAipAJ+g6duu\\/JByLzfc0mWtVi4hDJxA0fBqTRFbyM9BYavQZWiTUDsn6gZ3RE7LiR+2pMg2h6JP5DI+5PhzHC4816jIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAaqzmtkGEgxxkUNHGFCnMyAqMawaDEc0rNGw5uDvkz8p+SIwvazGcSe\\/WyC3bYsnTEbbv0sCDD2v9KCh5QVGRR0cDC6jiiFWla+t\\/UaAAbHcOT8CKnaGMortabW\\/Px9FdpBXkaYZeUyYQaXCimHLe8lxw1oDJgoTzRBeN3AL8V4PtP6NiSGEfx7CNpLUnL+Xh\\/4Xj5dJ+i\\/yQ4x6SLPaTgshNP2IUvXSKCSCG4nYa97r4Bto3ZtEAS0q0JsPxoh+qtKOOCMpzXjywP13GAE=\"},{\"type\":\"text\",\"text\":\"Sure! Let me check that for you right now!\"},{\"type\":\"tool_use\",\"id\":\"toolu_015NETUoJWEsq3iv4WQHUMen\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_015NETUoJWEsq3iv4WQHUMen\",\"content\":\"Current date is 2026-12-19 (YYYY-MM-DD) and the time is 14:50:17 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -128,10 +131,10 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-remaining": [
-                        "5000000"
+                        "4999000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-11-03T21:09:11Z"
+                        "2026-12-19T14:50:19Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -140,7 +143,7 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-11-03T21:09:12Z"
+                        "2026-12-19T14:50:20Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
@@ -149,31 +152,37 @@
                         "4999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-11-03T21:09:10Z"
+                        "2026-12-19T14:50:19Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-remaining": [
-                        "6000000"
+                        "5999000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-11-03T21:09:11Z"
+                        "2026-12-19T14:50:19Z"
+                    ],
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-830cd893fdfc6ff2bda6fe0f0d179b6d-5bca8b3ff3e88e40-01"
+                        "00-1a58993f1fc3f6a5ed3227be9e31abc8-b1376f81954bcf52-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
                     ],
                     "anthropic-workspace-id": [
-                        "wrkspc_01VtCNo1p2RhA6Wdyk9fA7Er"
+                        "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
                     "vary": [
                         "Accept-Encoding"
+                    ],
+                    "content-security-policy": [
+                        "default-src 'none'; frame-ancestors 'none'"
                     ],
                     "server": [
                         "cloudflare"
@@ -181,23 +190,20 @@
                     "x-robots-tag": [
                         "none"
                     ],
-                    "content-security-policy": [
-                        "default-src 'none'; frame-ancestors 'none'"
-                    ],
                     "content-encoding": [
                         "gzip"
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011CgggMjG4qwQ3TcGkC6BVf\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The function returned that the current date is November 3, 2026, and the time is 21:09:08 (9:09:08 PM). I should present this information clearly to the user.\",\"signature\":\"ErwDCroBCBMYAipA29mV0hWfX3xsH3BA5o+rWNkh5ZNbkd91+5RXtm3ZzqDsgQd3VIDz6JkAQsjRtEpmZR06oem+zG5KOX1Dr9pK7TIaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5Mjk4AEIIdGhpbmtpbmdaJGFiNjUxZDk1LWFjNTctNDBjYy04MjE3LThjODA0ZTNmOWYzZJoBHAoaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5MjmoAfiaqdcGEgy1myWBeUnGN7O8GC0aDFvv9WtKd+ReRtx+oiIwlB5DkZC5YkEh1aBq9nR/wPukGMgxFbZy94jPl1ooT14LcTa6rAfw5TpNT0huDjQZKq4BZvkYSsehzXZy3uSws2DvyO2AW3sZ/hJCy8abJ4RZ1Xl2kWVP6cvl7/Gn2RS0BmW5Y1gQpfTjwYditTLLHIxVI5yaZFyksGMnovsFtHbvPUIfJtvmaLs3tnxAq2Ji7ZeMV77dPAs3CFJz9cxFQg34tLws6UwGzF1ME8imy83712BcNfH/GyweidhHZrPYKUIpPXi4uKz4w0NXX+K99g13oqMvGElMzFXSRCGNwShuGAE=\"},{\"type\":\"text\",\"text\":\"The current time is **21:09:08** (9:09 PM), and today's date is **November 3, 2026**.\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":863,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":89,\"output_tokens_details\":{\"thinking_tokens\":51},\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGgDUFSaaboPbjnAAYy\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The current date and time is 2026-12-19 at 14:50:17.\",\"signature\":\"Er8CCqgBCCQYAipAbWhD2N8XAg3oMTY4CxCmLUZ38MQefWtAK4pL1/d6rF9tpgS6X02meEv+ppaUC351WR58VNeXYaxysxHPnjw48jIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAauzmtkGEgz8V6jSz9O1/Z5KqyEaDOEZlTlC9kEWfVS0tCIw/3wnoxyeTKVP0aGGghwnclEQY0KbMYqNF9I2wMey/qKxZPNXRusyVv3ObXcfcxfrKkS52SSzwpL8i+OyWD0REDo+HeCyPOLjpef+s0BcQD5DqklDIos/RckBXZHuJ1gPHvyGZ/D+ubmSilzHbauASRfm0GGNtBgB\"},{\"type\":\"text\",\"text\":\"The current date and time is **December 19th, 2026** at **2:50 PM (14:50:17 UTC)**. Keep in mind this may differ from your local time depending on your timezone!\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":733,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":81,\"output_tokens_details\":{\"thinking_tokens\":27},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "3a0d40dc48f5b3412cb6b8df15880d7e",
-                "signature_v2": "42219701367bffed3bdcffe48ff1a531",
+                "signature": "cfb64e566127c80807079a5ac0f9dda9",
+                "signature_v2": "12867440ef38910f80b0e625e8b5f0ad",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -212,7 +218,7 @@
                         "interleaved-thinking-2025-05-14"
                     ]
                 },
-                "body": "{\"max_tokens\":4000,\"thinking\":{\"type\":\"enabled\",\"budget_tokens\":1024},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":\"What time is it right now?\"},{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The user is asking for the current time. I have access to a clock function that can provide the current date and time. I should call this function to get the information.\",\"signature\":\"EsgDCroBCBMYAipAHgOTT8poVYHxWchpRP7YHthfQXU8N+4GquR76ovyqJZSb7XzYgsH+cMf9mYWukuYQwLhC+fOy2092C9mASWENzIaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5Mjk4AEIIdGhpbmtpbmdaJGFiNjUxZDk1LWFjNTctNDBjYy04MjE3LThjODA0ZTNmOWYzZJoBHAoaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5MjmoAfaaqdcGEgz7Oh0efdjCHmZeDOUaDGcNTexsvLbvEhgcxCIwr1\\/y3kIIpVEnLaGuxo+AOylBGBEmgp5Y0dtEs8n9ivEzSQpYat2ek0uEDMQ7LCytKroBz5l2eJ+aT8wEalDIgP56A8qQ5oDwJQsntGDhcV+K\\/q1m6gvU3mp2MvAispAF2i3gLDkhlLUwBf6Fc0WOa3FgG5SSndkiabiXs7r+dEwYLiD+rJlF0OaVGD3WnyWkxbyJ4tMrcv5hNtkrHmYiQq9qWMtvUmEOG3\\/Qf4rhremNc2YfiPxOz+vC59eG2+df7veSa2s3c0bNccw3pc1l9SdgNvYUxoud0KuvvGzGZBu0IL5ISU66t7jQ7qmHGAE=\"},{\"type\":\"tool_use\",\"id\":\"toolu_01RCz2WTQHt4kb8odYK4BExa\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01RCz2WTQHt4kb8odYK4BExa\",\"content\":\"Current date is 2026-11-03 (YYYY-MM-DD) and the time is 21:09:08 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The function returned that the current date is November 3, 2026, and the time is 21:09:08 (9:09:08 PM). I should present this information clearly to the user.\",\"signature\":\"ErwDCroBCBMYAipA29mV0hWfX3xsH3BA5o+rWNkh5ZNbkd91+5RXtm3ZzqDsgQd3VIDz6JkAQsjRtEpmZR06oem+zG5KOX1Dr9pK7TIaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5Mjk4AEIIdGhpbmtpbmdaJGFiNjUxZDk1LWFjNTctNDBjYy04MjE3LThjODA0ZTNmOWYzZJoBHAoaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5MjmoAfiaqdcGEgy1myWBeUnGN7O8GC0aDFvv9WtKd+ReRtx+oiIwlB5DkZC5YkEh1aBq9nR\\/wPukGMgxFbZy94jPl1ooT14LcTa6rAfw5TpNT0huDjQZKq4BZvkYSsehzXZy3uSws2DvyO2AW3sZ\\/hJCy8abJ4RZ1Xl2kWVP6cvl7\\/Gn2RS0BmW5Y1gQpfTjwYditTLLHIxVI5yaZFyksGMnovsFtHbvPUIfJtvmaLs3tnxAq2Ji7ZeMV77dPAs3CFJz9cxFQg34tLws6UwGzF1ME8imy83712BcNfH\\/GyweidhHZrPYKUIpPXi4uKz4w0NXX+K99g13oqMvGElMzFXSRCGNwShuGAE=\"},{\"type\":\"text\",\"text\":\"The current time is **21:09:08** (9:09 PM), and today\\u0027s date is **November 3, 2026**.\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What did I just ask you?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"max_tokens\":4000,\"thinking\":{\"type\":\"enabled\",\"budget_tokens\":1024},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":\"What time is it right now?\"},{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The user wants to know the current time. I\\u0027ll use the clock function to get the current date and time.\",\"signature\":\"EvECCqgBCCQYAipAJ+g6duu\\/JByLzfc0mWtVi4hDJxA0fBqTRFbyM9BYavQZWiTUDsn6gZ3RE7LiR+2pMg2h6JP5DI+5PhzHC4816jIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAaqzmtkGEgxxkUNHGFCnMyAqMawaDEc0rNGw5uDvkz8p+SIwvazGcSe\\/WyC3bYsnTEbbv0sCDD2v9KCh5QVGRR0cDC6jiiFWla+t\\/UaAAbHcOT8CKnaGMortabW\\/Px9FdpBXkaYZeUyYQaXCimHLe8lxw1oDJgoTzRBeN3AL8V4PtP6NiSGEfx7CNpLUnL+Xh\\/4Xj5dJ+i\\/yQ4x6SLPaTgshNP2IUvXSKCSCG4nYa97r4Bto3ZtEAS0q0JsPxoh+qtKOOCMpzXjywP13GAE=\"},{\"type\":\"text\",\"text\":\"Sure! Let me check that for you right now!\"},{\"type\":\"tool_use\",\"id\":\"toolu_015NETUoJWEsq3iv4WQHUMen\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_015NETUoJWEsq3iv4WQHUMen\",\"content\":\"Current date is 2026-12-19 (YYYY-MM-DD) and the time is 14:50:17 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The current date and time is 2026-12-19 at 14:50:17.\",\"signature\":\"Er8CCqgBCCQYAipAbWhD2N8XAg3oMTY4CxCmLUZ38MQefWtAK4pL1\\/d6rF9tpgS6X02meEv+ppaUC351WR58VNeXYaxysxHPnjw48jIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAauzmtkGEgz8V6jSz9O1\\/Z5KqyEaDOEZlTlC9kEWfVS0tCIw\\/3wnoxyeTKVP0aGGghwnclEQY0KbMYqNF9I2wMey\\/qKxZPNXRusyVv3ObXcfcxfrKkS52SSzwpL8i+OyWD0REDo+HeCyPOLjpef+s0BcQD5DqklDIos\\/RckBXZHuJ1gPHvyGZ\\/D+ubmSilzHbauASRfm0GGNtBgB\"},{\"type\":\"text\",\"text\":\"The current date and time is **December 19th, 2026** at **2:50 PM (14:50:17 UTC)**. Keep in mind this may differ from your local time depending on your timezone!\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What did I just ask you?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -224,10 +230,10 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-remaining": [
-                        "5000000"
+                        "4999000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-11-03T21:09:13Z"
+                        "2026-12-19T14:50:21Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -236,7 +242,7 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-11-03T21:09:14Z"
+                        "2026-12-19T14:50:22Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
@@ -245,31 +251,37 @@
                         "4999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-11-03T21:09:12Z"
+                        "2026-12-19T14:50:20Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-remaining": [
-                        "6000000"
+                        "5999000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-11-03T21:09:13Z"
+                        "2026-12-19T14:50:21Z"
+                    ],
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-6088c8c41707f675432657993184e95e-dabc630bc0d3ae39-01"
+                        "00-37db415c5c93d2f21e3e7d91f4176c63-ed534b865eec613e-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
                     ],
                     "anthropic-workspace-id": [
-                        "wrkspc_01VtCNo1p2RhA6Wdyk9fA7Er"
+                        "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
                     "vary": [
                         "Accept-Encoding"
+                    ],
+                    "content-security-policy": [
+                        "default-src 'none'; frame-ancestors 'none'"
                     ],
                     "server": [
                         "cloudflare"
@@ -277,15 +289,12 @@
                     "x-robots-tag": [
                         "none"
                     ],
-                    "content-security-policy": [
-                        "default-src 'none'; frame-ancestors 'none'"
-                    ],
                     "content-encoding": [
                         "gzip"
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011CgggMtnZjLd5rjUrHqxBo\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The user is asking me what they just asked me. Looking at the conversation history, their previous question was \\\"What time is it right now?\\\"\",\"signature\":\"EqoDCroBCBMYAipAMFM+EcV3WXZtlhVmfXcm4AZxCPSD7sts6jnGg7uEUFHa7BFe6YUWZPSbQtWnkci/wpYh5QnCnVkdpsbPJv6fCjIaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5Mjk4AEIIdGhpbmtpbmdaJGFiNjUxZDk1LWFjNTctNDBjYy04MjE3LThjODA0ZTNmOWYzZJoBHAoaY2xhdWRlLXNvbm5ldC00LTUtMjAyNTA5MjmoAfqaqdcGEgzusqWSNt8S5dXlwhYaDNsMqsTM8LPgna+/ayIwLsnODJGCeVFi6Zz02lFtBS0e5tsR6ri87qzKfZJ4LSzkT95nTg3Om4LQaZ+1imkyKpwBrCsH7xuxnkpHpU67AXQjI9p5DIXLh8RokcYMmdm2K6mUSBSOh9WbRLH9Cj5vKZ5YYjZpeQS/82AIor0FP1/CSm0e12ZERqUVZR9E079dvKtq+6kU+bi2V9GQqGHGufrPq7JbwY4GShilrPTVKfDv7A4QR2o5E1Ro5hcZgZ/LWKLWcqZ/xN+v8Z7vJvgL2265hXnAp1XmxsDLVQFLGAE=\"},{\"type\":\"text\",\"text\":\"You just asked me \\\"What time is it right now?\\\"\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":859,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":52,\"output_tokens_details\":{\"thinking_tokens\":35},\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGgM1Rs6qQ3JPSNfYZb\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The user is asking what they just asked me. I can answer this from our conversation history without needing any tools.\",\"signature\":\"EoIDCqgBCCQYAipAui+Cj0qakD+k08GaVU7exsqdwEbsmt92IgWf38w/uQAdbpFenj62Uu2Y3lzghaJTVVm7jon1EOS6/sLgxNr9/zIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAa2zmtkGEgznkqoePuCpqx7PSTkaDN/zbSrDCmkfA6QlLyIwmGY8qb/hP7KqCHWu/OtmUneFuSWXjL6PkfFVRxslC4+DkhvKFOorJSl28NQ0KuUoKoYBCrNWlOWNgSKaoONkw4uE+6bZr+H85JvQblOOxRHgd6ptFUYeyDDKjre8IZRtgMK93kagHGZtrfLFb6SLZc0+OD7N3IhH0mK+HGWDjeFDGXQFBpkOMPn4FAk4aMoicTtxPt74ngTDKjpbSE7XDS4xiqwo7wg3udIgYV+Wn+JwohOQuo2SO4QYAQ==\"},{\"type\":\"text\",\"text\":\"You just asked me **\\\"What time is it right now?\\\"** — and I used the clock tool to fetch the current date and time for you!\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":831,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":66,\"output_tokens_details\":{\"thinking_tokens\":29},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         }
     ]

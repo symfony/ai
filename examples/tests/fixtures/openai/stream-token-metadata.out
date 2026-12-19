@@ -1,16 +1,16 @@
-Arrr! Symfony be a powerful PHP web framework o' reusable components and an MVC architecture that helps ye build maintainable, scalable web applications without walkin' the plank. It uses bundles (treasure chests o' features), Composer for dependencies, and a handy CLI (bin/console), with LTS releases and a hearty community to keep yer ship afloat. Perfect fer everything from wee skiff projects to giant enterprise galleons.
-+------------------ Token Usage ------------------+
-| Model                   | gpt-5-mini-2025-08-07 |
-| Prompt tokens           | 31                    |
-| Completion tokens       | 388                   |
-| Thinking tokens         | 256                   |
-| Tool tokens             | n/a                   |
-| Cached tokens           | 0                     |
-| Cache creation tokens   | 0                     |
-| Cache read tokens       | n/a                   |
-| Remaining tokens minute | n/a                   |
-| Remaining tokens month  | n/a                   |
-| Remaining tokens        | n/a                   |
-| Total tokens            | 419                   |
-+-------------------------+-----------------------+
+Symfony is a PHP framework for building web applications, APIs, and other software without reinventing every wheel aboard the ship. It provides reusable tools for routing, handling requests, and managing services—so you can focus on your app instead of wrestling the whole sea.
++------------ Token Usage +------------+
+| Model                   | gpt-6-luna |
+| Prompt tokens           | 31         |
+| Completion tokens       | 92         |
+| Thinking tokens         | 34         |
+| Tool tokens             | n/a        |
+| Cached tokens           | 0          |
+| Cache creation tokens   | 0          |
+| Cache read tokens       | n/a        |
+| Remaining tokens minute | n/a        |
+| Remaining tokens month  | n/a        |
+| Remaining tokens        | n/a        |
+| Total tokens            | 123        |
++-------------------------+------------+
 

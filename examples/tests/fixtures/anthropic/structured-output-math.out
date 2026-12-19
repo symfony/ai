@@ -1,18 +1,26 @@
 Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MathReasoning {
-  +steps: array:3 [
+  +steps: array:5 [
     0 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
-      +explanation: "First, we need to isolate the term with x by subtracting 7 from both sides of the equation."
-      +output: "8x + 7 - 7 = -23 - 7, which simplifies to 8x = -30"
+      +explanation: "Start with the original equation"
+      +output: "8x + 7 = -23"
     }
     1 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
-      +explanation: "Now we need to solve for x by dividing both sides by 8."
-      +output: "8x / 8 = -30 / 8, which simplifies to x = -30/8"
+      +explanation: "Subtract 7 from both sides to isolate the term with x"
+      +output: "8x + 7 - 7 = -23 - 7"
     }
     2 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
-      +explanation: "We can simplify this fraction by dividing both numerator and denominator by their greatest common divisor, which is 2."
-      +output: "x = -15/4 or x = -3.75"
+      +explanation: "Simplify both sides"
+      +output: "8x = -30"
+    }
+    3 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
+      +explanation: "Divide both sides by 8 to solve for x"
+      +output: "8x / 8 = -30 / 8"
+    }
+    4 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
+      +explanation: "Simplify the fraction -30/8 by dividing both numerator and denominator by their GCF (2)"
+      +output: "x = -15/4"
     }
   ]
-  +finalAnswer: "x = -15/4 (or -3.75 in decimal form)"
+  +finalAnswer: "x = -15/4 or -3.75"
   +result: -3.75
 }

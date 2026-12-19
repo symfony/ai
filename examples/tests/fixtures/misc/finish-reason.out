@@ -13,7 +13,7 @@ anthropic
 +--------------------+------------+
 The answer above is cut off -- raise the output token limit to see the rest.
 anthropic (streamed)
-I'm happy to help you with whatever you need!
+What would you like me to respond to?
 +-------- Finish Reason --------+
 | Normalized case    | stop     |
 | Raw provider value | end_turn |

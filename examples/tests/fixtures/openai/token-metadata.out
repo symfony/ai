@@ -1,14 +1,14 @@
-+------------------ Token Usage ------------------+
-| Model                   | gpt-5-mini-2025-08-07 |
-| Prompt tokens           | 25                    |
-| Completion tokens       | 722                   |
-| Thinking tokens         | 256                   |
-| Tool tokens             | n/a                   |
-| Cached tokens           | 0                     |
-| Cache creation tokens   | 0                     |
-| Cache read tokens       | n/a                   |
-| Remaining tokens minute | n/a                   |
-| Remaining tokens month  | n/a                   |
-| Remaining tokens        | 9999495               |
-| Total tokens            | 747                   |
-+-------------------------+-----------------------+
++------------ Token Usage +------------+
+| Model                   | gpt-6-luna |
+| Prompt tokens           | 25         |
+| Completion tokens       | 141        |
+| Thinking tokens         | 35         |
+| Tool tokens             | n/a        |
+| Cached tokens           | 0          |
+| Cache creation tokens   | 0          |
+| Cache read tokens       | n/a        |
+| Remaining tokens minute | n/a        |
+| Remaining tokens month  | n/a        |
+| Remaining tokens        | 10000000   |
+| Total tokens            | 166        |
++-------------------------+------------+

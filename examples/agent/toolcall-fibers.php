@@ -81,7 +81,7 @@ final class Researcher
     {
         // Invoking the platform is non-blocking: the request is on the wire, but reading its result
         // blocks - so suspending in between lets the sibling tool calls send theirs as well.
-        $result = $this->platform->invoke('gpt-5-mini', new MessageBag(
+        $result = $this->platform->invoke('gpt-6-luna', new MessageBag(
             Message::forSystem('Describe the topic the user names in two sentences.'),
             Message::ofUser($topic),
         ));
@@ -103,7 +103,7 @@ $toolbox = new Toolbox([new Researcher($platform, $timeline)], logger: logger())
 
 // The fiber executor is a drop-in replacement for the default SequentialToolExecutor: it starts
 // every requested tool call as a fiber before collecting the first result.
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox, toolExecutor: new FiberToolExecutor($toolbox));
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, toolExecutor: new FiberToolExecutor($toolbox));
 
 $messages = new MessageBag(
     Message::forSystem('Research every topic the user mentions with the research_topic tool, requesting all of them within the same turn, and report back with one short paragraph per topic.'),

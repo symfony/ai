@@ -36,7 +36,7 @@ $messages = new MessageBag(
     Message::ofUser('Create a listing for a reusable steel water bottle.'),
 );
 
-$result = $platform->invoke('gpt-5-mini', $messages, [
+$result = $platform->invoke('gpt-6-luna', $messages, [
     'response_format' => ProductListing::class,
     // the tag order is only checked by the validator, so the first answer often fails
     'validation_retries' => 2,

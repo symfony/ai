@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "09c7092acd9aac6c046be5a819b10e3f",
-                "signature_v2": "3a161c710156e4adf6ba13b04e374d4f",
+                "signature": "643d8ab05c00bb965c821cc19e47436e",
+                "signature_v2": "d7534f46cf568afaa24519be78fbc4f4",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -17,7 +17,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Search for order number ORD-12345 with user responsible John Doe\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful search assistant. Help users search for different resources.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"tools\":[{\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Search for order number ORD-12345 with user responsible John Doe\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful search assistant. Help users search for different resources.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -32,7 +32,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-11-03T21:09:21Z"
+                        "2026-12-19T14:59:12Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -41,16 +41,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-11-03T21:09:22Z"
+                        "2026-12-19T14:59:13Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "4998"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-11-03T21:09:21Z"
+                        "2026-12-19T14:59:12Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -59,19 +59,22 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-11-03T21:09:21Z"
+                        "2026-12-19T14:59:12Z"
+                    ],
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-1f611ef248fcbb246d06cefda62125e3-e681cc01c66bbfb9-01"
+                        "00-d6395f8367b54057bdfce93c48abe95c-790e41d37debc2cc-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
                     ],
                     "anthropic-workspace-id": [
-                        "wrkspc_01VtCNo1p2RhA6Wdyk9fA7Er"
+                        "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
                     "vary": [
                         "Accept-Encoding"
@@ -90,15 +93,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011CgggNWwCBKsAhzops3y5s\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01FkBhGDTEZm5eheh5g6vdft\",\"name\":\"search\",\"input\":{\"filter\":{\"type\":\"order\",\"number\":\"ORD-12345\",\"userResponsible\":\"John Doe\"}},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":772,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":86,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBHMXGuJzMZLd4PdWQXa\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I'll search for that order right away!\"},{\"type\":\"tool_use\",\"id\":\"toolu_01Gu385LrRF52XTvLdCDU4Mf\",\"name\":\"search\",\"input\":{\"filter\":{\"type\":\"order\",\"number\":\"ORD-12345\",\"userResponsible\":\"John Doe\"}},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":773,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":88,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "027f5647c289037d5080a9dff2cf5e2c",
-                "signature_v2": "5cb181663fd04f2fb56b3905fd738a9b",
+                "signature": "51f521e4b83b86c715762e38eda6623a",
+                "signature_v2": "575525a7e3146d96cf477b11115dc816",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -110,7 +113,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Search for order number ORD-12345 with user responsible John Doe\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01FkBhGDTEZm5eheh5g6vdft\",\"name\":\"search\",\"input\":{\"filter\":{\"type\":\"order\",\"number\":\"ORD-12345\",\"userResponsible\":\"John Doe\"}}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01FkBhGDTEZm5eheh5g6vdft\",\"content\":\"Searching for order: ORD-12345 (User: John Doe) Found 1 result.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful search assistant. Help users search for different resources.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"tools\":[{\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Search for order number ORD-12345 with user responsible John Doe\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I\\u0027ll search for that order right away!\"},{\"type\":\"tool_use\",\"id\":\"toolu_01Gu385LrRF52XTvLdCDU4Mf\",\"name\":\"search\",\"input\":{\"filter\":{\"type\":\"order\",\"number\":\"ORD-12345\",\"userResponsible\":\"John Doe\"}}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01Gu385LrRF52XTvLdCDU4Mf\",\"content\":\"Searching for order: ORD-12345 (User: John Doe) Found 1 result.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful search assistant. Help users search for different resources.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -125,7 +128,7 @@
                         "4999000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-11-03T21:09:23Z"
+                        "2026-12-19T14:59:14Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -134,7 +137,7 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-11-03T21:09:24Z"
+                        "2026-12-19T14:59:15Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
@@ -143,7 +146,7 @@
                         "4999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-11-03T21:09:22Z"
+                        "2026-12-19T14:59:13Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -152,19 +155,22 @@
                         "5999000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-11-03T21:09:23Z"
+                        "2026-12-19T14:59:14Z"
+                    ],
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-4b39815cf758bd8c922c94d942a9d9d5-06755dbe82b0f491-01"
+                        "00-b906d29c35fe1a0852a69082b95e2e99-9a1b920d943bf281-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
                     ],
                     "anthropic-workspace-id": [
-                        "wrkspc_01VtCNo1p2RhA6Wdyk9fA7Er"
+                        "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
                     "vary": [
                         "Accept-Encoding"
@@ -183,15 +189,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011CgggNeDFDnQxh6ViM4RSL\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I found 1 order matching your search criteria - order number ORD-12345 with John Doe as the responsible user.\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":887,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":32,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBHMdqYGgvhhgtjLmyt3\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"The search is complete! Here's a summary of the results:\\n\\n- **Type:** Order\\n- **Order Number:** ORD-12345\\n- **User Responsible:** John Doe\\n- **Results Found:** 1 match\\n\\nIt looks like **1 order** was found matching your criteria. Would you like to refine the search further or do anything else with this result?\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":897,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":86,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "a695c327bcb94b7e3f3152e3db6ba692",
-                "signature_v2": "64880e7cf40b660412e118d4babf59f7",
+                "signature": "83e95a5c0796a8d5dad7f70cac627f0d",
+                "signature_v2": "b5e03040b2854d1de270b4467bca8fee",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -203,7 +209,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Search for purchase contract number PC-67890 with subsidiary Acme Corp\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful search assistant. Help users search for different resources.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"tools\":[{\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Search for purchase contract number PC-67890 with subsidiary Acme Corp\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful search assistant. Help users search for different resources.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -218,7 +224,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-11-03T21:09:25Z"
+                        "2026-12-19T14:59:17Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -227,7 +233,7 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-11-03T21:09:25Z"
+                        "2026-12-19T14:59:18Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
@@ -236,7 +242,7 @@
                         "4999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-11-03T21:09:24Z"
+                        "2026-12-19T14:59:16Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -245,19 +251,22 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-11-03T21:09:25Z"
+                        "2026-12-19T14:59:17Z"
+                    ],
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-e31ff0d071e2712278e1dda377f6eb9d-db49273c99025151-01"
+                        "00-02f29989bd2d40217a4387ddc09b0b15-9bc09ad87798ec8c-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
                     ],
                     "anthropic-workspace-id": [
-                        "wrkspc_01VtCNo1p2RhA6Wdyk9fA7Er"
+                        "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
                     "vary": [
                         "Accept-Encoding"
@@ -276,15 +285,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011CgggNmLcrE5EPkMaPqsv7\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_016HppP3vnFbbWFEFhxfqroQ\",\"name\":\"search\",\"input\":{\"filter\":{\"type\":\"purchase_contract\",\"contractNumber\":\"PC-67890\",\"subsidiary\":\"Acme Corp\"}},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":771,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":85,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBHMoZSNuM1DWwMYxEsV\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I'll search for that purchase contract right away!\"},{\"type\":\"tool_use\",\"id\":\"toolu_01Lq7CpojAbYKygHoRRs4unV\",\"name\":\"search\",\"input\":{\"filter\":{\"type\":\"purchase_contract\",\"contractNumber\":\"PC-67890\",\"subsidiary\":\"Acme Corp\"}},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":772,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":88,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "559627da33ab5dc90758da5b9571ebba",
-                "signature_v2": "93668008cd6357bd69f507ab225d2f3d",
+                "signature": "5f55314397b4ea99346bfc4f8d012275",
+                "signature_v2": "d87bbaad150cf11c570321caf4da88bf",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -296,7 +305,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Search for purchase contract number PC-67890 with subsidiary Acme Corp\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_016HppP3vnFbbWFEFhxfqroQ\",\"name\":\"search\",\"input\":{\"filter\":{\"type\":\"purchase_contract\",\"contractNumber\":\"PC-67890\",\"subsidiary\":\"Acme Corp\"}}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_016HppP3vnFbbWFEFhxfqroQ\",\"content\":\"Searching for purchase contract: PC-67890 (Subsidiary: Acme Corp) Found 1 result.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful search assistant. Help users search for different resources.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"tools\":[{\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"input_schema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Search for purchase contract number PC-67890 with subsidiary Acme Corp\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I\\u0027ll search for that purchase contract right away!\"},{\"type\":\"tool_use\",\"id\":\"toolu_01Lq7CpojAbYKygHoRRs4unV\",\"name\":\"search\",\"input\":{\"filter\":{\"type\":\"purchase_contract\",\"contractNumber\":\"PC-67890\",\"subsidiary\":\"Acme Corp\"}}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01Lq7CpojAbYKygHoRRs4unV\",\"content\":\"Searching for purchase contract: PC-67890 (Subsidiary: Acme Corp) Found 1 result.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful search assistant. Help users search for different resources.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -311,7 +320,7 @@
                         "4999000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-11-03T21:09:26Z"
+                        "2026-12-19T14:59:18Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -320,7 +329,7 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-11-03T21:09:27Z"
+                        "2026-12-19T14:59:20Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
@@ -329,7 +338,7 @@
                         "4999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-11-03T21:09:26Z"
+                        "2026-12-19T14:59:18Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -338,19 +347,22 @@
                         "5999000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-11-03T21:09:26Z"
+                        "2026-12-19T14:59:18Z"
+                    ],
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-7fd4ca07545028645d0e263b176766dd-48b9e76c03c728a0-01"
+                        "00-2be3513a05c401fbeff4e020beed6216-218032e1b16f3e84-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
                     ],
                     "anthropic-workspace-id": [
-                        "wrkspc_01VtCNo1p2RhA6Wdyk9fA7Er"
+                        "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
                     "vary": [
                         "Accept-Encoding"
@@ -369,15 +381,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011CgggNt1hk1ZU6V3pAEFmA\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"I found 1 purchase contract matching your search criteria for contract number **PC-67890** with subsidiary **Acme Corp**.\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":886,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":31,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBHMyCNMQkPU3K6Ddmcs\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"The search is complete! Here's a summary of the results:\\n\\n- **Search Type:** Purchase Contract\\n- **Contract Number:** PC-67890\\n- **Subsidiary:** Acme Corp\\n- **Results Found:** 1 match\\n\\nIt looks like **1 purchase contract** was found matching your criteria. Would you like to refine the search further or take any action on this result?\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":897,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":87,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.openai.com/v1/responses",
-                "signature": "ad473a139d35c3b74c11237a7452dee7",
-                "signature_v2": "379e411581cc1e4bc383a111c3fca071",
+                "signature": "d76ae9be62c9bac90709d2850b9b7105",
+                "signature_v2": "38450efd7fb9dba87f0ff85e6d538654",
                 "headers": {
                     "content-type": [
                         "application/json"
@@ -386,7 +398,7 @@
                         "[redacted]"
                     ]
                 },
-                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"parameters\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}],\"model\":\"gpt-5-mini\",\"input\":[{\"role\":\"user\",\"content\":\"Search for order number ORD-12345 with user responsible John Doe\"}],\"instructions\":\"You are a helpful search assistant. Help users search for different resources.\"}"
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"parameters\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Search for order number ORD-12345 with user responsible John Doe\"}],\"instructions\":\"You are a helpful search assistant. Help users search for different resources.\"}"
             },
             "response": {
                 "status": 200,
@@ -404,7 +416,7 @@
                         "nosniff"
                     ],
                     "access-control-expose-headers": [
-                        "X-Request-ID, Server-Timing-Total",
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
                         "CF-Ray",
                         "CF-Ray"
                     ],
@@ -418,19 +430,19 @@
                         "2020-10-01"
                     ],
                     "x-ratelimit-limit-requests": [
-                        "5000"
+                        "10000"
                     ],
                     "x-ratelimit-limit-tokens": [
-                        "2000000"
+                        "10000000"
                     ],
                     "x-ratelimit-remaining-requests": [
-                        "4999"
+                        "9999"
                     ],
                     "x-ratelimit-remaining-tokens": [
-                        "2000000"
+                        "10000000"
                     ],
                     "x-ratelimit-reset-requests": [
-                        "12ms"
+                        "6ms"
                     ],
                     "x-ratelimit-reset-tokens": [
                         "0s"
@@ -443,15 +455,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\n  \"id\": \"resp_0f8c904f6295638d006aea4d887a0487d28b1c6cc8b813cc3b\",\n  \"object\": \"response\",\n  \"created_at\": 1793740168,\n  \"status\": \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1793740171,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"incomplete_details\": null,\n  \"instructions\": \"You are a helpful search assistant. Help users search for different resources.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-5-mini-2025-08-07\",\n  \"moderation\": null,\n  \"output\": [\n    {\n      \"id\": \"rs_0f8c904f6295638d006aea4d8a7eec87d2b7a20889c3b4e349\",\n      \"type\": \"reasoning\",\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABq6k2MrfTrSrHkJcquRUZt2QgZcdXJI7nW8AQ96WXVfMJGUlCX_hHWVzSJJtxe2lwZQ40N2-2-tqKEZuL2yuE_T1SinQevFqPB8YgikOKAIs6DkJMLI5g9e5Ffbpwt3A35HvAsNWn6vHPgJlZUf5dDVdjyAx2E4ZFEjbPyCCsrcXnpz_wIIRrbsLoKaiUs9nYxMhMifEaG3iJwiwu7WFR6LLaXt39ypUH9LZWmEltDX_JKOslMD8Q5BEIZITsUAXAz0y_uoUwk9qTOLPpw7x43emzJyel7v0jJDf0_OQpTdJlWB8oyWPWvCsZnJS7lL7QtXWY6tgq128kLcFWwyjF3NcWQESE-vDGjV0GQpQAnBDvrcCbvwAlA4veJpL7WuV_d2QSSCYGawDdogGW1dZsXCAjf6Q4-x22rdS0xzqONGBLtapQOs4otXRiVkywmPnlEqw2D-OIteIwRi1Fv27Dxjht-mJQbZ4ex54sYjzt1hBevSybgFMkkq84fl1WRUMtJQWHz0DFlZ9BPIo0OcRW-ttcqxtdYvJfAuRzqZ3WMs6j6tLIxjCIVYJBYjZluyfMe7vcOvggAui45bV95ZHcybIfJtumsYFpuu6FMYUqXsy8SNBZ3ICzUku8lKJYvbojSpEc8Y1eSsbi2C74VqgHN8lwA5yVE-TpDhcoPzMwPfTokf-6wp0OZo0XzqzaA7tqH-khvY4e5cSG4LKP76nZcCf_bpRLJbpYwAXYlBoTd6gqW_KGm7E8yr0gOaqYpZc2hHyNd7pzRfLKGqja3-onAXnKBquLazrehtxsKaxjoN00a4ycUjlXub4t1aXaSbeziqJJ9v-cK7BSczRGOHd0efNS4hG3hqx6pqtPYkBnbHa_ByRw0LDkh_9L6ukBvzLCMSszhblQkX6omSTog6KMYQ0M5TAjKk57B1aBSX0dk64nglXEFHyV2szTaq9Pd66bM7E_VzGHFBw-_nhx92qCXJz67TKvzigUeu3G3xN0hG0Y2XjUXiFN8O6mLxBBxJ6zhyza0KDD2yIuwS1bpKAkyfMgfEYZK2HPDj4x5uh6NxT1qy5yqGkTWO3UWuI1S1btc9OD6WrT12HKqIAGJtBuknu867PWXxMvsWNK8eUxN4koeoACafKsLwyxcdDGQaNfWDVz6TvZSZqJ6cTQ9z1Z9QfByUpCymyzjRKNkWf0kMtBxCJk8QLL-aspQ39BA2duM69HKxOGvds6VeEwqAeZI4qyemGbtyhDb-8dDQ2MfxClprZZCVkvND-ejhpzcgFO_0kcxntVC7ZD32I5WeImljL-9SZeH46HZPRbIcQf1l8XsoN8s08gqOOUrOd2JjOdaV0GhU7c37Zc6F89-Bbj9VJ5Ft731aLfmdlX3BDKY_B-bPivcshCrthQyj1YKH-lOXyVhkoArt7E5LCFXI_T_s5a--eKXAJyp_todx6N4h9ZsTyvyG8nnAksLV-Ov79nBKgCPQIAhA-pkrZawokjU43-LXZt1JP_SFTuGvphqKMTE9Hd_IjJwztcqPaZV8yVbVvL5BVI5tweFJCM80Pb0NJJgfF_NRajXaAfvGMPBvdSdiPOFDUtK1wdkxUBkjqft-9Sekk-GxdmYYw7pjXQw_O97K4ykSDTdXR1PPacYkoWxJJbJ5quv4TzbbyoODj3KCfoLRhA4agkai3vKINaaao-4XgmgjfgNl8blevM0HNdQoLjbY28-LeRLAnqUebcRVeg3y3CKT0d2cVazx-a6LXvfAVLY-ubRT2wvduqCE8Ur_Cf_YCXEvsnaLRLl064SFczJxjejXpeIlvP8raPQrLo5FfizLyTO3J08xbcNHmmsFgs40LGT8VLV9r-RNRp011pz8Lb4QMd9nHQP4IQyBuN7_b4qdO1Bk1diasNdTuFffC4UkTAXpvsKemp9kVbHt8-TLn3cdmzCRgQljPfKjUWL85V91d_o00fk16x3SMwCzI5_chKjRcQZbx_zOVpwheRzAV7Sbi0joajk-_K_rK-VedSlIBaKSPyJ9TJJj9fa1uQncvjfmU_NW6pcUKaE03E3un_JpdYChsv9cM49uIvFH63eUtzuRhnmK-H_x9ioC9yDLf7dxs_-cvTr-QQPBMc0EpvCgS8G1FGk2Jga6sS4t5uJCexK7a_tydWbYxihJesFbeD4JErriY59zGqhRsumFVQoyTd8gRJf9wqusk8te2gBt9TD4odw-vibgoGuWCtZPYHDPwYLcvuN7u3XI95nGrCBF9xWkh7Q9DtINApjNxF_OS92vMl3TXLlbjZfTYbtY5DxkTF9BcgX3pUMZWWp-gv8Gwywro1fNAXfXDe-GaJsj_fu8OVsI_Dw3oDFQtUsdN7LVx90YeukWDLbOv6ChIbfLMRwI4KawM-VHCZG712wwBCtt-U9RaR9MXghEtAr8wTK4Fs6FLmrBArWUQDKQDN9fTPMSJV4RvBjiZlMfyt8YStjKWr895_y_gj5iJaV7rOgfD2jNxK90aos4e3c4ZchDOwob7keMLjkAIO8nA==\",\n      \"summary\": []\n    },\n    {\n      \"id\": \"fc_0f8c904f6295638d006aea4d8b727487d28b194c5e514637e2\",\n      \"type\": \"function_call\",\n      \"status\": \"completed\",\n      \"arguments\": \"{\\\"filter\\\":{\\\"type\\\":\\\"order\\\",\\\"number\\\":\\\"ORD-12345\\\",\\\"userResponsible\\\":\\\"John Doe\\\",\\\"departureDate\\\":null}}\",\n      \"call_id\": \"call_WdvQ43595lLPKhr9fPsdgQpO\",\n      \"name\": \"search\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"in_memory\",\n  \"reasoning\": {\n    \"context\": \"current_turn\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"type\": \"function\",\n      \"description\": \"Search various resources based on filter criteria\",\n      \"name\": \"search\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"filter\": {\n            \"anyOf\": [\n              {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"type\": {\n                    \"type\": \"string\",\n                    \"enum\": [\n                      \"order\"\n                    ]\n                  },\n                  \"number\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"userResponsible\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"departureDate\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ],\n                    \"format\": \"date-time\"\n                  }\n                },\n                \"additionalProperties\": false,\n                \"required\": [\n                  \"type\",\n                  \"number\",\n                  \"userResponsible\",\n                  \"departureDate\"\n                ]\n              },\n              {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"type\": {\n                    \"type\": \"string\",\n                    \"enum\": [\n                      \"purchase_contract\"\n                    ]\n                  },\n                  \"contractNumber\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"subsidiary\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  }\n                },\n                \"additionalProperties\": false,\n                \"required\": [\n                  \"type\",\n                  \"contractNumber\",\n                  \"subsidiary\"\n                ]\n              }\n            ],\n            \"description\": \"The filter to use for search (order or purchase_contract)\"\n          }\n        },\n        \"required\": [\n          \"filter\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"strict\": true\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 144,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 117,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 64\n    },\n    \"total_tokens\": 261\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797692361,\n  \"created_at\": 1797692360,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_090e2d12357c6118006b269bc8ca3487d2b9f659340303cd91\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a helpful search assistant. Help users search for different resources.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"arguments\": \"{\\\"filter\\\":{\\\"type\\\":\\\"order\\\",\\\"number\\\":\\\"ORD-12345\\\",\\\"userResponsible\\\":\\\"John Doe\\\",\\\"departureDate\\\":null}}\",\n      \"call_id\": \"call_f4dfa9623a3f4b54a34ed31fd04603db\",\n      \"id\": \"fc_090e2d12357c6118006b269bc8f8a087d2a9ff0f8c77b5a7fc\",\n      \"name\": \"search\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"description\": \"Search various resources based on filter criteria\",\n      \"name\": \"search\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"filter\": {\n            \"anyOf\": [\n              {\n                \"additionalProperties\": false,\n                \"properties\": {\n                  \"departureDate\": {\n                    \"format\": \"date-time\",\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"number\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"type\": {\n                    \"enum\": [\n                      \"order\"\n                    ],\n                    \"type\": \"string\"\n                  },\n                  \"userResponsible\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  }\n                },\n                \"required\": [\n                  \"type\",\n                  \"number\",\n                  \"userResponsible\",\n                  \"departureDate\"\n                ],\n                \"type\": \"object\"\n              },\n              {\n                \"additionalProperties\": false,\n                \"properties\": {\n                  \"contractNumber\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"subsidiary\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"type\": {\n                    \"enum\": [\n                      \"purchase_contract\"\n                    ],\n                    \"type\": \"string\"\n                  }\n                },\n                \"required\": [\n                  \"type\",\n                  \"contractNumber\",\n                  \"subsidiary\"\n                ],\n                \"type\": \"object\"\n              }\n            ],\n            \"description\": \"The filter to use for search (order or purchase_contract)\"\n          }\n        },\n        \"required\": [\n          \"filter\"\n        ],\n        \"type\": \"object\"\n      },\n      \"strict\": true,\n      \"type\": \"function\"\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 144,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 37,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 181\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.openai.com/v1/responses",
-                "signature": "699f615a92f0c90868d8386fba0fa640",
-                "signature_v2": "e15778b7eb0a7c31f291c07e8aaa7300",
+                "signature": "e355e0f7c366b646627602e26aaa9122",
+                "signature_v2": "f0fe1589c78345cde8c540f48d4da2e5",
                 "headers": {
                     "content-type": [
                         "application/json"
@@ -460,7 +472,7 @@
                         "[redacted]"
                     ]
                 },
-                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"parameters\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}],\"model\":\"gpt-5-mini\",\"input\":[{\"role\":\"user\",\"content\":\"Search for order number ORD-12345 with user responsible John Doe\"},{\"id\":\"rs_0f8c904f6295638d006aea4d8a7eec87d2b7a20889c3b4e349\",\"type\":\"reasoning\",\"content\":[],\"encrypted_content\":\"gAAAAABq6k2MrfTrSrHkJcquRUZt2QgZcdXJI7nW8AQ96WXVfMJGUlCX_hHWVzSJJtxe2lwZQ40N2-2-tqKEZuL2yuE_T1SinQevFqPB8YgikOKAIs6DkJMLI5g9e5Ffbpwt3A35HvAsNWn6vHPgJlZUf5dDVdjyAx2E4ZFEjbPyCCsrcXnpz_wIIRrbsLoKaiUs9nYxMhMifEaG3iJwiwu7WFR6LLaXt39ypUH9LZWmEltDX_JKOslMD8Q5BEIZITsUAXAz0y_uoUwk9qTOLPpw7x43emzJyel7v0jJDf0_OQpTdJlWB8oyWPWvCsZnJS7lL7QtXWY6tgq128kLcFWwyjF3NcWQESE-vDGjV0GQpQAnBDvrcCbvwAlA4veJpL7WuV_d2QSSCYGawDdogGW1dZsXCAjf6Q4-x22rdS0xzqONGBLtapQOs4otXRiVkywmPnlEqw2D-OIteIwRi1Fv27Dxjht-mJQbZ4ex54sYjzt1hBevSybgFMkkq84fl1WRUMtJQWHz0DFlZ9BPIo0OcRW-ttcqxtdYvJfAuRzqZ3WMs6j6tLIxjCIVYJBYjZluyfMe7vcOvggAui45bV95ZHcybIfJtumsYFpuu6FMYUqXsy8SNBZ3ICzUku8lKJYvbojSpEc8Y1eSsbi2C74VqgHN8lwA5yVE-TpDhcoPzMwPfTokf-6wp0OZo0XzqzaA7tqH-khvY4e5cSG4LKP76nZcCf_bpRLJbpYwAXYlBoTd6gqW_KGm7E8yr0gOaqYpZc2hHyNd7pzRfLKGqja3-onAXnKBquLazrehtxsKaxjoN00a4ycUjlXub4t1aXaSbeziqJJ9v-cK7BSczRGOHd0efNS4hG3hqx6pqtPYkBnbHa_ByRw0LDkh_9L6ukBvzLCMSszhblQkX6omSTog6KMYQ0M5TAjKk57B1aBSX0dk64nglXEFHyV2szTaq9Pd66bM7E_VzGHFBw-_nhx92qCXJz67TKvzigUeu3G3xN0hG0Y2XjUXiFN8O6mLxBBxJ6zhyza0KDD2yIuwS1bpKAkyfMgfEYZK2HPDj4x5uh6NxT1qy5yqGkTWO3UWuI1S1btc9OD6WrT12HKqIAGJtBuknu867PWXxMvsWNK8eUxN4koeoACafKsLwyxcdDGQaNfWDVz6TvZSZqJ6cTQ9z1Z9QfByUpCymyzjRKNkWf0kMtBxCJk8QLL-aspQ39BA2duM69HKxOGvds6VeEwqAeZI4qyemGbtyhDb-8dDQ2MfxClprZZCVkvND-ejhpzcgFO_0kcxntVC7ZD32I5WeImljL-9SZeH46HZPRbIcQf1l8XsoN8s08gqOOUrOd2JjOdaV0GhU7c37Zc6F89-Bbj9VJ5Ft731aLfmdlX3BDKY_B-bPivcshCrthQyj1YKH-lOXyVhkoArt7E5LCFXI_T_s5a--eKXAJyp_todx6N4h9ZsTyvyG8nnAksLV-Ov79nBKgCPQIAhA-pkrZawokjU43-LXZt1JP_SFTuGvphqKMTE9Hd_IjJwztcqPaZV8yVbVvL5BVI5tweFJCM80Pb0NJJgfF_NRajXaAfvGMPBvdSdiPOFDUtK1wdkxUBkjqft-9Sekk-GxdmYYw7pjXQw_O97K4ykSDTdXR1PPacYkoWxJJbJ5quv4TzbbyoODj3KCfoLRhA4agkai3vKINaaao-4XgmgjfgNl8blevM0HNdQoLjbY28-LeRLAnqUebcRVeg3y3CKT0d2cVazx-a6LXvfAVLY-ubRT2wvduqCE8Ur_Cf_YCXEvsnaLRLl064SFczJxjejXpeIlvP8raPQrLo5FfizLyTO3J08xbcNHmmsFgs40LGT8VLV9r-RNRp011pz8Lb4QMd9nHQP4IQyBuN7_b4qdO1Bk1diasNdTuFffC4UkTAXpvsKemp9kVbHt8-TLn3cdmzCRgQljPfKjUWL85V91d_o00fk16x3SMwCzI5_chKjRcQZbx_zOVpwheRzAV7Sbi0joajk-_K_rK-VedSlIBaKSPyJ9TJJj9fa1uQncvjfmU_NW6pcUKaE03E3un_JpdYChsv9cM49uIvFH63eUtzuRhnmK-H_x9ioC9yDLf7dxs_-cvTr-QQPBMc0EpvCgS8G1FGk2Jga6sS4t5uJCexK7a_tydWbYxihJesFbeD4JErriY59zGqhRsumFVQoyTd8gRJf9wqusk8te2gBt9TD4odw-vibgoGuWCtZPYHDPwYLcvuN7u3XI95nGrCBF9xWkh7Q9DtINApjNxF_OS92vMl3TXLlbjZfTYbtY5DxkTF9BcgX3pUMZWWp-gv8Gwywro1fNAXfXDe-GaJsj_fu8OVsI_Dw3oDFQtUsdN7LVx90YeukWDLbOv6ChIbfLMRwI4KawM-VHCZG712wwBCtt-U9RaR9MXghEtAr8wTK4Fs6FLmrBArWUQDKQDN9fTPMSJV4RvBjiZlMfyt8YStjKWr895_y_gj5iJaV7rOgfD2jNxK90aos4e3c4ZchDOwob7keMLjkAIO8nA==\",\"summary\":[]},{\"arguments\":\"{\\u0022filter\\u0022:{\\u0022type\\u0022:\\u0022order\\u0022,\\u0022number\\u0022:\\u0022ORD-12345\\u0022,\\u0022userResponsible\\u0022:\\u0022John Doe\\u0022,\\u0022departureDate\\u0022:null}}\",\"call_id\":\"call_WdvQ43595lLPKhr9fPsdgQpO\",\"name\":\"search\",\"type\":\"function_call\"},{\"type\":\"function_call_output\",\"call_id\":\"call_WdvQ43595lLPKhr9fPsdgQpO\",\"output\":\"Searching for order: ORD-12345 (User: John Doe) Found 1 result.\"}],\"instructions\":\"You are a helpful search assistant. Help users search for different resources.\"}"
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"parameters\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Search for order number ORD-12345 with user responsible John Doe\"},{\"arguments\":\"{\\u0022filter\\u0022:{\\u0022type\\u0022:\\u0022order\\u0022,\\u0022number\\u0022:\\u0022ORD-12345\\u0022,\\u0022userResponsible\\u0022:\\u0022John Doe\\u0022,\\u0022departureDate\\u0022:null}}\",\"call_id\":\"call_f4dfa9623a3f4b54a34ed31fd04603db\",\"name\":\"search\",\"type\":\"function_call\"},{\"type\":\"function_call_output\",\"call_id\":\"call_f4dfa9623a3f4b54a34ed31fd04603db\",\"output\":\"Searching for order: ORD-12345 (User: John Doe) Found 1 result.\"}],\"instructions\":\"You are a helpful search assistant. Help users search for different resources.\"}"
             },
             "response": {
                 "status": 200,
@@ -478,7 +490,7 @@
                         "nosniff"
                     ],
                     "access-control-expose-headers": [
-                        "X-Request-ID, Server-Timing-Total",
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
                         "CF-Ray",
                         "CF-Ray"
                     ],
@@ -492,19 +504,19 @@
                         "2020-10-01"
                     ],
                     "x-ratelimit-limit-requests": [
-                        "5000"
+                        "10000"
                     ],
                     "x-ratelimit-limit-tokens": [
-                        "2000000"
+                        "10000000"
                     ],
                     "x-ratelimit-remaining-requests": [
-                        "4999"
+                        "9999"
                     ],
                     "x-ratelimit-remaining-tokens": [
-                        "2000000"
+                        "10000000"
                     ],
                     "x-ratelimit-reset-requests": [
-                        "12ms"
+                        "6ms"
                     ],
                     "x-ratelimit-reset-tokens": [
                         "0s"
@@ -517,15 +529,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\n  \"id\": \"resp_0f8c904f6295638d006aea4d8c619087d2add9c21d1ff1429f\",\n  \"object\": \"response\",\n  \"created_at\": 1793740172,\n  \"status\": \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1793740173,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"incomplete_details\": null,\n  \"instructions\": \"You are a helpful search assistant. Help users search for different resources.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-5-mini-2025-08-07\",\n  \"moderation\": null,\n  \"output\": [\n    {\n      \"id\": \"msg_0f8c904f6295638d006aea4d8ca63087d2b28e287888e8f97e\",\n      \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\": [\n        {\n          \"type\": \"output_text\",\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"I found 1 matching order.\\n\\nSummary:\\n- Order number: ORD-12345\\n- User responsible: John Doe\\n- Status: Found\\n\\nWould you like details of the order (items, dates, shipping info, attached documents), or any specific field?\"\n        }\n      ],\n      \"role\": \"assistant\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"in_memory\",\n  \"reasoning\": {\n    \"context\": \"current_turn\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"type\": \"function\",\n      \"description\": \"Search various resources based on filter criteria\",\n      \"name\": \"search\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"filter\": {\n            \"anyOf\": [\n              {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"type\": {\n                    \"type\": \"string\",\n                    \"enum\": [\n                      \"order\"\n                    ]\n                  },\n                  \"number\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"userResponsible\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"departureDate\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ],\n                    \"format\": \"date-time\"\n                  }\n                },\n                \"additionalProperties\": false,\n                \"required\": [\n                  \"type\",\n                  \"number\",\n                  \"userResponsible\",\n                  \"departureDate\"\n                ]\n              },\n              {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"type\": {\n                    \"type\": \"string\",\n                    \"enum\": [\n                      \"purchase_contract\"\n                    ]\n                  },\n                  \"contractNumber\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"subsidiary\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  }\n                },\n                \"additionalProperties\": false,\n                \"required\": [\n                  \"type\",\n                  \"contractNumber\",\n                  \"subsidiary\"\n                ]\n              }\n            ],\n            \"description\": \"The filter to use for search (order or purchase_contract)\"\n          }\n        },\n        \"required\": [\n          \"filter\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"strict\": true\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 287,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 57,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 344\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797692362,\n  \"created_at\": 1797692362,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_0b463c273017c8f5006b269bc9e61887d2acf9ad382cb50f4b\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a helpful search assistant. Help users search for different resources.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Found 1 order matching **ORD-12345**, with **John Doe** as the responsible user.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0b463c273017c8f5006b269bca4bac87d289efc9fee0cfe9c4\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"description\": \"Search various resources based on filter criteria\",\n      \"name\": \"search\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"filter\": {\n            \"anyOf\": [\n              {\n                \"additionalProperties\": false,\n                \"properties\": {\n                  \"departureDate\": {\n                    \"format\": \"date-time\",\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"number\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"type\": {\n                    \"enum\": [\n                      \"order\"\n                    ],\n                    \"type\": \"string\"\n                  },\n                  \"userResponsible\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  }\n                },\n                \"required\": [\n                  \"type\",\n                  \"number\",\n                  \"userResponsible\",\n                  \"departureDate\"\n                ],\n                \"type\": \"object\"\n              },\n              {\n                \"additionalProperties\": false,\n                \"properties\": {\n                  \"contractNumber\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"subsidiary\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"type\": {\n                    \"enum\": [\n                      \"purchase_contract\"\n                    ],\n                    \"type\": \"string\"\n                  }\n                },\n                \"required\": [\n                  \"type\",\n                  \"contractNumber\",\n                  \"subsidiary\"\n                ],\n                \"type\": \"object\"\n              }\n            ],\n            \"description\": \"The filter to use for search (order or purchase_contract)\"\n          }\n        },\n        \"required\": [\n          \"filter\"\n        ],\n        \"type\": \"object\"\n      },\n      \"strict\": true,\n      \"type\": \"function\"\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 210,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 25,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 235\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.openai.com/v1/responses",
-                "signature": "bafb19f041cb75483ac628c60f868ab9",
-                "signature_v2": "0a4c2cdb51bab7f5affd13de2bb190b4",
+                "signature": "e855f755d504ae1e0488c956b3301be6",
+                "signature_v2": "3890839eb06b8bf33113d6af00d38708",
                 "headers": {
                     "content-type": [
                         "application/json"
@@ -534,7 +546,7 @@
                         "[redacted]"
                     ]
                 },
-                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"parameters\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}],\"model\":\"gpt-5-mini\",\"input\":[{\"role\":\"user\",\"content\":\"Search for purchase contract number PC-67890 with subsidiary Acme Corp\"}],\"instructions\":\"You are a helpful search assistant. Help users search for different resources.\"}"
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"parameters\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Search for purchase contract number PC-67890 with subsidiary Acme Corp\"}],\"instructions\":\"You are a helpful search assistant. Help users search for different resources.\"}"
             },
             "response": {
                 "status": 200,
@@ -552,7 +564,7 @@
                         "nosniff"
                     ],
                     "access-control-expose-headers": [
-                        "X-Request-ID, Server-Timing-Total",
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
                         "CF-Ray",
                         "CF-Ray"
                     ],
@@ -566,19 +578,19 @@
                         "2020-10-01"
                     ],
                     "x-ratelimit-limit-requests": [
-                        "5000"
+                        "10000"
                     ],
                     "x-ratelimit-limit-tokens": [
-                        "2000000"
+                        "10000000"
                     ],
                     "x-ratelimit-remaining-requests": [
-                        "4999"
+                        "9999"
                     ],
                     "x-ratelimit-remaining-tokens": [
-                        "2000000"
+                        "10000000"
                     ],
                     "x-ratelimit-reset-requests": [
-                        "12ms"
+                        "6ms"
                     ],
                     "x-ratelimit-reset-tokens": [
                         "0s"
@@ -591,15 +603,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\n  \"id\": \"resp_06adf5c095629682006aea4d8dd74087d2874537cda3fa00ed\",\n  \"object\": \"response\",\n  \"created_at\": 1793740173,\n  \"status\": \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1793740175,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"incomplete_details\": null,\n  \"instructions\": \"You are a helpful search assistant. Help users search for different resources.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-5-mini-2025-08-07\",\n  \"moderation\": null,\n  \"output\": [\n    {\n      \"id\": \"rs_06adf5c095629682006aea4d8e1d6887d2bbeedffd28af5948\",\n      \"type\": \"reasoning\",\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABq6k2PrQoNwcXuqqaf3S2notCJKhwQmcQz4XMyomKpB2GaoeSQUW41ua-V9db4FoYO4XSTZafXdc2N1mKlS0e-yiCIjvKu0f_YhRQLPBJz8p6jRydWvxXOrOuDeaz36MwHX5IdLbSXb0P5UTfMXitj5yGAeTeG6LyAGcMIA0eK94Wil8SCrLYKLoGAEA_fIm0XYnGLk-lGPWzj99jcJFqLQnqRvhFc5lg3_p3k903S9UlnNR2b3_R6SW6b_ArT5vWgna-ZBrUobTdFZ6xI1gppq43T_1n47oSFCMQqrA8BSD2C_llgjLVS9n6QONeI4bS20BHwSAHS1-0p9JW5dpkETS3uTjTS6qozv721PZv35piLecae0niuF6sbKkaaX8olMPNOHcaSZsTH10EA92PWBKUhIjlcKIjMtUWT_vl0kZzcgK__vG6FvIHu5fICQCbQU6lXZeod_hUqxwnnz0bvurcyUronNV7iwFn3RHdAas6JzZhRy22Hxwr4TP9HDFnPM06aquqy-WPmu28DK8xiM_I_GQEeUzevOqFjE4gGjn1fBS6PPFLst208ipC2BhmLhmk08CjjVXf4v0cxdBdWYmn9-s2fjl8MRhJsCH_cVcwRx2DLWSe2hj9dvU9Tay4_vyBI3YRdWLD0PqV4isuKllW3HwXg99ZxUzTeHtwgcpOc3gqimTp1xF7ZmDpxKm7St17A0s6nGaGo12xX1FjIEWn5geX0rv0KDH93F9dDKmreOn-rN6qSEmhgmxSoj0Z7qVnCEnvi-JeQ8zZfemVG6tfDjFy8SXDw7_4_IKOmScxwZFL4QFZ6uOfnobcNPyFMfcwVtdH4aaP4gL5Wr0SN4UsX8r_AOhMjzfmjstgfD9UYiao03CV14bEKshN4GdhfMQfzGVXcsyEUNWTtQewk4ecfnW-oozkWv8bYoh0gVQGFPhgVa4OMCXzNG4HgFNL_m6joKQrkHi4Lj4VkHJMW0uxUmyiook6gyDhb-rHED33yJqAmRq--fFbIKjhrgIhCeWz2vn24rcHpcwzLphzzzRrHMKA2Cf_kywh1-CYVWEIxmfpmbPuxN_NALecygcb-cHtRfwQchm9XxrXYqOlkVQlnlavZuy8DTQmpi2m463K7SQRWMUjJY6bC4kAF9YBuIVOKMEsxwCrLA5lb7WhSlL6cCEUKkVDrEo1QIjivTMmo7Mm8rW5cYX1ErndsMGqU1WHM6O-Tvn_qAX12g91ZEIfxmasAQhiA0hOiwR4pXx1etGlefNHxIB7lMud6729KHfP6Y65lnPfDXzBt9OFt9eufSUxAY7fMt9dfO6B0Kh_udbwTg5B6j5-0EIJXvVJKiNIxebdsKJAyMGuiMBIHm7otSsYNgEDIO_QbGxFtk-VrYpq-nMG2hsOW4wPfLzqFQxxiSHIMqfKrrTVaXmtEl4317KZ68XA3Ct2_nOF76XsbVbFCSCmU-4PUNXu7xQ9pdLkiUMPGWAc_K6Jsjmvcyf051asktKnVwPQ1xnyCXb8MzmT1c5qmXqjfQNcD-2Id2WyIG7oHUxLnsbgGqaVptzFbuU2QJM-Y5yzpAucGH9YatKqG2QprYugsvpWnh3dTD4uH0ZDrHK54HKMtOxroetH2ylwS2xM8j0-Eo2nTaFHzJsWJ8b3RbDlFpn5AIdzAvFsNFmSxmAt0F0GBKl0-iUnNCUZ4wrl6i6JIVzxSuzwalcUJpkVW_-nKOKjhZfbraL4qK1QuzWZCtUOxJDxpfbUz4TxGtYnQ4ONnSlsAxlSPQMYI--SWnbmYDY8oWJSgsziBo63ex0qsES2KkLHm6OD2mgZIuKlnbdeM00sbep_qC1ls2gkWrJxn6gxEVF6BYI6XlXS3leLix4EtWM_pk9VT3QbkZNZ_uawWQjuoFLQfnVn0An07FjeN5696TPGEh_wTmIlqJU24B9Wc5JXZQD7MJBl45s0mgV0-_JdEPxH91YUYaL290YSaJNMmZrv3SpsIuC0hF84ZzAQh5mJupWFYfWHGO-lQg4i_AK1-w4Iy9kFS2_aznR6lz5kZLQwTl2R3-Ci6-b3vDszCu5DAVvvIubIrg1vnz2VSDA3Aff_MkQkF_tr2lJU5Q7QlA-ohwR2AL0y_JSMIhyQVZd16M9EBfgY4R23x6b65m2knJnfs4SuunswsQVD3XKZh4C8Zrk4o\",\n      \"summary\": []\n    },\n    {\n      \"id\": \"fc_06adf5c095629682006aea4d8f424c87d28bad24c887dcd5fe\",\n      \"type\": \"function_call\",\n      \"status\": \"completed\",\n      \"arguments\": \"{\\\"filter\\\":{\\\"type\\\":\\\"purchase_contract\\\",\\\"contractNumber\\\":\\\"PC-67890\\\",\\\"subsidiary\\\":\\\"Acme Corp\\\"}}\",\n      \"call_id\": \"call_31pauz6xMElptU1D8odL11Wl\",\n      \"name\": \"search\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"in_memory\",\n  \"reasoning\": {\n    \"context\": \"current_turn\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"type\": \"function\",\n      \"description\": \"Search various resources based on filter criteria\",\n      \"name\": \"search\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"filter\": {\n            \"anyOf\": [\n              {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"type\": {\n                    \"type\": \"string\",\n                    \"enum\": [\n                      \"order\"\n                    ]\n                  },\n                  \"number\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"userResponsible\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"departureDate\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ],\n                    \"format\": \"date-time\"\n                  }\n                },\n                \"additionalProperties\": false,\n                \"required\": [\n                  \"type\",\n                  \"number\",\n                  \"userResponsible\",\n                  \"departureDate\"\n                ]\n              },\n              {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"type\": {\n                    \"type\": \"string\",\n                    \"enum\": [\n                      \"purchase_contract\"\n                    ]\n                  },\n                  \"contractNumber\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"subsidiary\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  }\n                },\n                \"additionalProperties\": false,\n                \"required\": [\n                  \"type\",\n                  \"contractNumber\",\n                  \"subsidiary\"\n                ]\n              }\n            ],\n            \"description\": \"The filter to use for search (order or purchase_contract)\"\n          }\n        },\n        \"required\": [\n          \"filter\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"strict\": true\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 145,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 104,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 249\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797692363,\n  \"created_at\": 1797692363,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_084ee8ee099024b9006b269bcb2f7c87d29b1dc051ea6c8193\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a helpful search assistant. Help users search for different resources.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"arguments\": \"{\\\"filter\\\":{\\\"type\\\":\\\"purchase_contract\\\",\\\"contractNumber\\\":\\\"PC-67890\\\",\\\"subsidiary\\\":\\\"Acme Corp\\\"}}\",\n      \"call_id\": \"call_8e93529f14bb4e6b9f7906fd5fe02113\",\n      \"id\": \"fc_084ee8ee099024b9006b269bcb632087d28d13477622751413\",\n      \"name\": \"search\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"description\": \"Search various resources based on filter criteria\",\n      \"name\": \"search\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"filter\": {\n            \"anyOf\": [\n              {\n                \"additionalProperties\": false,\n                \"properties\": {\n                  \"departureDate\": {\n                    \"format\": \"date-time\",\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"number\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"type\": {\n                    \"enum\": [\n                      \"order\"\n                    ],\n                    \"type\": \"string\"\n                  },\n                  \"userResponsible\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  }\n                },\n                \"required\": [\n                  \"type\",\n                  \"number\",\n                  \"userResponsible\",\n                  \"departureDate\"\n                ],\n                \"type\": \"object\"\n              },\n              {\n                \"additionalProperties\": false,\n                \"properties\": {\n                  \"contractNumber\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"subsidiary\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"type\": {\n                    \"enum\": [\n                      \"purchase_contract\"\n                    ],\n                    \"type\": \"string\"\n                  }\n                },\n                \"required\": [\n                  \"type\",\n                  \"contractNumber\",\n                  \"subsidiary\"\n                ],\n                \"type\": \"object\"\n              }\n            ],\n            \"description\": \"The filter to use for search (order or purchase_contract)\"\n          }\n        },\n        \"required\": [\n          \"filter\"\n        ],\n        \"type\": \"object\"\n      },\n      \"strict\": true,\n      \"type\": \"function\"\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 145,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 36,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 181\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.openai.com/v1/responses",
-                "signature": "b0cfb7dbae9c1b0051223de0b59787c9",
-                "signature_v2": "5cbfee0b79cb6621beaa12ddce5a0ee8",
+                "signature": "cffe11d75d3b2a919faa9bf9abf8e298",
+                "signature_v2": "09d3f3b00b205d252f4ab509ee106ae3",
                 "headers": {
                     "content-type": [
                         "application/json"
@@ -608,7 +620,7 @@
                         "[redacted]"
                     ]
                 },
-                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"parameters\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}],\"model\":\"gpt-5-mini\",\"input\":[{\"role\":\"user\",\"content\":\"Search for purchase contract number PC-67890 with subsidiary Acme Corp\"},{\"id\":\"rs_06adf5c095629682006aea4d8e1d6887d2bbeedffd28af5948\",\"type\":\"reasoning\",\"content\":[],\"encrypted_content\":\"gAAAAABq6k2PrQoNwcXuqqaf3S2notCJKhwQmcQz4XMyomKpB2GaoeSQUW41ua-V9db4FoYO4XSTZafXdc2N1mKlS0e-yiCIjvKu0f_YhRQLPBJz8p6jRydWvxXOrOuDeaz36MwHX5IdLbSXb0P5UTfMXitj5yGAeTeG6LyAGcMIA0eK94Wil8SCrLYKLoGAEA_fIm0XYnGLk-lGPWzj99jcJFqLQnqRvhFc5lg3_p3k903S9UlnNR2b3_R6SW6b_ArT5vWgna-ZBrUobTdFZ6xI1gppq43T_1n47oSFCMQqrA8BSD2C_llgjLVS9n6QONeI4bS20BHwSAHS1-0p9JW5dpkETS3uTjTS6qozv721PZv35piLecae0niuF6sbKkaaX8olMPNOHcaSZsTH10EA92PWBKUhIjlcKIjMtUWT_vl0kZzcgK__vG6FvIHu5fICQCbQU6lXZeod_hUqxwnnz0bvurcyUronNV7iwFn3RHdAas6JzZhRy22Hxwr4TP9HDFnPM06aquqy-WPmu28DK8xiM_I_GQEeUzevOqFjE4gGjn1fBS6PPFLst208ipC2BhmLhmk08CjjVXf4v0cxdBdWYmn9-s2fjl8MRhJsCH_cVcwRx2DLWSe2hj9dvU9Tay4_vyBI3YRdWLD0PqV4isuKllW3HwXg99ZxUzTeHtwgcpOc3gqimTp1xF7ZmDpxKm7St17A0s6nGaGo12xX1FjIEWn5geX0rv0KDH93F9dDKmreOn-rN6qSEmhgmxSoj0Z7qVnCEnvi-JeQ8zZfemVG6tfDjFy8SXDw7_4_IKOmScxwZFL4QFZ6uOfnobcNPyFMfcwVtdH4aaP4gL5Wr0SN4UsX8r_AOhMjzfmjstgfD9UYiao03CV14bEKshN4GdhfMQfzGVXcsyEUNWTtQewk4ecfnW-oozkWv8bYoh0gVQGFPhgVa4OMCXzNG4HgFNL_m6joKQrkHi4Lj4VkHJMW0uxUmyiook6gyDhb-rHED33yJqAmRq--fFbIKjhrgIhCeWz2vn24rcHpcwzLphzzzRrHMKA2Cf_kywh1-CYVWEIxmfpmbPuxN_NALecygcb-cHtRfwQchm9XxrXYqOlkVQlnlavZuy8DTQmpi2m463K7SQRWMUjJY6bC4kAF9YBuIVOKMEsxwCrLA5lb7WhSlL6cCEUKkVDrEo1QIjivTMmo7Mm8rW5cYX1ErndsMGqU1WHM6O-Tvn_qAX12g91ZEIfxmasAQhiA0hOiwR4pXx1etGlefNHxIB7lMud6729KHfP6Y65lnPfDXzBt9OFt9eufSUxAY7fMt9dfO6B0Kh_udbwTg5B6j5-0EIJXvVJKiNIxebdsKJAyMGuiMBIHm7otSsYNgEDIO_QbGxFtk-VrYpq-nMG2hsOW4wPfLzqFQxxiSHIMqfKrrTVaXmtEl4317KZ68XA3Ct2_nOF76XsbVbFCSCmU-4PUNXu7xQ9pdLkiUMPGWAc_K6Jsjmvcyf051asktKnVwPQ1xnyCXb8MzmT1c5qmXqjfQNcD-2Id2WyIG7oHUxLnsbgGqaVptzFbuU2QJM-Y5yzpAucGH9YatKqG2QprYugsvpWnh3dTD4uH0ZDrHK54HKMtOxroetH2ylwS2xM8j0-Eo2nTaFHzJsWJ8b3RbDlFpn5AIdzAvFsNFmSxmAt0F0GBKl0-iUnNCUZ4wrl6i6JIVzxSuzwalcUJpkVW_-nKOKjhZfbraL4qK1QuzWZCtUOxJDxpfbUz4TxGtYnQ4ONnSlsAxlSPQMYI--SWnbmYDY8oWJSgsziBo63ex0qsES2KkLHm6OD2mgZIuKlnbdeM00sbep_qC1ls2gkWrJxn6gxEVF6BYI6XlXS3leLix4EtWM_pk9VT3QbkZNZ_uawWQjuoFLQfnVn0An07FjeN5696TPGEh_wTmIlqJU24B9Wc5JXZQD7MJBl45s0mgV0-_JdEPxH91YUYaL290YSaJNMmZrv3SpsIuC0hF84ZzAQh5mJupWFYfWHGO-lQg4i_AK1-w4Iy9kFS2_aznR6lz5kZLQwTl2R3-Ci6-b3vDszCu5DAVvvIubIrg1vnz2VSDA3Aff_MkQkF_tr2lJU5Q7QlA-ohwR2AL0y_JSMIhyQVZd16M9EBfgY4R23x6b65m2knJnfs4SuunswsQVD3XKZh4C8Zrk4o\",\"summary\":[]},{\"arguments\":\"{\\u0022filter\\u0022:{\\u0022type\\u0022:\\u0022purchase_contract\\u0022,\\u0022contractNumber\\u0022:\\u0022PC-67890\\u0022,\\u0022subsidiary\\u0022:\\u0022Acme Corp\\u0022}}\",\"call_id\":\"call_31pauz6xMElptU1D8odL11Wl\",\"name\":\"search\",\"type\":\"function_call\"},{\"type\":\"function_call_output\",\"call_id\":\"call_31pauz6xMElptU1D8odL11Wl\",\"output\":\"Searching for purchase contract: PC-67890 (Subsidiary: Acme Corp) Found 1 result.\"}],\"instructions\":\"You are a helpful search assistant. Help users search for different resources.\"}"
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"search\",\"description\":\"Search various resources based on filter criteria\",\"parameters\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Search for purchase contract number PC-67890 with subsidiary Acme Corp\"},{\"arguments\":\"{\\u0022filter\\u0022:{\\u0022type\\u0022:\\u0022purchase_contract\\u0022,\\u0022contractNumber\\u0022:\\u0022PC-67890\\u0022,\\u0022subsidiary\\u0022:\\u0022Acme Corp\\u0022}}\",\"call_id\":\"call_8e93529f14bb4e6b9f7906fd5fe02113\",\"name\":\"search\",\"type\":\"function_call\"},{\"type\":\"function_call_output\",\"call_id\":\"call_8e93529f14bb4e6b9f7906fd5fe02113\",\"output\":\"Searching for purchase contract: PC-67890 (Subsidiary: Acme Corp) Found 1 result.\"}],\"instructions\":\"You are a helpful search assistant. Help users search for different resources.\"}"
             },
             "response": {
                 "status": 200,
@@ -626,7 +638,7 @@
                         "nosniff"
                     ],
                     "access-control-expose-headers": [
-                        "X-Request-ID, Server-Timing-Total",
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
                         "CF-Ray",
                         "CF-Ray"
                     ],
@@ -640,19 +652,19 @@
                         "2020-10-01"
                     ],
                     "x-ratelimit-limit-requests": [
-                        "5000"
+                        "10000"
                     ],
                     "x-ratelimit-limit-tokens": [
-                        "2000000"
+                        "10000000"
                     ],
                     "x-ratelimit-remaining-requests": [
-                        "4999"
+                        "9999"
                     ],
                     "x-ratelimit-remaining-tokens": [
-                        "2000000"
+                        "10000000"
                     ],
                     "x-ratelimit-reset-requests": [
-                        "12ms"
+                        "6ms"
                     ],
                     "x-ratelimit-reset-tokens": [
                         "0s"
@@ -665,7 +677,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\n  \"id\": \"resp_06adf5c095629682006aea4d901f1887d28530578a39a0c6c1\",\n  \"object\": \"response\",\n  \"created_at\": 1793740176,\n  \"status\": \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1793740177,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"incomplete_details\": null,\n  \"instructions\": \"You are a helpful search assistant. Help users search for different resources.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-5-mini-2025-08-07\",\n  \"moderation\": null,\n  \"output\": [\n    {\n      \"id\": \"msg_06adf5c095629682006aea4d90e06c87d28569474e315bf1fb\",\n      \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\": [\n        {\n          \"type\": \"output_text\",\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"I found 1 purchase contract matching PC-67890 for subsidiary \\\"Acme Corp.\\\" Would you like details from the contract (dates, parties, line items, status) or a copy/download link?\"\n        }\n      ],\n      \"role\": \"assistant\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"in_memory\",\n  \"reasoning\": {\n    \"context\": \"current_turn\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"type\": \"function\",\n      \"description\": \"Search various resources based on filter criteria\",\n      \"name\": \"search\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"filter\": {\n            \"anyOf\": [\n              {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"type\": {\n                    \"type\": \"string\",\n                    \"enum\": [\n                      \"order\"\n                    ]\n                  },\n                  \"number\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"userResponsible\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"departureDate\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ],\n                    \"format\": \"date-time\"\n                  }\n                },\n                \"additionalProperties\": false,\n                \"required\": [\n                  \"type\",\n                  \"number\",\n                  \"userResponsible\",\n                  \"departureDate\"\n                ]\n              },\n              {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"type\": {\n                    \"type\": \"string\",\n                    \"enum\": [\n                      \"purchase_contract\"\n                    ]\n                  },\n                  \"contractNumber\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"subsidiary\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  }\n                },\n                \"additionalProperties\": false,\n                \"required\": [\n                  \"type\",\n                  \"contractNumber\",\n                  \"subsidiary\"\n                ]\n              }\n            ],\n            \"description\": \"The filter to use for search (order or purchase_contract)\"\n          }\n        },\n        \"required\": [\n          \"filter\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"strict\": true\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 262,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 45,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 307\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1797692365,\n  \"created_at\": 1797692364,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_011beba19e633057006b269bcc54e487d2bf184298024bc2c3\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a helpful search assistant. Help users search for different resources.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Found 1 purchase contract matching PC-67890 for Acme Corp.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_011beba19e633057006b269bcce36487d2a301e16b0977049b\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"description\": \"Search various resources based on filter criteria\",\n      \"name\": \"search\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"filter\": {\n            \"anyOf\": [\n              {\n                \"additionalProperties\": false,\n                \"properties\": {\n                  \"departureDate\": {\n                    \"format\": \"date-time\",\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"number\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"type\": {\n                    \"enum\": [\n                      \"order\"\n                    ],\n                    \"type\": \"string\"\n                  },\n                  \"userResponsible\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  }\n                },\n                \"required\": [\n                  \"type\",\n                  \"number\",\n                  \"userResponsible\",\n                  \"departureDate\"\n                ],\n                \"type\": \"object\"\n              },\n              {\n                \"additionalProperties\": false,\n                \"properties\": {\n                  \"contractNumber\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"subsidiary\": {\n                    \"type\": [\n                      \"string\",\n                      \"null\"\n                    ]\n                  },\n                  \"type\": {\n                    \"enum\": [\n                      \"purchase_contract\"\n                    ],\n                    \"type\": \"string\"\n                  }\n                },\n                \"required\": [\n                  \"type\",\n                  \"contractNumber\",\n                  \"subsidiary\"\n                ],\n                \"type\": \"object\"\n              }\n            ],\n            \"description\": \"The filter to use for search (order or purchase_contract)\"\n          }\n        },\n        \"required\": [\n          \"filter\"\n        ],\n        \"type\": \"object\"\n      },\n      \"strict\": true,\n      \"type\": \"function\"\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 214,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 19,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 233\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
             }
         },
         {
@@ -705,7 +717,7 @@
                         "scaffolding on HTTPServer2"
                     ],
                     "content-length": [
-                        "1123"
+                        "651"
                     ],
                     "x-xss-protection": [
                         "0"
@@ -718,15 +730,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\": [\n          {\n            \"functionCall\": {\n              \"name\": \"search\",\n              \"args\": {\n                \"filter\": {\n                  \"number\": \"ORD-12345\",\n                  \"userResponsible\": \"John Doe\",\n                  \"type\": \"order\"\n                }\n              }\n            },\n            \"thoughtSignature\": \"CvMEAWkUfROWRUKtHcuVafB27anb4zS90Y4XQmyo/j0TmCZsj6M9rNHT02iEGXNpXJKBdRIjvasC/JJK8jjKeBIqG8v+ItKmNJoOHk6Th5C59OzXQSGzrnp1VkdWXyUIH6/MU3qpNV5ggyvQMaMQpcPQ4vQHRmVQsYoOfhyeRS7VO9mCHa/Y59/0nQGgjv87TRjYTll+eE4WpfHHd9lvS6VK0kzj6rSCcE1JcpxKojMYYM6PhDGLJ6muY8vgSZrs0+g/orxlzG685jYUFMOT5Ahf7w+lYBnrNkbYXRNvzN2nA+Px1rSA3ZrX1EGZ2F/S5SSufdbjyh3JGGlYAbp7KPXm89Xby7lFCUfK3r5tmQaKEvicvHZk4F2y6gyzqouw9vsk1YFzyP3ZtzZkfVpraQ0K5HTUvF/du4ARZrSCN2BW0HcBfRNWrSnYq+nBHbCgXq4DK5llG+XmGI3jDnGLQCB+47dpqI9b0v5Bqm+qHv0ycNZjpXgnLYYZo1NmOm2M4UUKjqFjfdtXMZLqs30jiqFktwk9qpmreqsuipU1MEa1Xak5LTrt1EnmeBOD1PUvfyTrsYtcomwSmZYiN5A+nnoTK294QfA0cPvTG6ZG7+1PpTsSPqqL2U18kUgtLkx4YgkXEh4ceeod1oO2kg5dHdbib0v6sI2i+KjiwYhv40NiSd7ESF7SLF6jQJLvkbXHAcjE9DU2RYgS5FwXPsn3bMhZxpfJDUEqd8cB81m6qQ1xdJJICwLIx7E4cOS2PZUlrUNEPg+m0NtRdVK5caZ0fiSk7EQb4iWuABzZ10QOhM9TuDJ11TwHnqIa3AXT7//7sJpTP4un\"\n          }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\": \"STOP\",\n      \"index\": 0,\n      \"finishMessage\": \"Model generated function call(s).\"\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\": 254,\n    \"candidatesTokenCount\": 37,\n    \"totalTokenCount\": 449,\n    \"promptTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 254\n      }\n    ],\n    \"thoughtsTokenCount\": 158,\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-2.5-flash\",\n  \"responseId\": \"kk3qapWjCdagvdIPkLmb8Qk\"\n}\n"
+                "body": "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\": [\n          {\n            \"functionCall\": {\n              \"name\": \"search\",\n              \"args\": {\n                \"filter\": {\n                  \"type\": \"order\",\n                  \"number\": \"ORD-12345\",\n                  \"userResponsible\": \"John Doe\"\n                }\n              },\n              \"id\": \"call_13686100632168597244\"\n            },\n            \"thoughtSignature\": \"EqQBCqEBAVjVB3vQusapQ1mfd6QW7hw+9kyY3Nb3FtdsP6iwfarf/tNVSAr/xSK77+Krn7iqChSEwdox4IiJYRMEOcbtPPZ8mgY04GG0PSkJvtkidtkn8MsXrHL0gI2dBiV6ho4O26GEzt0RZfP/uvNF9uC+JE578N6GrnNoJ3Q9jxNuOapU8MNaUbpKhZ+ZnafhqmMaCb1zqea67rLc8VU9MxEg8Gc=\"\n          }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\": \"STOP\",\n      \"index\": 0,\n      \"finishMessage\": \"Model generated function call(s).\"\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\": 232,\n    \"candidatesTokenCount\": 36,\n    \"totalTokenCount\": 268,\n    \"promptTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 232\n      }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-3.5-flash-lite\",\n  \"responseId\": \"zZsma9CnMafc7M8PrcjjiAU\"\n}\n"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-                "signature": "562878e0706169da6acdbba71d555c27",
-                "signature_v2": "84e246cce89f4d990b2df69a8c58c31c",
+                "signature": "223e7f3d75437e202cac9c57147e2b43",
+                "signature_v2": "89d94f217ce1881f22d626381406e339",
                 "headers": {
                     "x-goog-api-key": [
                         "[redacted]"
@@ -735,7 +747,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"functionDeclarations\":[{\"description\":\"Search various resources based on filter criteria\",\"name\":\"search\",\"parametersJsonSchema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}]}],\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"Search for order number ORD-12345 with user responsible John Doe\"}]},{\"role\":\"model\",\"parts\":[{\"functionCall\":{\"id\":\"\",\"name\":\"search\",\"args\":{\"filter\":{\"number\":\"ORD-12345\",\"userResponsible\":\"John Doe\",\"type\":\"order\"}}},\"thoughtSignature\":\"CvMEAWkUfROWRUKtHcuVafB27anb4zS90Y4XQmyo\\/j0TmCZsj6M9rNHT02iEGXNpXJKBdRIjvasC\\/JJK8jjKeBIqG8v+ItKmNJoOHk6Th5C59OzXQSGzrnp1VkdWXyUIH6\\/MU3qpNV5ggyvQMaMQpcPQ4vQHRmVQsYoOfhyeRS7VO9mCHa\\/Y59\\/0nQGgjv87TRjYTll+eE4WpfHHd9lvS6VK0kzj6rSCcE1JcpxKojMYYM6PhDGLJ6muY8vgSZrs0+g\\/orxlzG685jYUFMOT5Ahf7w+lYBnrNkbYXRNvzN2nA+Px1rSA3ZrX1EGZ2F\\/S5SSufdbjyh3JGGlYAbp7KPXm89Xby7lFCUfK3r5tmQaKEvicvHZk4F2y6gyzqouw9vsk1YFzyP3ZtzZkfVpraQ0K5HTUvF\\/du4ARZrSCN2BW0HcBfRNWrSnYq+nBHbCgXq4DK5llG+XmGI3jDnGLQCB+47dpqI9b0v5Bqm+qHv0ycNZjpXgnLYYZo1NmOm2M4UUKjqFjfdtXMZLqs30jiqFktwk9qpmreqsuipU1MEa1Xak5LTrt1EnmeBOD1PUvfyTrsYtcomwSmZYiN5A+nnoTK294QfA0cPvTG6ZG7+1PpTsSPqqL2U18kUgtLkx4YgkXEh4ceeod1oO2kg5dHdbib0v6sI2i+KjiwYhv40NiSd7ESF7SLF6jQJLvkbXHAcjE9DU2RYgS5FwXPsn3bMhZxpfJDUEqd8cB81m6qQ1xdJJICwLIx7E4cOS2PZUlrUNEPg+m0NtRdVK5caZ0fiSk7EQb4iWuABzZ10QOhM9TuDJ11TwHnqIa3AXT7\\/\\/7sJpTP4un\"}]},{\"role\":\"user\",\"parts\":[{\"functionResponse\":{\"name\":\"search\",\"response\":{\"result\":\"Searching for order: ORD-12345 (User: John Doe) Found 1 result.\"}}}]}],\"system_instruction\":{\"parts\":[{\"text\":\"You are a helpful search assistant. Help users search for different resources.\"}]}}"
+                "body": "{\"tools\":[{\"functionDeclarations\":[{\"description\":\"Search various resources based on filter criteria\",\"name\":\"search\",\"parametersJsonSchema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}]}],\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"Search for order number ORD-12345 with user responsible John Doe\"}]},{\"role\":\"model\",\"parts\":[{\"functionCall\":{\"id\":\"call_13686100632168597244\",\"name\":\"search\",\"args\":{\"filter\":{\"type\":\"order\",\"number\":\"ORD-12345\",\"userResponsible\":\"John Doe\"}}},\"thoughtSignature\":\"EqQBCqEBAVjVB3vQusapQ1mfd6QW7hw+9kyY3Nb3FtdsP6iwfarf\\/tNVSAr\\/xSK77+Krn7iqChSEwdox4IiJYRMEOcbtPPZ8mgY04GG0PSkJvtkidtkn8MsXrHL0gI2dBiV6ho4O26GEzt0RZfP\\/uvNF9uC+JE578N6GrnNoJ3Q9jxNuOapU8MNaUbpKhZ+ZnafhqmMaCb1zqea67rLc8VU9MxEg8Gc=\"}]},{\"role\":\"user\",\"parts\":[{\"functionResponse\":{\"name\":\"search\",\"response\":{\"result\":\"Searching for order: ORD-12345 (User: John Doe) Found 1 result.\"},\"id\":\"call_13686100632168597244\"}}]}],\"system_instruction\":{\"parts\":[{\"text\":\"You are a helpful search assistant. Help users search for different resources.\"}]}}"
             },
             "response": {
                 "status": 200,
@@ -758,7 +770,7 @@
                         "scaffolding on HTTPServer2"
                     ],
                     "content-length": [
-                        "351"
+                        "568"
                     ],
                     "x-xss-protection": [
                         "0"
@@ -771,7 +783,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\": [\n          {\n            \"text\": \"I found 1 result for order number ORD-12345 with user responsible John Doe.\"\n          }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\": \"STOP\",\n      \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\": 325,\n    \"candidatesTokenCount\": 21,\n    \"totalTokenCount\": 346,\n    \"promptTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 325\n      }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-2.5-flash\",\n  \"responseId\": \"k03qavDHH92fxN8P5-e8kAg\"\n}\n"
+                "body": "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\": [\n          {\n            \"text\": \"I have successfully found order number **ORD-12345** for user **John Doe**.\",\n            \"thoughtSignature\": \"EqQBCqEBAVjVB3sJBHBOnyr2jfVLP+I4MlRIkOa3AS2oueMOP/l62EnEmJdD8raRP6ZE992JZtEgKlGZI+8+8TLoXNklZZLmWKr1bGvZnOyXSALlmmzcBSo0gpm1Hds51xDrwX4mvi73IdXinKnx+/zz53M1RDT1N6bFyG40Ed2NB3Zx3QEiwPtWhdjBOPVyCYXg6KOY4SWRDmdmT6jtEl/nGdBXhUM=\"\n          }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\": \"STOP\",\n      \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\": 301,\n    \"candidatesTokenCount\": 21,\n    \"totalTokenCount\": 322,\n    \"promptTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 301\n      }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-3.5-flash-lite\",\n  \"responseId\": \"zpsma576DN2wvdIPneOFuAQ\"\n}\n"
             }
         },
         {
@@ -811,7 +823,7 @@
                         "scaffolding on HTTPServer2"
                     ],
                     "content-length": [
-                        "1307"
+                        "655"
                     ],
                     "x-xss-protection": [
                         "0"
@@ -824,15 +836,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\": [\n          {\n            \"functionCall\": {\n              \"name\": \"search\",\n              \"args\": {\n                \"filter\": {\n                  \"type\": \"purchase_contract\",\n                  \"subsidiary\": \"Acme Corp\",\n                  \"contractNumber\": \"PC-67890\"\n                }\n              }\n            },\n            \"thoughtSignature\": \"CpcGAWkUfRNhpRo0MIYA2dQ3tcmWV2nLGj4fAs1GsFTkOBeikWikyc616I3keB0Pn9cj9dJ8rvvn3EUZhDeyD8H9O/7RRFlTf+VR6+SfXEQymT/nFNk5gKpq+DgpJ+fXrnfn4GW5P33FlwLpFWPIB59y+d1EAQGfFRNaKo2Ls7UAtTtVQA6fuMhs5WEX96mBCQId4K83Nz3F+CFO8kEm4xkWXZqj48WJxpSuhVSrA4P5lNRpYs8JTmr20ByrBmk4mwkCanW8tOBxb5RrXOH3SClfp2GJ1aEZZbkJbXQ0ihIiROeCNnqkHKW2oprMpKyxiHUCpgCOTx5LBfeVC5J+I1FNGr6v5ZESEWrL8JVHiorIz4DxYKLIOBKRN/t8T0IWcJqn+JfpK3BudOtKLKKZsGG+miyJ79atGnKOneYHEq3Ix/ydKLkKKtB0+wtSzD6FBZEw+WMHOMCIti7uQi9Rp16Xc8xhqjp/NPrgxVfc7vy/kFp1g0lcOU0MgXbCwQo4e+Gf63+SckG1uYebcL1zYdlwq/FPHZx8By2/mz8TFRU5xlv0B/C1Or5pXZG7PZ+LOJDd97TEfjYZydUaDgllnjVjd42RklvJznKkmDHzjW+mqrY2+BULyM100nbkJr9UDunk1VQQjsFmUEH9EUYn9bGf6Uva4FfhQ//MyyjuVBOfmy7x+UYQDeuFIUfeCBe4SH9JwbEFBDhIGuVen2cfUbsfGzVXUyRFqQlAGKfhqwUAyNM3ivWMpuAD0DnjWoE8mzocMhFdIyBBhCYJfWflUvwlhmXDGKi6dkWB/H/CbR201QieAxAdm48GDSQoMLHYsov99C8cxofyhUUZ2SnXGF8QmDEavaCShtlozU1mXzgUjTqXfBLk7B/bukLF9uEmUNVFI8/IaRzDUaj0ZiT6x9pNRpuOb9TIfcf/4xgEs3HpfMMGfhl3b0lre2q+BDmvOr8rUOfsUFZ8DmJByxkXv9lqcUm+xdOX23/7ZO5h0gBF4GslzMu56dE751Wnb+z6BZXeu8dgUhYQeRtoJVt40nybqKS+q4Fo+eg=\"\n          }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\": \"STOP\",\n      \"index\": 0,\n      \"finishMessage\": \"Model generated function call(s).\"\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\": 254,\n    \"candidatesTokenCount\": 42,\n    \"totalTokenCount\": 511,\n    \"promptTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 254\n      }\n    ],\n    \"thoughtsTokenCount\": 215,\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-2.5-flash\",\n  \"responseId\": \"k03qataLObvcvdIPifi2sAQ\"\n}\n"
+                "body": "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\": [\n          {\n            \"functionCall\": {\n              \"name\": \"search\",\n              \"args\": {\n                \"filter\": {\n                  \"type\": \"purchase_contract\",\n                  \"contractNumber\": \"PC-67890\",\n                  \"subsidiary\": \"Acme Corp\"\n                }\n              },\n              \"id\": \"call_8253622715410042451\"\n            },\n            \"thoughtSignature\": \"EqIBCp8BAVjVB3vRkzRc2T40u8nQnqxtB52ovQVKk5wj7EYs7Ib7LB/JMeTgnhu+tBsc8uDJZfbmIa2+fum4gQJ/gLjAKrEpXN9+9+7Cfh4k2GZOXgqDcCn1k3JNytOgtuQ6SV89lCpphhCqLpIXmu4EHlxbgTKUb3YdZ0Fw0DqP6jbTRJGv373DhOK2ZuIvAnIyUe4QJrObtsH/RGBO7790vhiF\"\n          }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\": \"STOP\",\n      \"index\": 0,\n      \"finishMessage\": \"Model generated function call(s).\"\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\": 232,\n    \"candidatesTokenCount\": 41,\n    \"totalTokenCount\": 273,\n    \"promptTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 232\n      }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-3.5-flash-lite\",\n  \"responseId\": \"zpsma-m5PMfdnsEP67ynQA\"\n}\n"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-                "signature": "f9bfc49e3d95f2a10ccd5cab348561a5",
-                "signature_v2": "34178583593c2d79501411c9ef78dff7",
+                "signature": "842f452151c6ecb547c05f20dfe90b14",
+                "signature_v2": "f29927184560e5865fad02a684a91acf",
                 "headers": {
                     "x-goog-api-key": [
                         "[redacted]"
@@ -841,7 +853,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"functionDeclarations\":[{\"description\":\"Search various resources based on filter criteria\",\"name\":\"search\",\"parametersJsonSchema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}]}],\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"Search for purchase contract number PC-67890 with subsidiary Acme Corp\"}]},{\"role\":\"model\",\"parts\":[{\"functionCall\":{\"id\":\"\",\"name\":\"search\",\"args\":{\"filter\":{\"type\":\"purchase_contract\",\"subsidiary\":\"Acme Corp\",\"contractNumber\":\"PC-67890\"}}},\"thoughtSignature\":\"CpcGAWkUfRNhpRo0MIYA2dQ3tcmWV2nLGj4fAs1GsFTkOBeikWikyc616I3keB0Pn9cj9dJ8rvvn3EUZhDeyD8H9O\\/7RRFlTf+VR6+SfXEQymT\\/nFNk5gKpq+DgpJ+fXrnfn4GW5P33FlwLpFWPIB59y+d1EAQGfFRNaKo2Ls7UAtTtVQA6fuMhs5WEX96mBCQId4K83Nz3F+CFO8kEm4xkWXZqj48WJxpSuhVSrA4P5lNRpYs8JTmr20ByrBmk4mwkCanW8tOBxb5RrXOH3SClfp2GJ1aEZZbkJbXQ0ihIiROeCNnqkHKW2oprMpKyxiHUCpgCOTx5LBfeVC5J+I1FNGr6v5ZESEWrL8JVHiorIz4DxYKLIOBKRN\\/t8T0IWcJqn+JfpK3BudOtKLKKZsGG+miyJ79atGnKOneYHEq3Ix\\/ydKLkKKtB0+wtSzD6FBZEw+WMHOMCIti7uQi9Rp16Xc8xhqjp\\/NPrgxVfc7vy\\/kFp1g0lcOU0MgXbCwQo4e+Gf63+SckG1uYebcL1zYdlwq\\/FPHZx8By2\\/mz8TFRU5xlv0B\\/C1Or5pXZG7PZ+LOJDd97TEfjYZydUaDgllnjVjd42RklvJznKkmDHzjW+mqrY2+BULyM100nbkJr9UDunk1VQQjsFmUEH9EUYn9bGf6Uva4FfhQ\\/\\/MyyjuVBOfmy7x+UYQDeuFIUfeCBe4SH9JwbEFBDhIGuVen2cfUbsfGzVXUyRFqQlAGKfhqwUAyNM3ivWMpuAD0DnjWoE8mzocMhFdIyBBhCYJfWflUvwlhmXDGKi6dkWB\\/H\\/CbR201QieAxAdm48GDSQoMLHYsov99C8cxofyhUUZ2SnXGF8QmDEavaCShtlozU1mXzgUjTqXfBLk7B\\/bukLF9uEmUNVFI8\\/IaRzDUaj0ZiT6x9pNRpuOb9TIfcf\\/4xgEs3HpfMMGfhl3b0lre2q+BDmvOr8rUOfsUFZ8DmJByxkXv9lqcUm+xdOX23\\/7ZO5h0gBF4GslzMu56dE751Wnb+z6BZXeu8dgUhYQeRtoJVt40nybqKS+q4Fo+eg=\"}]},{\"role\":\"user\",\"parts\":[{\"functionResponse\":{\"name\":\"search\",\"response\":{\"result\":\"Searching for purchase contract: PC-67890 (Subsidiary: Acme Corp) Found 1 result.\"}}}]}],\"system_instruction\":{\"parts\":[{\"text\":\"You are a helpful search assistant. Help users search for different resources.\"}]}}"
+                "body": "{\"tools\":[{\"functionDeclarations\":[{\"description\":\"Search various resources based on filter criteria\",\"name\":\"search\",\"parametersJsonSchema\":{\"type\":\"object\",\"properties\":{\"filter\":{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"order\"]},\"number\":{\"type\":[\"string\",\"null\"]},\"userResponsible\":{\"type\":[\"string\",\"null\"]},\"departureDate\":{\"type\":[\"string\",\"null\"],\"format\":\"date-time\"}},\"additionalProperties\":false,\"required\":[\"type\"]},{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"enum\":[\"purchase_contract\"]},\"contractNumber\":{\"type\":[\"string\",\"null\"]},\"subsidiary\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"type\"]}],\"description\":\"The filter to use for search (order or purchase_contract)\"}},\"required\":[\"filter\"],\"additionalProperties\":false}}]}],\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"Search for purchase contract number PC-67890 with subsidiary Acme Corp\"}]},{\"role\":\"model\",\"parts\":[{\"functionCall\":{\"id\":\"call_8253622715410042451\",\"name\":\"search\",\"args\":{\"filter\":{\"type\":\"purchase_contract\",\"contractNumber\":\"PC-67890\",\"subsidiary\":\"Acme Corp\"}}},\"thoughtSignature\":\"EqIBCp8BAVjVB3vRkzRc2T40u8nQnqxtB52ovQVKk5wj7EYs7Ib7LB\\/JMeTgnhu+tBsc8uDJZfbmIa2+fum4gQJ\\/gLjAKrEpXN9+9+7Cfh4k2GZOXgqDcCn1k3JNytOgtuQ6SV89lCpphhCqLpIXmu4EHlxbgTKUb3YdZ0Fw0DqP6jbTRJGv373DhOK2ZuIvAnIyUe4QJrObtsH\\/RGBO7790vhiF\"}]},{\"role\":\"user\",\"parts\":[{\"functionResponse\":{\"name\":\"search\",\"response\":{\"result\":\"Searching for purchase contract: PC-67890 (Subsidiary: Acme Corp) Found 1 result.\"},\"id\":\"call_8253622715410042451\"}}]}],\"system_instruction\":{\"parts\":[{\"text\":\"You are a helpful search assistant. Help users search for different resources.\"}]}}"
             },
             "response": {
                 "status": 200,
@@ -864,7 +876,7 @@
                         "scaffolding on HTTPServer2"
                     ],
                     "content-length": [
-                        "353"
+                        "562"
                     ],
                     "x-xss-protection": [
                         "0"
@@ -877,7 +889,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\": [\n          {\n            \"text\": \"I found one result for purchase contract PC-67890 with subsidiary Acme Corp.\"\n          }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\": \"STOP\",\n      \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\": 333,\n    \"candidatesTokenCount\": 19,\n    \"totalTokenCount\": 352,\n    \"promptTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 333\n      }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-2.5-flash\",\n  \"responseId\": \"lU3qarP-GpHsxN8Po-Hu6QU\"\n}\n"
+                "body": "{\n  \"candidates\": [\n    {\n      \"content\": {\n        \"parts\": [\n          {\n            \"text\": \"I found the purchase contract **PC-67890** for subsidiary **Acme Corp**.\",\n            \"thoughtSignature\": \"EqIBCp8BAVjVB3vLSaiz0gQE02TjhCimZuRq+64Are6agya0aNG7/o7yUg/ZwoYaDOeFIIoV9Ltu5/Gr2KZvK9Oq9U34jk4sOPMOkkJi0qJosmvfXJ70fZuwNN+8SOefZp3EFGLXPa40P/1yKn1H0v7JDm94BtvaURIXzanH/1TjAVxRlhEa2R1tt4xExBtH3jRs9D4lKRYzxLW2erwedrwutHLB\"\n          }\n        ],\n        \"role\": \"model\"\n      },\n      \"finishReason\": \"STOP\",\n      \"index\": 0\n    }\n  ],\n  \"usageMetadata\": {\n    \"promptTokenCount\": 309,\n    \"candidatesTokenCount\": 21,\n    \"totalTokenCount\": 330,\n    \"promptTokensDetails\": [\n      {\n        \"modality\": \"TEXT\",\n        \"tokenCount\": 309\n      }\n    ],\n    \"serviceTier\": \"standard\"\n  },\n  \"modelVersion\": \"gemini-3.5-flash-lite\",\n  \"responseId\": \"z5sma8-4E4Xt7M8P_Y300Ak\"\n}\n"
             }
         }
     ]

@@ -27,6 +27,6 @@ $messages = new MessageBag(
     Message::ofUser('how can I solve 8x + 7 = -23'),
 );
 
-$result = $platform->invoke('claude-sonnet-4-5-20250929', $messages, ['response_format' => MathReasoning::class]);
+$result = $platform->invoke('claude-sonnet-4-6', $messages, ['response_format' => MathReasoning::class]);
 
 dump($result->asObject());

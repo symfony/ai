@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "5db383941232dbe8e5568a67d773905a",
-                "signature_v2": "431923358bdc57e82100f59fbf22ca72",
+                "signature": "1efc79a0f0b489a2ed599eb73f4d7d28",
+                "signature_v2": "db0a2188e35f3e5afd67522145e793e4",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -17,7 +17,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"max_tokens\":1000,\"output_config\":{\"format\":{\"type\":\"json_schema\",\"schema\":{\"type\":\"object\",\"properties\":{\"steps\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"explanation\":{\"type\":\"string\"},\"output\":{\"type\":\"string\"}},\"required\":[\"explanation\",\"output\"],\"additionalProperties\":false}},\"finalAnswer\":{\"type\":\"string\"},\"result\":{\"type\":\"number\"}},\"required\":[\"steps\",\"finalAnswer\",\"result\"],\"additionalProperties\":false}}},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"how can I solve 8x + 7 = -23\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful math tutor. Guide the user through the solution step by step.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"max_tokens\":1000,\"output_config\":{\"format\":{\"type\":\"json_schema\",\"schema\":{\"type\":\"object\",\"properties\":{\"steps\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"explanation\":{\"type\":\"string\"},\"output\":{\"type\":\"string\"}},\"required\":[\"explanation\",\"output\"],\"additionalProperties\":false}},\"finalAnswer\":{\"type\":\"string\"},\"result\":{\"type\":\"number\"}},\"required\":[\"steps\",\"finalAnswer\",\"result\"],\"additionalProperties\":false}}},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"how can I solve 8x + 7 = -23\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful math tutor. Guide the user through the solution step by step.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -32,7 +32,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-09-13T19:52:34Z"
+                        "2026-12-19T14:50:36Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -41,16 +41,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-09-13T19:52:36Z"
+                        "2026-12-19T14:50:39Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4995"
+                        "4999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-09-13T19:52:31Z"
+                        "2026-12-19T14:50:32Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -59,13 +59,16 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-09-13T19:52:34Z"
+                        "2026-12-19T14:50:36Z"
                     ],
-                    "server": [
-                        "cloudflare"
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "traceresponse": [
+                        "00-a013948be6cc3da401133ddecff15fe9-9c82273b684095ca-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -73,14 +76,14 @@
                     "anthropic-workspace-id": [
                         "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
-                    "traceresponse": [
-                        "00-4c300a06dd3a2b1fee9545314490cf43-4186f9359f40f891-01"
-                    ],
                     "vary": [
                         "Accept-Encoding"
                     ],
                     "content-security-policy": [
                         "default-src 'none'; frame-ancestors 'none'"
+                    ],
+                    "server": [
+                        "cloudflare"
                     ],
                     "x-robots-tag": [
                         "none"
@@ -90,7 +93,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011Cf22FykFnBafvyRumw6Wc\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"steps\\\":[{\\\"explanation\\\":\\\"First, we need to isolate the term with x by subtracting 7 from both sides of the equation.\\\",\\\"output\\\":\\\"8x + 7 - 7 = -23 - 7, which simplifies to 8x = -30\\\"},{\\\"explanation\\\":\\\"Now we need to solve for x by dividing both sides by 8.\\\",\\\"output\\\":\\\"8x / 8 = -30 / 8, which simplifies to x = -30/8\\\"},{\\\"explanation\\\":\\\"We can simplify this fraction by dividing both numerator and denominator by their greatest common divisor, which is 2.\\\",\\\"output\\\":\\\"x = -15/4 or x = -3.75\\\"}],\\\"finalAnswer\\\":\\\"x = -15/4 (or -3.75 in decimal form)\\\",\\\"result\\\":-3.75}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":313,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":193,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\"}}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGhEjBQMztiEDF3fwXE\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"steps\\\":[{\\\"explanation\\\":\\\"Start with the original equation\\\",\\\"output\\\":\\\"8x + 7 = -23\\\"},{\\\"explanation\\\":\\\"Subtract 7 from both sides to isolate the term with x\\\",\\\"output\\\":\\\"8x + 7 - 7 = -23 - 7\\\"},{\\\"explanation\\\":\\\"Simplify both sides\\\",\\\"output\\\":\\\"8x = -30\\\"},{\\\"explanation\\\":\\\"Divide both sides by 8 to solve for x\\\",\\\"output\\\":\\\"8x / 8 = -30 / 8\\\"},{\\\"explanation\\\":\\\"Simplify the fraction -30/8 by dividing both numerator and denominator by their GCF (2)\\\",\\\"output\\\":\\\"x = -15/4\\\"}],\\\"finalAnswer\\\":\\\"x = -15/4 or -3.75\\\",\\\"result\\\":-3.75}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":314,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":181,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         }
     ]

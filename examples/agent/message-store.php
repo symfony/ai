@@ -24,7 +24,7 @@ $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 $store = new InMemoryMessageStore();
 $agent = new Agent(
     $platform,
-    'gpt-5-mini',
+    'gpt-6-luna',
     [new SystemPromptInputProcessor('You are a helpful assistant. Answer in one sentence.')],
     toolbox: new Toolbox([new Clock(clock())], logger: logger()),
     messageStore: $store,

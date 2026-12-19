@@ -1,7 +1,7 @@
 Working with Model Catalogs
 ===========================
 
-Every Symfony AI platform resolves a model name like ``gpt-5-mini`` into a
+Every Symfony AI platform resolves a model name like ``gpt-6-luna`` into a
 :class:`Symfony\\AI\\Platform\\Model` object — a model name, its
 :class:`Symfony\\AI\\Platform\\Capability` set, and default options. The component that
 performs this lookup is the **model catalog**. Each bridge ships its own catalog, hand-curated
@@ -18,7 +18,7 @@ Understanding the Catalog Lifecycle
 
 A model catalog is just an implementation of
 :class:`Symfony\\AI\\Platform\\ModelCatalog\\ModelCatalogInterface`. When you call
-``$platform->invoke('gpt-5-mini', $messages)``, the platform asks its catalog for the model
+``$platform->invoke('gpt-6-luna', $messages)``, the platform asks its catalog for the model
 matching that name and uses the capabilities and options the catalog returns.
 
 There is no single "right" way to keep that catalog current — it depends on how much you want to

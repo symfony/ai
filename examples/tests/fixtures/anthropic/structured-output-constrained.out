@@ -1,13 +1,13 @@
 array:4 [
-  "name" => "Premium Wireless Bluetooth Headphones with Noise Cancellation"
-  "price" => 129.99
-  "rating" => 4.3
+  "name" => "SoundWave Pro Wireless Headphones"
+  "price" => 79.99
+  "rating" => 4.2
   "tags" => array:6 [
     0 => "wireless"
     1 => "bluetooth"
-    2 => "noise-canceling"
+    2 => "noise-cancelling"
     3 => "over-ear"
-    4 => "comfortable"
-    5 => "rechargeable"
+    4 => "audio"
+    5 => "mid-range"
   ]
 ]

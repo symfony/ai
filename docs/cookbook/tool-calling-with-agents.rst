@@ -74,7 +74,7 @@ Pass your tool instances into a :class:`Symfony\\AI\\Agent\\Toolbox\\Toolbox` an
     $platform = Factory::createPlatform($apiKey, HttpClient::create());
 
     $toolbox = new Toolbox([new WeatherTool()]);
-    $agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox);
+    $agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox);
 
 Step 4: Let the Agent Call Tools
 --------------------------------

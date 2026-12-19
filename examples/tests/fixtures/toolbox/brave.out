@@ -1,32 +1,41 @@
-- Title: So You Received a Security Report. Now What?
-- Publication date: August 19, 2026
-- Short summary: A practical, step-by-step guide for PHP project maintainers from the PHP Foundation Ecosystem Security Team on handling vulnerability reports. It stresses coordinated disclosure (keep reports private), quick acknowledgement, careful triage, safe reproduction in isolated environments, privately preparing fixes (temporary private forks), writing and publishing a proper GitHub Security Advisory (with correct Composer/package metadata), coordinating releases (merge → tag → publish → notify FriendsOfPHP), and post-release wrap-up. The post also covers Composer’s advisory enforcement, ways to improve project security posture (SECURITY.md, private reporting, CI hardening, MFA, workflow hygiene), and how to get help from the Ecosystem Security Team.
+**Title:** “The Next Step of the Ecosystem Security Team”  
+**Publication date:** December 15, 2026
+
+**Summary:** Alexandre Daubois announces an expansion and restructuring of the PHP Foundation’s Ecosystem Security Team, with him leading it as Security Engineer in Residence for the next six months. The post describes how the team is responding to a rise in vulnerability reports—including AI-generated reports—using tools such as Tamis to help triage them while keeping people responsible for final decisions. Its next priorities include supporting security work across PHP libraries and other parts of the ecosystem, not just the PHP runtime.
+
+[Read the post](https://thephp.foundation/blog/2026/12/15/the-next-step-of-the-ecosystem-security-team/) · [PHP Foundation blog](https://thephp.foundation/blog/)
 
 +-------------------------------------------------------+----------------- Tool Sources --------------------------------------------------------------------------+
 | Name (Reference)                                      | Content                                                                                                 |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| The PHP Foundation: "New on the PHP Foundation blo... | New on the PHP Foundation blog: We’re highlighting Manychat, a Silver sponsor helping us move PHP ...   |
-| https://phpc.social/@thephpf/114494155624781671       |                                                                                                         |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Best PHP Blogs 2026: Top Sites for Developers         | Senior developers and architects: Prioritize Stitcher.io for PHP version adoption data and language ... |
-| https://draft.dev/learn/php-blogs                     |                                                                                                         |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| The PHP Foundation Launches an Ecosystem Security ... | For the full announcement and more on what the team is planning, read the post on The PHP Foundation... |
-| https://laravel-news.com/the-php-foundation-launch... |                                                                                                         |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Meet Manychat: A PHP Foundation Sponsor Sharing Th... | banner text stub The PHP Foundation Who we are What we do News Talks Contact php.net Sponsor The PHP... |
-| https://thephp.foundation/blog/2025/05/09/manychat... |                                                                                                         |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| News — The PHP Foundation — Supporting, Advanc...     | banner text stub The PHP Foundation Who we are What we do News Talks Contact php.net Sponsor The PHP... |
+| News — The PHP Foundation — Supporting, Advanc...     | The PHP Foundation is pleased to announce the <strong>completion of a comprehensive security audit o... |
 | https://thephp.foundation/blog/                       |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| So You Received a Security Report. Now What? — T...   | If the report came from the PHP Foundation Ecosystem Security Team, <strong>it has already been thro... |
-| https://thephp.foundation/blog/2026/08/19/so-you-r... |                                                                                                         |
+| Today's PHP Security Release, and How We're Streng... | Earlier today, the <strong>PHP project released PHP 8.5.12, 8.4.27, 8.3.36, and 8.2.35</strong>.        |
+| https://thephp.foundation/blog/2026/10/21/todays-p... |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| The PHP Podcast 2026.08.20 | PHP Architect            | Now what?” is <strong>a jump-around reference for application developers rather than a front-to-ba...   |
-| https://www.phparch.com/podcast/the-php-podcast-20... |                                                                                                         |
+| Tag Archive — The PHP Foundation — Supporting,...     | Published on Dec 08, 2026 by The PHP Foundation News Security · <strong>PHP and Post-Quantum Crypto...  |
+| https://thephp.foundation/blog/tag/news/              |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| So You Received a Security Report. Now What? — T...   | banner text stub The PHP Foundation Who we are What we do News Talks Contact php.net Sponsor The PHP... |
-| https://thephp.foundation/blog/2026/08/19/so-you-r... |                                                                                                         |
+| PHP and Post-Quantum Cryptography: Where We Stand ... | A short status update on post-quantum cryptography in <strong>PHP</strong>, its bundled extensions, ... |
+| https://thephp.foundation/blog/2026/12/08/php-and-... |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| The State of PHP 2026 Survey Results are In — Th...   | Today we&#x27;re publishing the results: The State of <strong>PHP</strong> 2026 Report.                 |
+| https://thephp.foundation/blog/2026/12/14/the-stat... |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Current Time                                          | 2026-12-19 14:59:23                                                                                     |
+| Clock                                                 |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| News — The PHP Foundation — Supporting, Advanc...     | The PHP Foundation Who we are What we do Get Involved News Contact php.net Sponsor The PHP Foundatio... |
+| https://thephp.foundation/blog/                       |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| The State of PHP 2026 Survey Results are In — Th...   | The PHP Foundation Who we are What we do Get Involved News Contact php.net Sponsor The PHP Foundatio... |
+| https://thephp.foundation/blog/2026/12/14/the-stat... |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| The Next Step of the Ecosystem Security Team — T...   | …to take on the role of Security <strong>Engineer in Residence (SEiR)</strong>, and to lead the te...   |
+| https://thephp.foundation/blog/2026/12/15/the-next... |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| The Next Step of the Ecosystem Security Team — T...   | The PHP Foundation Who we are What we do Get Involved News Contact php.net Sponsor The PHP Foundatio... |
+| https://thephp.foundation/blog/2026/12/15/the-next... |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
