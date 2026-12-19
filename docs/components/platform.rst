@@ -1704,6 +1704,27 @@ It throws an ``UnexpectedResultTypeException`` if the structured output is not a
 
     $reasoning = $result->asObject(MathReasoning::class); // typed as `MathReasoning`
 
+Self-Referencing Classes
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+A class can reference itself, for example a category with a parent category. The schema then describes the class
+once under ``$defs`` and refers to it with ``$ref``::
+
+    final class Category
+    {
+        public function __construct(
+            public string $name,
+            public ?self $parent = null,
+        ) {
+        }
+    }
+
+.. note::
+
+    Not every provider accepts such a schema. Anthropic rejects recursive schemas with an HTTP 400 error, also on
+    Amazon Bedrock, and the Vertex AI bridge doesn't support ``$ref``. Use classes without self-references for these
+    providers.
+
 Array Structures as Output
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
