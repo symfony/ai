@@ -52,6 +52,12 @@ final class ModelClient extends OpenResponsesModelClient
             throw new InvalidArgumentException('The API key must start with "pplx-".');
         }
 
+        if ('api.perplexity.ai' === strtolower((string) parse_url($baseUrl, \PHP_URL_HOST))) {
+            $httpClient = $httpClient->withOptions([
+                'headers' => ['X-Pplx-Integration' => 'symfony-ai'],
+            ]);
+        }
+
         parent::__construct($httpClient, $baseUrl, $apiKey, '/v1/agent');
     }
 
