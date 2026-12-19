@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolArray;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolArrayMultidimensional;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolDate;
+use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolFloatCollection;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolNoParams;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolObjectFloat;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolOptionalParam;
@@ -114,6 +115,26 @@ class ToolCallArgumentResolverTest extends TestCase
         $toolCall = new ToolCall('tool_id_1234', 'tool_scalar_float', ['height' => 1, 'weight' => 80]);
 
         $this->assertSame(['height' => 1.0, 'weight' => 80.0], $resolver->resolveArguments($metadata, $toolCall));
+    }
+
+    public function testWidensIntegersInFloatCollections()
+    {
+        $resolver = new ToolCallArgumentResolver();
+
+        $metadata = new Tool(new ExecutionReference(ToolFloatCollection::class, '__invoke'), 'tool_float_collection', 'A tool with float collection parameters');
+        $toolCall = new ToolCall('tool_id_1234', 'tool_float_collection', [
+            'values' => [1, 2.5],
+            'byName' => ['a' => 3, 'b' => null],
+            'matrix' => [[1, 2], [3]],
+            'mixed' => [1, 2.5],
+        ]);
+
+        $this->assertSame([
+            'values' => [1.0, 2.5],
+            'byName' => ['a' => 3.0, 'b' => null],
+            'matrix' => [[1.0, 2.0], [3.0]],
+            'mixed' => [1, 2.5],
+        ], $resolver->resolveArguments($metadata, $toolCall));
     }
 
     public function testThrowsWhenMandatoryParameterMissing()
