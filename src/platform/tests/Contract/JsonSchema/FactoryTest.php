@@ -23,6 +23,7 @@ use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleBackedEnum;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\GroupedDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MathReasoning;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MixedPropertyDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\PolymorphicType\ListOfPolymorphicTypesDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\SchemaAttributeValuesDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step;
@@ -562,5 +563,22 @@ final class FactoryTest extends TestCase
         $actual = $this->factory->buildProperties(GroupedDto::class, ['serializer_groups' => ['read', 'write']]);
 
         $this->assertSame(['name', 'age', 'slug'], array_keys($actual['properties']));
+    }
+
+    public function testBuildPropertiesWithMixedProperty()
+    {
+        $expected = [
+            'type' => 'object',
+            'properties' => [
+                'name' => ['type' => 'string'],
+                'anything' => [],
+            ],
+            'required' => ['name'],
+            'additionalProperties' => false,
+        ];
+
+        $actual = $this->factory->buildProperties(MixedPropertyDto::class);
+
+        $this->assertSame($expected, $actual);
     }
 }
