@@ -95,6 +95,8 @@ final class HttpCassette
     ];
 
     private const REDACTED = '[redacted]';
+    private const BOUNDARY = '[boundary]';
+    private const BOUNDARY_PARAMETER = '{\bboundary=("?)([^";]+)\1}i';
     private const REQUEST_SIGNATURE = 'signature';
     private const REQUEST_SIGNATURE_V2 = 'signature_v2';
 
@@ -138,7 +140,7 @@ final class HttpCassette
     {
         $this->load();
 
-        [$url, $options] = $this->replaceInRequest($url, $options);
+        [$url, $options] = $this->replaceInRequest($url, self::bufferBody($options));
 
         $response = [
             'status' => $status,
@@ -183,11 +185,28 @@ final class HttpCassette
     public function nextFor(string $method, string $url, array $options = []): array
     {
         $interaction = $this->currentInteraction();
-        [$url, $options] = $this->replaceInRequest($url, $options);
+        [$url, $options] = $this->replaceInRequest($url, self::bufferBody($options));
         $this->assertRequestSignatureMatches($interaction['request'] ?? null, $method, $url, $options, $this->path, $this->cursor);
         ++$this->cursor;
 
         return $interaction['response'];
+    }
+
+    /**
+     * Reads an iterable body, such as the one of a multipart form, into a string: it can be
+     * neither encoded as JSON nor read a second time.
+     *
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
+    private static function bufferBody(array $options): array
+    {
+        if (($options['body'] ?? null) instanceof \Traversable) {
+            $options['body'] = implode('', iterator_to_array($options['body'], false));
+        }
+
+        return $options;
     }
 
     /**
@@ -242,6 +261,10 @@ final class HttpCassette
     private function redactRequest(string $method, string $url, array $options): array
     {
         $headers = self::sanitizeHeaders(self::normalizeRequestHeaders($options));
+
+        if (null !== self::multipartBoundary($options)) {
+            $headers['content-type'] = preg_replace(self::BOUNDARY_PARAMETER, 'boundary='.self::BOUNDARY, $headers['content-type']);
+        }
 
         $request = ['method' => $method, 'url' => $url];
 
@@ -311,11 +334,35 @@ final class HttpCassette
     {
         $body = $options['json'] ?? $options['body'] ?? null;
 
+        // A multipart body is stubbed as a whole, text or not: its fields cannot be redacted by name.
+        if (\is_string($body) && null !== $boundary = self::multipartBoundary($options)) {
+            $body = str_replace('--'.$boundary, '--'.self::BOUNDARY, $body);
+
+            return \sprintf('[multipart body, %d bytes, xxh128 %s]', \strlen($body), hash('xxh128', $body));
+        }
+
         if (!\is_array($body)) {
             return self::stubBinary($body);
         }
 
         return self::redactParameters($body);
+    }
+
+    /**
+     * Returns the boundary of a multipart body. It is random per request, so the cassette stores
+     * and signs a placeholder instead.
+     *
+     * @param array<string, mixed> $options
+     */
+    private static function multipartBoundary(array $options): ?string
+    {
+        $contentType = self::normalizeRequestHeaders($options)['content-type'][0] ?? '';
+
+        if (1 !== preg_match(self::BOUNDARY_PARAMETER, $contentType, $matches)) {
+            return null;
+        }
+
+        return trim($matches[2]);
     }
 
     /**
