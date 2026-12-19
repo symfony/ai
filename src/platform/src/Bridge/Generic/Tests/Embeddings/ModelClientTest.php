@@ -27,14 +27,14 @@ final class ModelClientTest extends TestCase
 {
     public function testItIsSupportingTheCorrectModel()
     {
-        $modelClient = new ModelClient(new MockHttpClient(), 'http://localhost:8000');
+        $modelClient = new ModelClient(new MockHttpClient(), 'http://localhost:8000/v1');
 
         $this->assertTrue($modelClient->supports(new EmbeddingsModel('text-embedding-3-small')));
     }
 
     public function testItIsNotSupportingTheIncorrectModel()
     {
-        $modelClient = new ModelClient(new MockHttpClient(), 'http://localhost:8000');
+        $modelClient = new ModelClient(new MockHttpClient(), 'http://localhost:8000/v1');
 
         $this->assertFalse($modelClient->supports(new CompletionsModel('gpt-4o-mini')));
     }
@@ -50,7 +50,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         };
         $httpClient = new MockHttpClient([$resultCallback]);
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-api-key');
         $modelClient->request(new EmbeddingsModel('text-embedding-3-small'), 'test text');
     }
 
@@ -65,7 +65,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         };
         $httpClient = new MockHttpClient([$resultCallback]);
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-api-key');
         $modelClient->request(new EmbeddingsModel('text-embedding-3-large'), 'test text', ['dimensions' => 256]);
     }
 
@@ -78,7 +78,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         };
         $httpClient = new MockHttpClient([$resultCallback]);
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-api-key');
         $modelClient->request(new EmbeddingsModel('text-embedding-3-small'), 'test text', ['http_options' => ['max_duration' => 30, 'json' => ['overridden' => true]]]);
     }
 
@@ -93,12 +93,12 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         };
         $httpClient = new MockHttpClient([$resultCallback]);
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-api-key');
         $modelClient->request(new EmbeddingsModel('text-embedding-3-small'), ['text1', 'text2', 'text3']);
     }
 
-    #[TestWith(['https://api.inference.eu', 'https://api.inference.eu/v1/embeddings'])]
-    #[TestWith(['https://api.inference.com', 'https://api.inference.com/v1/embeddings'])]
+    #[TestWith(['https://api.inference.eu/v1', 'https://api.inference.eu/v1/embeddings'])]
+    #[TestWith(['https://api.inference.com/v1', 'https://api.inference.com/v1/embeddings'])]
     public function testItUsesCorrectBaseUrl(string $baseUrl, string $expectedUrl)
     {
         $resultCallback = static function (string $method, string $url, array $options) use ($expectedUrl): HttpResponse {

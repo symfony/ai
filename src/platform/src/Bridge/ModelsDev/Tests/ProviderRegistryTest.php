@@ -33,8 +33,8 @@ final class ProviderRegistryTest extends TestCase
 
         // These providers omit the "api" field in models.dev; the URL is resolved from the
         // well-known npm-package fallback table.
-        $this->assertSame('https://api.openai.com', $registry->getApiBaseUrl('openai'));
-        $this->assertSame('https://api.groq.com/openai', $registry->getApiBaseUrl('groq'));
+        $this->assertSame('https://api.openai.com/v1', $registry->getApiBaseUrl('openai'));
+        $this->assertSame('https://api.groq.com/openai/v1', $registry->getApiBaseUrl('groq'));
     }
 
     public function testGetApiBaseUrlReturnsNullWhenNoUrlIsKnown()

@@ -27,15 +27,15 @@ final class ProviderRegistry
      * @var array<string, string> npm package => base URL
      */
     private const NPM_PACKAGE_BASE_URLS = [
-        '@ai-sdk/cerebras' => 'https://api.cerebras.ai',
-        '@ai-sdk/cohere' => 'https://api.cohere.com/compatibility',
+        '@ai-sdk/cerebras' => 'https://api.cerebras.ai/v1',
+        '@ai-sdk/cohere' => 'https://api.cohere.com/compatibility/v1',
         '@ai-sdk/deepinfra' => 'https://api.deepinfra.com/v1/openai',
-        '@ai-sdk/groq' => 'https://api.groq.com/openai',
-        '@ai-sdk/mistral' => 'https://api.mistral.ai',
-        '@ai-sdk/openai' => 'https://api.openai.com',
+        '@ai-sdk/groq' => 'https://api.groq.com/openai/v1',
+        '@ai-sdk/mistral' => 'https://api.mistral.ai/v1',
+        '@ai-sdk/openai' => 'https://api.openai.com/v1',
         '@ai-sdk/perplexity' => 'https://api.perplexity.ai',
-        '@ai-sdk/togetherai' => 'https://api.together.xyz',
-        '@ai-sdk/xai' => 'https://api.x.ai',
+        '@ai-sdk/togetherai' => 'https://api.together.xyz/v1',
+        '@ai-sdk/xai' => 'https://api.x.ai/v1',
     ];
 
     /**
