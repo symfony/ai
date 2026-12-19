@@ -45,6 +45,8 @@ use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Agent\SpeechAgent;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
 use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\Agent\Toolbox\Tool\Subagent;
@@ -1662,6 +1664,12 @@ final class AiBundle extends AbstractBundle
                 $toolboxDefinition->replaceArgument(0, []);
             }
 
+            if (false !== $config['require_approval']) {
+                $container->setDefinition('ai.agent.'.$name.'.suspend_tool_calls_listener', new Definition(SuspendToolCallsListener::class))
+                    ->setArguments([true === $config['require_approval'] ? null : $config['require_approval'], $name])
+                    ->addTag('kernel.event_listener', ['event' => ToolCallsRequested::class]);
+            }
+
             // Wire a non-default tool executor when an execution strategy is configured.
             $executionStrategy = $config['tools']['execution_strategy'];
             if (null !== $executionStrategy && 'sequential' !== $executionStrategy) {
@@ -1673,6 +1681,10 @@ final class AiBundle extends AbstractBundle
                     $agentDefinition->replaceArgument(6, new Reference($executionStrategy));
                 }
             }
+        }
+
+        if (false !== $config['require_approval'] && !$config['tools']['enabled']) {
+            throw new InvalidArgumentException(\sprintf('The agent "%s" requires the approval of tool calls, but has no tools.', $name));
         }
 
         // SYSTEM PROMPT
