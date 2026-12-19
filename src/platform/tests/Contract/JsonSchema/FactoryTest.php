@@ -19,6 +19,7 @@ use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithBackedEnums;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithObjectAccessors;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithToolParameterAttribute;
 use Symfony\AI\Platform\Contract\JsonSchema\Factory;
+use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\Category;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesTool;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleBackedEnum;
@@ -36,6 +37,17 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class FactoryTest extends TestCase
 {
+    private const PERSON_SHAPE = [
+        'type' => 'object',
+        'properties' => [
+            'age' => ['type' => 'integer'],
+            'name' => ['type' => 'string'],
+        ],
+        'required' => ['name'],
+        'additionalProperties' => false,
+    ];
+    private const STRING_MAP = ['type' => 'object', 'additionalProperties' => ['type' => 'string']];
+
     private Factory $factory;
 
     protected function setUp(): void
@@ -367,6 +379,62 @@ final class FactoryTest extends TestCase
 
         $this->assertEquals(new \ArrayObject(), $actual['properties']['any']);
         $this->assertSame('{}', json_encode($actual['properties']['any']));
+    }
+
+    public function testBuildPropertiesForCollectionShapes()
+    {
+        $actual = $this->factory->buildProperties(CollectionShapesDto::class);
+
+        $this->assertSame(self::PERSON_SHAPE, $actual['properties']['person']);
+        $this->assertSame(self::STRING_MAP, $actual['properties']['labels']);
+        $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], $actual['properties']['byIndex']);
+        $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], $actual['properties']['tags']);
+        $this->assertSame(['type' => 'array'], $actual['properties']['plain']);
+        $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], $actual['properties']['items']);
+    }
+
+    public function testBuildParametersForCollectionShapes()
+    {
+        $actual = $this->factory->buildParameters(CollectionShapesTool::class, '__invoke');
+
+        $this->assertSame(self::PERSON_SHAPE, $actual['properties']['person']);
+        $this->assertSame(self::STRING_MAP, $actual['properties']['labels']);
+    }
+
+    public function testBuildPropertiesForSelfReferencingClass()
+    {
+        $expected = [
+            'type' => 'object',
+            'properties' => [
+                'name' => ['type' => 'string'],
+                'parent' => ['anyOf' => [['$ref' => '#/$defs/Category-closed_input'], ['type' => 'null']]],
+            ],
+            'required' => ['name'],
+            'additionalProperties' => false,
+        ];
+
+        $actual = $this->factory->buildProperties(Category::class);
+
+        $this->assertSame([...$expected, '$defs' => ['Category-closed_input' => $expected]], $actual);
+    }
+
+    public function testBuildParametersForSelfReferencingClass()
+    {
+        $category = [
+            'type' => 'object',
+            'properties' => [
+                'name' => ['type' => 'string'],
+                'parent' => ['anyOf' => [['$ref' => '#/$defs/Category-closed_input'], ['type' => 'null']]],
+            ],
+            'required' => ['name'],
+            'additionalProperties' => false,
+        ];
+
+        $actual = $this->factory->buildParameters(CollectionShapesTool::class, '__invoke');
+
+        $this->assertSame($category, $actual['properties']['category']);
+        $this->assertSame(['type' => 'array', 'items' => $category], $actual['properties']['categories']);
+        $this->assertSame(['Category-closed_input' => $category], $actual['$defs']);
     }
 
     public function testBuildPropertiesForUnionTypeDto()

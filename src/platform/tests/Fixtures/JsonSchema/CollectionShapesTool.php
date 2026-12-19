@@ -13,7 +13,12 @@ namespace Symfony\AI\Platform\Tests\Fixtures\JsonSchema;
 
 final class CollectionShapesTool
 {
-    public function __invoke(mixed $any): void
+    /**
+     * @param array{name: string, age?: int} $person
+     * @param array<string, string>          $labels
+     * @param list<Category>                 $categories
+     */
+    public function __invoke(mixed $any, array $person, array $labels, Category $category, array $categories): void
     {
     }
 }
