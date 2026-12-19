@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Tests\Toolbox\EventListener;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\Recipe;
@@ -24,6 +25,7 @@ use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolMinLength;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolMultipleOf;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithConstraints;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithExternalRef;
+use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithLetterPattern;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithScalarConstraints;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener;
@@ -115,7 +117,58 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
         $listener($event);
     }
 
-    public function testFailsValidationForInvalidPattern()
+    #[DataProvider('provideLetterOnlyValues')]
+    #[DoesNotPerformAssertions]
+    public function testMatchesAPatternAgainstMultibyteCharacters(string $city)
+    {
+        $validator = Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator();
+        $listener = new ValidateToolCallArgumentsListener($validator);
+
+        $tool = new ToolWithLetterPattern();
+
+        $listener(new ToolCallArgumentsResolved(
+            $tool,
+            new Tool(new ExecutionReference($tool::class), 'tool_with_letter_pattern', 'A tool with a #[Schema] pattern matching letters of any script'),
+            ['city' => $city],
+        ));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideLetterOnlyValues(): iterable
+    {
+        yield 'ascii' => ['Zurich'];
+        yield 'latin' => ['Zürich'];
+        yield 'cyrillic' => ['Київ'];
+    }
+
+    public function testFailsValidationForANonLetterWithAMultibytePattern()
+    {
+        $validator = Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator();
+        $listener = new ValidateToolCallArgumentsListener($validator);
+
+        $tool = new ToolWithLetterPattern();
+
+        $this->expectException(InvalidToolCallArgumentsException::class);
+        $listener(new ToolCallArgumentsResolved(
+            $tool,
+            new Tool(new ExecutionReference($tool::class), 'tool_with_letter_pattern', 'A tool with a #[Schema] pattern matching letters of any script'),
+            ['city' => 'Zür1ch'],
+        ));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideInvalidReferences(): iterable
+    {
+        yield 'wrong format' => ['not-a-valid-reference'];
+        yield 'non-ASCII digits' => ['ORD-٢٠٢٦-0042'];
+    }
+
+    #[DataProvider('provideInvalidReferences')]
+    public function testFailsValidationForInvalidPattern(string $reference)
     {
         $validator = Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator();
         $listener = new ValidateToolCallArgumentsListener($validator);
@@ -125,7 +178,7 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
         $event = new ToolCallArgumentsResolved(
             $tool,
             new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[Schema] constraints on scalar parameters'),
-            ['reference' => 'not-a-valid-reference', 'quantity' => 5, 'ratings' => [1, 2, 3]],
+            ['reference' => $reference, 'quantity' => 5, 'ratings' => [1, 2, 3]],
         );
 
         $this->expectException(InvalidToolCallArgumentsException::class);
