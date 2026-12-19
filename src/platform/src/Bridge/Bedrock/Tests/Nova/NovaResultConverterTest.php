@@ -96,6 +96,40 @@ final class NovaResultConverterTest extends TestCase
         $this->assertSame(['expression' => '2+2'], $toolCalls[0]->getArguments());
     }
 
+    #[TestDox('Converts response with tool use and no text to ToolCallResult')]
+    public function testConvertToolCallResultWithoutText()
+    {
+        $invokeResponse = ResultMockFactory::create(InvokeModelResponse::class, [
+            'body' => json_encode([
+                'output' => [
+                    'message' => [
+                        'content' => [
+                            [
+                                'toolUse' => [
+                                    'toolUseId' => 'nova-tool-456',
+                                    'name' => 'get_weather',
+                                    'input' => ['location' => 'Berlin'],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+                'stopReason' => 'tool_use',
+            ]),
+        ]);
+        $rawResult = new RawBedrockResult($invokeResponse);
+
+        $converter = new NovaResultConverter();
+        $result = $converter->convert($rawResult);
+
+        $this->assertInstanceOf(ToolCallResult::class, $result);
+        $toolCalls = $result->getContent();
+        $this->assertCount(1, $toolCalls);
+        $this->assertSame('nova-tool-456', $toolCalls[0]->getId());
+        $this->assertSame('get_weather', $toolCalls[0]->getName());
+        $this->assertSame(['location' => 'Berlin'], $toolCalls[0]->getArguments());
+    }
+
     #[TestDox('Converts response with multiple tool calls to ToolCallResult')]
     public function testConvertMultipleToolCalls()
     {
