@@ -5,6 +5,7 @@ CHANGELOG
 ---
 
  * Add token usage extraction for Nova models
+ * Add token usage extraction for Llama models
 
 0.14
 ----
