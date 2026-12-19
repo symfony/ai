@@ -144,12 +144,13 @@ final class Store implements ManagedStoreInterface, StoreInterface, ResetInterfa
      */
     private function queryText(TextQuery $query, array $options): iterable
     {
-        $documents = array_filter($this->documents, static function (VectorDocumentInterface $doc) use ($query) {
-            $text = strtolower($doc->getMetadata()->getText() ?? '');
+        $texts = array_map('mb_strtolower', $query->getTexts());
+        $documents = array_filter($this->documents, static function (VectorDocumentInterface $doc) use ($texts) {
+            $text = mb_strtolower($doc->getMetadata()->getText() ?? '');
 
             // OR logic: match if ANY of the search texts is found
-            foreach ($query->getTexts() as $searchText) {
-                if (str_contains($text, strtolower($searchText))) {
+            foreach ($texts as $searchText) {
+                if (str_contains($text, $searchText)) {
                     return true;
                 }
             }
@@ -172,7 +173,7 @@ final class Store implements ManagedStoreInterface, StoreInterface, ResetInterfa
      */
     private function queryHybrid(HybridQuery $query, array $options): iterable
     {
-        $texts = array_map('strtolower', $query->getTexts());
+        $texts = array_map('mb_strtolower', $query->getTexts());
         $semanticRatio = $query->getSemanticRatio();
 
         $vectorResults = iterator_to_array($this->queryVector(
@@ -186,7 +187,7 @@ final class Store implements ManagedStoreInterface, StoreInterface, ResetInterfa
 
         $mergedResults = [];
         foreach ($vectorResults as $doc) {
-            $docText = strtolower($doc->getMetadata()->getText() ?? '');
+            $docText = mb_strtolower($doc->getMetadata()->getText() ?? '');
             $matchedTexts = 0;
             foreach ($texts as $text) {
                 if (str_contains($docText, $text)) {
