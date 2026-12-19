@@ -105,6 +105,17 @@ final class RetrieverTest extends TestCase
         $this->assertCount(1, $results);
     }
 
+    public function testBlankQueryDoesNotMatchEveryDocument()
+    {
+        $store = $this->createMock(StoreInterface::class);
+        $store->expects($this->never())->method('query');
+
+        $retriever = new Retriever($store);
+
+        $this->assertSame([], iterator_to_array($retriever->retrieve('')));
+        $this->assertSame([], iterator_to_array($retriever->retrieve(" \t\n")));
+    }
+
     public function testRetrieveUsesTextQueryWhenNoVectorizerProvided()
     {
         $document = new VectorDocument(
@@ -132,7 +143,7 @@ final class RetrieverTest extends TestCase
             ->willReturn([$document]);
 
         $retriever = new Retriever($store, null);
-        $results = iterator_to_array($retriever->retrieve('test query'));
+        $results = iterator_to_array($retriever->retrieve("  test \t query\n"));
 
         $this->assertCount(1, $results);
     }
@@ -170,7 +181,7 @@ final class RetrieverTest extends TestCase
             ->willReturn([$document]);
 
         $retriever = new Retriever($store, $vectorizer);
-        $results = iterator_to_array($retriever->retrieve('test query'));
+        $results = iterator_to_array($retriever->retrieve("  test \t query\n"));
 
         $this->assertCount(1, $results);
     }
@@ -208,7 +219,7 @@ final class RetrieverTest extends TestCase
             ->willReturn([$document]);
 
         $retriever = new Retriever($store, $vectorizer);
-        $results = iterator_to_array($retriever->retrieve('test query'));
+        $results = iterator_to_array($retriever->retrieve("  test \t query\n"));
 
         $this->assertCount(1, $results);
     }
