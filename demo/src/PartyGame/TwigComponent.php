@@ -11,8 +11,7 @@
 
 namespace App\PartyGame;
 
-use Symfony\AI\Platform\Message\Content\Audio;
-use Symfony\Component\Filesystem\Filesystem;
+use App\Audio\RecordingFactory;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -34,15 +33,6 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 final class TwigComponent
 {
     use DefaultActionTrait;
-
-    // Whisper picks the decoder by file extension, so it has to match what MediaRecorder produced
-    private const AUDIO_EXTENSIONS = [
-        'audio/webm' => 'webm',
-        'audio/ogg' => 'ogg',
-        'audio/mp4' => 'mp4',
-        'audio/mpeg' => 'mp3',
-        'audio/wav' => 'wav',
-    ];
 
     #[LiveProp(writable: true)]
     public ?string $nameInput = null;
@@ -72,6 +62,7 @@ final class TwigComponent
         private readonly Game $game,
         private readonly Judge $judge,
         private readonly TranscriptCleaner $cleaner,
+        private readonly RecordingFactory $recordingFactory,
     ) {
     }
 
@@ -378,25 +369,12 @@ final class TwigComponent
             return;
         }
 
-        $extension = self::AUDIO_EXTENSIONS[strtok($format, ';')] ?? null;
-        if (null === $extension) {
-            $this->voiceError = \sprintf('This browser records "%s" audio, which cannot be transcribed. Type your answer instead.', $format);
-
-            return;
-        }
-
-        $filesystem = new Filesystem();
-        $path = $filesystem->tempnam(sys_get_temp_dir(), 'party-answer-', '.'.$extension);
-
         try {
-            $filesystem->dumpFile($path, base64_decode($audio, true) ?: '');
-            $transcript = $this->cleaner->transcribe(Audio::fromFile($path));
+            $transcript = $this->cleaner->transcribe($this->recordingFactory->createAudio($audio, $format));
         } catch (\Throwable $e) {
             $this->voiceError = \sprintf('Could not transcribe the recording (%s). Type your answer instead.', $e->getMessage());
 
             return;
-        } finally {
-            $filesystem->remove($path);
         }
 
         if ('' === $transcript) {

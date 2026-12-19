@@ -1,21 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
-
-// Recorded in the browser, transcribed on the server: unlike SpeechRecognition this needs no speech service in the browser
-const SUPPORTS_VOICE = !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined';
-
-const MIC_ERRORS = {
-    NotAllowedError: 'Microphone access was blocked. Allow it in the browser settings or type your answer.',
-    NotFoundError: 'No microphone found. Type your answer instead.',
-    NotReadableError: 'The microphone is in use by another application. Type your answer instead.',
-};
-
-const blobToBase64 = (blob) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-});
+import { describeMicrophoneError, startRecording, supportsRecording } from '../lib/audio_recorder.js';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -33,7 +18,7 @@ const judgeFace = (convincing, chaosLevel) => {
 export default class extends Controller {
     async initialize() {
         this.component = await getComponent(this.element);
-        this.recorder = null;
+        this.recording = null;
         this.lastAnimatedKey = null;
 
         this.component.on('render:finished', () => this.onRenderFinished());
@@ -76,63 +61,34 @@ export default class extends Controller {
         if (!micButton || micButton.dataset.wired) return;
         micButton.dataset.wired = '1';
 
-        if (!SUPPORTS_VOICE) {
+        if (!supportsRecording()) {
             micButton.closest('[data-party-game-target="voiceRow"]')?.remove();
             return;
         }
 
         micButton.addEventListener('click', () => {
-            if (this.recorder) {
-                this.recorder.stop();
+            if (this.recording) {
+                this.transcribe(micButton);
             } else {
-                this.startRecording(micButton);
+                this.record(micButton);
             }
         });
     }
 
-    async startRecording(micButton) {
+    async record(micButton) {
         const status = document.getElementById('party-voice-status');
 
-        let stream;
+        // a second click while the browser asks for the microphone would start a second, unstoppable recording
+        micButton.disabled = true;
         try {
-            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            this.recording = await startRecording();
         } catch (e) {
-            if (status) status.textContent = MIC_ERRORS[e.name] ?? `Could not start the microphone (${e.message}). Type your answer instead.`;
+            if (status) status.textContent = `${describeMicrophoneError(e)} Type your answer instead.`;
             return;
+        } finally {
+            micButton.disabled = false;
         }
 
-        const recorder = new MediaRecorder(stream);
-        const chunks = [];
-        this.recorder = recorder;
-
-        recorder.addEventListener('dataavailable', (event) => {
-            if (event.data.size > 0) chunks.push(event.data);
-        });
-
-        recorder.addEventListener('stop', async () => {
-            this.recorder = null;
-            stream.getTracks().forEach((track) => track.stop());
-            if (recorder.discarded) return;
-
-            micButton.disabled = true;
-            micButton.textContent = '⏳ Transcribing…';
-            micButton.setAttribute('aria-pressed', 'false');
-            if (status) status.textContent = '';
-
-            const format = recorder.mimeType || chunks[0]?.type || 'audio/webm';
-            const audio = await blobToBase64(new Blob(chunks, { type: format }));
-            await this.component.action('transcribe', { audio, format });
-
-            // the re-render keeps attributes set from JS, so a failed attempt would leave the button disabled
-            if (micButton.isConnected) {
-                micButton.disabled = false;
-                micButton.textContent = '🎙️ Speak instead';
-                micButton.classList.add('party-mint');
-                micButton.classList.remove('party-hot');
-            }
-        });
-
-        recorder.start();
         micButton.classList.add('party-hot');
         micButton.classList.remove('party-mint');
         micButton.setAttribute('aria-pressed', 'true');
@@ -140,10 +96,31 @@ export default class extends Controller {
         if (status) status.textContent = 'Listening… click again when you are done.';
     }
 
+    async transcribe(micButton) {
+        const status = document.getElementById('party-voice-status');
+        const recording = this.recording;
+        this.recording = null;
+
+        micButton.disabled = true;
+        micButton.textContent = '⏳ Transcribing…';
+        micButton.setAttribute('aria-pressed', 'false');
+        if (status) status.textContent = '';
+
+        const { audio, format } = await recording.stop();
+        await this.component.action('transcribe', { audio, format });
+
+        // the re-render keeps attributes set from JS, so a failed attempt would leave the button disabled
+        if (micButton.isConnected) {
+            micButton.disabled = false;
+            micButton.textContent = '🎙️ Speak instead';
+            micButton.classList.add('party-mint');
+            micButton.classList.remove('party-hot');
+        }
+    }
+
     discardRecording() {
-        if (!this.recorder) return;
-        this.recorder.discarded = true;
-        this.recorder.stop();
+        this.recording?.discard();
+        this.recording = null;
     }
 
     // --- reveal screen animation --------------------------------------------
