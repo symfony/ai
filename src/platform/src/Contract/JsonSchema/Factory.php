@@ -137,6 +137,10 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
 
             $property = (array) $root['properties'][$parameter->name];
             unset($property['default']);
+            // The toolbox passes a variadic parameter a single value, so it is described by its item schema.
+            if ($parameter->isVariadic() && isset($property['items'])) {
+                $property = [...(array) $property['items'], ...array_diff_key($property, ['type' => true, 'items' => true])];
+            }
             foreach ($this->parameterSchemaEnrichers as $enricher) {
                 $property = $enricher->enrichParameter($parameter, $property);
             }

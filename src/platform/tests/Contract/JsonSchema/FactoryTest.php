@@ -22,6 +22,7 @@ use Symfony\AI\Platform\Contract\JsonSchema\Factory;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\Category;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesTool;
+use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\VariadicTool;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleBackedEnum;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\GroupedDto;
@@ -435,6 +436,19 @@ final class FactoryTest extends TestCase
         $this->assertSame($category, $actual['properties']['category']);
         $this->assertSame(['type' => 'array', 'items' => $category], $actual['properties']['categories']);
         $this->assertSame(['Category-closed_input' => $category], $actual['$defs']);
+    }
+
+    public function testBuildParametersDescribesVariadicParameterByItsItemSchema()
+    {
+        $this->assertSame([
+            'type' => 'object',
+            'properties' => [
+                'query' => ['type' => 'string', 'description' => 'the search query'],
+                'tags' => ['type' => 'string', 'description' => 'the tags to filter by'],
+            ],
+            'required' => ['query'],
+            'additionalProperties' => false,
+        ], $this->factory->buildParameters(VariadicTool::class, '__invoke'));
     }
 
     public function testBuildPropertiesForUnionTypeDto()
