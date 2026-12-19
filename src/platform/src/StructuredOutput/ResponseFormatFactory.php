@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\StructuredOutput;
 
 use Symfony\AI\Platform\Contract\JsonSchema\Factory;
+use Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface;
 
 use function Symfony\Component\String\u;
 
@@ -21,7 +22,7 @@ use function Symfony\Component\String\u;
 final class ResponseFormatFactory implements ResponseFormatFactoryInterface
 {
     public function __construct(
-        private readonly Factory $schemaFactory = new Factory(),
+        private readonly PropertiesSchemaFactoryInterface $schemaFactory = new Factory(),
     ) {
     }
 
@@ -74,6 +75,15 @@ final class ResponseFormatFactory implements ResponseFormatFactoryInterface
 
         if (isset($schema['items']) && \is_array($schema['items'])) {
             $this->requireAllProperties($schema['items']);
+        }
+
+        if (isset($schema['$defs']) && \is_array($schema['$defs'])) {
+            foreach ($schema['$defs'] as &$definition) {
+                if (\is_array($definition)) {
+                    $this->requireAllProperties($definition);
+                }
+            }
+            unset($definition);
         }
     }
 }

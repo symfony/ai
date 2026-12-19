@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Tests\StructuredOutput;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory;
+use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\Category;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\User;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\UserWithAccessors;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\UserWithConstructor;
@@ -50,5 +51,27 @@ final class ResponseFormatFactoryTest extends TestCase
                 'strict' => true,
             ],
         ], (new ResponseFormatFactory())->create($class));
+    }
+
+    public function testCreateRequiresAllPropertiesOfDefinitions()
+    {
+        $category = [
+            'type' => 'object',
+            'properties' => [
+                'name' => ['type' => 'string'],
+                'parent' => ['anyOf' => [['$ref' => '#/$defs/Category-closed_input'], ['type' => 'null']]],
+            ],
+            'required' => ['name', 'parent'],
+            'additionalProperties' => false,
+        ];
+
+        $this->assertSame([
+            'type' => 'json_schema',
+            'json_schema' => [
+                'name' => 'Category',
+                'schema' => [...$category, '$defs' => ['Category-closed_input' => $category]],
+                'strict' => true,
+            ],
+        ], (new ResponseFormatFactory())->create(Category::class));
     }
 }
