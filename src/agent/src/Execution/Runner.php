@@ -15,10 +15,12 @@ use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted;
+use Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
+use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Content\Commentary;
@@ -127,15 +129,20 @@ final class Runner
 
             $toolCalls = array_values($toolCallResult->getContent());
             $this->denyRestrictedToolCalls($toolCalls, $allowedTools);
-            $toolResults = yield from $this->toolExecutor->execute($toolCalls);
+            $toolResults = array_values(yield from $this->toolExecutor->execute($toolCalls));
 
             $messages = $messages->with($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all()));
-            foreach ($toolResults as $i => $toolResult) {
-                // a tool returning nothing still has to answer its call
-                $messages = $messages->with(Message::ofToolCall($toolCalls[$i], $this->resultConverter->convert($toolResult) ?? ''));
 
-                if (null !== $toolResult->getSources()) {
-                    $sources = $sources->merge($toolResult->getSources());
+            // a tool returning nothing still has to answer its call
+            $contents = array_map(fn (ToolResult $toolResult): string => $this->resultConverter->convert($toolResult) ?? '', $toolResults);
+            $converted = new ToolResultsConverted($toolResults, $contents);
+            $this->eventDispatcher?->dispatch($converted);
+
+            foreach ($converted->getContents() as $i => $content) {
+                $messages = $messages->with(Message::ofToolCall($toolCalls[$i], $content));
+
+                if (null !== $toolResults[$i]->getSources()) {
+                    $sources = $sources->merge($toolResults[$i]->getSources());
                 }
             }
 
