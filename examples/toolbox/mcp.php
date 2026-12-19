@@ -29,7 +29,7 @@ $toolset = new ClientToolset(
     new StdioTransport('npx', ['-y', '@modelcontextprotocol/server-filesystem', '/tmp']),
 );
 
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: new McpToolbox($toolset, logger: logger()));
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: new McpToolbox($toolset, logger: logger()));
 
 $messages = new MessageBag(
     Message::forSystem('Use the available MCP tools to answer the user.'),

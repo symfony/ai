@@ -1,20 +1,20 @@
-I will call Wikipedia now to retrieve the "History of Ireland" article and then summarize what Irish history looks like in two sentences. I'll fetch the article now.A unicorn is a mythical horse-like creature, typically depicted with a single spiraled horn, symbolizing purity, grace, and magic in folklore, art, and literature across diverse cultures worldwide and timeless.
+A unicorn is a legendary horse-like creature, usually depicted with a single spiral horn on its forehead and often associated with purity, magic, healing, and elusive beauty across many traditions.
 
-Based on the Wikipedia "History of Ireland" article: Irish history spans prehistoric settlement and the rise of Gaelic Celtic culture, transformed by Christianization, Viking and Norman incursions, long periods of English rule with plantations and penal laws, and tragedies like the Great Famine that caused mass death and emigration. In the 20th century Ireland achieved partial independence (1922) and partition, endured the Troubles in Northern Ireland until the 1998 Good Friday Agreement, and the Republic later modernized economically and socially—joining the EU, experiencing the Celtic Tiger boom, a 2008 financial crisis, and subsequent recovery.
+**Irish history, in two sentences:** Wikipedia’s overview traces Ireland from prehistoric settlement through Celtic culture and early Christianity, followed by Viking settlements and the Anglo-Norman invasion. Centuries of English and later British rule, famine, and conflict preceded independence for most of Ireland in 1922; partition left Northern Ireland in the UK, where the Troubles later ended in a peace agreement in 1998. [Wikipedia: History of Ireland](https://en.wikipedia.org/wiki/History_of_Ireland)
 
-+------------------ Token Usage ------------------+
-| Model                   | gpt-5-mini-2025-08-07 |
-| Prompt tokens           | 16643                 |
-| Completion tokens       | 1252                  |
-| Thinking tokens         | 960                   |
-| Tool tokens             | n/a                   |
-| Cached tokens           | n/a                   |
-| Cache creation tokens   | n/a                   |
-| Cache read tokens       | n/a                   |
-| Remaining tokens minute | n/a                   |
-| Remaining tokens month  | n/a                   |
-| Remaining tokens        | n/a                   |
-| Total tokens            | 17895                 |
-+-------------------------+-----------------------+
-Aggregated token usage from 2 calls.
++------------ Token Usage +------------+
+| Model                   | gpt-6-luna |
+| Prompt tokens           | 16620      |
+| Completion tokens       | 631        |
+| Thinking tokens         | 411        |
+| Tool tokens             | n/a        |
+| Cached tokens           | n/a        |
+| Cache creation tokens   | 16142      |
+| Cache read tokens       | n/a        |
+| Remaining tokens minute | n/a        |
+| Remaining tokens month  | n/a        |
+| Remaining tokens        | n/a        |
+| Total tokens            | 17251      |
++-------------------------+------------+
+Aggregated token usage from 3 calls.
 

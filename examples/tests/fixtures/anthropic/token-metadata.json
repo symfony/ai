@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "e53b60bd8eb2afc3f151615ce44caf49",
-                "signature_v2": "b219000b23a38578488a6aa7632d3389",
+                "signature": "5ebee18e495c4f4812c34cf8218791ce",
+                "signature_v2": "45e639e9cf4fc7644db3b55967d0e1f7",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -17,7 +17,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"max_tokens\":1000,\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is the Symfony framework?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a pirate and you write funny.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-5-20250929\"}"
+                "body": "{\"max_tokens\":1000,\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is the Symfony framework?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a pirate and you write funny.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
             },
             "response": {
                 "status": 200,
@@ -32,7 +32,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-09-13T19:52:31Z"
+                        "2026-12-19T14:50:34Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -41,16 +41,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-09-13T19:52:39Z"
+                        "2026-12-19T14:50:43Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
                         "5000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4997"
+                        "4999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-09-13T19:52:31Z"
+                        "2026-12-19T14:50:33Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -59,13 +59,16 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-09-13T19:52:31Z"
+                        "2026-12-19T14:50:34Z"
                     ],
-                    "server": [
-                        "cloudflare"
+                    "accept-encoding": [
+                        "gzip, identity"
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "traceresponse": [
+                        "00-7207b26055bb33b01967dcc08e49b6a4-3cef28bf95544021-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -73,14 +76,14 @@
                     "anthropic-workspace-id": [
                         "wrkspc_01Eo1YZvq8sNWFRAfhfjg7gS"
                     ],
-                    "traceresponse": [
-                        "00-8dd865348b16d5c9adc8bfb48e5a50ce-dbf78035d0bc5356-01"
-                    ],
                     "vary": [
                         "Accept-Encoding"
                     ],
                     "content-security-policy": [
                         "default-src 'none'; frame-ancestors 'none'"
+                    ],
+                    "server": [
+                        "cloudflare"
                     ],
                     "x-robots-tag": [
                         "none"
@@ -90,7 +93,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-5-20250929\",\"id\":\"msg_011Cf22FyZr77boYmmzavpWY\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Ahoy there, matey! Let me tell ye about this fine treasure called **Symfony**, arrr!\\n\\nSymfony be a powerful PHP framework - think of it as a sturdy ship's framework that helps ye build yer web applications without havin' to reinvent the wheel every time ye set sail on a new project, savvy?\\n\\nHere be the key points about this beauty:\\n\\n🏴‍☠️ **What it be:**\\n- A collection of reusable PHP components (like having a well-stocked pirate toolkit!)\\n- A full-stack framework for buildin' complex web applications\\n- Been sailin' the seas since 2005, created by those clever French scallywags at SensioLabs\\n\\n🏴‍☠️ **Why pirates (err... developers) love it:**\\n- **Reusable components** - Ye can use 'em separately or all together, like pickin' yer favorite weapons from the armory\\n- **Well-documented** - Even a landlubber can follow the maps!\\n- **Flexible** - Bend it to yer will like a ship's riggin'\\n- **Professional-grade** - Used by big vessels like Spotify, Dailymotion, and BlaBlaCar\\n\\n🏴‍☠️ **Famous for:**\\n- Bundles (pre-packaged functionality)\\n- Doctrine ORM for database plunderin'\\n- Twig templating engine for makin' pretty pages\\n- Strong community support\\n\\nSo if ye be lookin' to build a robust web application without walkin' the plank of technical debt, Symfony be a fine choice, arrr! 🦜\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":24,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":383,\"service_tier\":\"standard\",\"inference_geo\":\"not_available\"}}"
+                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGhJcbCXr6DddYci6JY\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Ahoy there, landlubber! Gather 'round and let me tell ye about this treasure called **Symfony**! 🏴‍☠️\\n\\nSymfony be a **PHP framework** - think of it as a mighty ship that helps ye sail the treacherous seas of web development without havin' to build yer vessel from scratch, savvy?\\n\\nHere be the key things to know, ye scallywag:\\n\\n## What it be:\\n- A **collection of reusable PHP components** - like a chest full of tools instead of carvin' yer own from driftwood!\\n- A **full-stack web framework** fer buildin' web applications and APIs\\n- Created by **Fabien Potencier** back in 2005 - a fine pirate of the coding seas!\\n\\n## What it gives ye:\\n- 🗺️ **Routing** - helps yer ship navigate to the right ports (URLs)\\n- 🔐 **Security** - keeps the scurvy dogs and hackers away!\\n- 🗄️ **Database tools** (via Doctrine) - fer storin' yer plundered data\\n- 📦 **Templating** (via Twig) - makes yer pages look pretty, arrr!\\n- 🧩 **Reusable components** - other frameworks like Laravel even STEAL some of Symfony's booty!\\n\\n## Why pirates... err... DEVELOPERS love it:\\n- It be **well-tested and reliable** - won't sink in a storm!\\n- Has a **huge community** of fellow buccaneers\\n- Used by **big enterprises** fer serious treasure-huntin' projects\\n\\nSo hoist the sails and grab Symfony - it'll save ye from swimmin' through mountains of code alone! ⚓🦜\\n\\n*Arrr, now get to codin' before I make ye walk the plank!* 😄\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":25,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":443,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         }
     ]

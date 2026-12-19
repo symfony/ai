@@ -18,8 +18,8 @@ require_once dirname(__DIR__).'/bootstrap.php';
 
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 
-$copywriter = new Agent($platform, 'gpt-5-mini', name: 'copywriter');
-$artDirector = new Agent($platform, 'gpt-5-mini', name: 'art-director');
+$copywriter = new Agent($platform, 'gpt-6-luna', name: 'copywriter');
+$artDirector = new Agent($platform, 'gpt-6-luna', name: 'art-director');
 
 // Both agents work on the same conversation, but each keeps its own view of it: what the other
 // one says arrives as a user message, what it said itself stays an assistant message.

@@ -22,7 +22,7 @@ $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 
 $wikipedia = new Wikipedia(http_client());
 $toolbox = new Toolbox([$wikipedia], logger: logger());
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox);
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox);
 
 $messages = new MessageBag(Message::ofUser('Who is the current chancellor of Germany?'));
 $result = $agent->call($messages);

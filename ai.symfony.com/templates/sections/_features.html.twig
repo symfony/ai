@@ -38,7 +38,7 @@
     <span class="title class_">Message</span>::<span class="title function_ invoke__">ofUser</span>(<span class="string">'What is the Symfony framework?'</span>),
 );
 
-<span class="variable">$result</span> = <span class="variable">$platform</span>-&gt;<span class="title function_ invoke__">invoke</span>(<span class="string">'gpt-5-mini'</span>, <span class="variable">$messages</span>);
+<span class="variable">$result</span> = <span class="variable">$platform</span>-&gt;<span class="title function_ invoke__">invoke</span>(<span class="string">'gpt-6-luna'</span>, <span class="variable">$messages</span>);
 <span class="keyword">echo</span> <span class="variable">$result</span>-&gt;<span class="title function_ invoke__">asText</span>();</code></pre>
                 </div>
             </div>
@@ -60,7 +60,7 @@
                     </a>
                 </div>
                 <div class="col-lg-7">
-                    <pre class="terminal"><code><span class="variable">$result</span> = <span class="variable">$platform</span>-&gt;<span class="title function_ invoke__">invoke</span>(<span class="string">'gpt-5-mini'</span>, <span class="variable">$messages</span>, [
+                    <pre class="terminal"><code><span class="variable">$result</span> = <span class="variable">$platform</span>-&gt;<span class="title function_ invoke__">invoke</span>(<span class="string">'gpt-6-luna'</span>, <span class="variable">$messages</span>, [
     <span class="string">'stream'</span> =&gt; <span class="keyword">true</span>,
 ]);
 
@@ -123,7 +123,7 @@
         <span class="title class_">Image</span>::<span class="title function_ invoke__">fromFile</span>(<span class="string">'/path/to/photo.jpg'</span>),
     ),
 );
-<span class="variable">$result</span> = <span class="variable">$platform</span>-&gt;<span class="title function_ invoke__">invoke</span>(<span class="string">'gpt-5-mini'</span>, <span class="variable">$messages</span>);
+<span class="variable">$result</span> = <span class="variable">$platform</span>-&gt;<span class="title function_ invoke__">invoke</span>(<span class="string">'gpt-6-luna'</span>, <span class="variable">$messages</span>);
 
 <span class="keyword">echo</span> <span class="variable">$result</span>-&gt;<span class="title function_ invoke__">asText</span>();</code></pre>
                 </div>
@@ -151,7 +151,7 @@
     <span class="title class_">Message</span>::<span class="title function_ invoke__">ofUser</span>(<span class="string">'Solve 8x + 7 = -23'</span>),
 );
 
-<span class="variable">$result</span> = <span class="variable">$platform</span>-&gt;<span class="title function_ invoke__">invoke</span>(<span class="string">'gpt-5-mini'</span>, <span class="variable">$messages</span>, [
+<span class="variable">$result</span> = <span class="variable">$platform</span>-&gt;<span class="title function_ invoke__">invoke</span>(<span class="string">'gpt-6-luna'</span>, <span class="variable">$messages</span>, [
     <span class="string">'response_format'</span> =&gt; <span class="title class_">MathReasoning</span>::<span class="keyword">class</span>,
 ]);
 
@@ -176,7 +176,7 @@
                     </a>
                 </div>
                 <div class="col-lg-7">
-                    <pre class="terminal"><code><span class="variable">$agent</span> = <span class="keyword">new</span> <span class="title class_">Agent</span>(<span class="variable">$platform</span>, <span class="string">'gpt-5-mini'</span>);
+                    <pre class="terminal"><code><span class="variable">$agent</span> = <span class="keyword">new</span> <span class="title class_">Agent</span>(<span class="variable">$platform</span>, <span class="string">'gpt-6-luna'</span>);
 
 <span class="variable">$messages</span> = <span class="keyword">new</span> <span class="title class_">MessageBag</span>(
     <span class="title class_">Message</span>::<span class="title function_ invoke__">forSystem</span>(<span class="string">'You are a helpful assistant.'</span>),
@@ -234,7 +234,7 @@
                 <div class="col-lg-7">
                     <pre class="terminal"><code><span class="variable">$toolbox</span> = <span class="keyword">new</span> <span class="title class_">Toolbox</span>([<span class="keyword">new</span> <span class="title class_">YoutubeTranscriber</span>(<span class="title function_ invoke__">http_client</span>())]);
 <span class="variable">$processor</span> = <span class="keyword">new</span> <span class="title class_">AgentProcessor</span>(<span class="variable">$toolbox</span>);
-<span class="variable">$agent</span> = <span class="keyword">new</span> <span class="title class_">Agent</span>(<span class="variable">$platform</span>, <span class="string">'gpt-5-mini'</span>, [<span class="variable">$processor</span>], [<span class="variable">$processor</span>]);
+<span class="variable">$agent</span> = <span class="keyword">new</span> <span class="title class_">Agent</span>(<span class="variable">$platform</span>, <span class="string">'gpt-6-luna'</span>, [<span class="variable">$processor</span>], [<span class="variable">$processor</span>]);
 
 <span class="variable">$result</span> = <span class="variable">$agent</span>-&gt;<span class="title function_ invoke__">call</span>(<span class="variable">$messages</span>);</code></pre>
                 </div>
@@ -262,7 +262,7 @@
 
 <span class="variable">$toolbox</span> = <span class="keyword">new</span> <span class="title class_">Toolbox</span>([<span class="variable">$subagent</span>]);
 <span class="variable">$processor</span> = <span class="keyword">new</span> <span class="title class_">AgentProcessor</span>(<span class="variable">$toolbox</span>);
-<span class="variable">$agent</span> = <span class="keyword">new</span> <span class="title class_">Agent</span>(<span class="variable">$platform</span>, <span class="string">'gpt-5-mini'</span>, [<span class="variable">$processor</span>], [<span class="variable">$processor</span>]);
+<span class="variable">$agent</span> = <span class="keyword">new</span> <span class="title class_">Agent</span>(<span class="variable">$platform</span>, <span class="string">'gpt-6-luna'</span>, [<span class="variable">$processor</span>], [<span class="variable">$processor</span>]);
 
 <span class="variable">$result</span> = <span class="variable">$agent</span>-&gt;<span class="title function_ invoke__">call</span>(<span class="variable">$messages</span>);</code></pre>
                 </div>

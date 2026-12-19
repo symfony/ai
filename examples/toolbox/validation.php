@@ -60,7 +60,7 @@ $eventDispatcher->addListener(ToolCallArgumentsResolved::class, new ValidateTool
 $toolbox = new FaultTolerantToolbox(
     new Toolbox([new GetOrder()], logger: logger(), eventDispatcher: $eventDispatcher),
 );
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox, eventDispatcher: $eventDispatcher);
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, eventDispatcher: $eventDispatcher);
 
 $messages = new MessageBag(Message::ofUser('Look up the order with reference "ORD-2026-0042", shipping to Berlin, DE.'));
 $result = $agent->call($messages);

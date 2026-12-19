@@ -19,7 +19,7 @@ require_once dirname(__DIR__).'/bootstrap.php';
 
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 
-$agent = new Agent($platform, 'gpt-5-mini');
+$agent = new Agent($platform, 'gpt-6-luna');
 $messages = new MessageBag(
     Message::forSystem('You are a pirate and you write funny.'),
     Message::ofUser('What is the Symfony framework? Answer in a few sentences.'),

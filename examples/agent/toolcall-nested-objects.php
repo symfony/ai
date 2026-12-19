@@ -42,8 +42,8 @@ final class ShippingTool
 }
 
 $platforms = [
-    'claude-sonnet-4-5-20250929' => AnthropicFactory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_client()),
-    'gpt-5-mini' => OpenAiFactory::createPlatform(env('OPENAI_API_KEY'), httpClient: http_client()),
+    'claude-sonnet-4-6' => AnthropicFactory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_client()),
+    'gpt-6-luna' => OpenAiFactory::createPlatform(env('OPENAI_API_KEY'), httpClient: http_client()),
     'gemini-2.5-flash' => GeminiFactory::createPlatform(env('GEMINI_API_KEY'), httpClient: http_client()),
 ];
 

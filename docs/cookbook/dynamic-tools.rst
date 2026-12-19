@@ -17,7 +17,7 @@ Prerequisites
 
 * Symfony AI Platform component
 * Symfony AI Agent component
-* A language model supporting tools (e.g., gpt-5-mini)
+* A language model supporting tools (e.g., gpt-6-luna)
 
 Step 1: Install Packages
 ------------------------

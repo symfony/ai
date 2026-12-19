@@ -1,5 +1,5 @@
 
-=== Testing with model: claude-sonnet-4-5-20250929 ===
+=== Testing with model: claude-sonnet-4-6 ===
 
 Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder {
   +recipientName: "John Doe"
@@ -7,8 +7,8 @@ Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder 
     +name: "Express"
     +value: "express"
   }
-  +deliverBy: DateTimeImmutable @1773619199 {
-    date: 2026-03-15 23:59:59.0 +00:00
+  +deliverBy: DateTimeImmutable @1773532800 {
+    date: 2026-03-15 00:00:00.0 +00:00
   }
   +address: Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\Address {
     +street: "123 Main St"
@@ -29,7 +29,7 @@ Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder 
   ]
 }
 
-=== Testing with model: gpt-5-mini ===
+=== Testing with model: gpt-6-luna ===
 
 Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder {
   +recipientName: "John Doe"

@@ -123,7 +123,7 @@ Advanced Example with Multiple Agents
                       description: 'Can research on Wikipedia'
             research:
                 platform: 'ai.platform.anthropic'
-                model: 'claude-sonnet-4-5'
+                model: 'claude-sonnet-4-6'
                 tools: # Tools are opt-in: if undefined, the agent gets no tools; use "tools: true" to inject all tools.
                     - 'Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia'
                     - { mcp_server: 'research.filesystem' } # Tools of a remote MCP server configured under "mcp.clients"
@@ -1709,7 +1709,7 @@ Use the ``message_store`` option of an agent to continue and save its conversati
         # ...
         agent:
             youtube:
-                model: 'gpt-5-mini'
+                model: 'gpt-6-luna'
                 message_store: 'ai.message_store.cache.youtube'
 
 The calling code then sends only the new message, with the ID of the conversation::

@@ -73,6 +73,6 @@ $messages = new MessageBag(
     Message::ofUser('I found a typo in the README.'),
 );
 
-$result = $platform->invoke('gpt-5-mini', $messages, ['response_format' => IssueQuery::class]);
+$result = $platform->invoke('gpt-6-luna', $messages, ['response_format' => IssueQuery::class]);
 
 dump($result->asObject());

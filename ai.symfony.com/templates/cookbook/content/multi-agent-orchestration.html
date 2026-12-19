@@ -103,7 +103,7 @@ dispatcher:</p>
 
 <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>technical</span> = <span class="hljs-keyword">new</span> <span class="hljs-title invoke__">Agent</span>(
     <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>platform</span>,
-    <span class="hljs-string">'gpt-5-mini'</span>,
+    <span class="hljs-string">'gpt-6-luna'</span>,
     [<span class="hljs-keyword">new</span> <span class="hljs-title invoke__">SystemPromptInputProcessor</span>(
         <span class="hljs-string">'You are a technical support specialist. Help users resolve bugs and errors.'</span>,
     )],
@@ -112,7 +112,7 @@ dispatcher:</p>
 
 <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>billing</span> = <span class="hljs-keyword">new</span> <span class="hljs-title invoke__">Agent</span>(
     <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>platform</span>,
-    <span class="hljs-string">'gpt-5-mini'</span>,
+    <span class="hljs-string">'gpt-6-luna'</span>,
     [<span class="hljs-keyword">new</span> <span class="hljs-title invoke__">SystemPromptInputProcessor</span>(
         <span class="hljs-string">'You are a billing specialist. Help users with invoices and payments.'</span>,
     )],
@@ -152,7 +152,7 @@ point:</p>
                     <div class="highlight">
                         <pre class="hljs php"><span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>orchestrator</span> = <span class="hljs-keyword">new</span> <span class="hljs-title invoke__">Agent</span>(
     <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>platform</span>,
-    <span class="hljs-string">'gpt-5-mini'</span>,
+    <span class="hljs-string">'gpt-6-luna'</span>,
     [<span class="hljs-keyword">new</span> <span class="hljs-title invoke__">SystemPromptInputProcessor</span>(
         <span class="hljs-string">'You are an agent orchestrator that routes user questions to specialized agents.'</span>,
     )],
@@ -252,7 +252,7 @@ any specialist:</p>
 
 <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>fallback</span> = <span class="hljs-keyword">new</span> <span class="hljs-title invoke__">Agent</span>(
     <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>platform</span>,
-    <span class="hljs-string">'gpt-5-mini'</span>,
+    <span class="hljs-string">'gpt-6-luna'</span>,
     [<span class="hljs-keyword">new</span> <span class="hljs-title invoke__">SystemPromptInputProcessor</span>(
         <span class="hljs-string">'You are a general assistant. Help users with any non-specialized questions.'</span>,
     )],

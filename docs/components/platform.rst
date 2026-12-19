@@ -264,7 +264,7 @@ routes each invocation to the first provider whose catalog knows the requested m
     ]);
 
     $platform->invoke('gpt-4o', $messages);             // → OpenAI
-    $platform->invoke('claude-sonnet-4-5', $messages);  // → Anthropic
+    $platform->invoke('claude-sonnet-4-6', $messages);  // → Anthropic
 
 Provider instances also support an optional ``$name`` parameter for connection-level
 identity, useful when running several instances of the same bridge (e.g. one OpenAI
@@ -303,9 +303,9 @@ that only dispatches between providers never has to think about either::
                 return $this->fallback->resolve($model, $providers, $input, $options);
             }
 
-            $decision = $this->fallback->resolve('claude-sonnet-4-5', $providers, $input, $options);
+            $decision = $this->fallback->resolve('claude-sonnet-4-6', $providers, $input, $options);
 
-            return new RoutingDecision($decision->getProvider(), 'claude-sonnet-4-5', reason: 'image detected');
+            return new RoutingDecision($decision->getProvider(), 'claude-sonnet-4-6', reason: 'image detected');
         }
     }
 
@@ -332,7 +332,7 @@ support::
 
     unset($options['seed']); // not supported by the selected provider
 
-    return new RoutingDecision($decision->getProvider(), 'claude-sonnet-4-5', $options, 'image detected');
+    return new RoutingDecision($decision->getProvider(), 'claude-sonnet-4-6', $options, 'image detected');
 
 Routing runs for every invocation, including those made with a ``Model`` instance, so a
 custom router sees all traffic through the platform.
@@ -920,7 +920,7 @@ buffering the entire response in memory::
                 Message::ofUser('Tell me about Symfony.'),
             );
 
-            $result = $platform->invoke('gpt-5-mini', $messages, [
+            $result = $platform->invoke('gpt-6-luna', $messages, [
                 'stream' => true,
             ]);
 
@@ -972,7 +972,7 @@ may use for reasoning)::
         Message::ofUser('What is the sum of the first 100 prime numbers?'),
     );
 
-    $result = $platform->invoke('claude-sonnet-4-5', $messages, [
+    $result = $platform->invoke('claude-sonnet-4-6', $messages, [
         'stream' => true,
         'thinking' => [
             'type' => 'enabled',
@@ -1102,7 +1102,7 @@ You can check if a model supports thinking before enabling it::
 
     use Symfony\AI\Platform\Capability;
 
-    $model = $catalog->getModel('claude-sonnet-4-5');
+    $model = $catalog->getModel('claude-sonnet-4-6');
 
     if ($model->supports(Capability::THINKING)) {
         $options['thinking'] = ['type' => 'enabled', 'budget_tokens' => 10000];
@@ -1194,7 +1194,7 @@ information, summarizing content, or answering questions about a document::
             Document::fromFile('/path/to/report.pdf'), // Path to a PDF file
         ),
     );
-    $result = $platform->invoke('gpt-5-mini', $messages);
+    $result = $platform->invoke('gpt-6-luna', $messages);
 
 Code Examples
 ~~~~~~~~~~~~~
@@ -1851,7 +1851,7 @@ The model fills the properties of your class, but it can still break your valida
     $dispatcher->addSubscriber(new ValidatorSubscriber());
 
     $platform = Factory::createPlatform($apiKey, eventDispatcher: $dispatcher);
-    $result = $platform->invoke('gpt-5-mini', $messages, ['response_format' => MathReasoning::class]);
+    $result = $platform->invoke('gpt-6-luna', $messages, ['response_format' => MathReasoning::class]);
 
     try {
         $mathReasoning = $result->asObject();
@@ -1871,7 +1871,7 @@ other groups for one invocation::
 
     use Symfony\Component\Validator\Constraints\GroupSequence;
 
-    $result = $platform->invoke('gpt-5-mini', $messages, [
+    $result = $platform->invoke('gpt-6-luna', $messages, [
         'response_format' => Invoice::class,
         // a group, a list of groups, a GroupSequence, or false to skip the validation
         'validate_response' => new GroupSequence(['Default', 'strict']),
@@ -1885,7 +1885,7 @@ Retrying Invalid Answers
 A model can often fix its answer once it knows what was wrong. Use the ``validation_retries`` option to send the
 violations back to the model and ask it again::
 
-    $result = $platform->invoke('gpt-5-mini', $messages, [
+    $result = $platform->invoke('gpt-6-luna', $messages, [
         'response_format' => ProductListing::class,
         // number of new requests after a failed validation (0 by default)
         'validation_retries' => 2,
@@ -2047,7 +2047,7 @@ The method is ``static``, stateless, and dependency-free. It returns ``null`` an
 When you already have a streaming ``DeferredResult``, ``asPartialJsonStream()`` wires the parser to the text-delta
 stream for you and yields the recovered structure each time it changes::
 
-    $deferred = $platform->invoke('gpt-5-mini', $messages, ['stream' => true]);
+    $deferred = $platform->invoke('gpt-6-luna', $messages, ['stream' => true]);
 
     foreach ($deferred->asPartialJsonStream() as $partial) {
         // render the partial structure (array/object/scalar)
@@ -2343,7 +2343,7 @@ key. Delete the cassette to re-record::
         new Cassette(__DIR__.'/fixtures/weather.json'),
     );
 
-    $result = $provider->invoke('claude-sonnet-4-5', $messages);
+    $result = $provider->invoke('claude-sonnet-4-6', $messages);
 
 By default the mode follows the cassette file: record when it is missing, replay when it exists. Pass
 the third constructor argument to force a mode - for example ``record: false`` in CI to fail loudly
@@ -2368,7 +2368,7 @@ tool calls (``ToolCallResult``) and text streams.
 Result metadata is recorded too, so a replayed result can be asserted on for what the provider
 reported alongside the answer - most usefully token usage::
 
-    $result = $provider->invoke('claude-sonnet-4-5', $messages);
+    $result = $provider->invoke('claude-sonnet-4-6', $messages);
 
     // read the result first: a DeferredResult copies the metadata up when it resolves,
     // so getMetadata() is empty until asText() (or another as*() call) has run

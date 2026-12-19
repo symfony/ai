@@ -22,7 +22,7 @@ $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 
 $mapbox = new Mapbox(http_client(), env('MAPBOX_ACCESS_TOKEN'));
 $toolbox = new Toolbox([$mapbox], logger: logger());
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox);
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox);
 
 $messages = new MessageBag(Message::ofUser('What are the coordinates of Brandenburg Gate in Berlin?'));
 $result = $agent->call($messages);

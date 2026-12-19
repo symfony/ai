@@ -27,6 +27,6 @@ $messages = new MessageBag(
     Message::ofUser('how can I solve 8x + 7 = -23'),
 );
 
-$result = $platform->invoke('gpt-5-mini', $messages, ['response_format' => MathReasoning::class]);
+$result = $platform->invoke('gpt-6-luna', $messages, ['response_format' => MathReasoning::class]);
 
 dump($result->asObject(MathReasoning::class));

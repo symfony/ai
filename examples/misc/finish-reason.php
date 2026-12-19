@@ -24,7 +24,7 @@ $messages = new MessageBag(
 
 $platforms = [
     'openai' => [OpenAiFactory::createPlatform(env('OPENAI_API_KEY'), http_client()), 'gpt-4o-mini', ['max_output_tokens' => 16]],
-    'anthropic' => [AnthropicFactory::createPlatform(env('ANTHROPIC_API_KEY'), http_client()), 'claude-sonnet-4-5-20250929', ['max_tokens' => 16]],
+    'anthropic' => [AnthropicFactory::createPlatform(env('ANTHROPIC_API_KEY'), http_client()), 'claude-sonnet-4-6', ['max_tokens' => 16]],
 ];
 
 foreach ($platforms as $name => [$platform, $model, $options]) {

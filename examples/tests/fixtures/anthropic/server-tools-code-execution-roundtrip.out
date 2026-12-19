@@ -1,15 +1,30 @@
 ====== Turn 1 ======
-Assistant: I'll compute the 10th Fibonacci number using a short Python snippet.
 Code: 
-python3 -c "a, b = 0, 1
-for _ in range(10):
-    a, b = b, a + b
-print(f'The 10th Fibonacci number is: {a}')"
+python3 -c "
+fib = [0, 1]
+for i in range(2, 11):
+    fib.append(fib[i-1] + fib[i-2])
+print(f'The 10th Fibonacci number is: {fib[10]}')
+"
+
 Result: The 10th Fibonacci number is: 55
 
-Assistant: The **10th Fibonacci number is 55**.
+Assistant: The **10th Fibonacci number is 55**. 🎉
 
-The snippet uses the iterative approach where we start with `a=0, b=1` (the 0th and 1st Fibonacci numbers) and iterate 10 times, swapping values to get the next number in the sequence: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55.
+Here's a quick breakdown of how the snippet works:
+
+1. **Seed the list** – Start with `[0, 1]`, the first two Fibonacci numbers.
+2. **Loop from index 2 to 10** – Each new number is the sum of the two preceding ones:
+   ```
+   F(n) = F(n-1) + F(n-2)
+   ```
+3. **Index into the list** – `fib[10]` gives the 10th Fibonacci number.
+
+The full sequence up to the 10th term looks like this:
+
+| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6  | 7  | 8  | 9  | 10 |
+|-------|---|---|---|---|---|---|----|----|----|----|----|
+| Value | 0 | 1 | 1 | 2 | 3 | 5 | 8  | 13 | 21 | 34 | **55** |
 
 ====== Turn 2 ======
 Assistant: 55

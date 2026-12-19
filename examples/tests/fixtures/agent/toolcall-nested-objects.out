@@ -1,5 +1,5 @@
 
-=== Testing with model: claude-sonnet-4-5-20250929 ===
+=== Testing with model: claude-sonnet-4-6 ===
 
 Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder {
   +recipientName: "John Doe"
@@ -28,19 +28,20 @@ Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder 
     }
   ]
 }
-Perfect! I've successfully created an express shipping order with the following details:
+Your express shipping order has been successfully created! Here's a summary:
 
 - **Recipient:** John Doe
-- **Delivery Address:** 123 Main St, Springfield, 62701
+- **Address:** 123 Main St, Springfield, 62701
 - **Priority:** Express
 - **Deliver By:** March 15, 2026
 - **Items:**
-  - 3x Widget at $9.99 each
-  - 1x Gadget at $24.99
+  - Widget × 3 — $9.99 each ($29.97)
+  - Gadget × 1 — $24.99
+- **Items Total:** $54.96
 
-The shipping order has been created and is ready for processing!
+Let me know if you need any changes or have additional orders to create!
 
-=== Testing with model: gpt-5-mini ===
+=== Testing with model: gpt-6-luna ===
 
 Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder {
   +recipientName: "John Doe"
@@ -48,8 +49,8 @@ Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder 
     +name: "Express"
     +value: "express"
   }
-  +deliverBy: DateTimeImmutable @1773532800 {
-    date: 2026-03-15 00:00:00.0 +00:00
+  +deliverBy: DateTimeImmutable @1773619199 {
+    date: 2026-03-15 23:59:59.0 +00:00
   }
   +address: Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\Address {
     +street: "123 Main St"
@@ -69,18 +70,7 @@ Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder 
     }
   ]
 }
-Shipping order created.
-
-Summary:
-- Recipient: John Doe
-- Priority: express
-- Deliver by: 2026-03-15
-- Address: 123 Main St, Springfield, 62701
-- Items:
-  - Widget — quantity: 3 — $9.99 each
-  - Gadget — quantity: 1 — $24.99 each
-
-If you want a printable label, tracking number, or to change delivery options, tell me what you'd like.
+Express shipping order created for John Doe at 123 Main St, Springfield, 62701. Delivery is scheduled by March 15, 2026. It includes 3 Widgets at $9.99 each and 1 Gadget at $24.99.
 
 === Testing with model: gemini-2.5-flash ===
 
@@ -91,7 +81,7 @@ Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder 
     +value: "express"
   }
   +deliverBy: DateTimeImmutable @1773532800 {
-    date: 2026-03-15 00:00:00.0 UTC (+00:00)
+    date: 2026-03-15 00:00:00.0 +00:00
   }
   +address: Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\Address {
     +street: "123 Main St"
@@ -111,4 +101,4 @@ Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder 
     }
   ]
 }
-OK. I have created an express shipping order for John Doe at 123 Main St, Springfield, 62701 to be delivered by 2026-03-15 with 3 Widgets and 1 Gadget.
+The express shipping order for John Doe has been successfully created.

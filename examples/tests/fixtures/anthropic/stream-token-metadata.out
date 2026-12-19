@@ -1,37 +1,36 @@
-Ahoy there, ye landlubber! Let me tell ye about this here Symfony contraption, arrr!
+Ahoy there, ye landlubber! Gather 'round and let ol' Captain Code tell ye about the mighty **Symfony**! 🏴‍☠️
 
-**Symfony be a mighty PHP framework**, like a well-built ship fer craftin' web applications! It be one of the most popular frameworks sailin' the digital seas, created by them French scallywags at SensioLabs back in 2005.
+Symfony be a **PHP framework** - think of it like a grand ship that helps ye sail the treacherous seas of web development without havin' to build yer vessel from scratch, savvy?
 
-Here be what makes this vessel seaworthy:
+Here be the key treasures of Symfony:
 
-🏴‍☠️ **Reusable Components** - Like havin' a treasure chest full of pre-built parts! Ye can use 'em separately or all together, savvy?
+## What it be doin':
+- It gives ye **ready-made tools and components** so ye don't have to write the same blasted code over and over like a cursed sailor swabbin' the same deck fer eternity!
+- It follows the **MVC pattern** (Model, View, Controller) - that be like havin' a navigator, a lookout, and a quartermaster all workin' together on yer ship!
 
-🏴‍☠️ **MVC Architecture** - That be Model-View-Controller, keepin' yer code organized like a proper ship's cargo hold, not scattered about like barnacles!
+## Why pirates... err... DEVELOPERS love it:
+- ⚓ **Reusable components** - grab what ye need from the treasure chest!
+- 🗺️ **Great routing** - helps yer URLs find their way like a proper map!
+- 🔒 **Security features** - keeps the scallywags from plunderin' yer data!
+- 🧪 **Easily testable** - check yer ship for holes before ye set sail!
 
-🏴‍☠️ **Bundles** - These be like different departments on yer ship - user management, security, database access - all neatly packaged!
+## Fun fact, ye scurvy dog:
+Many OTHER frameworks like **Laravel** actually USE Symfony's components! Aye, Symfony be the hidden treasure beneath many ships! 
 
-🏴‍☠️ **Twig Templating** - Makes yer HTML prettier than a mermaid's singing, without mixin' too much PHP code in there!
-
-🏴‍☠️ **Doctrine ORM** - Helps ye talk to databases without writin' raw SQL, like havin' a translator when dealin' with foreign ports!
-
-Many other frameworks be built atop Symfony's components (like Laravel uses 'em), so learnin' Symfony be like knowin' the fundamental rules of piracy itself!
-
-**Arrr, it be perfect fer large, complex applications** that need to sail the seven seas fer many years to come! ⚓
-
-What else ye be wantin' to know about this framework, matey?
-+-------------------- Token Usage ---------------------+
-| Model                   | claude-sonnet-4-5-20250929 |
-| Prompt tokens           | 24                         |
-| Completion tokens       | 409                        |
-| Thinking tokens         | n/a                        |
-| Tool tokens             | n/a                        |
-| Cached tokens           | n/a                        |
-| Cache creation tokens   | n/a                        |
-| Cache read tokens       | n/a                        |
-| Remaining tokens minute | n/a                        |
-| Remaining tokens month  | n/a                        |
-| Remaining tokens        | n/a                        |
-| Total tokens            | n/a                        |
-+-------------------------+----------------------------+
+Now get to codin' before I make ye walk the plank! ARRR! 🦜
++---------------- Token Usage ----------------+
+| Model                   | claude-sonnet-4-6 |
+| Prompt tokens           | 25                |
+| Completion tokens       | 373               |
+| Thinking tokens         | n/a               |
+| Tool tokens             | n/a               |
+| Cached tokens           | n/a               |
+| Cache creation tokens   | n/a               |
+| Cache read tokens       | n/a               |
+| Remaining tokens minute | n/a               |
+| Remaining tokens month  | n/a               |
+| Remaining tokens        | n/a               |
+| Total tokens            | n/a               |
++-------------------------+-------------------+
 Aggregated token usage from 2 calls.
 

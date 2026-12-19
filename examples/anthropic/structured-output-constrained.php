@@ -31,7 +31,7 @@ $messages = new MessageBag(
     Message::ofUser('Create a product entry for a mid-range wireless headphone.'),
 );
 
-$result = $platform->invoke('claude-sonnet-4-5-20250929', $messages, ['response_format' => [
+$result = $platform->invoke('claude-sonnet-4-6', $messages, ['response_format' => [
     'type' => 'json_schema',
     'json_schema' => [
         'name' => 'product',

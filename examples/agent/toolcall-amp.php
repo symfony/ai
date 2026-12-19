@@ -80,7 +80,7 @@ final class AmpResearcher
     public function __invoke(string $topic): string
     {
         $this->timeline->record(sprintf('<comment>%s</comment>: started', $topic));
-        $briefing = $this->platform->invoke('gpt-5-mini', new MessageBag(
+        $briefing = $this->platform->invoke('gpt-6-luna', new MessageBag(
             Message::forSystem('Describe the topic the user names in two sentences.'),
             Message::ofUser($topic),
         ))->asText();
@@ -96,7 +96,7 @@ $platform = Factory::createPlatform(env('OPENAI_API_KEY'), $httpClient);
 
 $timeline = new AmpTimeline();
 $toolbox = new Toolbox([new AmpResearcher($platform, $timeline)], logger: logger());
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox, toolExecutor: new AmpToolExecutor($toolbox));
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, toolExecutor: new AmpToolExecutor($toolbox));
 
 $messages = new MessageBag(
     Message::forSystem('Research every topic the user mentions with the research_topic tool, requesting all of them within the same turn, and report back with one short paragraph per topic.'),

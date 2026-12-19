@@ -40,7 +40,7 @@ $messages = new MessageBag(
     Message::ofUser($userTemplate)
 );
 
-$result = $platform->invoke('gpt-5-mini', $messages, [
+$result = $platform->invoke('gpt-6-luna', $messages, [
     'template_vars' => [
         'domain' => 'math',
         'operation' => '2 + 2',

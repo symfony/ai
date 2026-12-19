@@ -22,7 +22,7 @@ $platform = Factory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_c
 
 $temperature = new TemperatureTool();
 $toolbox = new Toolbox([$temperature], logger: logger());
-$agent = new Agent($platform, 'claude-sonnet-4-5-20250929', toolbox: $toolbox);
+$agent = new Agent($platform, 'claude-sonnet-4-6', toolbox: $toolbox);
 
 $messages = new MessageBag(
     Message::forSystem('Use the available tool to answer. Call it once per city, in a single turn.'),

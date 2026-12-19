@@ -25,7 +25,7 @@ $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 $store = new CacheStore(new ArrayAdapter(), 'chat');
 $agent = new Agent(
     $platform,
-    'gpt-5-mini',
+    'gpt-6-luna',
     [new SystemPromptInputProcessor('You are a helpful assistant. You only answer with short sentences.')],
     messageStore: $store,
 );

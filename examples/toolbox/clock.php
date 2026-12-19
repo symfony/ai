@@ -24,7 +24,7 @@ $clock = clock();
 $metadataFactory = (new MemoryToolFactory())
     ->addTool($clock, 'clock', 'Get the current date and time', 'now');
 $toolbox = new Toolbox([$clock], $metadataFactory, logger: logger());
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox);
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox);
 
 $messages = new MessageBag(Message::ofUser('What date and time is it?'));
 $result = $agent->call($messages);

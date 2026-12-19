@@ -35,7 +35,7 @@ final class QueueProcessor
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 
 $toolbox = new Toolbox([new QueueProcessor()], logger: logger());
-$agent = new Agent($platform, 'gpt-5-mini', toolbox: $toolbox, maxToolCalls: 3);
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, maxToolCalls: 3);
 
 $messages = new MessageBag(
     Message::forSystem('You work off message queues. Keep processing messages until the queue is empty.'),
