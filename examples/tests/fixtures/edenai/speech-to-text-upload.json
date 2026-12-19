@@ -4,16 +4,16 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.edenai.run/v3/upload",
-                "signature": "fabb86f4b682649e0e8d8c5f030deba0",
+                "signature": "0106eec99c9fc2a36d264150328198a9",
                 "headers": {
                     "content-type": [
-                        "multipart/form-data; boundary=NGOU5v2R"
+                        "multipart/form-data; boundary=[boundary]"
                     ],
                     "authorization": [
                         "[redacted]"
                     ]
                 },
-                "body": {}
+                "body": "[multipart body, 51179 bytes, xxh128 ac749d83c82671a28a94a25b133818e5]"
             },
             "response": {
                 "status": 200,

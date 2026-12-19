@@ -70,6 +70,11 @@ final class CassetteHttpClient implements HttpClientInterface
      */
     public function request(string $method, string $url, array $options = []): ResponseInterface
     {
+        // An iterable body can be read only once, and both the transport and the cassette need it.
+        if (($options['body'] ?? null) instanceof \Traversable) {
+            $options['body'] = implode('', iterator_to_array($options['body'], false));
+        }
+
         if (!$this->record) {
             return self::toMockClientResponse($this->cassette->nextFor($method, $url, $options), $method, $url, $options);
         }

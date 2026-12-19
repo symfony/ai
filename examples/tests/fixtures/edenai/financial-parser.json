@@ -4,17 +4,17 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.edenai.run/v3/upload",
-                "signature": "fabb86f4b682649e0e8d8c5f030deba0",
-                "signature_v2": "f76cea6bdb885b5ae865053910cb805d",
+                "signature": "af8b02f7cbab69f398f141d4d0210168",
+                "signature_v2": "24a9fdaaf0acce3f8e10e9e94cd4af25",
                 "headers": {
                     "content-type": [
-                        "multipart/form-data; boundary=L-uORSRA"
+                        "multipart/form-data; boundary=[boundary]"
                     ],
                     "authorization": [
                         "[redacted]"
                     ]
                 },
-                "body": {}
+                "body": "[multipart body, 2662 bytes, xxh128 0c8482ee3edd99ec034f3d45fe31b3be]"
             },
             "response": {
                 "status": 200,

@@ -60,17 +60,17 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.elevenlabs.io/v1/speech-to-text",
-                "signature": "95383aae177f45a05b0ed48e4d28d19e",
-                "signature_v2": "d1953875395772900378870f578cf5ee",
+                "signature": "cfbefd1c7111b8ccf24e10acac5bcd8d",
+                "signature_v2": "cd48329a2e9f59e69913effef8ae361a",
                 "headers": {
                     "content-type": [
-                        "multipart/form-data; boundary=zYfdabFE"
+                        "multipart/form-data; boundary=[boundary]"
                     ],
                     "xi-api-key": [
                         "[redacted]"
                     ]
                 },
-                "body": {}
+                "body": "[multipart body, 51329 bytes, xxh128 e70ac016da6ef3af6b3300169150d4ea]"
             },
             "response": {
                 "status": 200,

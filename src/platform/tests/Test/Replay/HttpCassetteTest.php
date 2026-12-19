@@ -234,6 +234,32 @@ final class HttpCassetteTest extends TestCase
         }
     }
 
+    public function testRecordStubsIterableMultipartBodyWithoutItsBoundaryAndReplaysIt()
+    {
+        $body = static function (string $boundary): \Generator {
+            yield "--$boundary\r\nContent-Disposition: form-data; name=\"model_id\"\r\n\r\n";
+            yield "scribe_v1\r\n--$boundary--\r\n";
+        };
+
+        $cassette = new HttpCassette($this->path);
+        $cassette->record('POST', 'https://example.com/v1/speech-to-text', [
+            'headers' => ['Content-Type' => 'multipart/form-data; boundary=NGOU5v2R'],
+            'body' => $body('NGOU5v2R'),
+        ], 200, [], '{"text":"hi"}');
+
+        $data = json_decode((string) file_get_contents($this->path), true, flags: \JSON_THROW_ON_ERROR);
+        $normalized = implode('', iterator_to_array($body('[boundary]'), false));
+        $this->assertSame(\sprintf('[multipart body, %d bytes, xxh128 %s]', \strlen($normalized), hash('xxh128', $normalized)), $data['interactions'][0]['request']['body']);
+
+        $replay = new HttpCassette($this->path);
+        $response = $replay->nextFor('POST', 'https://example.com/v1/speech-to-text', [
+            'headers' => ['Content-Type' => 'multipart/form-data; boundary=zYfdabFE'],
+            'body' => $body('zYfdabFE'),
+        ]);
+
+        $this->assertSame('{"text":"hi"}', $response['body']);
+    }
+
     public function testRecordReplacesConfiguredValuesAndReplaysWithThePlaceholders()
     {
         $cassette = new HttpCassette($this->path, [
