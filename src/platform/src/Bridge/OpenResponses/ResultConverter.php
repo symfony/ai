@@ -734,33 +734,29 @@ class ResultConverter implements ResultConverterInterface
      */
     private function convertOutputMessage(array $output): \Generator
     {
-        $content = $output['content'] ?? [];
-        if ([] === $content) {
-            return;
+        foreach ($output['content'] ?? [] as $content) {
+            if ('refusal' === $content['type']) {
+                yield new TextResult(\sprintf('Model refused to generate output: %s', $content['refusal']));
+
+                continue;
+            }
+
+            // Narration and answer are both plain output text, only the phase tells them apart
+            if (self::PHASE_COMMENTARY === ($output['phase'] ?? null)) {
+                yield new CommentaryResult($content['text']);
+
+                continue;
+            }
+
+            $result = new TextResult($content['text'], null, $output['phase'] ?? null);
+
+            $citations = $this->extractCitations($content['annotations'] ?? []);
+            if ([] !== $citations) {
+                $result->getMetadata()->add('citations', $citations);
+            }
+
+            yield $result;
         }
-
-        $content = array_pop($content);
-        if ('refusal' === $content['type']) {
-            yield new TextResult(\sprintf('Model refused to generate output: %s', $content['refusal']));
-
-            return;
-        }
-
-        // Narration and answer are both plain output text, only the phase tells them apart
-        if (self::PHASE_COMMENTARY === ($output['phase'] ?? null)) {
-            yield new CommentaryResult($content['text']);
-
-            return;
-        }
-
-        $result = new TextResult($content['text'], null, $output['phase'] ?? null);
-
-        $citations = $this->extractCitations($content['annotations'] ?? []);
-        if ([] !== $citations) {
-            $result->getMetadata()->add('citations', $citations);
-        }
-
-        yield $result;
     }
 
     /**
