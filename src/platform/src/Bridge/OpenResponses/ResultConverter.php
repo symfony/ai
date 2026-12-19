@@ -620,20 +620,20 @@ class ResultConverter implements ResultConverterInterface
                 }
             }
 
-            foreach (['response.reasoning_summary_text.delta', 'response.reasoning_text.delta'] as $reasoningType) {
-                if ($reasoningType === $type && isset($event['delta'])) {
+            foreach ([['response.reasoning_summary_text.delta', 'summary_text'], ['response.reasoning_text.delta', 'reasoning_text']] as $reasoningType) {
+                if ($reasoningType[0] === $type && isset($event['delta'])) {
                     if (null === $currentThinking) {
                         $currentThinking = '';
-                        yield new ThinkingStart($reasoningType);
+                        yield new ThinkingStart($reasoningType[1]);
                     }
                     $currentThinking .= $event['delta'];
-                    yield new ThinkingDelta($event['delta'], $reasoningType);
+                    yield new ThinkingDelta($event['delta'], $reasoningType[1]);
                 }
             }
 
-            foreach (['response.reasoning_summary_text.done', 'response.reasoning_text.done'] as $reasoningType) {
-                if ($reasoningType === $type) {
-                    yield new ThinkingComplete($currentThinking ?? '', null, $reasoningType);
+            foreach ([['response.reasoning_summary_text.done', 'summary_text'], ['response.reasoning_text.done', 'reasoning_text']] as $reasoningType) {
+                if ($reasoningType[0] === $type) {
+                    yield new ThinkingComplete($currentThinking ?? '', null, $reasoningType[1]);
                     $currentThinking = null;
                 }
             }
@@ -823,7 +823,7 @@ class ResultConverter implements ResultConverterInterface
         foreach (['summary', 'content'] as $thinkingType) {
             foreach ($item[$thinkingType] ?? [] as $entry) {
                 if ('' !== ($entry['text'] ?? '')) {
-                    yield new ThinkingResult($entry['text'], $signature, $entry['type']);
+                    yield new ThinkingResult($entry['text'], $signature, $entry['type'] ?? null);
                     $signature = null;
                 }
             }

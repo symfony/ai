@@ -466,6 +466,7 @@ final class ResultConverterTest extends TestCase
         $this->assertCount(2, $parts);
         $this->assertInstanceOf(ThinkingResult::class, $parts[0]);
         $this->assertSame('Let me work through this.', $parts[0]->getContent());
+        $this->assertSame('summary_text', $parts[0]->getType());
         $this->assertInstanceOf(TextResult::class, $parts[1]);
         $this->assertSame('{"answer": 42}', $parts[1]->getContent());
     }
@@ -503,8 +504,10 @@ final class ResultConverterTest extends TestCase
         $this->assertCount(3, $parts);
         $this->assertInstanceOf(ThinkingResult::class, $parts[0]);
         $this->assertSame('First, I subtract 7.', $parts[0]->getContent());
+        $this->assertSame('summary_text', $parts[0]->getType());
         $this->assertInstanceOf(ThinkingResult::class, $parts[1]);
         $this->assertSame('Then I divide by 8.', $parts[1]->getContent());
+        $this->assertSame('summary_text', $parts[1]->getType());
         $this->assertInstanceOf(TextResult::class, $parts[2]);
         $this->assertSame('x = -3.75', $parts[2]->getContent());
     }
@@ -542,10 +545,71 @@ final class ResultConverterTest extends TestCase
         $result = $converter->convert(new RawHttpResult($httpResponse));
 
         $this->assertInstanceOf(MultiPartResult::class, $result);
+
         $parts = $result->getContent();
+
         $this->assertInstanceOf(ThinkingResult::class, $parts[0]);
+        $this->assertSame('summary_text', $parts[0]->getType());
         $this->assertSame('Thinking it through.', $parts[0]->getContent());
         $this->assertSame($reasoningItem, json_decode($parts[0]->getSignature(), true));
+
+        $this->assertInstanceOf(ThinkingResult::class, $parts[1]);
+        $this->assertSame('reasoning_text', $parts[1]->getType());
+        $this->assertSame('The complete detail of thinking it through.', $parts[1]->getContent());
+    }
+
+    public function testConvertContentOnlyReasoningAttachesSerializedItemAsSignature()
+    {
+        $converter = new ResultConverter();
+        $httpResponse = $this->createMock(ResponseInterface::class);
+        $reasoningItem0 = [
+            'type' => 'reasoning',
+            'id' => 'rs_1',
+            'summary' => [],
+            'content' => [
+                ['type' => 'reasoning_text', 'text' => 'The complete detail of thinking it through.'],
+            ],
+            'encrypted_content' => 'gAAAAA-encrypted',
+        ];
+        $reasoningItem1 = [
+            'type' => 'reasoning',
+            'id' => 'rs_2',
+            'content' => [
+                ['type' => 'reasoning_text', 'text' => 'The complete detail of thinking it through again.'],
+            ],
+            'encrypted_content' => 'gAAAAA-encrypted-rs2',
+        ];
+        $httpResponse->method('toArray')->willReturn([
+            'output' => [
+                $reasoningItem0,
+                $reasoningItem1,
+                [
+                    'type' => 'message',
+                    'id' => 'msg_1',
+                    'role' => 'assistant',
+                    'content' => [[
+                        'type' => 'output_text',
+                        'text' => 'final',
+                    ]],
+                ],
+            ],
+        ]);
+
+        $result = $converter->convert(new RawHttpResult($httpResponse));
+
+        $this->assertInstanceOf(MultiPartResult::class, $result);
+
+        $parts = $result->getContent();
+
+        $this->assertInstanceOf(ThinkingResult::class, $parts[0]);
+        $this->assertSame('reasoning_text', $parts[0]->getType());
+        $this->assertSame('The complete detail of thinking it through.', $parts[0]->getContent());
+        $this->assertSame($reasoningItem0, json_decode($parts[0]->getSignature(), true));
+
+        $this->assertInstanceOf(ThinkingResult::class, $parts[1]);
+        $this->assertSame('reasoning_text', $parts[1]->getType());
+        $this->assertSame('The complete detail of thinking it through again.', $parts[1]->getContent());
+        $this->assertSame($reasoningItem1, json_decode($parts[1]->getSignature(), true));
     }
 
     public function testConvertReasoningWithEncryptedContentButNoSummaryKeepsSignature()
@@ -579,6 +643,7 @@ final class ResultConverterTest extends TestCase
         $parts = $result->getContent();
         $this->assertInstanceOf(ThinkingResult::class, $parts[0]);
         $this->assertNull($parts[0]->getContent());
+        $this->assertNull($parts[0]->getType());
         $this->assertSame($reasoningItem, json_decode($parts[0]->getSignature(), true));
     }
 
@@ -1328,6 +1393,7 @@ final class ResultConverterTest extends TestCase
                     'type' => 'reasoning',
                     'id' => 'rs_1',
                     'summary' => [],
+                    'content' => [],
                     'encrypted_content' => 'gAAAAA-encrypted',
                 ],
             ],
@@ -2025,7 +2091,7 @@ final class ResultConverterTest extends TestCase
         $httpResponse->method('getStatusCode')->willReturn(200);
 
         $firstReasoning = ['type' => 'reasoning', 'id' => 'rs_1', 'summary' => [], 'encrypted_content' => 'enc_1'];
-        $secondReasoning = ['type' => 'reasoning', 'id' => 'rs_2', 'summary' => [], 'encrypted_content' => 'enc_2'];
+        $secondReasoning = ['type' => 'reasoning', 'id' => 'rs_2', 'summary' => [], 'content' => [], 'encrypted_content' => 'enc_2'];
 
         $events = [
             ['type' => 'response.output_item.done', 'item' => $firstReasoning],
@@ -2442,6 +2508,17 @@ final class ResultConverterTest extends TestCase
 
         $events = [
             [
+                'type' => 'response.reasoning_text.delta',
+                'delta' => 'Let me think in detail and show my working',
+            ],
+            [
+                'type' => 'response.reasoning_text.delta',
+                'delta' => ' about this and this and this...',
+            ],
+            [
+                'type' => 'response.reasoning_text.done',
+            ],
+            [
                 'type' => 'response.reasoning_summary_text.delta',
                 'delta' => 'Let me think',
             ],
@@ -2472,16 +2549,31 @@ final class ResultConverterTest extends TestCase
 
         $chunks = iterator_to_array($streamResult->getContent());
 
-        $this->assertCount(6, $chunks);
+        $this->assertCount(10, $chunks);
         $this->assertInstanceOf(ThinkingStart::class, $chunks[0]);
+        $this->assertSame('reasoning_text', $chunks[0]->getType());
         $this->assertInstanceOf(ThinkingDelta::class, $chunks[1]);
-        $this->assertSame('Let me think', $chunks[1]->getThinking());
+        $this->assertSame('Let me think in detail and show my working', $chunks[1]->getThinking());
+        $this->assertSame('reasoning_text', $chunks[1]->getType());
         $this->assertInstanceOf(ThinkingDelta::class, $chunks[2]);
-        $this->assertSame(' about this...', $chunks[2]->getThinking());
+        $this->assertSame(' about this and this and this...', $chunks[2]->getThinking());
+        $this->assertSame('reasoning_text', $chunks[2]->getType());
         $this->assertInstanceOf(ThinkingComplete::class, $chunks[3]);
-        $this->assertSame('Let me think about this...', $chunks[3]->getThinking());
-        $this->assertInstanceOf(TextDelta::class, $chunks[4]);
-        $this->assertSame('The answer is 42.', $chunks[4]->getText());
+        $this->assertSame('Let me think in detail and show my working about this and this and this...', $chunks[3]->getThinking());
+        $this->assertSame('reasoning_text', $chunks[3]->getType());
+        $this->assertInstanceOf(ThinkingStart::class, $chunks[4]);
+        $this->assertSame('summary_text', $chunks[4]->getType());
+        $this->assertInstanceOf(ThinkingDelta::class, $chunks[5]);
+        $this->assertSame('Let me think', $chunks[5]->getThinking());
+        $this->assertSame('summary_text', $chunks[5]->getType());
+        $this->assertInstanceOf(ThinkingDelta::class, $chunks[6]);
+        $this->assertSame(' about this...', $chunks[6]->getThinking());
+        $this->assertSame('summary_text', $chunks[6]->getType());
+        $this->assertInstanceOf(ThinkingComplete::class, $chunks[7]);
+        $this->assertSame('Let me think about this...', $chunks[7]->getThinking());
+        $this->assertSame('summary_text', $chunks[7]->getType());
+        $this->assertInstanceOf(TextDelta::class, $chunks[8]);
+        $this->assertSame('The answer is 42.', $chunks[8]->getText());
     }
 
     public function testStreamEmitsThinkingSignatureForReasoningItems()

@@ -27,6 +27,7 @@ CHANGELOG
  * Add `CachedModelCatalog` decorator that caches the lookups of any `ModelCatalogInterface`, so API-based catalogs (e.g. the Ollama bridge) can persist resolutions across requests
  * Add `InMemoryModelCatalog` holding a fixed list of models, e.g. to put configured models in front of another catalog with `CompositeModelCatalog`
  * Add read-only, destructive, idempotent and open-world hints to tool definitions
+ * Add a `$type` argument and `getType()` to `Result\Stream\Delta\ThinkingStart`, `Result\Stream\Delta\ThinkingDelta`, `Result\Stream\Delta\ThinkingComplete` and `Result\ThinkingResult`, to enable discernment of the thinking type (eg `summary` or `content`)
 
 0.15
 ----
