@@ -178,7 +178,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
         return ['type' => $part::class] + match (true) {
             $part instanceof Text => ['text' => $part->getText(), 'signature' => $part->getSignature(), 'phase' => $part->getPhase()],
             $part instanceof Thinking => ['content' => $part->getContent(), 'signature' => $part->getSignature()],
-            $part instanceof Commentary => ['content' => $part->getContent()],
+            $part instanceof Commentary => ['content' => $part->getContent(), 'signature' => $part->getSignature()],
             $part instanceof ToolCall => ['id' => $part->getId(), 'name' => $part->getName(), 'arguments' => $part->getArguments(), 'signature' => $part->getSignature()],
             $part instanceof Template => ['template' => $part->getTemplate(), 'templateType' => $part->getType()],
             $part instanceof File => ['data' => $part->asDataUrl()],
@@ -206,7 +206,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
         return match ($part['type']) {
             Text::class => new Text($part['text'] ?? $part['content'], $part['signature'] ?? null, $part['phase'] ?? null),
             Thinking::class => new Thinking($part['content'] ?? '', $part['signature'] ?? null),
-            Commentary::class => new Commentary($part['content'] ?? ''),
+            Commentary::class => new Commentary($part['content'] ?? '', $part['signature'] ?? null),
             ToolCall::class => $this->denormalizeToolCall($part['toolCall'] ?? $part, $part['signature'] ?? null),
             Template::class => new Template($part['template'], $part['templateType']),
             File::class, Document::class, Image::class, Audio::class, Video::class => $part['type']::fromDataUrl($part['data'] ?? $part['content']),

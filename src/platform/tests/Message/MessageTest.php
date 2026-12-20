@@ -89,6 +89,17 @@ final class MessageTest extends TestCase
         $this->assertSame('final_answer', $parts[0]->getPhase());
     }
 
+    public function testCreateAssistantMessageKeepsTheSignatureOfACommentaryResult()
+    {
+        $message = Message::ofAssistant(new CommentaryResult('Found it.', 'sig-update'));
+
+        $parts = $message->getContent();
+        $this->assertCount(1, $parts);
+        $this->assertInstanceOf(Commentary::class, $parts[0]);
+        $this->assertSame('Found it.', $parts[0]->getContent());
+        $this->assertSame('sig-update', $parts[0]->getSignature());
+    }
+
     public function testCreateAssistantMessageWithToolCalls()
     {
         $toolCalls = [

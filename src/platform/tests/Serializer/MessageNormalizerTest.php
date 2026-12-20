@@ -88,6 +88,7 @@ final class MessageNormalizerTest extends TestCase
         )];
         yield 'user with collection' => [new UserMessage(new Collection(new Text('Hello'), new ImageUrl('https://example.com/image.png')))];
         yield 'assistant with text signature' => [new AssistantMessage(new Text('Hi', 'text-signature'))];
+        yield 'assistant with signed commentary' => [new AssistantMessage(new Commentary('Looking up the weather now.', 'commentary-signature'))];
         yield 'assistant with text phase' => [new AssistantMessage(new Text('Answer.', null, 'final_answer'), new Text('Plain.'))];
         yield 'assistant with thinking and tool call' => [new AssistantMessage(
             new Thinking('Let me check', 'thinking-signature'),

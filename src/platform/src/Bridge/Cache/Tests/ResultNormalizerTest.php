@@ -189,6 +189,16 @@ final class ResultNormalizerTest extends TestCase
                 ],
             ],
         ];
+        yield CommentaryResult::class.'-signature' => [
+            new CommentaryResult('I will look up the weather.', 'sig_abc'),
+            [
+                'class' => CommentaryResult::class,
+                'payload' => [
+                    'content' => 'I will look up the weather.',
+                    'signature' => 'sig_abc',
+                ],
+            ],
+        ];
         yield ObjectResult::class.'-array' => [
             new ObjectResult([
                 'foo' => 'bar',

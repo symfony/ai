@@ -253,7 +253,7 @@ final class Runner
             }
 
             if ($content instanceof Commentary) {
-                $parts[] = new CommentaryResult($content->getContent());
+                $parts[] = new CommentaryResult($content->getContent(), $content->getSignature());
             }
 
             if ($content instanceof Text) {

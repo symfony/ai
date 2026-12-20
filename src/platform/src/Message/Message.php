@@ -132,7 +132,7 @@ final class Message
         }
 
         if ($part instanceof CommentaryResult) {
-            return [new Commentary($part->getContent())];
+            return [new Commentary($part->getContent(), $part->getSignature())];
         }
 
         if ($part instanceof ToolCallResult) {
