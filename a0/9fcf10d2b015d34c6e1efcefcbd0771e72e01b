@@ -1,0 +1,51 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-11-12T01:57:44Z
+
+@soyuka would love your take on one use case while we adopt the component here:
+
+We have our own `#[Schema]` ([source](https://github.com/symfony/ai/blob/main/src/platform/src/Contract/JsonSchema/Attribute/Schema.php)) attribute, used on DTO properties (structured output) and on tool method parameters. Next to static keywords, it can load a fragment from a JSON file (`ref`) or from a runtime service (`provider`), e.g. an `enum` built from env vars or a DB table. We also support the MCP SDK's `#[Schema]` ([source](https://github.com/modelcontextprotocol/php-sdk/blob/main/src/Server/Capability/Attribute/Schema.php)) on tool parameters.
+
+For properties this fits nicely as a `PropertySchemaEnricherInterface`. For parameters tho, `generateForParameters()` only applies `#[JsonSchemaConstraint]`, so we added an internal `ParameterSchemaEnricherInterface` and run it on the result ourselves:
+
+```php
+interface ParameterSchemaEnricherInterface
+{
+    public function enrichParameter(\ReflectionParameter $parameter, array $schema): array;
+}
+```
+
+I'd rather drop that again. Should the component run its enrichers on parameters as well, e.g. via a `PropertySchema` that carries the reflector, or with a dedicated parameter enricher? Or would you see this as out of scope, since API Platform likely only deals with properties? WDYT?
+
+---------------------------------------------------------------------------
+
+by skybleak333 at 2026-11-13T00:45:11Z
+
+One thing I hit while trying this with a variadic tool parameter, like `public function __invoke(string $query, string ...$tags)`.
+
+`SchemaGenerator::generateForParameters()` wraps a variadic parameter in `Type::list()`, so `tags` is now described as `{"type": "array", "items": {"type": "string"}}`. On main it is described as a single `string`.
+The model then sends `"tags": ["php", "ai"]`, but `ToolCallArgumentResolver` still returns it as the named argument `tags`, and `Toolbox::invoke()` spreads it by name. PHP collects it as one element of the variadic, so the call fails:
+
+```
+TypeError: SearchTool::__invoke(): Argument #2 must be of type string, array given
+```
+
+With a single string it worked before, as `$tags === ['tags' => 'php']`.
+I think the resolver should denormalize each item of a variadic parameter and the tool should get them as positional arguments. I can send that as a follow-up once this is merged, if that's the way you want to go.
+
+---------------------------------------------------------------------------
+
+by andre-schade at 2026-11-19T14:37:12Z
+
+FYI, two schema bugs on 1.0.0-BETA1 / main (ef3728f) that this PR fixes as a side effect. I checked both on 7f3de8a. They might deserve regression tests here:
+
+1. **Self-referencing classes recurse until memory runs out.** `final class Category { public function __construct(public string $name, public ?Category $parent = null) {} }` → `(new ResponseFormatFactory())->create(Category::class)` gives `Allowed memory size ... exhausted`. The same happens for `#[AsTool]` parameters and for `list<Category>`. With this PR: `$defs` + `$ref`.
+2. **`mixed` / `iterable`.** `mixed` gives `Warning: Undefined array key "type"` (TypeInfoDescriber.php:77) and `{"type":["null"]}`; `iterable` gives `[]`. With this PR, `iterable` is fixed, but `mixed` still encodes as `[]` instead of `{}`.
+
+---------------------------------------------------------------------------
+
+by soyuka at 2026-11-23T10:40:39Z
+
+@chr-hertel I'd keep `PropertySchema` for properties, existing enrichers resolve `new \ReflectionProperty($class, $property)` so a tool with a `$query` property and an `__invoke(string $query)` would fail. I'd do a `ParameterSchemaEnricherInterface` (with a `ParameterSchema` carrying the `\ReflectionParameter`), and it lets us move the hardcoded `#[JsonSchemaConstraint]` loop in `generateForParameters()` into an `AttributeParameterSchemaEnricher` instead of special-casing it. I've opened a pr on sf for this https://github.com/symfony/symfony/pull/68334
+
++1 @andre-schade, `mixed` is `{}` on the component side (`Schema` encodes empty schemas as `\ArrayObject`), it's the `(array)` casts in `Factory::buildParameters()` and `Factory::normalize()` that turn it back into `[]`. @chr-hertel keeping the `\ArrayObject` (or mapping empty arrays to it) should do.
