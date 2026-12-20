@@ -12,7 +12,6 @@
 namespace Symfony\AI\Platform\Tests\StructuredOutput;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Event\InvocationEvent;
@@ -109,17 +108,12 @@ final class PlatformSubscriberTest extends TestCase
         $this->assertSame('data', $deferredResult->asObject()->some);
     }
 
-    /**
-     * @param class-string<MathReasoning|MathReasoningWithAttributes> $class
-     */
-    #[TestWith([MathReasoning::class])]
-    #[TestWith([MathReasoningWithAttributes::class])]
-    public function testProcessOutputWithComplexResponseFormat(string $class)
+    public function testProcessOutputWithComplexResponseFormat()
     {
         $processor = new PlatformSubscriber(new ConfigurableResponseFormatFactory(['some' => 'format']));
 
         $model = new Model('gpt-4', [Capability::OUTPUT_STRUCTURED]);
-        $options = ['response_format' => $class];
+        $options = ['response_format' => MathReasoning::class];
         $invocationEvent = new InvocationEvent($model, new MessageBag(), $options);
         $processor->processInput($invocationEvent);
 
@@ -158,8 +152,8 @@ final class PlatformSubscriberTest extends TestCase
 
         $deferredResult = $resultEvent->getDeferredResult();
         $this->assertInstanceOf(ObjectResult::class, $result = $deferredResult->getResult());
-        /* @var MathReasoning|MathReasoningWithAttributes $structure */
-        $this->assertInstanceOf($class, $structure = $deferredResult->asObject());
+        /* @var MathReasoning $structure */
+        $this->assertInstanceOf(MathReasoning::class, $structure = $deferredResult->asObject());
         $this->assertInstanceOf(Metadata::class, $result->getMetadata());
         $this->assertCount(5, $structure->steps);
         $this->assertInstanceOf(Step::class, $structure->steps[0]);
@@ -169,6 +163,25 @@ final class PlatformSubscriberTest extends TestCase
         $this->assertInstanceOf(Step::class, $structure->steps[4]);
         $this->assertSame('x = -3.75', $structure->finalAnswer);
         $this->assertSame(-3.75, $structure->result);
+    }
+
+    public function testProcessOutputHonorsSerializerMetadata()
+    {
+        $processor = new PlatformSubscriber(new ConfigurableResponseFormatFactory(['some' => 'format']));
+
+        $model = new Model('gpt-4', [Capability::OUTPUT_STRUCTURED]);
+        $invocationEvent = new InvocationEvent($model, new MessageBag(), ['response_format' => MathReasoningWithAttributes::class]);
+        $processor->processInput($invocationEvent);
+
+        $converter = new PlainConverter(new TextResult('{"steps": [], "final_answer": "x = -3.75", "result": -3.75}'));
+        $resultEvent = new ResultEvent($model, new DeferredResult($converter, new InMemoryRawResult()), $invocationEvent->getOptions());
+
+        $processor->processResult($resultEvent);
+
+        $structure = $resultEvent->getDeferredResult()->asObject();
+        $this->assertInstanceOf(MathReasoningWithAttributes::class, $structure);
+        $this->assertSame('x = -3.75', $structure->finalAnswer);
+        $this->assertSame(0.0, $structure->result);
     }
 
     /**

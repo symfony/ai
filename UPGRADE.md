@@ -4,6 +4,10 @@ UPGRADE FROM 0.15 to 1.0
 Agent
 -----
 
+ * `ToolCallArgumentResolver` honors the Serializer's `#[SerializedName]` attribute by default, so a DTO argument is
+   mapped from the serialized name, which the generated tool schema uses as well. A property with `#[SerializedPath]`
+   is nested under that path, and a constructor argument with `#[Ignore]` needs a default value.
+
  * The default serializer of `Toolbox\ToolResultConverter` includes `BackedEnumNormalizer`, so a backed enum in a tool
    result is serialized as its value (`"open"`) instead of an object with name and value (`{"name":"Open","value":"open"}`).
    To keep the previous output, pass a serializer without `BackedEnumNormalizer` to the constructor.
@@ -521,6 +525,12 @@ Platform
    +]);
    ```
  * An untyped `array` property no longer gets an `items` keyword.
+
+ * The Serializer's `#[SerializedName]` attribute applies to structured output: the generated schema uses the serialized
+   name as the key, and `StructuredOutput\Serializer` reads the model's answer with that key. The other Serializer
+   metadata is honored when the answer is deserialized as well: a constructor argument with `#[Ignore]` needs a default
+   value, a `#[Context]` date format applies to the model's answer, and a property with `#[SerializedPath]` is nested
+   under that path in the schema and in the answer.
 
  * `MessageBag` is immutable. `add()`, `prepend()` and `removeSystemMessage()` have been removed, use the methods
    returning a copy instead, and `replace()` returns a copy as well:

@@ -21,6 +21,7 @@ use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExcep
 use Symfony\Component\Serializer\Mapping\ClassDiscriminatorFromClassMetadata;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
 use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
+use Symfony\Component\Serializer\NameConverter\MetadataAwareNameConverter;
 use Symfony\Component\Serializer\Normalizer\ArrayDenormalizer;
 use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
 use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
@@ -50,8 +51,8 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
                 new DateTimeNormalizer(),
                 new BackedEnumNormalizer(),
                 new ObjectNormalizer(
-                    null,
-                    null,
+                    $classMetadataFactory,
+                    new MetadataAwareNameConverter($classMetadataFactory),
                     null,
                     $propertyTypeExtractor,
                     new ClassDiscriminatorFromClassMetadata($classMetadataFactory),

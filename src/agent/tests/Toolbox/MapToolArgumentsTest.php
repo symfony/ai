@@ -41,18 +41,6 @@ use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Component\EventDispatcher\EventDispatcher;
-use Symfony\Component\PropertyInfo\Extractor\PhpDocExtractor;
-use Symfony\Component\PropertyInfo\Extractor\ReflectionExtractor;
-use Symfony\Component\PropertyInfo\PropertyInfoExtractor;
-use Symfony\Component\Serializer\Mapping\ClassDiscriminatorFromClassMetadata;
-use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
-use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
-use Symfony\Component\Serializer\NameConverter\MetadataAwareNameConverter;
-use Symfony\Component\Serializer\Normalizer\ArrayDenormalizer;
-use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
-use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
-use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
-use Symfony\Component\Serializer\Serializer;
 use Symfony\Component\Validator\Validation;
 
 class MapToolArgumentsTest extends TestCase
@@ -68,7 +56,7 @@ class MapToolArgumentsTest extends TestCase
                     'type' => 'string',
                     'enum' => ['flour', 'sugar', 'butter'],
                 ],
-                'servingSize' => [
+                'serving_size' => [
                     'type' => 'integer',
                 ],
                 'status' => [
@@ -89,7 +77,7 @@ class MapToolArgumentsTest extends TestCase
         $tool = $this->firstTool($factory, ToolWithMappedArguments::class);
 
         $this->assertSame('ingredient', array_key_first($tool->getParameters()['properties']));
-        $this->assertArrayHasKey('servingSize', $tool->getParameters()['properties']);
+        $this->assertArrayHasKey('serving_size', $tool->getParameters()['properties']);
         $this->assertSame(['active', 'archived'], $tool->getParameters()['properties']['status']['enum']);
     }
 
@@ -123,7 +111,7 @@ class MapToolArgumentsTest extends TestCase
         $metadata = new Tool(new ExecutionReference(ToolWithMappedArguments::class), 'tool_with_mapped_arguments', 'test');
         $toolCall = new ToolCall('1', 'tool_with_mapped_arguments', [
             'ingredient' => 'sugar',
-            'servingSize' => 2,
+            'serving_size' => 2,
             'status' => 'archived',
         ]);
 
@@ -134,20 +122,6 @@ class MapToolArgumentsTest extends TestCase
         $this->assertSame('sugar', $arguments['recipe']->ingredient);
         $this->assertSame(2, $arguments['recipe']->servingSize);
         $this->assertSame('archived', $arguments['recipe']->status);
-    }
-
-    public function testResolverAcceptsSerializedNameAliasesWhenConfiguredSerializerIsInjected()
-    {
-        $resolver = new ToolCallArgumentResolver($this->serializerWithSerializedNames());
-        $metadata = new Tool(new ExecutionReference(ToolWithMappedArguments::class), 'tool_with_mapped_arguments', 'test');
-        $toolCall = new ToolCall('1', 'tool_with_mapped_arguments', [
-            'ingredient' => 'sugar',
-            'serving_size' => 4,
-        ]);
-
-        $arguments = $resolver->resolveArguments($metadata, $toolCall);
-
-        $this->assertSame(4, $arguments['recipe']->servingSize);
     }
 
     public function testResolverUsesDefaultValuesWhenOptionalFlatFieldsAreMissing()
@@ -256,7 +230,7 @@ class MapToolArgumentsTest extends TestCase
 
         $result = $toolbox->execute(new ToolCall('1', 'tool_with_mapped_arguments', [
             'ingredient' => 'sugar',
-            'servingSize' => 3,
+            'serving_size' => 3,
         ]));
 
         $this->assertSame('Ingredient: sugar', $result->getResult());
@@ -296,25 +270,6 @@ class MapToolArgumentsTest extends TestCase
                 StatusProvider::class => new StatusProvider(),
             ]),
         ]));
-    }
-
-    private function serializerWithSerializedNames(): Serializer
-    {
-        $classMetadataFactory = new ClassMetadataFactory(new AttributeLoader());
-        $propertyTypeExtractor = new PropertyInfoExtractor([], [new PhpDocExtractor(), new ReflectionExtractor()]);
-
-        return new Serializer([
-            new DateTimeNormalizer(),
-            new BackedEnumNormalizer(),
-            new ObjectNormalizer(
-                null,
-                new MetadataAwareNameConverter($classMetadataFactory),
-                null,
-                $propertyTypeExtractor,
-                new ClassDiscriminatorFromClassMetadata($classMetadataFactory),
-            ),
-            new ArrayDenormalizer(),
-        ]);
     }
 
     private function firstTool(ReflectionToolFactory|MemoryToolFactory $factory, string $className): Tool
