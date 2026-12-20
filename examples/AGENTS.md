@@ -87,4 +87,9 @@ record run with a filter:
 ./runner --record --filter=chat openai
 ```
 
+Cassettes and goldens change only through a record run. Never edit them by hand, not even
+to rename a model or to match a changed request body: replay cannot tell a forged recording
+from a real one. If you cannot run the examples against the provider's API, leave the
+cassettes untouched and say so in the PR, so that a maintainer records them.
+
 See `README.md` for the full workflow.

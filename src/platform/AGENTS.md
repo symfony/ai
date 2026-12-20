@@ -138,5 +138,6 @@ The building blocks are `Test\Replay\HttpCassette` (redacted on-disk recording) 
   `Bridge/OpenResponses/Tests/ReplayTest`) to assert precise stream deltas / exception
   types on committed cassettes when golden-stdout is too coarse.
 
-When adding or changing a converter, record (or hand-seed) a cassette for the new
-provider behavior so the replay tests lock it in.
+When adding or changing a converter, record a cassette for the new provider behavior
+so the replay tests lock it in. Hand-written fixtures are fine for a bridge's own unit
+tests (`Bridge/*/Tests/`), but never for the example cassettes in `examples/tests/fixtures/`.
