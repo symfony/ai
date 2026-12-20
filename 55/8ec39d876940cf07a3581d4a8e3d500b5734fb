@@ -1,0 +1,28 @@
+---------------------------------------------------------------------------
+
+by nictou-weglot at 2026-12-03T15:45:27Z
+
+Thanks for this one, it is exactly what we needed. While testing it against the real API we hit two issues:
+
+- In a batch, Gemini silently ignores `responseJsonSchema`: items succeed but the output is not structured (even an invalid schema is accepted). `responseSchema` (OpenAPI subset) is enforced, so batch requests need that field instead.
+- Batch items have no `token_usage` metadata, since it is only attached by `DeferredResult` on the sync path.
+
+I opened both fixes as a PR against your branch, two commits on top of yours (your commit is untouched): https://github.com/valtzu/symfony-ai/pull/2
+
+---------------------------------------------------------------------------
+
+by tacman at 2026-12-13T00:28:13Z
+
+Thanks for submitting this PR.  Big plus for anyone using bulk data.
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-13T14:46:55Z
+
+The `token_usage` gap is tracked in #3137, so it does not have to be solved in this PR.
+
+---------------------------------------------------------------------------
+
+by valtzu at 2026-12-14T19:14:11Z
+
+Thanks for comments everyone, I addressed all the points apart `token_usage` since we have a separate ticket for that
