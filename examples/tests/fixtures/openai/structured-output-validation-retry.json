@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.openai.com/v1/responses",
-                "signature": "688b4b7127745c28bc7b6b5eb401d7bf",
-                "signature_v2": "0d5b4099b0f1996390d690334516c16f",
+                "signature": "e77547bc86e3afc40302b4588fcc8e6c",
+                "signature_v2": "7189179f7340895907b6a4126488a458",
                 "headers": {
                     "content-type": [
                         "application/json"
@@ -14,7 +14,7 @@
                         "[redacted]"
                     ]
                 },
-                "body": "{\"text\":{\"format\":{\"name\":\"ProductListing\",\"schema\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"nullable\":false,\"minLength\":1},\"slogan\":{\"type\":\"string\",\"nullable\":false,\"minLength\":1},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":3}},\"required\":[\"name\",\"slogan\",\"tags\"],\"additionalProperties\":false},\"strict\":true,\"type\":\"json_schema\"}},\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Create a listing for a reusable steel water bottle.\"}],\"instructions\":\"You write product listings for an online shop.\"}"
+                "body": "{\"text\":{\"format\":{\"name\":\"ProductListing\",\"schema\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"minLength\":1},\"slogan\":{\"type\":\"string\",\"minLength\":1},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":3}},\"required\":[\"name\",\"slogan\",\"tags\"],\"additionalProperties\":false},\"strict\":true,\"type\":\"json_schema\"}},\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Create a listing for a reusable steel water bottle.\"}],\"instructions\":\"You write product listings for an online shop.\"}"
             },
             "response": {
                 "status": 200,
@@ -78,8 +78,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.openai.com/v1/responses",
-                "signature": "bba192bcaae2f9232eb2858232eec781",
-                "signature_v2": "9acbbd54610b13b5c81638616abc7abe",
+                "signature": "b14427358a6dc3707ec27a17503d05d9",
+                "signature_v2": "d6583dfc44d42f6c76cf8a7bc4297f67",
                 "headers": {
                     "content-type": [
                         "application/json"
@@ -88,7 +88,7 @@
                         "[redacted]"
                     ]
                 },
-                "body": "{\"text\":{\"format\":{\"name\":\"ProductListing\",\"schema\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"nullable\":false,\"minLength\":1},\"slogan\":{\"type\":\"string\",\"nullable\":false,\"minLength\":1},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":3}},\"required\":[\"name\",\"slogan\",\"tags\"],\"additionalProperties\":false},\"strict\":true,\"type\":\"json_schema\"}},\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Create a listing for a reusable steel water bottle.\"},{\"role\":\"assistant\",\"type\":\"message\",\"content\":\"{\\u0022name\\u0022:\\u0022EverSteel Reusable Water Bottle\\u0022,\\u0022slogan\\u0022:\\u0022Stay hydrated, sustainably.\\u0022,\\u0022tags\\u0022:[\\u0022reusable\\u0022,\\u0022stainless steel\\u0022,\\u0022water bottle\\u0022,\\u0022sustainable\\u0022,\\u0022hydration\\u0022]}\"},{\"role\":\"user\",\"content\":\"Your previous answer did not pass validation:\\n- tags: The tags must be sorted alphabetically.\\n\\nAnswer again with the same structure and fix all of the problems listed above.\"}],\"instructions\":\"You write product listings for an online shop.\"}"
+                "body": "{\"text\":{\"format\":{\"name\":\"ProductListing\",\"schema\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"minLength\":1},\"slogan\":{\"type\":\"string\",\"minLength\":1},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":3}},\"required\":[\"name\",\"slogan\",\"tags\"],\"additionalProperties\":false},\"strict\":true,\"type\":\"json_schema\"}},\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Create a listing for a reusable steel water bottle.\"},{\"role\":\"assistant\",\"type\":\"message\",\"content\":\"{\\u0022name\\u0022:\\u0022EverSteel Reusable Water Bottle\\u0022,\\u0022slogan\\u0022:\\u0022Stay hydrated, sustainably.\\u0022,\\u0022tags\\u0022:[\\u0022reusable\\u0022,\\u0022stainless steel\\u0022,\\u0022water bottle\\u0022,\\u0022sustainable\\u0022,\\u0022hydration\\u0022]}\"},{\"role\":\"user\",\"content\":\"Your previous answer did not pass validation:\\n- tags: The tags must be sorted alphabetically.\\n\\nAnswer again with the same structure and fix all of the problems listed above.\"}],\"instructions\":\"You write product listings for an online shop.\"}"
             },
             "response": {
                 "status": 200,

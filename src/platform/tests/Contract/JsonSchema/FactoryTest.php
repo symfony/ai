@@ -23,6 +23,7 @@ use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\Category;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesTool;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\ConstrainedMapsDto;
+use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\NullabilityConstraintsDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\OptionalParametersTool;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\VariadicTool;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleBackedEnum;
@@ -707,5 +708,34 @@ final class FactoryTest extends TestCase
         $actual = $this->factory->buildProperties(GroupedDto::class, ['serializer_groups' => ['read', 'write']]);
 
         $this->assertSame(['name', 'age', 'slug'], array_keys($actual['properties']));
+    }
+
+    public function testBuildPropertiesWithNullabilityValidatorConstraints()
+    {
+        $expected = [
+            'type' => 'object',
+            'properties' => [
+                'title' => [
+                    'type' => 'string',
+                    'minLength' => 1,
+                ],
+                'status' => [
+                    'type' => 'integer',
+                    'enum' => [1, 5],
+                ],
+                'note' => [
+                    'type' => ['string', 'null'],
+                    'minLength' => 1,
+                ],
+                'empty' => [
+                    'type' => ['string', 'null'],
+                    'maxLength' => 0,
+                ],
+            ],
+            'required' => ['title', 'status'],
+            'additionalProperties' => false,
+        ];
+
+        $this->assertSame($expected, $this->factory->buildProperties(NullabilityConstraintsDto::class));
     }
 }
