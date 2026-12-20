@@ -312,9 +312,9 @@ Symfony\AI\Agent\Toolbox\FaultTolerantToolbox::getTools(): public function getTo
 Symfony\AI\Agent\Toolbox\FiberToolExecutor: final class implements Symfony\AI\Agent\Toolbox\ToolExecutorInterface
 Symfony\AI\Agent\Toolbox\FiberToolExecutor::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolboxInterface $toolbox)
 Symfony\AI\Agent\Toolbox\FiberToolExecutor::execute(): public function execute(array $toolCalls): Generator
-Symfony\AI\Agent\Toolbox\MapToolArgumentsDescriber: final class implements Symfony\AI\Platform\Contract\JsonSchema\Describer\ObjectDescriberInterface
-Symfony\AI\Agent\Toolbox\MapToolArgumentsDescriber::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\Describer\ObjectDescriberInterface $inner = new \Symfony\AI\Platform\Contract\JsonSchema\Describer\Describer())
-Symfony\AI\Agent\Toolbox\MapToolArgumentsDescriber::describeObject(): public function describeObject(Symfony\AI\Platform\Contract\JsonSchema\Subject\ObjectSubject $subject, array|null &$schema): iterable
+Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory: final class implements Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface
+Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface&Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface $inner = new \Symfony\AI\Platform\Contract\JsonSchema\Factory())
+Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory::buildParameters(): public function buildParameters(string $className, string $methodName, array $context = []): array|null
 Symfony\AI\Agent\Toolbox\SequentialToolExecutor: final class implements Symfony\AI\Agent\Toolbox\ToolExecutorInterface
 Symfony\AI\Agent\Toolbox\SequentialToolExecutor::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolboxInterface $toolbox)
 Symfony\AI\Agent\Toolbox\SequentialToolExecutor::execute(): public function execute(array $toolCalls): Generator
@@ -356,11 +356,11 @@ Symfony\AI\Agent\Toolbox\ToolFactory\ChainFactory: final class implements Symfon
 Symfony\AI\Agent\Toolbox\ToolFactory\ChainFactory::__construct(): public function __construct(iterable $factories)
 Symfony\AI\Agent\Toolbox\ToolFactory\ChainFactory::getTool(): public function getTool(object|string $reference): iterable
 Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory: final class implements Symfony\AI\Agent\Toolbox\ToolFactoryInterface
-Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\Factory $factory = new \Symfony\AI\Platform\Contract\JsonSchema\Factory(new \Symfony\AI\Agent\Toolbox\MapToolArgumentsDescriber()))
+Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface $factory = new \Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory())
 Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory::addTool(): public function addTool(object|string $class, string $name, string $description, string $method = '__invoke', array $metadata = [], Symfony\AI\Platform\Tool\ToolEffectHints $effectHints = new \Symfony\AI\Platform\Tool\ToolEffectHints()): self
 Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory::getTool(): public function getTool(object|string $reference): iterable
 Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory: final class implements Symfony\AI\Agent\Toolbox\ToolFactoryInterface
-Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\Factory $factory = new \Symfony\AI\Platform\Contract\JsonSchema\Factory(new \Symfony\AI\Agent\Toolbox\MapToolArgumentsDescriber()))
+Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface $factory = new \Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory())
 Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory::getTool(): public function getTool(object|string $reference): iterable
 Symfony\AI\Agent\Toolbox\ToolResult: final class
 Symfony\AI\Agent\Toolbox\ToolResult::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, mixed $result, Symfony\AI\Agent\Toolbox\Source\SourceCollection|null $sources = null)

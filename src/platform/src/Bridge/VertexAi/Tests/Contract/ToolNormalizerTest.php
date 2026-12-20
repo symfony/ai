@@ -135,7 +135,6 @@ final class ToolNormalizerTest extends TestCase
                 new ExecutionReference(ToolRequiredParams::class, 'bar'),
                 'tool_nullable_param',
                 'A tool with nullable parameter',
-                // @phpstan-ignore argument.type (testing array-style nullable types that get normalized)
                 [
                     'type' => 'object',
                     'properties' => [
@@ -168,7 +167,6 @@ final class ToolNormalizerTest extends TestCase
                 new ExecutionReference(ToolRequiredParams::class, 'bar'),
                 'tool_nullable_enum',
                 'A tool with nullable enum parameter',
-                // @phpstan-ignore argument.type (testing array-style nullable types that get normalized)
                 [
                     'type' => 'object',
                     'properties' => [
@@ -201,7 +199,6 @@ final class ToolNormalizerTest extends TestCase
                 new ExecutionReference(ToolRequiredParams::class, 'bar'),
                 'tool_nested_nullable',
                 'A tool with nested nullable parameter',
-                // @phpstan-ignore argument.type (testing array-style nullable types that get normalized)
                 [
                     'type' => 'object',
                     'properties' => [
