@@ -70,7 +70,10 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
                     'content' => $data->getContent(),
                     'signature' => $data->getSignature(),
                 ],
-                CommentaryResult::class => $data->getContent(),
+                CommentaryResult::class => null === $data->getSignature() ? $data->getContent() : [
+                    'content' => $data->getContent(),
+                    'signature' => $data->getSignature(),
+                ],
                 ObjectResult::class => [
                     'type' => get_debug_type($data->getContent()),
                     'content' => \is_array($data->getContent()) ? $data->getContent() : $this->objectNormalizer->normalize($data->getContent(), $format, $context),
@@ -112,7 +115,9 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
                 $data['payload']
             )),
             ThinkingResult::class => new ThinkingResult($data['payload']['content'], $data['payload']['signature']),
-            CommentaryResult::class => new CommentaryResult($data['payload']),
+            CommentaryResult::class => \is_string($data['payload'])
+                ? new CommentaryResult($data['payload'])
+                : new CommentaryResult($data['payload']['content'], $data['payload']['signature'] ?? null),
             ObjectResult::class => new ObjectResult('array' === $data['payload']['type'] ? $data['payload']['content'] : $this->objectNormalizer->denormalize($data['payload']['content'], $data['payload']['type'], $format, $context), $data['payload']['text'] ?? null),
             TextResult::class => $this->denormalizeTextResult($data['payload']),
             ToolCallResult::class => new ToolCallResult(array_map(

@@ -24,11 +24,15 @@ use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\FinishReason\FinishReasonAwareTrait;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\CodeExecutionResult;
+use Symfony\AI\Platform\Result\CommentaryResult;
 use Symfony\AI\Platform\Result\ExecutableCodeResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
+use Symfony\AI\Platform\Result\Stream\Delta\CommentaryComplete;
+use Symfony\AI\Platform\Result\Stream\Delta\CommentaryDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\CommentaryStart;
 use Symfony\AI\Platform\Result\Stream\Delta\MetadataDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
@@ -94,12 +98,14 @@ class ResultConverter implements ResultConverterInterface
             throw new ServerException($code, $errorMessage);
         }
 
+        $progressUpdates = 'updates' === ($options['thinking']['display'] ?? null);
+
         if ($options['stream'] ?? false) {
             if (($code = $response->getStatusCode()) >= 400) {
                 throw new RuntimeException(\sprintf('Unexpected response code %d: "%s"', $code, $response->getContent(false)));
             }
 
-            return new StreamResult($this->convertStream($result));
+            return new StreamResult($this->convertStream($result, $progressUpdates));
         }
 
         $data = $result->getData();
@@ -204,7 +210,12 @@ class ResultConverter implements ResultConverterInterface
                     );
                 }
             } elseif ('thinking' === $content['type']) {
-                $results[] = new ThinkingResult($content['thinking'], $content['signature'] ?? null);
+                $thinking = $content['thinking'] ?? '';
+                if ($progressUpdates && '' !== $thinking) {
+                    $results[] = new CommentaryResult($thinking, $content['signature'] ?? null);
+                } else {
+                    $results[] = new ThinkingResult($thinking, $content['signature'] ?? null);
+                }
             }
         }
 
@@ -301,7 +312,7 @@ class ResultConverter implements ResultConverterInterface
         return new ToolCall($toolCall['id'], $toolCall['name'], $input);
     }
 
-    private function convertStream(RawResultInterface $result): \Generator
+    private function convertStream(RawResultInterface $result, bool $progressUpdates = false): \Generator
     {
         /** @var list<array{id: string, name: string, input: string}> $toolCalls */
         $toolCalls = [];
@@ -313,6 +324,7 @@ class ResultConverter implements ResultConverterInterface
         $pendingWebSearch = null;
         $currentThinking = null;
         $currentThinkingSignature = null;
+        $currentThinkingIsCommentary = null;
         $inMessage = false;
         $stopReason = null;
         $hasText = false;
@@ -391,7 +403,10 @@ class ResultConverter implements ResultConverterInterface
             ) {
                 $currentThinking = '';
                 $currentThinkingSignature = null;
-                yield new ThinkingStart();
+                $currentThinkingIsCommentary = null;
+                if (!$progressUpdates) {
+                    yield new ThinkingStart();
+                }
                 continue;
             }
 
@@ -401,6 +416,21 @@ class ResultConverter implements ResultConverterInterface
                 && 'thinking_delta' === $data['delta']['type']
             ) {
                 $thinking = $data['delta']['thinking'] ?? '';
+                if ($progressUpdates) {
+                    if (true === $currentThinkingIsCommentary) {
+                        $currentThinking .= $thinking;
+                        yield new CommentaryDelta($thinking);
+                    } elseif ('' !== $thinking) {
+                        $currentThinking .= $thinking;
+                        $currentThinkingIsCommentary = true;
+                        yield new CommentaryStart();
+                        yield new CommentaryDelta($thinking);
+                    } elseif (false === $currentThinkingIsCommentary) {
+                        $currentThinking .= $thinking;
+                        yield new ThinkingDelta($thinking);
+                    }
+                    continue;
+                }
                 $currentThinking .= $thinking;
                 yield new ThinkingDelta($thinking);
                 continue;
@@ -413,6 +443,16 @@ class ResultConverter implements ResultConverterInterface
             ) {
                 $signature = $data['delta']['signature'] ?? '';
                 $currentThinkingSignature = ($currentThinkingSignature ?? '').$signature;
+                if ($progressUpdates) {
+                    if (true !== $currentThinkingIsCommentary) {
+                        if (null === $currentThinkingIsCommentary) {
+                            $currentThinkingIsCommentary = false;
+                            yield new ThinkingStart();
+                        }
+                        yield new ThinkingSignature($signature);
+                    }
+                    continue;
+                }
                 yield new ThinkingSignature($signature);
                 continue;
             }
@@ -491,9 +531,17 @@ class ResultConverter implements ResultConverterInterface
             // Handle content block stop - finalize current thinking or tool call
             if ('content_block_stop' === $type) {
                 if (null !== $currentThinking) {
-                    yield new ThinkingComplete($currentThinking, $currentThinkingSignature);
+                    if (true === $currentThinkingIsCommentary) {
+                        yield new CommentaryComplete($currentThinking, $currentThinkingSignature);
+                    } else {
+                        if ($progressUpdates && null === $currentThinkingIsCommentary) {
+                            yield new ThinkingStart();
+                        }
+                        yield new ThinkingComplete($currentThinking, $currentThinkingSignature);
+                    }
                     $currentThinking = null;
                     $currentThinkingSignature = null;
+                    $currentThinkingIsCommentary = null;
                     continue;
                 }
 

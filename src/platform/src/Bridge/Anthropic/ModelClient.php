@@ -117,6 +117,10 @@ final class ModelClient implements ModelClientInterface
             $options['beta_features'][] = 'interleaved-thinking-2025-05-14';
         }
 
+        if ('updates' === ($options['thinking']['display'] ?? null)) {
+            $options['beta_features'][] = 'thinking-display-updates-2026-08-18';
+        }
+
         if (isset($options['response_format'])) {
             $schema = $options['response_format']['json_schema']['schema'] ?? [];
             $options['output_config']['format'] = [

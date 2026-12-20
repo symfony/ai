@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Content\CodeExecution;
+use Symfony\AI\Platform\Message\Content\Commentary;
 use Symfony\AI\Platform\Message\Content\ExecutableCode;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Content\Thinking;
@@ -69,6 +70,18 @@ final class AssistantMessageNormalizer extends ModelContractNormalizer
         $executedAsBash = [];
         foreach ($parts as $part) {
             if ($part instanceof Thinking) {
+                $block = [
+                    'type' => 'thinking',
+                    'thinking' => $part->getContent(),
+                ];
+                if (null !== $part->getSignature()) {
+                    $block['signature'] = $part->getSignature();
+                }
+                $blocks[] = $block;
+                continue;
+            }
+
+            if ($part instanceof Commentary) {
                 $block = [
                     'type' => 'thinking',
                     'thinking' => $part->getContent(),

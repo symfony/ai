@@ -98,6 +98,26 @@ final class AssistantMessageStreamListenerTest extends TestCase
             [new Commentary('I will run code.'), new Text('425')],
         ];
 
+        yield 'commentary keeps its signature' => [
+            [
+                new CommentaryStart(),
+                new CommentaryDelta('Found it.'),
+                new CommentaryComplete('Found it.', 'sig-abc'),
+                new TextDelta('425'),
+            ],
+            [new Commentary('Found it.', 'sig-abc'), new Text('425')],
+        ];
+
+        yield 'commentary keeps an inline signature' => [
+            [
+                new CommentaryStart(),
+                new CommentaryDelta('Found it.'),
+                new ThinkingSignature('sig-abc'),
+                new CommentaryComplete('Found it.'),
+            ],
+            [new Commentary('Found it.', 'sig-abc')],
+        ];
+
         yield 'commentary closed by the answer alone' => [
             [
                 new CommentaryDelta('I will run code.'),

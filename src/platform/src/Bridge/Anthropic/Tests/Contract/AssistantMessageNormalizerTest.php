@@ -18,6 +18,7 @@ use Symfony\AI\Platform\Bridge\Anthropic\Contract\AssistantMessageNormalizer;
 use Symfony\AI\Platform\Contract;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\AssistantMessage;
+use Symfony\AI\Platform\Message\Content\Commentary;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Message\Content\WebSearch;
@@ -40,6 +41,22 @@ final class AssistantMessageNormalizerTest extends TestCase
         $normalizer = new AssistantMessageNormalizer();
 
         $this->assertSame([AssistantMessage::class => true], $normalizer->getSupportedTypes(null));
+    }
+
+    public function testNormalizeReplaysProgressUpdateAsSignedThinkingBlock()
+    {
+        $normalized = (new AssistantMessageNormalizer())->normalize(new AssistantMessage(
+            new Commentary('Found the bug. Editing auth.py next.', 'sig_update'),
+            new Text('Done.'),
+        ));
+
+        $this->assertSame([
+            'role' => 'assistant',
+            'content' => [
+                ['type' => 'thinking', 'thinking' => 'Found the bug. Editing auth.py next.', 'signature' => 'sig_update'],
+                ['type' => 'text', 'text' => 'Done.'],
+            ],
+        ], $normalized);
     }
 
     public function testNormalizeReplaysBothBlocksOfAWebSearch()

@@ -20,11 +20,17 @@ final class CommentaryResult extends BaseResult
 {
     public function __construct(
         private readonly string $content,
+        private readonly ?string $signature = null,
     ) {
     }
 
     public function getContent(): string
     {
         return $this->content;
+    }
+
+    public function getSignature(): ?string
+    {
+        return $this->signature;
     }
 }

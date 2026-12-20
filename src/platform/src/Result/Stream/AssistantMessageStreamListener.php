@@ -138,14 +138,16 @@ final class AssistantMessageStreamListener extends AbstractStreamListener
 
         if ($delta instanceof CommentaryDelta) {
             $index = $this->openCommentary ?? $this->openCommentary();
-            $this->content[$index] = new Commentary($this->commentaryAt($index)->getContent().$delta->getCommentary());
+            $commentary = $this->commentaryAt($index);
+            $this->content[$index] = new Commentary($commentary->getContent().$delta->getCommentary(), $commentary->getSignature());
 
             return;
         }
 
         if ($delta instanceof CommentaryComplete) {
             $index = $this->openCommentary ?? $this->openCommentary();
-            $this->content[$index] = new Commentary($delta->getCommentary());
+            $commentary = $this->commentaryAt($index);
+            $this->content[$index] = new Commentary($delta->getCommentary(), $delta->getSignature() ?? $commentary->getSignature());
             $this->openCommentary = null;
 
             return;
@@ -250,6 +252,13 @@ final class AssistantMessageStreamListener extends AbstractStreamListener
      */
     private function applySignature(string $signature): void
     {
+        if (null !== $this->openCommentary) {
+            $commentary = $this->commentaryAt($this->openCommentary);
+            $this->content[$this->openCommentary] = new Commentary($commentary->getContent(), ($commentary->getSignature() ?? '').$signature);
+
+            return;
+        }
+
         $index = $this->openThinking;
 
         if (null === $index) {
@@ -310,7 +319,7 @@ final class AssistantMessageStreamListener extends AbstractStreamListener
         }
 
         if ($part instanceof Commentary) {
-            return '' === $part->getContent();
+            return '' === $part->getContent() && null === $part->getSignature();
         }
 
         return false;

@@ -338,8 +338,9 @@ Symfony\AI\Platform\Message\Content\Collection: final class implements Symfony\A
 Symfony\AI\Platform\Message\Content\Collection::__construct(): public function __construct(Stringable|Symfony\AI\Platform\Message\Content\ContentInterface|string ...$content)
 Symfony\AI\Platform\Message\Content\Collection::getContent(): public function getContent(): array
 Symfony\AI\Platform\Message\Content\Commentary: final class implements Symfony\AI\Platform\Message\Content\ContentInterface
-Symfony\AI\Platform\Message\Content\Commentary::__construct(): public function __construct(string $content)
+Symfony\AI\Platform\Message\Content\Commentary::__construct(): public function __construct(string $content, null|string $signature = null)
 Symfony\AI\Platform\Message\Content\Commentary::getContent(): public function getContent(): string
+Symfony\AI\Platform\Message\Content\Commentary::getSignature(): public function getSignature(): null|string
 Symfony\AI\Platform\Message\Content\ComputerCall: final class implements Symfony\AI\Platform\Message\Content\ContentInterface
 Symfony\AI\Platform\Message\Content\ComputerCall::__construct(): public function __construct(array $action = [], null|string $callId = null, array $pendingSafetyChecks = [], null|string $id = null, null|string $status = null)
 Symfony\AI\Platform\Message\Content\ComputerCall::getAction(): public function getAction(): array
@@ -646,8 +647,9 @@ Symfony\AI\Platform\Result\CodeExecutionResult::getContent(): public function ge
 Symfony\AI\Platform\Result\CodeExecutionResult::getId(): public function getId(): null|string
 Symfony\AI\Platform\Result\CodeExecutionResult::isSucceeded(): public function isSucceeded(): bool
 Symfony\AI\Platform\Result\CommentaryResult: final class extends Symfony\AI\Platform\Result\BaseResult
-Symfony\AI\Platform\Result\CommentaryResult::__construct(): public function __construct(string $content)
+Symfony\AI\Platform\Result\CommentaryResult::__construct(): public function __construct(string $content, null|string $signature = null)
 Symfony\AI\Platform\Result\CommentaryResult::getContent(): public function getContent(): string
+Symfony\AI\Platform\Result\CommentaryResult::getSignature(): public function getSignature(): null|string
 Symfony\AI\Platform\Result\ComputerCallResult: final class extends Symfony\AI\Platform\Result\BaseResult
 Symfony\AI\Platform\Result\ComputerCallResult::__construct(): public function __construct(array $action = [], null|string $callId = null, array $pendingSafetyChecks = [], null|string $id = null, null|string $status = null)
 Symfony\AI\Platform\Result\ComputerCallResult::getCallId(): public function getCallId(): null|string
@@ -796,8 +798,9 @@ Symfony\AI\Platform\Result\Stream\Delta\ChoiceDelta: final class implements Symf
 Symfony\AI\Platform\Result\Stream\Delta\ChoiceDelta::__construct(): public function __construct(array $deltas)
 Symfony\AI\Platform\Result\Stream\Delta\ChoiceDelta::getDeltas(): public function getDeltas(): array
 Symfony\AI\Platform\Result\Stream\Delta\CommentaryComplete: final class implements Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface
-Symfony\AI\Platform\Result\Stream\Delta\CommentaryComplete::__construct(): public function __construct(string $commentary)
+Symfony\AI\Platform\Result\Stream\Delta\CommentaryComplete::__construct(): public function __construct(string $commentary, null|string $signature = null)
 Symfony\AI\Platform\Result\Stream\Delta\CommentaryComplete::getCommentary(): public function getCommentary(): string
+Symfony\AI\Platform\Result\Stream\Delta\CommentaryComplete::getSignature(): public function getSignature(): null|string
 Symfony\AI\Platform\Result\Stream\Delta\CommentaryDelta: final class implements Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface, Stringable
 Symfony\AI\Platform\Result\Stream\Delta\CommentaryDelta::__construct(): public function __construct(string $commentary)
 Symfony\AI\Platform\Result\Stream\Delta\CommentaryDelta::__toString(): public function __toString(): string

@@ -20,11 +20,17 @@ final class CommentaryComplete implements DeltaInterface
 {
     public function __construct(
         private readonly string $commentary,
+        private readonly ?string $signature = null,
     ) {
     }
 
     public function getCommentary(): string
     {
         return $this->commentary;
+    }
+
+    public function getSignature(): ?string
+    {
+        return $this->signature;
     }
 }
