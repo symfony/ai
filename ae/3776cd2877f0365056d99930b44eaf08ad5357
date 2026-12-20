@@ -1,0 +1,11 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-20T11:45:31Z
+
+Thanks @lazerg for working on this - with #2915 we reworked the foundation on top of symfony/json-schema, so the type part is solved already. The constraint part is still valid tho: `Count` on a map still gives `minItems`/`maxItems` and `All` is dropped. Could you please rebase and move that part onto `ValidatorConstraintsEnricher`? The issue reference needs an update then as well, since #2985 is solved.
+
+---------------------------------------------------------------------------
+
+by lazerg at 2026-12-20T12:15:04Z
+
+Rebased and moved the constraint part onto `ValidatorConstraintsEnricher`. The type part is dropped and the issue reference is updated.
