@@ -71,7 +71,8 @@ final class ValidatorConstraintsEnricherTest extends TestCase
         yield 'All, map without value schema' => ['all', ['type' => 'object'], ['type' => 'object']];
         yield 'All, array shape' => ['all', ['type' => 'object', 'properties' => ['a' => ['type' => 'string']], 'additionalProperties' => false], ['type' => 'object', 'properties' => ['a' => ['type' => 'string']], 'additionalProperties' => false]];
         yield 'All, non-array type' => ['all', ['type' => 'string'], ['type' => 'string']];
-        yield 'Blank string' => ['blankString', ['type' => 'string'], ['type' => 'string', 'nullable' => true, 'maxLength' => 0]];
+        yield 'Blank string' => ['blankString', ['type' => 'string'], ['type' => 'string', 'maxLength' => 0]];
+        yield 'Blank nullable string' => ['blankString', ['type' => ['string', 'null']], ['type' => ['string', 'null'], 'maxLength' => 0]];
         yield 'Cidr' => ['cidr', null, ['description' => 'Any IP address.']];
         yield 'Collection' => ['collection', null, ['type' => 'object', 'properties' => ['a' => ['const' => 'hello'], 'b' => ['const' => 5]], 'required' => ['a', 'b']]];
         yield 'Collection, non-object type ' => ['collection', ['type' => 'array'], ['type' => 'array']];
@@ -101,9 +102,15 @@ final class ValidatorConstraintsEnricherTest extends TestCase
         yield 'LessThan' => ['lessThanNumber', null, ['exclusiveMaximum' => 50]];
         yield 'Negative' => ['strictlyNegativeNumber', null, ['exclusiveMaximum' => 0]];
         yield 'Negative or zero' => ['negativeNumber', null, ['maximum' => 0]];
-        yield 'NotBlank string' => ['notBlankString', ['type' => 'string'], ['type' => 'string', 'nullable' => false, 'minLength' => 1]];
-        yield 'NotNull nullable false' => ['notNull', null, ['nullable' => false]];
-        yield 'NotNull with null type' => ['notNull', ['type' => ['string', 'null']], ['type' => 'string', 'nullable' => false]];
+        yield 'NotBlank string' => ['notBlankString', ['type' => 'string'], ['type' => 'string', 'minLength' => 1]];
+        yield 'NotBlank nullable string' => ['notBlankString', ['type' => ['string', 'null']], ['type' => 'string', 'minLength' => 1]];
+        yield 'NotBlank allowNull' => ['notBlankAllowNull', ['type' => ['string', 'null']], ['type' => ['string', 'null'], 'minLength' => 1]];
+        yield 'NotBlank without type' => ['notBlankString', null, ['not' => ['enum' => [null]]]];
+        yield 'NotNull without type' => ['notNull', null, ['not' => ['enum' => [null]]]];
+        yield 'NotNull with null type' => ['notNull', ['type' => ['string', 'null']], ['type' => 'string']];
+        yield 'NotNull with null only type' => ['notNull', ['type' => 'null'], ['enum' => []]];
+        yield 'NotNull with nullable enum' => ['notNull', ['type' => ['string', 'null'], 'enum' => ['a', 'b', null]], ['type' => 'string', 'enum' => ['a', 'b']]];
+        yield 'NotNull with anyOf' => ['notNull', ['anyOf' => [['$ref' => '#/$defs/Foo'], ['type' => 'null']]], ['anyOf' => [['$ref' => '#/$defs/Foo']]]];
         yield 'NotEqualTo' => ['notEqualTo', null, ['not' => ['enum' => ['bar']]]];
         yield 'Numeric range' => ['numberRange', null, ['multipleOf' => 3, 'exclusiveMinimum' => 10, 'maximum' => 100]];
         yield 'Positive' => ['positiveNumber', null, ['exclusiveMinimum' => 0]];

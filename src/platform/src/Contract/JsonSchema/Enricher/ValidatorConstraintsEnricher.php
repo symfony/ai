@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Contract\JsonSchema\Enricher;
 
 use Symfony\AI\Platform\Contract\JsonSchema\Factory;
 use Symfony\Component\JsonSchema\Configuration;
+use Symfony\Component\JsonSchema\DialectKeywords;
 use Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchema;
 use Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchemaEnricherInterface;
 use Symfony\Component\JsonSchema\SchemaDocument;
@@ -139,12 +140,12 @@ final class ValidatorConstraintsEnricher implements PropertySchemaEnricherInterf
 
     /**
      * @param JsonSchema|array<string, mixed>|null $schema
-     *
-     * @param-out JsonSchema|array<string, mixed> $schema
      */
     private function describeNotBlank(?array &$schema, Assert\NotBlank $constraint): void
     {
-        $schema['nullable'] = $constraint->allowNull;
+        if (!$constraint->allowNull) {
+            $this->describeNotNull($schema);
+        }
 
         if ($this->containsType($schema, 'string')) {
             $schema['minLength'] = 1;
@@ -161,13 +162,9 @@ final class ValidatorConstraintsEnricher implements PropertySchemaEnricherInterf
 
     /**
      * @param JsonSchema|array<string, mixed>|null $schema
-     *
-     * @param-out JsonSchema|array<string, mixed> $schema
      */
     private function describeBlank(?array &$schema): void
     {
-        $schema['nullable'] = true;
-
         if ($this->containsType($schema, 'string')) {
             $schema['maxLength'] = 0;
         }
@@ -664,17 +661,7 @@ final class ValidatorConstraintsEnricher implements PropertySchemaEnricherInterf
      */
     private function describeNotNull(?array &$schema): void
     {
-        $schema['nullable'] = false;
-
-        if (\in_array($schema['type'] ?? null, ['null', ['null']], true)) {
-            unset($schema['type']);
-        } elseif (\in_array('null', (array) ($schema['type'] ?? []), true)) {
-            $schema['type'] = array_values(array_filter($schema['type'], static fn ($item) => 'null' !== $item));
-
-            if (1 === \count($schema['type'])) {
-                [$schema['type']] = $schema['type'];
-            }
-        }
+        $schema = DialectKeywords::withoutNull($schema ?? []);
     }
 
     /**
