@@ -324,7 +324,7 @@ final class Runner
     }
 
     /**
-     * Rejects calls of registered tools the tools option did not allow, unknown names are left to the toolbox.
+     * Rejects calls of tools the tools option did not allow, whether the toolbox knows them or not.
      *
      * @param list<ToolCall>    $toolCalls
      * @param list<string>|null $allowedTools
@@ -335,11 +335,8 @@ final class Runner
             return;
         }
 
-        // listed again, since the tools of a toolbox can change during a run
-        $registeredTools = array_map(static fn (Tool $tool): string => $tool->getName(), $this->toolbox->getTools());
-
         foreach ($toolCalls as $toolCall) {
-            if (\in_array($toolCall->getName(), $registeredTools, true) && !\in_array($toolCall->getName(), $allowedTools, true)) {
+            if (!\in_array($toolCall->getName(), $allowedTools, true)) {
                 throw ToolNotFoundException::notFoundForToolCall($toolCall);
             }
         }
