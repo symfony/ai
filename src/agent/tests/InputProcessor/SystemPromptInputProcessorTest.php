@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Tests\InputProcessor;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Input;
 use Symfony\AI\Agent\InputProcessor\SystemPromptInputProcessor;
@@ -236,6 +237,94 @@ final class SystemPromptInputProcessorTest extends TestCase
             PROMPT, $messages[0]->getContent());
     }
 
+    public function testIncludeOnlyToolDefinitionsAllowedByTheToolsOption()
+    {
+        $processor = new SystemPromptInputProcessor('This is a system prompt', $this->createToolbox());
+
+        $input = new Input('gpt-4o', new MessageBag(Message::ofUser('This is a user message')), ['tools' => ['tool_required_params']]);
+        $processor->processInput($input);
+
+        $this->assertSame(<<<PROMPT
+            This is a system prompt
+
+            # Tools
+
+            The following tools are available to assist you in completing the user's request:
+
+            ## tool_required_params
+            A tool with required parameters
+            PROMPT, $input->getMessageBag()->getSystemMessage()?->getContent());
+    }
+
+    public function testIncludeOnlyToolDefinitionsAllowedByTheToolsOptionNextToServerTools()
+    {
+        $processor = new SystemPromptInputProcessor('This is a system prompt', $this->createToolbox());
+
+        $input = new Input('gpt-4o', new MessageBag(Message::ofUser('This is a user message')), ['tools' => [['type' => 'web_search'], 'tool_no_params']]);
+        $processor->processInput($input);
+
+        $this->assertSame(<<<PROMPT
+            This is a system prompt
+
+            # Tools
+
+            The following tools are available to assist you in completing the user's request:
+
+            ## tool_no_params
+            A tool without parameters
+            PROMPT, $input->getMessageBag()->getSystemMessage()?->getContent());
+    }
+
+    public function testIncludeAllToolDefinitionsWithOnlyServerToolsInTheToolsOption()
+    {
+        $processor = new SystemPromptInputProcessor('This is a system prompt', $this->createToolbox());
+
+        $input = new Input('gpt-4o', new MessageBag(Message::ofUser('This is a user message')), ['tools' => [['type' => 'web_search']]]);
+        $processor->processInput($input);
+
+        $this->assertSame(<<<PROMPT
+            This is a system prompt
+
+            # Tools
+
+            The following tools are available to assist you in completing the user's request:
+
+            ## tool_no_params
+            A tool without parameters
+
+            ## tool_required_params
+            A tool with required parameters
+            PROMPT, $input->getMessageBag()->getSystemMessage()?->getContent());
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    #[TestWith([['tools' => []]])]
+    #[TestWith([['tools' => ['unknown_tool']]])]
+    public function testDoesNotIncludeToolsIfTheToolsOptionAllowsNone(array $options)
+    {
+        $processor = new SystemPromptInputProcessor('This is a system prompt', $this->createToolbox());
+
+        $input = new Input('gpt-4o', new MessageBag(Message::ofUser('This is a user message')), $options);
+        $processor->processInput($input);
+
+        $this->assertSame('This is a system prompt', $input->getMessageBag()->getSystemMessage()?->getContent());
+    }
+
+    public function testIncludeOnlyToolDefinitionsAllowedByTheToolsOptionInTemplatePrompt()
+    {
+        $processor = new SystemPromptInputProcessor(Template::string('Hello {name}!'), $this->createToolbox());
+
+        $input = new Input('gpt-4o', new MessageBag(Message::ofUser('This is a user message')), ['tools' => ['tool_no_params']]);
+        $processor->processInput($input);
+
+        $content = $input->getMessageBag()->getSystemMessage()?->getContent();
+        $this->assertInstanceOf(Template::class, $content);
+        $this->assertStringContainsString('## tool_no_params', $content->getTemplate());
+        $this->assertStringNotContainsString('tool_required_params', $content->getTemplate());
+    }
+
     public function testWithStringableSystemPrompt()
     {
         $processor = new SystemPromptInputProcessor(
@@ -357,6 +446,24 @@ final class SystemPromptInputProcessorTest extends TestCase
         } finally {
             unlink($tempFile);
         }
+    }
+
+    private function createToolbox(): ToolboxInterface
+    {
+        return new class implements ToolboxInterface {
+            public function getTools(): array
+            {
+                return [
+                    new Tool(new ExecutionReference(ToolNoParams::class), 'tool_no_params', 'A tool without parameters', null),
+                    new Tool(new ExecutionReference(ToolRequiredParams::class, 'bar'), 'tool_required_params', 'A tool with required parameters', null),
+                ];
+            }
+
+            public function execute(ToolCall $toolCall): ToolResult
+            {
+                return new ToolResult($toolCall, null);
+            }
+        };
     }
 
     private function getTranslator(): TranslatorInterface
