@@ -280,6 +280,14 @@ Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getResult(): public function g
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getToolResults(): public function getToolResults(): array
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::hasResult(): public function hasResult(): bool
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::setResult(): public function setResult(Symfony\AI\Platform\Result\ResultInterface $result): void
+Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted: final class
+Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::__construct(): public function __construct(array $toolCalls, array $toolResults, array $contents, Symfony\AI\Platform\Message\MessageBag $messages)
+Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::getContent(): public function getContent(Symfony\AI\Platform\Result\ToolCall $toolCall): string
+Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::getContents(): public function getContents(): array
+Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
+Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::getToolCalls(): public function getToolCalls(): array
+Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::getToolResult(): public function getToolResult(Symfony\AI\Platform\Result\ToolCall $toolCall): Symfony\AI\Agent\Toolbox\ToolResult
+Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::setContent(): public function setContent(Symfony\AI\Platform\Result\ToolCall $toolCall, string $content): void
 Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface: interface extends Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException::__construct(): public function __construct(string $message = 'Invalid tool call arguments', int $code = 0, Throwable|null $previous = null, mixed $toolCallResult = null)
