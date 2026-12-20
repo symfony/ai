@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Bridge\Filesystem\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Filesystem\Exception\PathSecurityException;
 use Symfony\AI\Agent\Bridge\Filesystem\PathValidator;
@@ -141,6 +142,59 @@ class PathValidatorTest extends TestCase
         $this->expectExceptionMessage('Extension "txt" is not in the allowed list');
 
         $validator->validateDirectoryContents($this->fixturesPath.'/nested');
+    }
+
+    public function testValidateThrowsOnFileWithoutExtensionWhenAllowedListIsSet()
+    {
+        $validator = new PathValidator($this->fixturesPath, ['txt'], [], []);
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Files without an extension are not in the allowed list.');
+
+        $validator->validate('Makefile', false);
+    }
+
+    public function testValidateAllowsFileWithoutExtensionWithoutAllowedList()
+    {
+        $validator = new PathValidator($this->fixturesPath, [], [], []);
+
+        $this->assertSame(realpath($this->fixturesPath).'/Makefile', $validator->validate('Makefile', false));
+    }
+
+    public function testValidateDirectoryContentsThrowsOnFileWithoutExtensionWhenAllowedListIsSet()
+    {
+        $base = $this->createSandbox();
+        mkdir($base.'/bin');
+        file_put_contents($base.'/bin/console', '');
+
+        $validator = new PathValidator($base, ['txt'], [], []);
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage('Files without an extension are not in the allowed list.');
+
+        $validator->validateDirectoryContents($base.'/bin');
+    }
+
+    #[DataProvider('provideFilenamesEndingWithDotOrSpace')]
+    public function testValidateThrowsOnFilenameEndingWithDotOrSpace(string $filename)
+    {
+        $validator = new PathValidator($this->fixturesPath);
+
+        $this->expectException(PathSecurityException::class);
+        $this->expectExceptionMessage(\sprintf('File name "%s" must not end with a dot or a space.', $filename));
+
+        $validator->validate($filename, false);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideFilenamesEndingWithDotOrSpace(): iterable
+    {
+        yield 'dot' => ['shell.php.'];
+        yield 'space' => ['shell.php '];
+        yield 'dot and space' => ['shell.php. '];
+        yield 'text file' => ['notes.txt.'];
     }
 
     public function testValidateThrowsOnDeniedPattern()
