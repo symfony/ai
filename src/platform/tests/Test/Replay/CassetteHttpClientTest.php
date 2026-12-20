@@ -105,6 +105,56 @@ final class CassetteHttpClientTest extends TestCase
         }
     }
 
+    public function testRecordsIterableMultipartBodyAndReplaysItWithAnotherBoundary()
+    {
+        $sent = null;
+        $realClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$sent): JsonMockResponse {
+            $sent = $options['body'];
+
+            return new JsonMockResponse(['text' => 'hi']);
+        });
+        $recorder = new CassetteHttpClient(new HttpCassette($this->path), $realClient, true);
+
+        $response = $recorder->request('POST', 'https://example.com/v1/speech-to-text', [
+            'headers' => ['Content-Type: multipart/form-data; boundary=NGOU5v2R'],
+            'body' => self::multipartBody('NGOU5v2R', "\x00\xffaudio"),
+        ]);
+        $this->assertSame(['text' => 'hi'], $response->toArray());
+        $this->assertSame(implode('', iterator_to_array(self::multipartBody('NGOU5v2R', "\x00\xffaudio"), false)), $sent);
+
+        $normalized = implode('', iterator_to_array(self::multipartBody('[boundary]', "\x00\xffaudio"), false));
+        $request = json_decode((string) file_get_contents($this->path), true, flags: \JSON_THROW_ON_ERROR)['interactions'][0]['request'];
+        $this->assertSame(\sprintf('[multipart body, %d bytes, xxh128 %s]', \strlen($normalized), hash('xxh128', $normalized)), $request['body']);
+        $this->assertSame(['multipart/form-data; boundary=[boundary]'], $request['headers']['content-type']);
+
+        $replayer = new CassetteHttpClient(new HttpCassette($this->path), null, false);
+        $response = $replayer->request('POST', 'https://example.com/v1/speech-to-text', [
+            'headers' => ['Content-Type: multipart/form-data; boundary=zYfdabFE'],
+            'body' => self::multipartBody('zYfdabFE', "\x00\xffaudio"),
+        ]);
+        $this->assertSame(['text' => 'hi'], $response->toArray());
+    }
+
+    public function testReplayThrowsWhenIterableBodyDiffers()
+    {
+        $realClient = new MockHttpClient(new JsonMockResponse(['text' => 'hi']));
+        $recorder = new CassetteHttpClient(new HttpCassette($this->path), $realClient, true);
+        $recorder->request('POST', 'https://example.com/v1/speech-to-text', [
+            'headers' => ['Content-Type: multipart/form-data; boundary=NGOU5v2R'],
+            'body' => self::multipartBody('NGOU5v2R', "\x00\xffaudio"),
+        ]);
+
+        $replayer = new CassetteHttpClient(new HttpCassette($this->path), null, false);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('body differs');
+
+        $replayer->request('POST', 'https://example.com/v1/speech-to-text', [
+            'headers' => ['Content-Type: multipart/form-data; boundary=NGOU5v2R'],
+            'body' => self::multipartBody('NGOU5v2R', "\x00\xffother"),
+        ]);
+    }
+
     public function testAwsCredentialRequestsBypassRecording()
     {
         $realClient = new MockHttpClient([
@@ -693,5 +743,15 @@ final class CassetteHttpClientTest extends TestCase
             self::REPLAY_RESPONSE,
             $client->request('POST', self::REQUEST_URL, ['json' => [self::INPUT_KEY => 'write to bob@example.com']])->getContent(),
         );
+    }
+
+    /**
+     * @return \Generator<int, string>
+     */
+    private static function multipartBody(string $boundary, string $file): \Generator
+    {
+        yield "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n";
+        yield $file;
+        yield "\r\n--$boundary--\r\n";
     }
 }
