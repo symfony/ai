@@ -1,0 +1,30 @@
+{# The layout of the "How it works" drawer, filled by the template of each demo in how_it_works/ #}
+<section class="drawer-section">
+    <h3>What it shows</h3>
+    {% block what %}{% endblock %}
+</section>
+{% block extra %}{% endblock %}
+<section class="drawer-section">
+    <h3>Built with</h3>
+    <dl class="drawer-parts">{% block parts %}{% endblock %}</dl>
+</section>
+{% if block('transport') is defined %}
+    <section class="drawer-section">
+        <h3>Transport</h3>
+        <p>{{ block('transport') }}</p>
+    </section>
+{% endif %}
+<section class="drawer-section">
+    <h3>Config and code</h3>
+    {% block code %}{% endblock %}
+</section>
+<section class="drawer-section">
+    <h3>Read more</h3>
+    <ul class="drawer-links">
+        {# Profiler route only available in dev #}
+        {% if 'dev' == app.environment %}
+            <li><a href="{{ path('_profiler_open_file', { file: block('source') }) }}">{{ ux_icon('code') }}View source</a></li>
+        {% endif %}
+        {% block docs %}{% endblock %}
+    </ul>
+</section>

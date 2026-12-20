@@ -1,0 +1,45 @@
+{# Turbo Streams the worker publishes via Mercure while it answers, see App\Agents\Speech\Responder #}
+{# Their targets carry the conversation, so an answer still running after a reset does not end up in the next one #}
+
+{% block status_updated %}
+    <turbo-stream action="update" target="speech-status-{{ conversation }}"><template>{{ status }}</template></turbo-stream>
+{% endblock %}
+
+{% block finished %}
+    {% import _self as speech %}
+    <turbo-stream action="replace" target="reply-{{ conversation }}"><template>{{ speech.turn(question, message, true) }}</template></turbo-stream>
+{% endblock %}
+
+{% macro answering(conversation) %}
+    {% import '_message.html.twig' as msg %}
+    <div id="reply-{{ conversation }}" class="speech-message" data-pending>
+        {{ msg.user([{text:'Converting your speech to text ...'}], true) }}
+        <div class="message message-bot">
+            <span class="bot avatar">{{ ux_icon('bot') }}</span>
+            <div class="bot-message loading">
+                <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
+                <i id="speech-status-{{ conversation }}">Listening ...</i>
+            </div>
+        </div>
+        {{ msg.waiting(conversation) }}
+    </div>
+{% endmacro %}
+
+{% macro turn(question, answer, autoplay = false) %}
+    {% import '_message.html.twig' as msg %}
+    {# The id matches the answer Turbo inserted, which the next live render would otherwise keep as a duplicate #}
+    <div id="message-{{ answer.id }}" class="speech-message">
+        {{ msg.user(question.content) }}
+        <div class="message message-bot">
+            <span class="bot avatar">{{ ux_icon('bot') }}</span>
+            <div class="message-stack">
+                {% if answer.metadata.has('speech') %}
+                    <audio class="message-audio" controls {{ autoplay ? 'autoplay' }} src="{{ answer.metadata.get('speech') }}"></audio>
+                {% else %}
+                    <div class="bot-message">{{ answer.asText }}</div>
+                {% endif %}
+                {{ msg.via(answer.metadata.get('tool_calls', [])) }}
+            </div>
+        </div>
+    </div>
+{% endmacro %}

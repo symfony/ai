@@ -1,12 +1,12 @@
 {#
-    Movie detail view for the movie MCP app. App\Movies\MovieApp::showMovie() (the `movie_details` tool)
+    Movie detail view for the movie MCP app. App\Structured\Movies\MovieApp::showMovie() (the `movie_details` tool)
     returns the context; the bundle renders this template into the tool result and drops it into the
     shell's #root container.
 
     "Back" re-submits the shell's search form (`movie_search`); the IMDb link uses `data-open` so the
     host opens it — no JS here.
 
-    Param: movie — App\Movies\Movie or null when the slug did not resolve
+    Param: movie — App\Structured\Movies\Movie or null when the slug did not resolve
 #}
 <button class="back" type="submit" form="movie-search">&larr; Back</button>
 {% if movie is null %}

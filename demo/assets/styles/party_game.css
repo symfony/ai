@@ -2,10 +2,10 @@
  * "Will the AI Buy It?" keeps its own bold, high-contrast look (thick borders, hard
  * shadows, playful pops) instead of the chat bubble styling every other demo page uses,
  * since it is a pass-and-play party game, not a chat. Everything here is scoped under
- * .party-game so it never leaks into the rest of the app.
+ * .party_game, the body class of the mode, so it never leaks into the rest of the app.
  */
 
-.party-game {
+.party_game {
     --party-paper: #fff4dc;
     --party-paper-2: #ffe9b8;
     --party-ink: #1c1633;
@@ -353,7 +353,7 @@
 @keyframes party-fall { to { transform: translateY(110vh) rotate(720deg); opacity: .9; } }
 
 @media (prefers-reduced-motion: reduce) {
-    .party-game *, .party-game *::before, .party-game *::after {
+    .party_game *, .party_game *::before, .party_game *::after {
         animation-duration: .01ms !important;
         transition-duration: .01ms !important;
     }

@@ -1,9 +1,10 @@
 {% set badges = this.badges %}
 {% set vibes = this.vibeLabels %}
-{% set screen = this.screen %}
+{% set game = this.game %}
+{% set screen = game.screen %}
 
-<section class="chat party-game-panel" data-screen="{{ screen }}" {{ attributes.defaults(stimulus_controller('party_game')) }}>
-    {{ include('_chat_header.html.twig', { demo: demos.party_game, reset_label: 'New crew' }) }}
+<section class="chat party-game-panel" data-screen="{{ screen }}" {{ attributes.defaults(stimulus_controller('structured/party_game')) }}>
+    {{ include('_chat_header.html.twig', { group: 'structured', mode: 'party_game', icon: 'gavel', name: 'Will the AI Buy It?', description: 'A party game judged by a decision model', model: 'jev-latest' }) }}
 
     <div id="chat-body" class="chat-body party-game-body">
 
@@ -21,16 +22,16 @@
                 <span class="party-kicker party-grape">Who's playing?</span>
                 <form {{ live_action('addPlayer:prevent') }} class="party-name-row" autocomplete="off">
                     <input class="party-field" name="nameInput" data-model="norender|nameInput" maxlength="20"
-                           placeholder="{{ this.isFull ? 'Table is full (8)' : 'Type a name, press Enter' }}"
-                           {{ this.isFull ? 'disabled' : '' }} aria-label="Player name">
-                    <button class="party-btn party-grape" type="submit" {{ this.isFull ? 'disabled' : '' }}>Add</button>
+                           placeholder="{{ game.isFull ? 'Table is full (8)' : 'Type a name, press Enter' }}"
+                           {{ game.isFull ? 'disabled' : '' }} aria-label="Player name">
+                    <button class="party-btn party-grape" type="submit" {{ game.isFull ? 'disabled' : '' }}>Add</button>
                 </form>
                 {% if this.nameError %}<p class="party-hint party-error-text">{{ this.nameError }}</p>{% endif %}
                 <div class="party-chips">
-                    {% if this.players is empty %}
+                    {% if game.players is empty %}
                         <span class="party-muted">2 to 8 players. Add at least two.</span>
                     {% endif %}
-                    {% for player in this.players %}
+                    {% for player in game.players %}
                         <span class="party-chip" data-color="{{ loop.index0 % 8 }}">
                             {{ player }}
                             <button type="button" {{ live_action('removePlayer', { name: player }) }} aria-label="Remove {{ player }}">&times;</button>
@@ -40,27 +41,27 @@
                 <span class="party-label">How many rounds?</span>
                 <div class="party-seg" role="group" aria-label="Rounds">
                     {% for n in [3, 5, 7] %}
-                        <button type="button" {{ live_action('setRounds', { rounds: n }) }} aria-pressed="{{ this.totalRounds == n ? 'true' : 'false' }}">{{ n }}</button>
+                        <button type="button" {{ live_action('setRounds', { rounds: n }) }} aria-pressed="{{ game.totalRounds == n ? 'true' : 'false' }}">{{ n }}</button>
                     {% endfor %}
                 </div>
                 <div class="party-actions">
-                    <button class="party-btn party-hot" {{ live_action('startGame') }} {{ this.canStart ? '' : 'disabled' }}>
-                        {{ this.canStart ? 'Start the show' : 'Need at least 2 players' }}
+                    <button class="party-btn party-hot" {{ live_action('startGame') }} {{ game.canStart ? '' : 'disabled' }}>
+                        {{ game.canStart ? 'Start the show' : 'Need at least 2 players' }}
                     </button>
                 </div>
             </div>
         {% endif %}
 
         {% if screen == 'round-intro' %}
-            {% set prompt = this.prompt %}
+            {% set prompt = game.prompt %}
             <div class="party-card">
-                <span class="party-kicker">Round {{ this.round }} of {{ this.totalRounds }}</span>
+                <span class="party-kicker">Round {{ game.round }} of {{ game.totalRounds }}</span>
                 <span class="party-kicker party-hot" style="margin-left:6px">{{ prompt.category }}</span>
                 <p class="party-prompt-text">{{ prompt.text }}</p>
                 <p class="party-hint">Read it out loud. Then pass the device around. Answer in any language. The judge reads everything.</p>
-                <p class="party-hint">Order this round: {{ this.order|join(' → ') }}</p>
+                <p class="party-hint">Order this round: {{ game.order|join(' → ') }}</p>
                 <div class="party-actions">
-                    <button class="party-btn party-mint" {{ live_action('beginPassing') }}>Pass to {{ this.order[0] }}</button>
+                    <button class="party-btn party-mint" {{ live_action('beginPassing') }}>Pass to {{ game.order[0] }}</button>
                 </div>
             </div>
         {% endif %}
@@ -68,48 +69,32 @@
         {% if screen == 'handoff' %}
             <div class="party-card party-handoff">
                 <span class="party-big-emoji">📱</span>
-                <h2>Pass the device to <span class="party-who">{{ this.currentPlayer }}</span></h2>
+                <h2>Pass the device to <span class="party-who">{{ game.currentPlayer }}</span></h2>
                 <p>Everyone else: eyes on the ceiling.</p>
                 <span class="party-eyes-off">🙈 Answers stay secret until the reveal</span>
                 <div class="party-actions">
-                    <button class="party-btn party-hot" {{ live_action('imHere') }}>I'm {{ this.currentPlayer }}, show me</button>
+                    <button class="party-btn party-hot" {{ live_action('imHere') }}>I'm {{ game.currentPlayer }}, show me</button>
                 </div>
             </div>
         {% endif %}
 
         {% if screen == 'input' %}
-            {% set prompt = this.prompt %}
-            <div class="party-card" data-loading="action(submitAnswer)|action(voiceConfirm)|action(retryJudging)|hide">
-                <span class="party-kicker party-grape">{{ this.currentPlayer }}, make your case</span>
+            {% set prompt = game.prompt %}
+            <div class="party-card" data-loading="action(submitAnswer)|action(retryJudging)|hide">
+                <span class="party-kicker party-grape">{{ game.currentPlayer }}, make your case</span>
                 <div class="party-prompt-mini"><strong>{{ prompt.text }}</strong></div>
 
-                {% if this.voicePhase == 'confirm' %}
-                    <p class="party-voice-heard">&ldquo;{{ this.voiceText }}&rdquo;{% if this.voiceUnedited %} <span class="party-tag-unedited">(unedited)</span>{% endif %}</p>
-                    {% if this.voiceUnedited %}
-                        <p class="party-hint">Could not clean it up ({{ this.voiceError ?? 'unknown error' }}). Showing the raw transcript instead.</p>
-                    {% endif %}
-                    <div class="party-actions party-actions-row">
-                        <button class="party-btn party-hot" {{ live_action('voiceConfirm') }}>Confirm</button>
-                        <button class="party-btn party-mint" {{ live_action('voiceEdit') }}>Edit</button>
-                        <button class="party-btn party-ghost" {{ live_action('voiceRerecord') }}>Re-record</button>
+                <form {{ live_action('submitAnswer:prevent') }}>
+                    <textarea class="party-field" id="party-answer" name="answerInput" data-model="norender|answerInput" maxlength="600"
+                              placeholder="Go on, convince the judge..." aria-label="Your answer" required>{{ this.answerInput }}</textarea>
+                    <p class="party-hint"><span id="party-answer-count">0</span>/600 · Ctrl/Cmd + Enter to submit</p>
+                    <div class="party-actions">
+                        <button class="party-btn party-hot" type="submit">Lock it in</button>
                     </div>
-                {% else %}
-                    <form {{ live_action('submitAnswer:prevent') }}>
-                        <textarea class="party-field" id="party-answer" name="answerInput" data-model="norender|answerInput" maxlength="600"
-                                  placeholder="Go on, convince the judge..." aria-label="Your answer" required>{{ this.answerInput }}</textarea>
-                        <p class="party-hint"><span id="party-answer-count">0</span>/600 · Ctrl/Cmd + Enter to submit</p>
-                        <div class="party-voice-row" data-party-game-target="voiceRow">
-                            <button type="button" class="party-btn party-mint party-btn-small" id="party-mic-btn" aria-pressed="false">🎙️ Speak instead</button>
-                            <span class="party-hint" id="party-voice-status">{{ this.voiceError }}</span>
-                        </div>
-                        <div class="party-actions">
-                            <button class="party-btn party-hot" type="submit">Lock it in</button>
-                        </div>
-                    </form>
-                {% endif %}
-                <p class="party-hint">Turn {{ this.turn + 1 }} of {{ this.order|length }}. Nothing you type is shown to the others until the judge speaks.</p>
+                </form>
+                <p class="party-hint">Turn {{ game.turn + 1 }} of {{ game.order|length }}. Nothing you type is shown to the others until the judge speaks.</p>
             </div>
-            <div class="party-card party-judging" data-loading="action(submitAnswer)|action(voiceConfirm)|action(retryJudging)|show">
+            <div class="party-card party-judging" data-loading="action(submitAnswer)|action(retryJudging)|show">
                 <span class="party-judge-emoji">🧑‍⚖️</span>
                 <h2>The judge is deliberating<span class="party-dots"></span></h2>
                 <div class="party-progress"><div style="width:100%"></div></div>
@@ -120,9 +105,9 @@
             <div class="party-card party-judging">
                 <span class="party-judge-emoji">🧑‍⚖️</span>
                 <h2>The judge is deliberating<span class="party-dots"></span></h2>
-                <p class="party-muted">Reading {{ this.answers|length }} answers. Four questions each: believable, creative, chaotic, and what's the vibe.</p>
-                {% if this.error %}
-                    <div class="party-error-box"><strong>Objection!</strong> {{ this.error }}</div>
+                <p class="party-muted">Reading {{ game.answers|length }} answers. Four questions each: believable, creative, chaotic, and what's the vibe.</p>
+                {% if game.error %}
+                    <div class="party-error-box"><strong>Objection!</strong> {{ game.error }}</div>
                     <div class="party-actions"><button class="party-btn party-mint" {{ live_action('retryJudging') }}>Ask the judge again</button></div>
                 {% else %}
                     <div class="party-progress"><div style="width:100%"></div></div>
@@ -131,16 +116,16 @@
         {% endif %}
 
         {% if screen == 'reveal' %}
-            {% set v = this.verdicts[this.revealIndex] %}
+            {% set v = game.verdicts[game.revealIndex] %}
             <div class="party-card" id="party-reveal-card"
-                 data-player="{{ v.player }}" data-index="{{ this.revealIndex }}"
+                 data-player="{{ v.player }}" data-index="{{ game.revealIndex }}"
                  data-convincing="{{ v.convincing }}" data-verdict="{{ v.verdict }}"
                  data-creativity="{{ v.creativity }}" data-creativity-level="{{ v.creativityLevel }}"
                  data-chaos="{{ v.chaos }}" data-chaos-level="{{ v.chaosLevel }}"
                  data-vibe="{{ vibes[v.vibe] ?? v.vibe }}">
                 <div class="party-reveal-head">
                     <span class="party-kicker">Verdict</span>
-                    <span class="party-reveal-count">{{ this.revealIndex + 1 }} / {{ this.verdicts|length }}</span>
+                    <span class="party-reveal-count">{{ game.revealIndex + 1 }} / {{ game.verdicts|length }}</span>
                 </div>
                 <div class="party-speaker">
                     <span class="party-avatar party-chip" data-color="{{ this.colorFor(v.player) }}" style="padding:0;border-radius:50%">{{ v.player|slice(0, 1)|upper }}</span>
@@ -169,8 +154,8 @@
                 </div>
                 <span class="party-vibe" id="party-vibe"></span>
                 <div class="party-next-zone" id="party-next-zone">
-                    {% if this.revealIndex < this.verdicts|length - 1 %}
-                        <button class="party-btn party-mint" {{ live_action('advanceReveal') }}>Next up: {{ this.verdicts[this.revealIndex + 1].player }}</button>
+                    {% if game.revealIndex < game.verdicts|length - 1 %}
+                        <button class="party-btn party-mint" {{ live_action('advanceReveal') }}>Next up: {{ game.verdicts[game.revealIndex + 1].player }}</button>
                     {% else %}
                         <button class="party-btn party-hot" {{ live_action('advanceReveal') }}>Hand out the badges</button>
                     {% endif %}
@@ -204,9 +189,9 @@
         {% endif %}
 
         {% if screen == 'round-summary' %}
-            {% set awards = this.lastAwards %}
+            {% set awards = game.lastAwards %}
             <div class="party-card">
-                <span class="party-kicker party-hot">Round {{ this.round }} badges</span>
+                <span class="party-kicker party-hot">Round {{ game.round }} badges</span>
                 <h2 class="party-summary-title">The jury has spoken</h2>
                 <div class="party-badge-grid">
                     {% for key, badge in badges %}
@@ -243,25 +228,25 @@
                 <span class="party-kicker">Standings</span>
                 {% include 'components/_party_game_tally.html.twig' with { rows: this.tallyRows, highlight: true } %}
                 <div class="party-actions">
-                    <button class="party-btn {{ this.round >= this.totalRounds ? 'party-hot' : 'party-mint' }}" {{ live_action('nextRound') }}>
-                        {{ this.round >= this.totalRounds ? 'Crown the champion' : 'Round ' ~ (this.round + 1) ~ ': next scenario' }}
+                    <button class="party-btn {{ game.round >= game.totalRounds ? 'party-hot' : 'party-mint' }}" {{ live_action('nextRound') }}>
+                        {{ game.round >= game.totalRounds ? 'Crown the champion' : 'Round ' ~ (game.round + 1) ~ ': next scenario' }}
                     </button>
                 </div>
-                {% if this.round < this.totalRounds %}
+                {% if game.round < game.totalRounds %}
                     <button class="party-link-btn" {{ live_action('endNow') }}>End the game now and see the results</button>
                 {% endif %}
             </div>
         {% endif %}
 
         {% if screen == 'final' %}
-            {% set champs = this.champions %}
+            {% set champs = game.champions %}
             {% set shared = champs|length > 1 %}
             <div class="party-card party-final-hero">
                 <span class="party-crown">👑</span>
                 <span class="party-kicker party-grape">{{ shared ? "It's a tie" : 'Your champion' }}</span>
                 <h2 class="party-winner">{{ champs|map(c => c.player)|join(' & ') }}</h2>
-                <span class="party-title">{{ shared ? 'Co-Champions of Chaos' : this.titleFor(champs[0].tally) }}</span>
-                <p>{{ champs[0].total }} badge{{ champs[0].total == 1 ? '' : 's' }} over {{ this.history|length }} round{{ this.history|length == 1 ? '' : 's' }}.</p>
+                <span class="party-title">{{ shared ? 'Co-Champions of Chaos' : game.titleFor(champs[0].tally) }}</span>
+                <p>{{ champs[0].total }} badge{{ champs[0].total == 1 ? '' : 's' }} over {{ game.history|length }} round{{ game.history|length == 1 ? '' : 's' }}.</p>
             </div>
             <div class="party-card">
                 <span class="party-kicker">Final tally</span>
@@ -270,7 +255,7 @@
             </div>
             <div class="party-card">
                 <span class="party-kicker party-mint">Hall of fame</span>
-                {% for h in this.history %}
+                {% for h in game.history %}
                     <p class="party-hof-entry">
                         <strong>R{{ h.round }}:</strong> <span class="party-muted">{{ h.prompt.text }}</span><br>
                         🤝 {{ h.awards.convincing.winners is empty ? 'nobody' : h.awards.convincing.winners|map(w => w.player)|join(' & ') }} ·

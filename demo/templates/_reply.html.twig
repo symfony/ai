@@ -1,0 +1,10 @@
+{# Turbo Streams App\Conversation\ReplyHandler publishes via Mercure for every chat, next to the ones of "<chat>/_reply.html.twig" #}
+
+{% block picked_up %}
+    <turbo-stream action="remove" target="waiting-{{ conversation }}"></turbo-stream>
+{% endblock %}
+
+{% block failed %}
+    {% import '_message.html.twig' as msg %}
+    <turbo-stream action="replace" target="reply-{{ conversation }}"><template>{{ msg.failure(error, 'message-' ~ message.id) }}</template></turbo-stream>
+{% endblock %}

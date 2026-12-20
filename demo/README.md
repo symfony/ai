@@ -50,8 +50,8 @@ Now you should be able to open https://localhost:8000/ in your browser,
 and the chatbot UI should be available for you to start chatting.
 
 `symfony serve` also starts the workers configured in `.symfony.local.yaml`: the Docker environment
-with PostgreSQL and a Mercure hub, and the Messenger worker - the Wikipedia and the movie bot answer in
-that worker and push their progress to the browser via the hub. Without the Symfony CLI, run
+with PostgreSQL and a Mercure hub, and the Messenger worker - the knowledge, movie, MCP,
+speech and image editing demos answer in that worker and push their progress to the browser via the hub. Without the Symfony CLI, run
 `docker compose up -d` and `bin/console messenger:consume async` yourself.
 The updates are public, so every subscriber of the hub receives them - fine for a local demo, but in
 production, publish them as [private updates](https://symfony.com/doc/current/mercure.html#authorization).
@@ -118,7 +118,8 @@ vendor/bin/phpunit --testsuite e2e  # end-to-end tests in a real browser
 ### End-to-End Tests
 
 The `e2e` suite uses [Symfony Panther](https://github.com/symfony/panther) to click through all eleven
-use cases and assert the Symfony AI panel of the profiler for the very request the click triggered.
+use cases and assert the Symfony AI panel of the profiler for the very request that called the agent -
+except for the use cases answered by the Messenger worker, which are asserted on the page only.
 Every test calls an AI platform for real, which costs money and takes time - the suite is therefore
 excluded from the default one, and meant to be run locally.
 
@@ -131,11 +132,11 @@ Next to the setup above, it needs:
   its use case is missing: `OPENAI_API_KEY` for nine of them, `HUGGINGFACE_API_KEY` for the image
   cropping, `MISTRAL_API_KEY` for the document OCR.
 * **ffmpeg** (optional) to convert the audio fixture for the fake microphone of the speech use case.
-* **The Mercure hub** of the Docker environment for the Wikipedia and movie use cases - `WikipediaTest`
-  and `MoviesTest` start their own Messenger worker, since Panther's web server does not.
+* **The Mercure hub** of the Docker environment for the use cases answered by the Messenger worker -
+  their tests start their own worker, since Panther's web server does not.
 
 The blog store does not need to be indexed beforehand: `StoreTest` drives the indexing pipeline
-through the console commands, and `BlogTest` sets the store up and indexes it when it is empty.
+through the console commands.
 `MoviesTest` loads the movie fixtures when the table is empty. All of them skip themselves when the
 database is not running.
 
@@ -145,7 +146,7 @@ the real API keys from `.env.local` itself. Chrome fakes camera and microphone, 
 speech use cases run without a human in front of the screen.
 
 ```shell
-vendor/bin/phpunit --testsuite e2e --filter BlogTest      # a single use case
+vendor/bin/phpunit --testsuite e2e --filter KnowledgeTest # a single use case
 PANTHER_NO_HEADLESS=1 vendor/bin/phpunit --testsuite e2e  # watch the browser
 ```
 
@@ -155,16 +156,26 @@ Screenshots of failing tests are written to `var/error-screenshots/`.
 
 * The chatbot application is a simple and small Symfony 8.2 application.
 * The UI is coupled to a [Twig LiveComponent](https://symfony.com/bundles/ux-live-component/current/index.html), that integrates different `Chat` implementations on top of the user's session.
-* The answer of an agent reaches the browser in one of three ways:
-  * **HTTP response** - most chats call the agent in the live component's request and render its answer.
-  * **Server-sent events** - the Turbo Stream and the recipe bot stream the answer in a second request, as Turbo Streams.
-  * **Mercure** - the Wikipedia bot hands the question to a Messenger worker, which pushes every step of
+* The demos are grouped by what they show, and the bar of every group switches between its modes:
+  * **Knowledge & Context** - one agent answering from the sources you switch on: the Symfony blog (RAG),
+    Wikipedia, YouTube videos found by a keyless search, and documents read with OCR. Every source brings its
+    tools, and each call gets only the tools of the sources switched on.
+  * **Structured Output & Decision** - cooking recipes and movie recommendations as typed PHP objects, a party
+    game judged by a decision model, and comment moderation with the same model.
+  * **Multi-Modal & Vision** - webcam captioning, smart image cropping, and image editing with `gpt-image-2`.
+  * **Multi-Agent & MCP** - a chat drawing its tools from remote MCP servers, and a voice assistant that delegates to
+    the blog, Wikipedia, YouTube, movie and recipe agents as subagents.
+* "How it works" opens a drawer next to every demo, with the components, config and code behind it.
+* The answer of an agent reaches the browser in one of two ways:
+  * **Server-sent events** - the recipe demo streams the recipe in a second request, as Turbo Streams.
+  * **Mercure** - the knowledge demo hands the question to a Messenger worker, which pushes every step of
     its research to the browser via a Mercure hub: the model's commentary on what it is about to look
-    up, each tool call, and the answer as it is written. The movie bot streams its structured answer the
+    up, each tool call, and the answer as it is written. The movie demo streams its structured answer the
     same way, as partial objects: the tool calls of the agent, then the text and the movie cards as they
-    are generated.
-* You can reset the chat context by hitting the `Reset chat` button in the top right corner.
-* You find eleven different usage scenarios in the upper navbar.
+    are generated. The MCP demo pushes the calls of its remote tools and the answer, the speech demo the progress of transcribing, answering
+    and reading the answer out loud, and the image editing demo the edited picture.
+* You can reset the chat context with the `Reset` button in the bar of every demo.
+* You find the four groups in the upper navbar.
 
 ### MCP
 

@@ -1,0 +1,51 @@
+{% import '_message.html.twig' as msg %}
+{% import 'image_edit/_reply.html.twig' as edit %}
+{% set messages = this.messages %}
+
+<section class="chat" {{ attributes.defaults(stimulus_controller('chat', { streamed: '.image-edit-message' })) }}>
+    {{ include('_chat_header.html.twig', { group: 'multimodal', mode: 'image_edit', icon: 'image-edit', name: 'Image Editing', description: 'Edits a picture by instruction, one step on top of the other', model: 'gpt-image-2' }) }}
+    <div id="chat-body" class="chat-body">
+        {# Kept across re-renders, so the connection to the Mercure hub stays open #}
+        <div id="image-edit-stream" data-live-ignore>{{ turbo_stream_from(this.topic) }}</div>
+        {% for message in messages %}
+            {% if message.role.value == 'assistant' %}
+                {{ edit.answer(message) }}
+            {% else %}
+                {{ edit.instruction(message) }}
+            {% endif %}
+        {% else %}
+            <div id="welcome" class="message message-bot">
+                <span class="bot avatar">{{ ux_icon('bot') }}</span>
+                <div class="welcome-content">
+                    <h4>Edit a Picture</h4>
+                    <p>Pick a picture and tell me what to change - then keep going, every edit starts from the previous one.</p>
+                    <div class="image-edit-presets">
+                        {% for preset in this.presets %}
+                            <button type="button" class="image-edit-preset{{ presetId == preset.id ? ' is-selected' }}" title="{{ preset.label }} by {{ preset.author }}" {{ live_action('selectPreset', { id: preset.id }) }}>
+                                <img src="{{ asset('images/samples/' ~ preset.file) }}" alt="{{ preset.label }}">
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+        {% if this.replying %}
+            {{ edit.editing(this.conversationId) }}
+        {% endif %}
+        <div id="loading-message" class="d-none">
+            {{ msg.user([{text:''}]) }}
+        </div>
+    </div>
+    <div class="chat-composer" data-controller="chat-prompt">
+        {% if this.canSubmit %}
+            {{ include('_chat_prompts.html.twig', { prompts: ['Turn it into a watercolor painting', 'Make it look like a winter evening', 'Add a hot air balloon in the sky'] }) }}
+        {% endif %}
+        <form class="chat-form" {{ live_action('submit:prevent') }}>
+            <input id="chat-message" {{ not this.canSubmit ? 'disabled' }}
+                   data-model="norender|message"
+                   type="text" class="chat-input" placeholder="{{ this.canSubmit ? 'Describe the change ...' : 'Pick a picture first ...' }}" autocomplete="off">
+            <span class="chat-hint">↵ send</span>
+            <button class="chat-send" aria-label="Send" {{ not this.canSubmit ? 'disabled' }}>{{ ux_icon('send') }}</button>
+        </form>
+    </div>
+</section>

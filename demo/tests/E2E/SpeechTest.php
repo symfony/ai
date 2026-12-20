@@ -21,8 +21,10 @@ final class SpeechTest extends E2ETestCase
 {
     public function testTalkingToTheBotIsAnsweredWithAudio()
     {
-        $this->visit('/speech');
-        $this->assertSelectorTextContains('#welcome h4', 'Speech Bot');
+        $this->startWorker();
+
+        $this->visit('/agents/speech');
+        $this->assertSelectorTextContains('#welcome h4', 'Talk to the other demos');
 
         $this->click('#micro-start');
         $this->client->waitForVisibility('#micro-stop');
@@ -31,25 +33,16 @@ final class SpeechTest extends E2ETestCase
         sleep(4);
 
         $this->click('#micro-stop');
+
+        // The worker transcribes and answers in the background, Mercure pushes the answer as audio.
         $this->waitForElementCount('#chat-body audio', 1);
+        $this->waitForRemoval('[data-pending]');
 
         // The question is transcribed by the speech-to-text model and shown as user message.
-        $this->assertSelectorExists('#chat-body .user-message');
+        $this->assertNotSame('', $this->textOf('#chat-body .user-message:not(.loading)'));
 
         // The answer of the agent is converted to speech, and played back as audio element.
         $this->assertSelectorExists('#chat-body audio[src^="data:audio"]');
-
-        $panel = $this->openAiPanel(platformCalls: 3);
-
-        // Transcription, the agent itself, and the text-to-speech conversion of its answer.
-        $panel->assertMetrics(platformCalls: 3, tools: 3);
-
-        $panel->assertPlatformCall('whisper-1', tokenUsage: false);
-        $panel->assertPlatformCall('gpt-6-luna');
-        $panel->assertPlatformCall('gpt-4o-mini-tts', tokenUsage: false);
-
-        // The blog agent is registered as subagent, next to the clock tool.
-        $panel->assertToolRegistered('symfony_blog');
     }
 
     protected function requiredApiKeys(): array

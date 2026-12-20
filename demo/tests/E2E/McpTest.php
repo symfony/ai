@@ -18,24 +18,22 @@ final class McpTest extends E2ETestCase
 {
     public function testTheAgentAnswersWithToolsOfARemoteMcpServer()
     {
-        $this->visit('/mcp');
+        $this->startWorker();
+
+        $this->visit('/agents/mcp');
         $this->assertSelectorTextContains('#welcome h4', 'Remote MCP Servers');
 
         // The weather server needs no exact identifier looked up first.
         $this->chat('What is the weather in Berlin right now?');
 
+        // The worker answers in the background, and Mercure pushes every call of a remote tool while it runs.
+        $this->waitForElementCount('[id^="mcp-tool-calls-"] .research-step-tool');
+
         // The agent knows nothing on its own, so an answer means the remote tool ran.
         $this->assertStringContainsString('Berlin', $this->waitForBotMessage());
 
-        $panel = $this->openAiPanel(platformCalls: 2);
-
-        $panel->assertMetrics(platformCalls: 2, toolCalls: 1);
-        $panel->assertPlatformCall('gpt-6-luna');
-
-        // One well-known tool per server: all three feed the same agent.
-        $panel->assertToolRegistered('weather_get_weather');
-        $panel->assertToolRegistered('transit_get_station_predictions');
-        $panel->assertToolRegistered('livescore_get_live_scores');
+        // The answer is grounded in the weather server, whose tools carry its prefix.
+        $this->assertStringContainsString('weather_', $this->textOf('#chat-body .research-log .research-step-tool'));
     }
 
     protected function requiredApiKeys(): array

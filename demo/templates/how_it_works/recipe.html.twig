@@ -1,0 +1,30 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Structured/Recipe/Chat.php' %}
+
+{% block what %}
+    <p>The agent answers with a <code>Recipe</code> PHP object. The model streams it as JSON, and the page shows every partial object. This way, the recipe card fills in field by field.</p>
+{% endblock %}
+
+{% block parts %}
+    <dt>'response_format' => Recipe::class</dt><dd>Creates a JSON schema from the class and maps the streamed JSON to <code>Recipe</code> objects</dd>
+    <dt>$execution->asStreamedObject()</dt><dd>Yields a more complete <code>Recipe</code> for every new part of the answer</dd>
+    <dt>App\Structured\Recipe\Data\Recipe</dt><dd>Name, duration, level, diet, ingredients and steps. <code>#[Schema]</code> limits the duration to 5-240 minutes, and the level and diet to fixed values</dd>
+{% endblock %}
+
+{% block transport %}<span class="drawer-badge">SSE</span> One request streams one object, so a Server-Sent Events response is enough. A <code>&lt;turbo-stream-source&gt;</code> opens it, and every partial recipe arrives as a Turbo Stream.{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>src/Structured/Recipe/Chat.php</span><code>$execution = $this->agent->call($messages, [
+    'stream' => true,
+    'response_format' => Recipe::class,
+]);
+
+foreach ($execution->asStreamedObject() as $recipe) {
+    yield $recipe; // more complete each time
+}</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Platform: structured output', path: 'components/platform.rst' }) }}
+{% endblock %}

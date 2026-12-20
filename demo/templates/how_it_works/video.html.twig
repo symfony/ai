@@ -1,0 +1,30 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Multimodal/Video/TwigComponent.php' %}
+
+{% block what %}
+    <p>When you send an instruction, the page takes a frame from your webcam. The frame and the instruction go to a vision model in one call, and the model answers with a caption.</p>
+{% endblock %}
+
+{% block parts %}
+    <dt>multimodal/video_controller.js</dt><dd>A Stimulus controller that takes the frame as a JPEG data URL and calls the live action</dd>
+    <dt>Image::fromDataUrl()</dt><dd>Adds the frame to the user message as image content</dd>
+    <dt>PlatformInterface::invoke()</dt><dd>Calls the model directly, without an agent, conversation history or tools</dd>
+{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>src/Multimodal/Video/TwigComponent.php</span><code>$messageBag = new MessageBag(
+    Message::forSystem('You are a video captioning assistant. ...'),
+    Message::ofUser($this->instruction, Image::fromDataUrl($this->image)),
+);
+
+$result = $this->platform->invoke('gpt-6-luna', $messageBag, [
+    'max_output_tokens' => 100,
+]);
+
+$this->caption = $result->asText();</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Platform: image processing', path: 'components/platform.rst' }) }}
+{% endblock %}

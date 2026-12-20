@@ -1,0 +1,26 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Multimodal/Crop/Analyzer.php' %}
+
+{% block what %}
+    <p>An object detection model finds the objects in your picture. The demo then crops the picture around them in the ratio you choose and scales it to the width you choose.</p>
+{% endblock %}
+
+{% block parts %}
+    <dt>facebook/detr-resnet-50</dt><dd>An object detection model on Hugging Face. It returns a label, a score and a box for each object.</dd>
+    <dt>App\Multimodal\Crop\Analyzer</dt><dd>Keeps the objects with a score of at least 0.5 and returns the box around all of them</dd>
+    <dt>App\Multimodal\Crop\Image\Calculator</dt><dd>Computes the smallest crop in the chosen ratio that contains this box and stays inside the picture</dd>
+    <dt>App\Multimodal\Crop\Image\Resampler</dt><dd>Crops and scales the picture with GD</dd>
+{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>src/Multimodal/Crop/Analyzer.php</span><code>$result = $this->platform->invoke(
+    'facebook/detr-resnet-50',
+    Image::fromDataUrl($imageData),
+)->asObject();</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Platform', path: 'components/platform.rst' }) }}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Hugging Face', path: 'components/platform/huggingface.rst' }) }}
+{% endblock %}

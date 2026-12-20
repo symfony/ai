@@ -14,7 +14,7 @@
         {% if movie.director %}
             <p class="card-text text-muted mb-2">
                 <strong>Director:</strong>
-                <button type="button" class="movie-name" title="Ask for movies of {{ movie.director }}" data-action="movies#ask" data-movies-prompt-param="{{ movie.director }}">{{ movie.director }}</button>
+                <button type="button" class="movie-name" title="Ask for movies of {{ movie.director }}" data-action="chat-prompt#send" data-chat-prompt-text-param="{{ movie.director }}">{{ movie.director }}</button>
             </p>
         {% endif %}
         {% if movie.plot|length > 0 %}
@@ -30,7 +30,7 @@
             <ul class="cast-badges list-unstyled mb-0">
                 {% for member in movie.cast %}
                     <li class="cast-badge">
-                        <button type="button" class="movie-name cast-badge-actor" title="Ask for movies with {{ member.name }}" data-action="movies#ask" data-movies-prompt-param="{{ member.name }}">{{ member.name }}</button>
+                        <button type="button" class="movie-name cast-badge-actor" title="Ask for movies with {{ member.name }}" data-action="chat-prompt#send" data-chat-prompt-text-param="{{ member.name }}">{{ member.name }}</button>
                         <span class="cast-badge-role">{{ member.role }}</span>
                     </li>
                 {% endfor %}

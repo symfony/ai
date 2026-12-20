@@ -38,7 +38,9 @@ final class StreamTargetsTest extends TestCase
         $twig = new Environment(new FilesystemLoader(__DIR__.'/../templates'), ['strict_variables' => true]);
         $twig->addFunction(new TwigFunction('ux_icon', static fn (string $name): string => ''));
         $twig->addFunction(new TwigFunction('live_action', static fn (string $name, array $arguments = []): string => ''));
+        $twig->addFunction(new TwigFunction('path', static fn (string $name, array $parameters = []): string => '/'.$name));
         $twig->addFilter(new TwigFilter('markdown_to_html', static fn (string $markdown): string => $markdown));
+        $twig->addFunction(new TwigFunction('movie_suggestions', static fn (iterable $suggestions): array => []));
 
         $page = $twig->createTemplate(\sprintf("{%% import '%s' as bot %%}{{ bot.%s(conversation) }}", $template, $placeholder));
         $current = $page->render(['conversation' => 'current']);
@@ -66,20 +68,37 @@ final class StreamTargetsTest extends TestCase
     {
         $commentary = ['type' => 'commentary', 'text' => 'Searching'];
         $message = Message::ofAssistant('Done.');
+        $question = Message::ofUser('Hello');
 
-        yield 'Movies' => ['movies/_answer.html.twig', 'answering', [
+        yield 'Movies' => ['movies/_reply.html.twig', 'answering', [
             ['step_added', ['step' => $commentary]],
             ['step_added', ['step' => ['type' => 'tool', 'name' => 'movie_search', 'arguments' => ['query' => 'dreams']]]],
             ['step_updated', ['step' => $commentary]],
             ['answer_updated', ['answer' => 'Do', 'suggestions' => []]],
-            ['finished', ['message' => $message, 'suggestions' => []]],
+            ['finished', ['message' => $message, 'question' => $question]],
         ]];
 
-        yield 'Wikipedia' => ['wikipedia/_research.html.twig', 'researching', [
+        yield 'Knowledge' => ['knowledge/_reply.html.twig', 'researching', [
             ['step_added', ['step' => $commentary, 'index' => 0]],
+            ['step_added', ['step' => ['type' => 'tool', 'text' => 'Searching', 'source' => 'youtube'], 'index' => 1]],
             ['step_updated', ['step' => $commentary, 'index' => 0]],
             ['answer_updated', ['answer' => 'Do']],
-            ['finished', ['message' => $message]],
+            ['finished', ['message' => $message, 'question' => $question]],
+        ]];
+
+        yield 'MCP' => ['mcp/_reply.html.twig', 'answering', [
+            ['tool_called', ['tool' => 'weather_get_weather']],
+            ['answer_updated', ['answer' => 'Do']],
+            ['finished', ['message' => $message, 'question' => $question]],
+        ]];
+
+        yield 'Speech' => ['speech/_reply.html.twig', 'answering', [
+            ['status_updated', ['status' => 'Answering']],
+            ['finished', ['message' => $message, 'question' => $question]],
+        ]];
+
+        yield 'Image editing' => ['image_edit/_reply.html.twig', 'editing', [
+            ['finished', ['message' => $message, 'question' => $question]],
         ]];
     }
 }

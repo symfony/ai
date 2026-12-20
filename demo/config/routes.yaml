@@ -2,81 +2,95 @@ index:
     path: '/'
     template: 'index.html.twig'
 
-blog:
-    path: '/blog'
+# Every other group of examples opens its first mode, see the "demo_groups" in config/packages/twig.yaml
+
+structured:
+    path: '/structured'
+    redirect_to_route: 'recipe'
+
+multimodal:
+    path: '/multimodal'
+    redirect_to_route: 'video'
+
+agents:
+    path: '/agents'
+    redirect_to_route: 'mcp'
+
+# Knowledge - one agent, its sources are toggled instead of being modes
+
+knowledge:
+    path: '/knowledge'
     template: 'chat.html.twig'
     defaults:
-        context: { chat: 'blog' }
+        context: { chat: 'knowledge', group: 'knowledge' }
 
-document:
-    path: '/document'
-    template: 'chat.html.twig'
-    defaults:
-        context: { chat: 'document' }
-
-mcp:
-    path: '/mcp'
-    template: 'chat.html.twig'
-    defaults:
-        context: { chat: 'mcp' }
-
-movies:
-    path: '/movies'
-    template: 'chat.html.twig'
-    defaults:
-        context: { chat: 'movies' }
-
-party_game:
-    path: '/party-game'
-    template: 'party_game.html.twig'
-
-crop:
-    path: '/crop'
-    template: 'crop.html.twig'
+# Structured Output
 
 recipe:
-    path: '/recipe'
+    path: '/structured/recipe'
     template: 'chat.html.twig'
     defaults:
-        context: { chat: 'recipe' }
+        context: { chat: 'recipe', group: 'structured' }
 
 recipe_assistant_reply:
-    path: '/recipe/assistant-reply'
-    controller: 'App\Recipe\TwigComponent::streamContent'
+    path: '/structured/recipe/assistant-reply'
+    controller: 'App\Structured\Recipe\TwigComponent::streamContent'
 
-speech:
-    path: '/speech'
+movies:
+    path: '/structured/movies'
     template: 'chat.html.twig'
     defaults:
-        context: { chat: 'speech' }
+        context: { chat: 'movies', group: 'structured' }
 
-stream:
-    path: '/stream'
+party_game:
+    path: '/structured/party-game'
     template: 'chat.html.twig'
     defaults:
-        context: { chat: 'stream' }
+        context: { chat: 'party_game', group: 'structured' }
 
-stream_assistant_reply:
-    path: '/stream/assistant-reply'
-    controller: 'App\Stream\TwigComponent::streamContent'
+moderation:
+    path: '/structured/moderation'
+    template: 'chat.html.twig'
+    defaults:
+        context: { chat: 'moderation', group: 'structured' }
+
+# Multi-Modal
 
 video:
-    path: '/video'
+    path: '/multimodal/video'
     template: 'chat.html.twig'
     defaults:
-        context: { chat: 'video' }
+        context: { chat: 'video', group: 'multimodal' }
 
-wikipedia:
-    path: '/wikipedia'
+crop:
+    path: '/multimodal/crop'
     template: 'chat.html.twig'
     defaults:
-        context: { chat: 'wikipedia' }
+        context: { chat: 'crop', group: 'multimodal' }
 
-youtube:
-    path: '/youtube'
+image_edit:
+    path: '/multimodal/image-editing'
     template: 'chat.html.twig'
     defaults:
-        context: { chat: 'youtube' }
+        context: { chat: 'image_edit', group: 'multimodal' }
+
+image_edit_image:
+    path: '/multimodal/image-editing/image/{id}'
+    controller: 'App\Multimodal\ImageEdit\ImageController'
+
+# Agents
+
+mcp:
+    path: '/agents/mcp'
+    template: 'chat.html.twig'
+    defaults:
+        context: { chat: 'mcp', group: 'agents' }
+
+speech:
+    path: '/agents/speech'
+    template: 'chat.html.twig'
+    defaults:
+        context: { chat: 'speech', group: 'agents' }
 
 # Load MCP routes conditionally based on configuration
 _mcp:

@@ -184,6 +184,18 @@
             "config/packages/ai_wikipedia_tool.yaml"
         ]
     },
+    "symfony/ai-youtube-tool": {
+        "version": "1.0",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "0.1",
+            "ref": "848efaef696b0882232c007b56109a4f971d176d"
+        },
+        "files": [
+            "config/packages/ai_youtube_tool.yaml"
+        ]
+    },
     "symfony/asset-mapper": {
         "version": "7.1",
         "recipe": {
@@ -264,18 +276,6 @@
             "public/index.php",
             "src/Controller/.gitignore",
             "src/Kernel.php"
-        ]
-    },
-    "symfony/mailer": {
-        "version": "8.0",
-        "recipe": {
-            "repo": "github.com/symfony/recipes",
-            "branch": "main",
-            "version": "4.3",
-            "ref": "09051cfde49476e3c12cd3a0e44289ace1c75a4f"
-        },
-        "files": [
-            "config/packages/mailer.yaml"
         ]
     },
     "symfony/mcp-bundle": {

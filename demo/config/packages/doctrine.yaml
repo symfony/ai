@@ -15,8 +15,8 @@ doctrine:
         mappings:
             Movies:
                 type: attribute
-                dir: '%kernel.project_dir%/src/Movies'
-                prefix: 'App\Movies'
+                dir: '%kernel.project_dir%/src/Structured/Movies'
+                prefix: 'App\Structured\Movies'
 
 when@test:
     doctrine:

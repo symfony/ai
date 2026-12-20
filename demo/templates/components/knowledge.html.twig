@@ -1,0 +1,44 @@
+{% import '_message.html.twig' as msg %}
+{% import 'knowledge/_reply.html.twig' as research %}
+{% set messages = this.messages %}
+
+<section class="chat" {{ attributes.defaults(stimulus_controller('chat', { streamed: '.research-message' })) }}>
+    {% set modes %}
+        <div class="source-toggles" role="group" aria-label="Sources">
+            {% for source in this.availableSources %}
+                {% set on = source.value in this.sources %}
+                <button type="button" class="source-toggle" aria-pressed="{{ on ? 'true' : 'false' }}" title="Tools: {{ source.tools|join(', ') }}" {{ live_action('toggle', { source: source.value }) }}>
+                    {{ source.label }}<span class="source-toggle-track" aria-hidden="true"></span>
+                </button>
+            {% endfor %}
+        </div>
+    {% endset %}
+    {{ include('_chat_header.html.twig', { group: 'knowledge', icon: 'knowledge', name: 'Knowledge & Context', description: 'One agent, the tools of the sources you switch on', model: 'gpt-6-luna', modes: modes }) }}
+    <div id="chat-body" class="chat-body">
+        {# Kept across re-renders, so the connection to the Mercure hub stays open #}
+        <div id="research-stream" data-live-ignore>{{ turbo_stream_from(this.topic) }}</div>
+        {% for message in messages %}
+            {% if message.role.value == 'assistant' %}
+                {{ research.answer(message) }}
+            {% else %}
+                {{ msg.user(message.content) }}
+            {% endif %}
+        {% else %}
+            {{ msg.welcome('Ask the sources you switch on', 'I answer from the Symfony blog, Wikipedia, YouTube videos or a document you link - only with the tools of the sources switched on above. A background worker pushes every step of my research via Mercure.') }}
+        {% endfor %}
+        {% if this.replying %}
+            {{ research.researching(this.conversationId) }}
+        {% endif %}
+        <div id="loading-message" class="d-none">
+            {{ msg.user([{text:''}]) }}
+        </div>
+    </div>
+    <div class="chat-composer" data-controller="chat-prompt">
+        {{ include('_chat_prompts.html.twig', { prompts: ['What happened in the last Week of Symfony?', 'Who created Symfony?', 'Find a talk about Symfony AI and summarize it', 'Summarize https://arxiv.org/pdf/1706.03762'] }) }}
+        <form class="chat-form" {{ live_action('submit:prevent') }}>
+            <input autofocus id="chat-message" data-model="norender|message" type="text" class="chat-input" placeholder="{{ this.sources is empty ? 'Ask without any source - or switch one on above ...' : 'Ask a question, or link a document ...' }}" autocomplete="off">
+            <span class="chat-hint">↵ send</span>
+            <button class="chat-send" aria-label="Send">{{ ux_icon('send') }}</button>
+        </form>
+    </div>
+</section>

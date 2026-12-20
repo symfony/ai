@@ -1,0 +1,53 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Agents/Mcp/Responder.php' %}
+
+{% block what %}
+    <p>An agent with no local tools. All its tools come from three remote MCP servers.</p>
+{% endblock %}
+
+{% block extra %}
+    <section class="drawer-section">
+        <h3>Sits on top of</h3>
+        <ul class="drawer-stack">
+            <li><strong>livescore</strong><span>live football, over stdio through <code>mcp-remote</code></span></li>
+            <li><strong>transit</strong><span>New York City subway arrivals, over HTTP</span></li>
+            <li><strong>weather</strong><span>forecasts and a rain radar, over HTTP</span></li>
+        </ul>
+    </section>
+{% endblock %}
+
+{% block parts %}
+    <dt>mcp: clients: remotes</dt><dd>An MCP Bundle client with a connection to each of the three servers.</dd>
+    <dt>tools: - { mcp_server: 'remotes.weather' }</dt><dd>Gives the agent all tools of one server of the <code>remotes</code> client. Each tool name starts with the server name, e.g. <code>weather_</code>.</dd>
+    <dt>App\Agents\Mcp\Responder</dt><dd>Runs the agent and publishes each tool call and the answer.</dd>
+{% endblock %}
+
+{% block transport %}<span class="drawer-badge">Mercure</span> A remote tool call can take seconds. The live component dispatches a Messenger message, and a worker runs the agent. The worker publishes each tool call and the answer as a Turbo Stream through Mercure.{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>config/packages/mcp.yaml</span><code>mcp:
+    clients:
+        remotes:
+            servers:
+                livescore:
+                    transport: stdio
+                    command: ['npx', '-y', 'mcp-remote', 'https://livescoremcp.com/sse']
+                transit:
+                    transport: http
+                    url: 'https://metro-mcp.anuragd.me/mcp'
+                # ...</code></pre>
+<pre class="drawer-code"><span>config/packages/ai.yaml</span><code>mcp:
+    model: 'gpt-6-luna'
+    prompt:
+        include_tools: true
+    tools:
+        - { mcp_server: 'remotes.livescore' }
+        - { mcp_server: 'remotes.transit' }
+        - { mcp_server: 'remotes.weather' }</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'MCP Bundle: act as client', path: 'bundles/mcp-bundle.rst#act-as-client' }) }}
+    {{ include('how_it_works/_doc.html.twig', { label: 'AI Bundle: tools of a remote MCP server', path: 'bundles/ai-bundle.rst#tools-of-a-remote-mcp-server' }) }}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Structured/Movies/Responder.php' %}
+
+{% block what %}
+    <p>An agent searches a movie collection with three tools. It answers with a <code>MovieAnswer</code> object: a short text and the movies behind it, each with the reason it fits.</p>
+{% endblock %}
+
+{% block parts %}
+    <dt>movie_search</dt><dd>Similarity search for titles, themes and moods. A Doctrine store keeps the vectors in the movie entities</dd>
+    <dt>App\Structured\Movies\MovieFilter</dt><dd>The tools <code>search_by_director</code> and <code>search_by_actor</code>. They return exact matches, or none</dd>
+    <dt>'response_format' => MovieAnswer::class</dt><dd>The answer in markdown, and the movies with the ID the tool returned and a reason</dd>
+    <dt>App\Structured\Movies\Responder</dt><dd>Publishes the commentary, the tool calls and the partial objects while the agent runs</dd>
+{% endblock %}
+
+{% block transport %}<span class="drawer-badge">Mercure</span> A Messenger worker runs the agent and pushes every step to the page. The tool calls come first, then the answer grows.{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>config/packages/ai.yaml</span><code>movies:
+    model: 'gpt-6-luna'
+    tools:
+        - service: 'app.movies.similarity_search'
+          name: 'movie_search'
+        - 'App\Structured\Movies\MovieFilter'</code></pre>
+<pre class="drawer-code"><span>src/Structured/Movies/Responder.php</span><code>$execution = $this->agent->call($turn->messages, [
+    'stream' => true,
+    'response_format' => MovieAnswer::class,
+]);</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Platform: structured output', path: 'components/platform.rst' }) }}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Store: retrieval', path: 'components/store.rst' }) }}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Store: Doctrine', path: 'components/store/doctrine.rst' }) }}
+{% endblock %}
