@@ -12,6 +12,8 @@ This will help reviewers and should be a good start for the documentation.
 
 Additionally (see https://symfony.com/releases):
  - Always add tests and ensure they pass.
+ - Changes to a bridge must be verified by running its examples against the real API.
+   Example cassettes are only updated by recording them, never by hand.
  - For new features, provide some code snippets to help understand usage.
  - Features and deprecations must be submitted against branch main.
  - Update/add documentation as required (we can help!)

@@ -114,6 +114,9 @@ Recording is a local maintainer task, since CI has no provider credentials — a
 live example run before tagging a release: it costs no extra API calls, and the cassette diff shows exactly what the
 providers changed since the last recording. Commit cassettes and goldens together.
 
+Never edit a cassette or golden by hand: a recording is only worth something because it shows what the provider really
+returned. If you cannot record an example yourself, leave its cassette as it is and mention it in your pull request.
+
 Binary responses (generated images, audio, ...) are not stored byte-for-byte: the cassette keeps a metadata stub
 (content type, byte size) and replay serves a small placeholder body instead.
 

@@ -171,6 +171,13 @@ should carry the meaning; add a comment only when the code cannot explain itself
   change) before implementing or changing request payloads, parameters, response parsing,
   error handling, or model capabilities. Don't infer one provider's behaviour from another
   provider's API, even if it claims compatibility.
+- Only change a bridge, or the examples and cassettes of its provider, if you can run that
+  provider's examples against the real API. Without access, describe the problem in an
+  issue or the PR instead of guessing.
+- Cassettes and goldens under `examples/tests/fixtures/` change only through
+  `examples/runner --record`. Never edit, rename or "update offline" a recording: replay
+  cannot tell a forged cassette from a real one, so CI stays green while the recording
+  proves nothing.
 
 ## Documentation vs Cookbook
 
