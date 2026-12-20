@@ -213,6 +213,7 @@ return static function (ContainerConfigurator $container): void {
             ->args([service('ai.platform.json_schema.enricher.schema_attribute')])
             ->tag('ai.platform.json_schema.enricher', ['priority' => -10])
         ->set('ai.platform.json_schema.class_resolver.native', NativeClassSchemaResolver::class)
+            ->args([[], service('serializer.mapping.class_metadata_factory')->nullOnInvalid()])
             ->tag('ai.platform.json_schema.class_resolver', ['priority' => -100])
         ->set('ai.platform.json_schema_factory', SchemaFactory::class)
             ->args([

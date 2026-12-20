@@ -26,13 +26,17 @@ use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\ConstrainedMapsDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\NullabilityConstraintsDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\OptionalParametersTool;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\VariadicTool;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ContextDateDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleBackedEnum;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\GroupedDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MathReasoning;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MathReasoningWithAttributes;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MetadataDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\PolymorphicType\ListOfPolymorphicTypesDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\SchemaAttributeValuesDto;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\SerializedNameOrder;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\SerializedPathDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\UnionType\UnionTypeDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\User;
@@ -543,6 +547,38 @@ final class FactoryTest extends TestCase
         $actual = $this->factory->buildProperties(Step::class);
 
         $this->assertSame($expected, $actual);
+    }
+
+    public function testBuildPropertiesUsesSerializerMetadata()
+    {
+        $actual = $this->factory->buildProperties(MathReasoningWithAttributes::class);
+
+        $this->assertSame(['steps', 'final_answer'], array_keys($actual['properties']));
+        $this->assertSame(['steps', 'final_answer'], $actual['required']);
+    }
+
+    public function testBuildPropertiesUsesSerializedNamesInNestedSchemas()
+    {
+        $actual = $this->factory->buildProperties(SerializedNameOrder::class);
+
+        $this->assertSame(['main_item', 'items'], array_keys($actual['properties']));
+        $this->assertSame(['serving_size'], array_keys($actual['properties']['main_item']['properties']));
+        $this->assertSame(['serving_size'], array_keys($actual['properties']['items']['items']['properties']));
+    }
+
+    public function testBuildPropertiesNestsSerializedPath()
+    {
+        $actual = $this->factory->buildProperties(SerializedPathDto::class);
+
+        $this->assertSame(['meta', 'title'], array_keys($actual['properties']));
+        $this->assertSame(['author'], array_keys($actual['properties']['meta']['properties']));
+    }
+
+    public function testBuildPropertiesOmitsDateTimeFormatForCustomContextFormat()
+    {
+        $actual = $this->factory->buildProperties(ContextDateDto::class);
+
+        $this->assertSame(['type' => 'string'], $actual['properties']['date']);
     }
 
     public function testBuildPropertiesForExampleDto()

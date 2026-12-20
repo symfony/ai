@@ -21,10 +21,10 @@ final class MathReasoningWithAttributes
      */
     public function __construct(
         public array $steps,
-        #[SerializedName('foo')]
+        #[SerializedName('final_answer')]
         public string $finalAnswer,
         #[Ignore]
-        public float $result,
+        public float $result = 0.0,
     ) {
     }
 }

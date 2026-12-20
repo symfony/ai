@@ -793,11 +793,12 @@ custom JSON Schema factory, decorate it to support mapped arguments::
 The decorator describes a method with ``#[MapToolArguments]`` by the properties of the DTO class and
 passes every other method on to the decorated factory.
 
-Naming conversion follows the Serializer instance passed to
-:class:`Symfony\\AI\\Agent\\Toolbox\\ToolCallArgumentResolver`. The default resolver does not enable
-``MetadataAwareNameConverter``, so payload keys match PHP property names. Inject a configured
-Serializer if you need ``#[SerializedName]`` aliases at runtime. Generated schemas currently keep PHP
-property names even when Serializer metadata renames keys.
+A property with the Serializer's ``#[SerializedName]`` attribute uses that name as its key, both in the
+generated schema and when the payload is mapped onto the DTO.
+
+A denormalizer you pass to :class:`Symfony\\AI\\Agent\\Toolbox\\ToolCallArgumentResolver` must map the same keys,
+so build it with a ``MetadataAwareNameConverter`` and no other name converter. The ``serializer`` service of
+FrameworkBundle does this, unless the ``framework.serializer.name_converter`` option is set.
 
 DTO constructor defaults still appear in ``required`` today. That is existing JSON Schema behavior for
 DTO properties, not specific to ``#[MapToolArguments]``.

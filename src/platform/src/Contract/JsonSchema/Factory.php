@@ -36,6 +36,7 @@ use Symfony\Component\Serializer\Mapping\ClassDiscriminatorFromClassMetadata;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactoryInterface;
 use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
+use Symfony\Component\Serializer\NameConverter\MetadataAwareNameConverter;
 use Symfony\Component\TypeInfo\Type;
 use Symfony\Component\TypeInfo\TypeResolver\TypeResolverInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -82,12 +83,12 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
         $this->generator = new SchemaGenerator(
             $propertyInfoExtractor ?? self::createPropertyInfoExtractor($classMetadataFactory),
             new ShortNameDefinitionPolicy(),
-            $classSchemaResolvers ?? [new NativeClassSchemaResolver()],
+            $classSchemaResolvers ?? [new NativeClassSchemaResolver([], $classMetadataFactory)],
             [],
             [...$propertySchemaEnrichers, new RequiredPropertyEnricher()],
             $definitionProcessors ?? [],
-            null,
-            null,
+            new MetadataAwareNameConverter($classMetadataFactory),
+            $classMetadataFactory,
             new ClassDiscriminatorFromClassMetadata($classMetadataFactory),
             $typeResolver,
         );

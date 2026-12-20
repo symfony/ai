@@ -1855,6 +1855,30 @@ Passing ``serializer_groups`` limits the schema to the properties tagged with on
 The same context is accepted by ``buildParameters()`` for tool method arguments, and it is propagated into nested
 schemas, so discriminated sub-schemas (``anyOf``) are scoped the same way.
 
+Renaming Properties
+~~~~~~~~~~~~~~~~~~~
+
+The model sees the PHP property names by default. If the JSON keys need to follow another convention (e.g. snake
+case), use the ``#[SerializedName]`` attribute of the Symfony Serializer::
+
+    use Symfony\Component\Serializer\Attribute\SerializedName;
+
+    final class CircuitMetadata
+    {
+        public function __construct(
+            public int $rounds,
+            #[SerializedName('rest_between_rounds')]
+            public int $restBetweenRounds,
+        ) {
+        }
+    }
+
+The generated schema uses ``rest_between_rounds`` as the key, and the model's answer is mapped back onto
+``$restBetweenRounds``. The same applies to DTOs used as tool arguments.
+
+With ``#[SerializedPath('[timing][rest]')]`` instead, the key is nested under ``timing`` in both the schema and the
+model's answer.
+
 Validating Structured Output
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
