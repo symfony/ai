@@ -21,7 +21,7 @@ $messages = new MessageBag(
     Message::forSystem('You are a thoughtful philosopher.'),
     Message::ofUser('What is the purpose of an ant?'),
 );
-$result = $platform->invoke('claude-sonnet-4-6', $messages, ['stream' => true]);
+$result = $platform->invoke('claude-sonnet-5-5', $messages, ['stream' => true]);
 
 foreach ($result->asTextStream() as $delta) {
     echo $delta;

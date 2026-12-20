@@ -946,6 +946,21 @@ final class ResultConverterTest extends TestCase
         ];
     }
 
+    public function testConvertThrowsWhenTruncatedAtMaxTokensWhileThinking()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse([
+            'content' => [['type' => 'thinking', 'thinking' => 'The user asks for', 'signature' => 'sig_abc123']],
+            'stop_reason' => 'max_tokens',
+            'usage' => ['input_tokens' => 25, 'output_tokens' => 16],
+        ]));
+        $httpResponse = $httpClient->request('POST', 'https://api.anthropic.com/v1/messages');
+
+        $this->expectException(MaxOutputTokensException::class);
+        $this->expectExceptionMessage('Anthropic truncated the response after reaching the maximum of 16 output tokens.');
+
+        (new ResultConverter())->convert(new RawHttpResult($httpResponse));
+    }
+
     public function testConvertKeepsCompleteToolCallWhenTextAfterItIsTruncatedAtMaxTokens()
     {
         $httpClient = new MockHttpClient(new JsonMockResponse([

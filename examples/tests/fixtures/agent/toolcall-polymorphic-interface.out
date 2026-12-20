@@ -1,25 +1,15 @@
 
-=== Testing with model: claude-sonnet-4-6 ===
+=== Testing with model: claude-sonnet-5-5 ===
 
 Search for order number ORD-12345 with user responsible John Doe : 
-The search is complete! Here's a summary of the results:
+I searched for order ORD-12345 with John Doe as the user responsible, and the search found 1 matching order.
 
-- **Type:** Order
-- **Order Number:** ORD-12345
-- **User Responsible:** John Doe
-- **Results Found:** 1 match
-
-It looks like **1 order** was found matching your criteria. Would you like to refine the search further or do anything else with this result?
+The search tool only confirmed the match. It didn't return any order details, such as the departure date, status, or contents. If you need those, tell me what to look for and I can try a narrower search.
 
 Search for purchase contract number PC-67890 with subsidiary Acme Corp : 
-The search is complete! Here's a summary of the results:
+I searched for purchase contract PC-67890 with the subsidiary Acme Corp, and the search found 1 matching result.
 
-- **Search Type:** Purchase Contract
-- **Contract Number:** PC-67890
-- **Subsidiary:** Acme Corp
-- **Results Found:** 1 match
-
-It looks like **1 purchase contract** was found matching your criteria. Would you like to refine the search further or take any action on this result?
+The search only confirmed the match. It didn't return any contract details, such as dates, amounts, or status. If you need those, tell me what you're looking for and I'll try a refined search.
 
 === Testing with model: gpt-6-luna ===
 
@@ -27,12 +17,15 @@ Search for order number ORD-12345 with user responsible John Doe :
 Found 1 order matching **ORD-12345**, with **John Doe** as the responsible user.
 
 Search for purchase contract number PC-67890 with subsidiary Acme Corp : 
-Found 1 purchase contract matching PC-67890 for Acme Corp.
+Found 1 purchase contract matching **PC-67890** for **Acme Corp**.
 
 === Testing with model: gemini-2.5-flash ===
 
 Search for order number ORD-12345 with user responsible John Doe : 
-I have successfully found order number **ORD-12345** for user **John Doe**.
+I have successfully searched for order **ORD-12345** with the user responsible **John Doe**, and 1 result was found.
 
 Search for purchase contract number PC-67890 with subsidiary Acme Corp : 
-I found the purchase contract **PC-67890** for subsidiary **Acme Corp**.
+I have found the purchase contract matching your search:
+
+* **Contract Number:** PC-67890
+* **Subsidiary:** Acme Corp

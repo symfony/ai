@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "1fbd0824d698fe60b4853ba4bab2ad03",
-                "signature_v2": "955f695c6897de5c4d99bfd3428b398f",
+                "signature": "f869d2f3b78103bb9b83a1c474d965f3",
+                "signature_v2": "9e78fb350425e494a62acde8fbd189ad",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -17,7 +17,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is the capital of France?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is the capital of France?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -32,7 +32,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:35Z"
+                        "2026-12-20T15:52:49Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -41,16 +41,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:36Z"
+                        "2026-12-20T15:52:49Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:34Z"
+                        "2026-12-20T15:52:49Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -59,7 +59,7 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:35Z"
+                        "2026-12-20T15:52:49Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -68,7 +68,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-17a03866737411e267f06f4ac6f33e80-189a3331aed7b1a8-01"
+                        "00-1031ef591190f2b600c1a33131ece092-3435a24ed53eee7d-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -93,15 +93,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGhNpbGoYUKTwX8cjUu\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"The capital of France is **Paris**. It is not only the political capital but also the cultural, economic, and historical heart of the country. Paris is known for iconic landmarks such as the Eiffel Tower, the Louvre Museum, and Notre-Dame Cathedral, and it is one of the most visited cities in the world.\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":552,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":73,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDFFZjqii28R9s3FESdP\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"The capital of France is **Paris**.\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":356,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":14,\"output_tokens_details\":{\"thinking_tokens\":0},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "234ad2b4cf3a03309331096bbf3c2046",
-                "signature_v2": "6fa86663c8a679b124b182c905af2a10",
+                "signature": "78cb8ea29c16b9c58d4583a3c7d7cbeb",
+                "signature_v2": "681feaacb2a1a6a25a81471da3a34cde",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -113,7 +113,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is the capital of France?\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":\"The capital of France is **Paris**. It is not only the political capital but also the cultural, economic, and historical heart of the country. Paris is known for iconic landmarks such as the Eiffel Tower, the Louvre Museum, and Notre-Dame Cathedral, and it is one of the most visited cities in the world.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is the capital of France?\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":\"The capital of France is **Paris**.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -128,7 +128,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:36Z"
+                        "2026-12-20T15:52:50Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -137,16 +137,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:37Z"
+                        "2026-12-20T15:52:50Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:36Z"
+                        "2026-12-20T15:52:49Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -155,7 +155,7 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:36Z"
+                        "2026-12-20T15:52:50Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -164,7 +164,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-28525ac3098c67b42277f88eea2e444d-57956b761590e6c1-01"
+                        "00-17d4bb6b8ca222a8ec0c3466deff83b8-bf29b26cf52c41ab-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -189,15 +189,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGhWBrbHsy97KEhgydR\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Let me check the current time for you!\"},{\"type\":\"tool_use\",\"id\":\"toolu_01HF5g4v3MSuN5R4Y1Cjosjd\",\"name\":\"clock\",\"input\":{},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":635,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":44,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDFFcEuZTWqorKLoVBpW\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_019ebznUbBevu6QY3NWe1cHr\",\"name\":\"clock\",\"input\":{},\"caller\":{\"type\":\"direct\"}}],\"container\":null,\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":379,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":25,\"output_tokens_details\":{\"thinking_tokens\":0},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "fe73ee38d761cba0963c7a7cef8d60a5",
-                "signature_v2": "fac448ea46bbe820aae1d61096236790",
+                "signature": "cabebea95d6f021b8d0cc4f256b20b54",
+                "signature_v2": "463ecd5f5763be4aacb09738419fd4e5",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -209,7 +209,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital of France?\"},{\"role\":\"assistant\",\"content\":\"The capital of France is **Paris**. It is not only the political capital but also the cultural, economic, and historical heart of the country. Paris is known for iconic landmarks such as the Eiffel Tower, the Louvre Museum, and Notre-Dame Cathedral, and it is one of the most visited cities in the world.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now?\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Let me check the current time for you!\"},{\"type\":\"tool_use\",\"id\":\"toolu_01HF5g4v3MSuN5R4Y1Cjosjd\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01HF5g4v3MSuN5R4Y1Cjosjd\",\"content\":\"Current date is 2026-12-19 (YYYY-MM-DD) and the time is 14:50:34 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital of France?\"},{\"role\":\"assistant\",\"content\":\"The capital of France is **Paris**.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now?\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_019ebznUbBevu6QY3NWe1cHr\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_019ebznUbBevu6QY3NWe1cHr\",\"content\":\"Current date is 2026-12-20 (YYYY-MM-DD) and the time is 15:52:49 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -224,7 +224,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:37Z"
+                        "2026-12-20T15:52:51Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -233,16 +233,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:38Z"
+                        "2026-12-20T15:52:51Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:37Z"
+                        "2026-12-20T15:52:50Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -251,7 +251,7 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:37Z"
+                        "2026-12-20T15:52:51Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -260,7 +260,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-8f7d055e966981f5ebeb0ff9508fe052-c668989abf557837-01"
+                        "00-74efb55887314cf8b9a22be2e5b91592-9a8f9fc3c31fbbe6-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -285,15 +285,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGhaAE9DrzKFF8drqNk\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"The current date and time is **December 19, 2026, at 2:50 PM** (14:50:34 UTC). Keep in mind that this may differ from your local time depending on your time zone.\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":729,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":52,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDFFfiFsuXPGc9GpTd4v\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"It's 3:52 PM (15:52:49) on December 20, 2026.\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":454,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":27,\"output_tokens_details\":{\"thinking_tokens\":0},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "acb60b28732e8102d9b20c033a6f0dd6",
-                "signature_v2": "8d6073eb6ea6725496ee8c757b4b4373",
+                "signature": "34df633cd21ee966114e83a98a852257",
+                "signature_v2": "ee7c8e9aff2532d08dffad12385e7981",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -305,7 +305,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital of France?\"},{\"role\":\"assistant\",\"content\":\"The capital of France is **Paris**. It is not only the political capital but also the cultural, economic, and historical heart of the country. Paris is known for iconic landmarks such as the Eiffel Tower, the Louvre Museum, and Notre-Dame Cathedral, and it is one of the most visited cities in the world.\"},{\"role\":\"user\",\"content\":\"What time is it right now?\"},{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Let me check the current time for you!\"},{\"type\":\"tool_use\",\"id\":\"toolu_01HF5g4v3MSuN5R4Y1Cjosjd\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01HF5g4v3MSuN5R4Y1Cjosjd\",\"content\":\"Current date is 2026-12-19 (YYYY-MM-DD) and the time is 14:50:34 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":\"The current date and time is **December 19, 2026, at 2:50 PM** (14:50:34 UTC). Keep in mind that this may differ from your local time depending on your time zone.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What was the first question I asked you?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"max_tokens\":1000,\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital of France?\"},{\"role\":\"assistant\",\"content\":\"The capital of France is **Paris**.\"},{\"role\":\"user\",\"content\":\"What time is it right now?\"},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_019ebznUbBevu6QY3NWe1cHr\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_019ebznUbBevu6QY3NWe1cHr\",\"content\":\"Current date is 2026-12-20 (YYYY-MM-DD) and the time is 15:52:49 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":\"It\\u0027s 3:52 PM (15:52:49) on December 20, 2026.\"},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What was the first question I asked you?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -317,10 +317,10 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-remaining": [
-                        "4999000"
+                        "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:39Z"
+                        "2026-12-20T15:52:52Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -329,25 +329,25 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:39Z"
+                        "2026-12-20T15:52:52Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:39Z"
+                        "2026-12-20T15:52:51Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-remaining": [
-                        "5999000"
+                        "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:39Z"
+                        "2026-12-20T15:52:52Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -356,7 +356,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-9f8e77521d7218699c63ceecabf62077-0da0ed33c4638097-01"
+                        "00-b9ec7f22e7e4dc06c84cb6981d45ed4f-891963c3d93c2bc6-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -381,7 +381,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGhgS1G2YEQbougfGhJ\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Your first question was: **\\\"What is the capital of France?\\\"**\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":793,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":18,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDFFk1irraG5junHgmh2\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Your first question was \\\"What is the capital of France?\\\"\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":495,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":17,\"output_tokens_details\":{\"thinking_tokens\":0},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         }
     ]

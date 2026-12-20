@@ -1,13 +1,12 @@
 array:4 [
-  "name" => "SoundWave Pro Wireless Headphones"
-  "price" => 79.99
-  "rating" => 4.2
-  "tags" => array:6 [
+  "name" => "AuraSound Pro Wireless Over-Ear Headphones"
+  "price" => 129.99
+  "rating" => 4.5
+  "tags" => array:5 [
     0 => "wireless"
     1 => "bluetooth"
     2 => "noise-cancelling"
     3 => "over-ear"
-    4 => "audio"
-    5 => "mid-range"
+    4 => "long-battery-life"
   ]
 ]

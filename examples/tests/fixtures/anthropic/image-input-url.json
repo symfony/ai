@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "3e9f0641840a51e2a4bd1bb6efb1ce02",
-                "signature_v2": "a495ce4f333506eb78289b3a162cdae6",
+                "signature": "cf62e29ebd05f91f695668c11f9758ca",
+                "signature_v2": "7563c30d663af26e78cd85af5abd5465",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -17,7 +17,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"max_tokens\":1000,\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"image\",\"source\":{\"type\":\"url\",\"url\":\"https:\\/\\/christopher-hertel.de\\/images\\/projects\\/llmchain.png\"}},{\"type\":\"text\",\"text\":\"Describe this image.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are an image analyzer bot that helps identify the content of images.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"max_tokens\":1000,\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"image\",\"source\":{\"type\":\"url\",\"url\":\"https:\\/\\/christopher-hertel.de\\/images\\/projects\\/llmchain.png\"}},{\"type\":\"text\",\"text\":\"Describe this image.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are an image analyzer bot that helps identify the content of images.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -32,34 +32,34 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:20Z"
+                        "2026-12-20T15:52:38Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-remaining": [
-                        "1000000"
+                        "999000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:26Z"
+                        "2026-12-20T15:52:43Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4998"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:17Z"
+                        "2026-12-20T15:52:37Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-remaining": [
-                        "6000000"
+                        "5999000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:20Z"
+                        "2026-12-20T15:52:38Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -68,7 +68,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-6fbc0591c888ade1d3abdb535bc39168-52a6b9c0688d7b1e-01"
+                        "00-fd94d108c7e9de90428f09355319ccfb-20884c6fd0facfe6-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -93,7 +93,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGg7JB1cxhaEsHYNpVA\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"## Image Description\\n\\nThis is a **dramatic, action movie-style poster** featuring:\\n\\n### Main Elements:\\n- **A giant elephant** at the center, rendered in a cinematic, menacing style with **glowing red eyes** and large tusks\\n- **Massive explosions** and fire erupting in the background, engulfing city buildings\\n- **Urban destruction** scene with skyscrapers being consumed by flames\\n- **Small human figures** running from the chaos in the foreground\\n- **Vehicles** (cars/SUVs) scattered on the ground\\n- A **helicopter** visible in the upper right corner\\n- **Dramatic lighting** with blue energy beams emanating from the elephant\\n\\n### Text:\\n- Bold title text reading **\\\"LLM CHAIN\\\"** in large, blockbuster-style typography at the bottom\\n\\n### Overall Style:\\nThe image is designed to look like a **Hollywood action/disaster movie poster**, likely created with AI image generation, using **LLMChain** (a component from the LangChain AI framework) as a humorous or promotional branding concept. 🎬🐘\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":235,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":252,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDFEgbZZ3FGX5m6HADhq\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"This image looks like a dramatic, action-movie-style poster, and it may be AI-generated or digitally composited.\\n\\n**Main subject:**\\n- A huge elephant with glowing red eyes and glowing blue-white tusks looms over a city. It is shown from a low angle, with its trunk and front foot reaching toward the viewer, which makes it look enormous and threatening.\\n\\n**Setting:**\\n- An urban street lined with glass skyscrapers and other buildings.\\n- Large fiery explosions and thick smoke clouds fill much of the scene. Debris is flying through the air.\\n- The sky is dark and stormy, which contrasts with the bright orange fireballs.\\n\\n**Supporting details:**\\n- A helicopter flies in the upper right.\\n- A dark SUV with its headlights on is at the lower left, and a silver sedan is at the lower right.\\n- A few small human figures are running or standing in the street. One is mid-leap near the lower left, and another stands near the lower right. They emphasize how large the elephant is.\\n\\n**Text:**\\n- The title **\\\"LLM CHAIN\\\"** is in bold, metallic blue-and-white block letters at the bottom center.\\n\\n**Style and mood:**\\n- The poster uses a teal-and-orange color palette, lens flares, and a glowing horizontal light streak across the middle, as in many blockbuster posters.\\n- The overall tone is chaotic and high-stakes, like a disaster or monster film.\\n\\nThe title suggests a tech theme, since \\\"LLM\\\" usually means \\\"large language model.\\\" The elephant may be a playful mascot or metaphor, and the image may be a parody or a promotional graphic for a software library or tech project rather than a real film.\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":242,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":540,\"output_tokens_details\":{\"thinking_tokens\":0},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         }
     ]

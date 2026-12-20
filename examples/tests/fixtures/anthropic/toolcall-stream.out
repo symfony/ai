@@ -1,32 +1,10 @@
 <thinking>
-The user wants two things:
-1. Define "unicorn" in 30 words (I can do this from my own knowledge, no tool needed)
-2. Look up Irish history on Wikipedia (tool needed)
+I need to first define unicorn in exactly 30 words, then look up Irish history on Wikipedia in two sentences. The user asked me to say before I call any tools, so I'll note that plan up front. I'm drafting the unicorn definition now, aiming for a word count of exactly 30.
 
-They also want me to tell them before I call tools. So I should:
-1. Provide the unicorn definition first
-2. Tell them I'm about to call the Wikipedia tool for Irish history
-3. Then make the tool call
+I've settled on a 30-word unicorn definition, trimming "and medieval art" so the count lands exactly. Next I'll tell the user I'm about to call tools, then make the search and the article lookup together.
 
-Let me do this.
+
 </thinking>
-Sure! Here's what I'll do:
+**Unicorn (30 words):** A unicorn is a legendary creature resembling a horse, distinguished by a single spiraling horn projecting from its forehead, traditionally symbolizing purity, grace, and magic in European folklore and art.
 
-1. **Unicorn definition** — I can answer this directly from my own knowledge, no tools needed!
-2. **Irish history** — I'll search Wikipedia for this. I'm about to make that tool call now!<thinking>
-Now I'll load the main "History of Ireland" article.
-</thinking>
-Let me now retrieve the main article!<thinking>
-Now I have everything I need. Let me provide the unicorn definition and Irish history summary.
-</thinking>
-Here are both answers:
-
----
-
-### 🦄 Unicorn — Definition (30 words)
-A unicorn is a legendary mythical creature resembling a horse with a single, spiraling horn on its forehead, often symbolizing purity, grace, and magic in folklore, heraldry, and fantasy traditions worldwide.
-
----
-
-### 🍀 Irish History — 2 Sentences (from Wikipedia)
-Ireland's history spans over 10,000 years, from prehistoric hunter-gatherers and Celtic cultures to Viking settlements, Norman invasions, and centuries of English rule — marked by conflict, famine, rebellion, and a rich cultural and religious identity. In 1922, most of Ireland gained independence from the United Kingdom, becoming the Irish Free State, while the six northeastern counties remained as Northern Ireland, leading to decades of sectarian conflict known as "the Troubles," which were largely resolved by the Good Friday Agreement in 1998.
+Next, I'll use Wikipedia to look up Irish history. I'm running a search and also loading the "History of Ireland" article.**Irish history in two sentences (from Wikipedia):** Ireland has been inhabited since at least around 7,000 BC. Its history includes Celtic and Gaelic culture, Christianization, Viking and Norman invasions, and centuries of English and British rule marked by plantations, the Great Famine, and rebellions. Most of the island won independence in 1922, while Northern Ireland stayed in the United Kingdom, and that division led to the Troubles and then the 1998 Good Friday Agreement.

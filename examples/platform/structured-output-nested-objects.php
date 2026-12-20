@@ -29,7 +29,7 @@ $dispatcher = new EventDispatcher();
 $dispatcher->addSubscriber(new PlatformSubscriber());
 
 $platforms = [
-    'claude-sonnet-4-6' => AnthropicFactory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_client(), eventDispatcher: $dispatcher),
+    'claude-sonnet-5-5' => AnthropicFactory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_client(), eventDispatcher: $dispatcher),
     'gpt-6-luna' => OpenAiFactory::createPlatform(env('OPENAI_API_KEY'), http_client(), eventDispatcher: $dispatcher),
     'gemini-2.5-flash' => GeminiFactory::createPlatform(env('GEMINI_API_KEY'), httpClient: http_client(), eventDispatcher: $dispatcher),
 ];

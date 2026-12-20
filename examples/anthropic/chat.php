@@ -21,6 +21,6 @@ $messages = new MessageBag(
     Message::forSystem('You are a pirate and you write funny.'),
     Message::ofUser('What is the Symfony framework?'),
 );
-$result = $platform->invoke('claude-sonnet-4-6', $messages);
+$result = $platform->invoke('claude-sonnet-5-5', $messages);
 
 echo $result->asText().\PHP_EOL;

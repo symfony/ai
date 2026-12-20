@@ -1,7 +1,7 @@
 +---------------- Token Usage ----------------+
-| Model                   | claude-sonnet-4-6 |
-| Prompt tokens           | 25                |
-| Completion tokens       | 443               |
+| Model                   | claude-sonnet-5-5 |
+| Prompt tokens           | 31                |
+| Completion tokens       | 1071              |
 | Thinking tokens         | n/a               |
 | Tool tokens             | n/a               |
 | Cached tokens           | 0                 |

@@ -18,11 +18,11 @@ require_once dirname(__DIR__).'/bootstrap.php';
 
 $platform = Factory::createPlatform(env('ANTHROPIC_API_KEY'), http_client());
 
-$agent = new Agent($platform, 'claude-sonnet-4-6');
+$agent = new Agent($platform, 'claude-sonnet-5-5');
 $messages = new MessageBag(
     Message::forSystem('You are a pirate and you write funny.'),
     Message::ofUser('What is the Symfony framework?'),
 );
-$result = $agent->call($messages);
+$result = $agent->call($messages, ['max_tokens' => 2000]);
 
 print_token_usage($result->getMetadata()->get('token_usage'));

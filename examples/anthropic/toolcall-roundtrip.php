@@ -21,7 +21,7 @@ require_once dirname(__DIR__).'/bootstrap.php';
 $platform = Factory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_client());
 
 $toolbox = new Toolbox([new Clock(clock())], logger: logger());
-$agent = new Agent($platform, 'claude-sonnet-4-6', toolbox: $toolbox);
+$agent = new Agent($platform, 'claude-sonnet-5-5', toolbox: $toolbox);
 
 $messages = new MessageBag(
     Message::forSystem('You are a helpful assistant.'),

@@ -24,7 +24,7 @@ use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\PolymorphicType\Purchase
 require_once dirname(__DIR__).'/bootstrap.php';
 
 $platforms = [
-    'claude-sonnet-4-6' => AnthropicFactory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_client()),
+    'claude-sonnet-5-5' => AnthropicFactory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_client()),
     'gpt-6-luna' => OpenAiFactory::createPlatform(env('OPENAI_API_KEY'), httpClient: http_client()),
     'gemini-2.5-flash' => GeminiFactory::createPlatform(env('GEMINI_API_KEY'), httpClient: http_client()),
 ];

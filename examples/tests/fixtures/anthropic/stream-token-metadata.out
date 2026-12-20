@@ -1,27 +1,44 @@
-Ahoy there, ye landlubber! Gather 'round and let ol' Captain Code tell ye about the mighty **Symfony**! 🏴‍☠️
+# Ahoy, Matey! Let me Tell Ye of Symfony! 🏴‍☠️
 
-Symfony be a **PHP framework** - think of it like a grand ship that helps ye sail the treacherous seas of web development without havin' to build yer vessel from scratch, savvy?
+**Symfony** be a PHP framework, a great ship for buildin' web applications without startin' from a pile of driftwood every time. It was created by SensioLabs (now run by the Symfony community) in 2005, which makes it older than most o' me parrot's grandchildren.
 
-Here be the key treasures of Symfony:
+## What Be in the Treasure Chest?
 
-## What it be doin':
-- It gives ye **ready-made tools and components** so ye don't have to write the same blasted code over and over like a cursed sailor swabbin' the same deck fer eternity!
-- It follows the **MVC pattern** (Model, View, Controller) - that be like havin' a navigator, a lookout, and a quartermaster all workin' together on yer ship!
+- **Reusable Components** 🧰: Over 50 standalone libraries ye can plunder one at a time. Routing, forms, security, console commands, HTTP handling. Even other frameworks, like Laravel and Drupal, raid these components, the scurvy copycats!
+- **Full-Stack Framework** ⚓: Want the whole galleon? Symfony gives ye the full ship, with a controller, templates, database tools, and more.
+- **Twig Templating** 🎨: A clean way to write yer HTML views, so ye don't mix PHP into yer markup like grog into rum.
+- **Doctrine ORM** 🗄️: Talk to yer database usin' objects instead of ugly SQL scribbles.
+- **Flex & Bundles** 🔌: Add features faster than a cannon crew on payday.
+- **The Console** 💻: Command-line tools that generate code. Lets ye be lazy, and a lazy pirate be a rich pirate!
 
-## Why pirates... err... DEVELOPERS love it:
-- ⚓ **Reusable components** - grab what ye need from the treasure chest!
-- 🗺️ **Great routing** - helps yer URLs find their way like a proper map!
-- 🔒 **Security features** - keeps the scallywags from plunderin' yer data!
-- 🧪 **Easily testable** - check yer ship for holes before ye set sail!
+## Why Do Sailors Choose Symfony?
 
-## Fun fact, ye scurvy dog:
-Many OTHER frameworks like **Laravel** actually USE Symfony's components! Aye, Symfony be the hidden treasure beneath many ships! 
+1. **Flexible**: Use the whole ship or just a plank.
+2. **Stable**: Long-term support releases, so yer code won't sink with every new version.
+3. **Best Practices**: Encourages tidy, testable code, not a tangled mess o' rigging.
+4. **Big Crew**: A huge community with plenty of docs and help.
 
-Now get to codin' before I make ye walk the plank! ARRR! 🦜
+## The Catch (There Always Be a Kraken)
+
+🐙 It has a **learning curve** steeper than the crow's nest ladder. Beginners may feel like they be navigatin' by a map drawn in squid ink. But once ye learn the waters, 'tis smooth sailin'.
+
+## A Taste o' the Code
+
+```php
+#[Route('/ahoy', name: 'ahoy')]
+public function ahoy(): Response
+{
+    return new Response('Ahoy, world!');
+}
+```
+
+That be a whole web page, matey. No mutiny required.
+
+**In short:** Symfony be a mighty, flexible PHP toolkit for buildin' anything from tiny sloops to massive warships of web applications. Now hoist the mainsail and go code! ⚔️🦜
 +---------------- Token Usage ----------------+
-| Model                   | claude-sonnet-4-6 |
-| Prompt tokens           | 25                |
-| Completion tokens       | 373               |
+| Model                   | claude-sonnet-5-5 |
+| Prompt tokens           | 31                |
+| Completion tokens       | 888               |
 | Thinking tokens         | n/a               |
 | Tool tokens             | n/a               |
 | Cached tokens           | n/a               |
