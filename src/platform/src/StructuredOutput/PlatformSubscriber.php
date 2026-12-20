@@ -18,6 +18,10 @@ use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\MissingModelSupportException;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
+use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
+use Symfony\Component\Serializer\NameConverter\MetadataAwareNameConverter;
+use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
@@ -33,6 +37,8 @@ final class PlatformSubscriber implements EventSubscriberInterface
     private ?object $objectToPopulate = null;
 
     private SerializerInterface&DenormalizerInterface $serializer;
+
+    private ?NameConverterInterface $nameConverter = null;
 
     public function __construct(
         private readonly ResponseFormatFactoryInterface $responseFormatFactory = new ResponseFormatFactory(),
@@ -83,9 +89,16 @@ final class PlatformSubscriber implements EventSubscriberInterface
             throw MissingModelSupportException::forStructuredOutput($event->getModel());
         }
 
+        $format = $this->responseFormatFactory->create($className);
+
+        // an object that gets populated is not created, so its constructor is not called
+        if (null === $this->objectToPopulate) {
+            $this->assertRequiredConstructorArgumentsAreInSchema($className, $format['json_schema']['schema'] ?? null);
+        }
+
         $this->outputType = $className;
 
-        $options[self::RESPONSE_FORMAT] = $this->responseFormatFactory->create($className);
+        $options[self::RESPONSE_FORMAT] = $format;
 
         $event->setOptions($options);
     }
@@ -109,6 +122,40 @@ final class PlatformSubscriber implements EventSubscriberInterface
         $event->setDeferredResult(new DeferredResult($converter, $deferred->getRawResult(), $options));
 
         $this->reset();
+    }
+
+    /**
+     * @param class-string $className
+     */
+    private function assertRequiredConstructorArgumentsAreInSchema(string $className, mixed $schema): void
+    {
+        if (!\is_array($schema) || !isset($schema['properties']) || !\is_array($schema['properties'])) {
+            return;
+        }
+
+        $class = new \ReflectionClass($className);
+        if (!$class->isInstantiable() || null === $constructor = $class->getConstructor()) {
+            return;
+        }
+
+        foreach ($constructor->getParameters() as $parameter) {
+            if ($parameter->isOptional()) {
+                continue;
+            }
+
+            if ($parameter->hasType() && $parameter->getType()->allowsNull()) {
+                continue;
+            }
+
+            $this->nameConverter ??= new MetadataAwareNameConverter(new ClassMetadataFactory(new AttributeLoader()));
+            $serializedName = $this->nameConverter->normalize($parameter->name, $className);
+
+            if (\array_key_exists($serializedName, $schema['properties'])) {
+                continue;
+            }
+
+            throw new InvalidArgumentException(\sprintf('The constructor argument "$%s" of "%s" is required, but the response format has no "%s" property to fill it: give it a default value or do not exclude it with "#[Ignore]".', $parameter->name, $className, $serializedName));
+        }
     }
 
     private function reset(): void
