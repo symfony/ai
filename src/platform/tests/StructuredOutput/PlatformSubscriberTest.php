@@ -28,6 +28,9 @@ use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\StructuredOutput\PlatformSubscriber;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\City;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\IgnoredOptionalConstructorArguments;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\IgnoredRequiredConstructorArgument;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\IgnoredUntypedConstructorArgument;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MathReasoning;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MathReasoningWithAttributes;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\PolymorphicType\ListItemAge;
@@ -182,6 +185,66 @@ final class PlatformSubscriberTest extends TestCase
         $this->assertInstanceOf(MathReasoningWithAttributes::class, $structure);
         $this->assertSame('x = -3.75', $structure->finalAnswer);
         $this->assertSame(0.0, $structure->result);
+    }
+
+    #[DataProvider('requiredConstructorArgumentProvider')]
+    public function testProcessInputRejectsRequiredConstructorArgumentMissingInSchema(string $className)
+    {
+        $processor = new PlatformSubscriber();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(\sprintf('The constructor argument "$total" of "%s" is required, but the response format has no "total" property to fill it', $className));
+
+        $processor->processInput(new InvocationEvent(new Model('gpt-4', [Capability::OUTPUT_STRUCTURED]), new MessageBag(), ['response_format' => $className]));
+    }
+
+    /**
+     * @return iterable<string, array{class-string}>
+     */
+    public static function requiredConstructorArgumentProvider(): iterable
+    {
+        yield 'typed' => [IgnoredRequiredConstructorArgument::class];
+        yield 'untyped' => [IgnoredUntypedConstructorArgument::class];
+    }
+
+    public function testProcessOutputWithOptionalConstructorArgumentsMissingInSchema()
+    {
+        $processor = new PlatformSubscriber();
+
+        $model = new Model('gpt-4', [Capability::OUTPUT_STRUCTURED]);
+        $invocationEvent = new InvocationEvent($model, new MessageBag(), ['response_format' => IgnoredOptionalConstructorArguments::class]);
+        $processor->processInput($invocationEvent);
+
+        $this->assertSame(['invoice_number'], $invocationEvent->getOptions()['response_format']['json_schema']['schema']['required']);
+
+        $converter = new PlainConverter(new TextResult('{"invoice_number": "INV-1"}'));
+        $resultEvent = new ResultEvent($model, new DeferredResult($converter, new InMemoryRawResult()), $invocationEvent->getOptions());
+        $processor->processResult($resultEvent);
+
+        $structure = $resultEvent->getDeferredResult()->asObject();
+        $this->assertInstanceOf(IgnoredOptionalConstructorArguments::class, $structure);
+        $this->assertSame('INV-1', $structure->number);
+        $this->assertNull($structure->note);
+        $this->assertNull($structure->metadata);
+        $this->assertSame('EUR', $structure->currency);
+    }
+
+    public function testProcessOutputPopulatesObjectWithRequiredConstructorArgumentMissingInSchema()
+    {
+        $processor = new PlatformSubscriber();
+        $object = new IgnoredRequiredConstructorArgument('INV-1', 12.5);
+
+        $model = new Model('gpt-4', [Capability::OUTPUT_STRUCTURED]);
+        $invocationEvent = new InvocationEvent($model, new MessageBag(), ['response_format' => $object]);
+        $processor->processInput($invocationEvent);
+
+        $converter = new PlainConverter(new TextResult('{"number": "INV-2"}'));
+        $resultEvent = new ResultEvent($model, new DeferredResult($converter, new InMemoryRawResult()), $invocationEvent->getOptions());
+        $processor->processResult($resultEvent);
+
+        $this->assertSame($object, $resultEvent->getDeferredResult()->asObject());
+        $this->assertSame('INV-2', $object->number);
+        $this->assertSame(12.5, $object->total);
     }
 
     /**
