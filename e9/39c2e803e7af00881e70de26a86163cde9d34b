@@ -1,0 +1,11 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-20T11:45:32Z
+
+Thanks @prateekbhujel for working on this - needs a rebase, since with #2915 we reworked the foundation on top of symfony/json-schema: the describers are gone, and the `nullable` keyword now comes from `ValidatorConstraintsEnricher` (`NotBlank`, `NotNull`, `Blank`). Could you please move the fix over there?
+
+---------------------------------------------------------------------------
+
+by prateekbhujel at 2026-12-20T11:54:18Z
+
+rebased on main and moved it to ValidatorConstraintsEnricher tbf way cleaner now after #2915. had to keep the null stripping inline since lowest deps json-schema 8.2.0 doesnt have DialectKeywords::withoutNull() yet, and updated the tests + openai retry cassette too. lmk if anything else needed
