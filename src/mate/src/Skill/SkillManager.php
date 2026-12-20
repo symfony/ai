@@ -47,6 +47,11 @@ final class SkillManager
      */
     private const USAGE_CUE_PATTERN = '/\b(when|whenever|if|before|after|while|during|unless|once)\b|\buse (this|it)\b/i';
 
+    private SkillTargets $targets;
+
+    /**
+     * @param array<array-key, mixed> $agents
+     */
     public function __construct(
         private string $rootDir,
         private ComposerExtensionDiscovery $extensionDiscovery,
@@ -57,7 +62,9 @@ final class SkillManager
         private SkillFrontmatter $frontmatter,
         private Filesystem $filesystem,
         private string $invocation = 'vendor/bin/mate',
+        array $agents = SkillTargets::DEFAULT_AGENTS,
     ) {
+        $this->targets = SkillTargets::fromAgents($agents);
     }
 
     /**
@@ -310,6 +317,8 @@ final class SkillManager
 
         $agentsTarget = $this->rootDir.'/'.SkillInstaller::AGENTS_SKILLS_DIR.'/'.$installedName;
         $claudeTarget = $this->rootDir.'/'.SkillInstaller::CLAUDE_SKILLS_DIR.'/'.$installedName;
+        $installedTarget = $this->rootDir.'/'.$this->targets->canonicalDirectory().'/'.$installedName;
+        $expectedTargets = array_map(static fn (string $directory): string => $directory.'/'.$installedName, $this->targets->directories());
 
         if ('disabled' === $recordedState) {
             if (is_link($agentsTarget) || file_exists($agentsTarget) || is_link($claudeTarget) || file_exists($claudeTarget)) {
@@ -323,7 +332,12 @@ final class SkillManager
             $issues[] = ['level' => 'error', 'message' => \sprintf('Overridden skill has no copy at %s/SKILL.md.', $this->overrideCopyPath($name))];
         }
 
-        foreach ($state['targets'] ?? [] as $target) {
+        $recordedTargets = $state['targets'] ?? [];
+        if ([] !== $recordedTargets && $recordedTargets !== $expectedTargets) {
+            $issues[] = ['level' => 'warning', 'message' => 'mate.agents changed since the last install; run "mate skills:install".'];
+        }
+
+        foreach (array_unique(array_merge($expectedTargets, $recordedTargets)) as $target) {
             $path = $this->rootDir.'/'.$target;
             if (!is_link($path) && !is_dir($path)) {
                 $issues[] = ['level' => 'error', 'message' => \sprintf('Missing generated folder "%s"; run "mate skills:install".', $target)];
@@ -331,7 +345,7 @@ final class SkillManager
         }
 
         $issues = array_merge($issues, $this->collectMirrorIssues($installedName, $claudeTarget));
-        $issues = array_merge($issues, $this->collectContentIssues($installedName, $state, $agentsTarget, $skill));
+        $issues = array_merge($issues, $this->collectContentIssues($installedName, $state, $installedTarget, $skill));
 
         return $issues;
     }
@@ -341,6 +355,10 @@ final class SkillManager
      */
     private function collectMirrorIssues(string $installedName, string $claudeTarget): array
     {
+        if (!$this->targets->mirrorsClaude()) {
+            return [];
+        }
+
         $state = $this->installer->mirrorState($installedName);
 
         if ('mispointed' === $state) {

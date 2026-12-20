@@ -102,8 +102,8 @@ final class InitCommandTest extends TestCase
         file_put_contents($this->tempDir.'/mate/extensions.php', '<?php return ["test" => "value"];');
 
         // Decline overwriting the existing extensions.php.
-        // The first prompt is the agent invocation; the second is the overwrite confirmation.
-        $tester->setInputs(['vendor/bin/mate', 'no']);
+        // The prompts are the agent invocation, the agents, then the overwrite confirmation.
+        $tester->setInputs(['vendor/bin/mate', 'claude,agents', 'no']);
         $tester->execute([]);
 
         // File should still contain original content
@@ -123,8 +123,8 @@ final class InitCommandTest extends TestCase
         file_put_contents($this->tempDir.'/mate/extensions.php', '<?php return ["test" => "value"];');
 
         // Confirm overwriting the existing extensions.php.
-        // The first prompt is the agent invocation; the second is the overwrite confirmation.
-        $tester->setInputs(['vendor/bin/mate', 'yes']);
+        // The prompts are the agent invocation, the agents, then the overwrite confirmation.
+        $tester->setInputs(['vendor/bin/mate', 'claude,agents', 'yes']);
         $tester->execute([]);
 
         // File should be overwritten with template content
@@ -368,8 +368,8 @@ final class InitCommandTest extends TestCase
         $command = $this->createCommand(null, 'ddev exec vendor/bin/mate');
         $tester = new CommandTester($command);
 
-        // extensions.php: no, config.php: yes, then the invocation, then the remaining files.
-        $tester->setInputs(['no', 'yes', 'symfony php', 'no', 'no', 'no']);
+        // extensions.php: no, config.php: yes, then the invocation and agents, then the remaining files.
+        $tester->setInputs(['no', 'yes', 'symfony php', 'claude', 'no', 'no', 'no']);
         $tester->execute([]);
 
         $config = file_get_contents($this->tempDir.'/mate/config.php');

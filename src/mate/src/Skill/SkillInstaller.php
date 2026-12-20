@@ -55,6 +55,11 @@ final class SkillInstaller
      */
     private array $adopted = [];
 
+    private SkillTargets $targets;
+
+    /**
+     * @param array<array-key, mixed> $agents
+     */
     public function __construct(
         private string $rootDir,
         private SkillStateRepository $repository,
@@ -64,7 +69,9 @@ final class SkillInstaller
         private Filesystem $filesystem,
         private LoggerInterface $logger,
         private string $invocation = self::BARE_BINARY,
+        array $agents = SkillTargets::DEFAULT_AGENTS,
     ) {
+        $this->targets = SkillTargets::fromAgents($agents);
     }
 
     /**
@@ -227,6 +234,10 @@ final class SkillInstaller
      */
     public function mirrorState(string $installedName): string
     {
+        if (!$this->targets->hasClaude() || !$this->targets->hasAgents()) {
+            return 'linked';
+        }
+
         $mirrorPath = $this->rootDir.'/'.self::CLAUDE_SKILLS_DIR.'/'.$installedName;
 
         if (!is_link($mirrorPath)) {
@@ -340,8 +351,9 @@ final class SkillInstaller
      */
     private function buildSkill(DiscoveredSkill $skill, string $sourceDir, bool $override, array $previous, bool $dryRun): array
     {
-        $agentsTarget = $this->rootDir.'/'.self::AGENTS_SKILLS_DIR.'/'.$skill->installedName;
+        $canonicalTarget = $this->rootDir.'/'.$this->targets->canonicalDirectory().'/'.$skill->installedName;
         $claudeTarget = $this->rootDir.'/'.self::CLAUDE_SKILLS_DIR.'/'.$skill->installedName;
+        $targets = $this->targetsFor($skill->installedName);
 
         $source = $override ? self::OVERRIDE_SKILLS_DIR.'/'.$skill->originalName : $skill->source;
         $sourceHash = $this->hasher->hash($sourceDir);
@@ -351,13 +363,10 @@ final class SkillInstaller
             'source' => $source,
             'source_hash' => $sourceHash,
             'invocation' => $this->invocation,
-            'targets' => [
-                self::AGENTS_SKILLS_DIR.'/'.$skill->installedName,
-                self::CLAUDE_SKILLS_DIR.'/'.$skill->installedName,
-            ],
+            'targets' => $targets,
         ];
 
-        if ($this->isUpToDate($previous, $sourceHash, $agentsTarget, $skill->installedName)) {
+        if ($this->isUpToDate($previous, $sourceHash, $canonicalTarget, $skill->installedName, $targets)) {
             $facts['hash'] = $previous['hash'] ?? null;
 
             return ['facts' => $facts, 'notice' => null, 'changed' => false];
@@ -369,25 +378,26 @@ final class SkillInstaller
             return ['facts' => $facts, 'notice' => null, 'changed' => true];
         }
 
-        $this->filesystem->remove($agentsTarget);
-        $this->copyDirectory($sourceDir, $agentsTarget);
-        $this->rewriteSkillName($agentsTarget.'/SKILL.md', $skill->installedName);
-        $this->rewriteInvocation($agentsTarget);
+        $this->removeTargets($skill->installedName, $previous['targets'] ?? [], false);
+        $this->copyDirectory($sourceDir, $canonicalTarget);
+        $this->rewriteSkillName($canonicalTarget.'/SKILL.md', $skill->installedName);
+        $this->rewriteInvocation($canonicalTarget);
 
         $notice = null;
-        if (!$this->linkMirror($claudeTarget, $skill->installedName, $agentsTarget)) {
+        if ($this->targets->mirrorsClaude() && !$this->linkMirror($claudeTarget, $skill->installedName, $canonicalTarget)) {
             $notice = \sprintf('Skill "%s" was mirrored into .claude/skills/ as a copy because symlinks are unavailable.', $skill->installedName);
         }
 
-        $facts['hash'] = $this->hasher->hash($agentsTarget);
+        $facts['hash'] = $this->hasher->hash($canonicalTarget);
 
         return ['facts' => $facts, 'notice' => $notice, 'changed' => true];
     }
 
     /**
-     * @param SkillState $previous
+     * @param SkillState   $previous
+     * @param list<string> $targets
      */
-    private function isUpToDate(array $previous, ?string $sourceHash, string $agentsTarget, string $installedName): bool
+    private function isUpToDate(array $previous, ?string $sourceHash, string $canonicalTarget, string $installedName, array $targets): bool
     {
         if (null === $sourceHash || ($previous['source_hash'] ?? null) !== $sourceHash) {
             return false;
@@ -398,12 +408,40 @@ final class SkillInstaller
             return false;
         }
 
-        $installedHash = $previous['hash'] ?? null;
-        if (null === $installedHash || $this->hasher->hash($agentsTarget) !== $installedHash) {
+        if (($previous['targets'] ?? null) !== $targets) {
             return false;
         }
 
-        return \in_array($this->mirrorState($installedName), ['linked', 'copied'], true);
+        foreach ($targets as $target) {
+            $path = $this->rootDir.'/'.$target;
+            if (!is_link($path) && !is_dir($path)) {
+                return false;
+            }
+        }
+
+        $installedHash = $previous['hash'] ?? null;
+        if (null === $installedHash || $this->hasher->hash($canonicalTarget) !== $installedHash) {
+            return false;
+        }
+
+        if ($this->targets->mirrorsClaude()) {
+            return \in_array($this->mirrorState($installedName), ['linked', 'copied'], true);
+        }
+
+        return true;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function targetsFor(string $installedName): array
+    {
+        $targets = [];
+        foreach ($this->targets->directories() as $directory) {
+            $targets[] = $directory.'/'.$installedName;
+        }
+
+        return $targets;
     }
 
     /**

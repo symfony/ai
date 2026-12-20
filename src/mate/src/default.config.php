@@ -77,6 +77,7 @@ return static function (ContainerConfigurator $container): void {
         ->set('mate.debug_enabled', $debugEnabled)
         ->set('mate.php_version', null)
         ->set('mate.invocation', 'vendor/bin/mate')
+        ->set('mate.agents', ['agents', 'claude'])
     ;
 
     $container->services()
@@ -91,6 +92,7 @@ return static function (ContainerConfigurator $container): void {
             ->bind('$enabledExtensions', '%mate.enabled_extensions%')
             ->bind('$invocation', '%mate.invocation%')
             ->bind('$pinnedPhpVersion', '%mate.php_version%')
+            ->bind('$agents', '%mate.agents%')
 
         ->set('_build.logger', Logger::class)
             ->private() // To be removed when we compile

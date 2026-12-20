@@ -108,8 +108,9 @@ Running `bin/mate discover` generates `mate/AGENT_INSTRUCTIONS.md` with extensio
 Extensions (and the root project) ship Agent Skills (`SKILL.md`) via the `extra.ai-mate.skills`
 directory key. `skills:install` (run automatically by `discover`) is an idempotent reconciler that
 copies each skill under a `mate-` prefixed directory into `.agents/skills/` (read by
-Codex/OpenCode/Copilot) with a relative symlink mirror in `.claude/skills/` for Claude Code. Skills
-are copied, never symlinked into `vendor/`, so the installed content is readable and diffable.
+Codex/OpenCode/Copilot) with a relative symlink mirror in `.claude/skills/` for Claude Code, or only
+into whichever folders the project's `mate.agents` parameter selects. Skills are copied, never
+symlinked into `vendor/`, so the installed content is readable and diffable.
 
 All skill state lives in `mate/extensions.php`: `enabled` and `mode` (`managed`|`override`) are
 user-editable, while `state`, `source`, `source_hash`, `hash` and `targets` are written by the
