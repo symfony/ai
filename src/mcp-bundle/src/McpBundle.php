@@ -57,6 +57,7 @@ use Symfony\AI\McpBundle\Controller\McpController;
 use Symfony\AI\McpBundle\DependencyInjection\CachedElementLoaderPass;
 use Symfony\AI\McpBundle\DependencyInjection\McpAppPass;
 use Symfony\AI\McpBundle\DependencyInjection\McpPass;
+use Symfony\AI\McpBundle\DependencyInjection\ServerScopePass;
 use Symfony\AI\McpBundle\Exception\LogicException;
 use Symfony\AI\McpBundle\Http\MiddlewareFactory;
 use Symfony\AI\McpBundle\Profiler\DataCollector;
@@ -147,6 +148,7 @@ final class McpBundle extends AbstractBundle
         // included in the handler service locators McpPass builds.
         $container->addCompilerPass(new McpAppPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, 10);
         $container->addCompilerPass(new McpPass());
+        $container->addCompilerPass(new ServerScopePass());
         $container->addCompilerPass(new CachedElementLoaderPass());
     }
 

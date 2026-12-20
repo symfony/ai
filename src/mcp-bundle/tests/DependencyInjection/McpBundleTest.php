@@ -12,12 +12,18 @@
 namespace Symfony\AI\McpBundle\Tests\DependencyInjection;
 
 use Mcp\Schema\Icon;
+use Mcp\Schema\JsonRpc\Error;
+use Mcp\Schema\JsonRpc\Notification;
+use Mcp\Schema\JsonRpc\Request;
+use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\Tool;
 use Mcp\Server\Capability\Attribute\McpPrompt;
 use Mcp\Server\Capability\Attribute\McpResource;
 use Mcp\Server\Capability\Attribute\McpResourceTemplate;
 use Mcp\Server\Capability\Attribute\McpTool;
 use Mcp\Server\Capability\Registry;
 use Mcp\Server\Capability\Registry\Loader\LoaderInterface;
+use Mcp\Server\Capability\RegistryInterface;
 use Mcp\Server\Handler\Notification\NotificationHandlerInterface;
 use Mcp\Server\Handler\Request\RequestHandlerInterface;
 use Mcp\Server\Protocol;
@@ -25,6 +31,7 @@ use Mcp\Server\Server;
 use Mcp\Server\Session\FileSessionLock;
 use Mcp\Server\Session\FileSessionStore;
 use Mcp\Server\Session\InMemorySessionStore;
+use Mcp\Server\Session\SessionInterface;
 use Mcp\Server\Session\SymfonyLockSessionLock;
 use Mcp\Server\Stateless\RequestStateCodec;
 use Mcp\Server\Stateless\StatelessProtocol;
@@ -42,7 +49,9 @@ use Symfony\AI\McpBundle\Exception\LogicException;
 use Symfony\AI\McpBundle\McpBundle;
 use Symfony\AI\McpBundle\Session\FrameworkSessionStore;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\DependencyInjection\Argument\IteratorArgument;
 use Symfony\Component\DependencyInjection\Argument\TaggedIteratorArgument;
+use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Compiler\MergeExtensionConfigurationPass;
 use Symfony\Component\DependencyInjection\Compiler\ValidateEnvPlaceholdersPass;
@@ -315,6 +324,32 @@ class McpBundleTest extends TestCase
             $this->assertInstanceOf(TaggedIteratorArgument::class, $argument);
             $this->assertSame($tag, $argument->getTag());
         }
+    }
+
+    public function testLoadersAndHandlersOnlyRunOnTheServersTheirTagNames()
+    {
+        $container = $this->compileContainer([
+            CatalogLoader::class,
+            EditorialLoader::class,
+            EditorialRequestHandler::class,
+            EditorialNotificationHandler::class,
+        ]);
+
+        $this->assertSame(['catalog'], $this->toolNames($container, 'public'));
+        $this->assertSame(['catalog', 'publish'], $this->toolNames($container, 'editors'));
+
+        $this->assertSame([], $this->iteratedServiceIds($container, 'public', 'addRequestHandlers'));
+        $this->assertSame([EditorialRequestHandler::class], $this->iteratedServiceIds($container, 'editors', 'addRequestHandlers'));
+        $this->assertSame([], $this->iteratedServiceIds($container, 'public', 'addNotificationHandlers'));
+        $this->assertSame([EditorialNotificationHandler::class], $this->iteratedServiceIds($container, 'editors', 'addNotificationHandlers'));
+    }
+
+    public function testTagNamingAnUnknownServerIsRejected()
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(\sprintf('The service "%s" is tagged "mcp.loader" for the MCP server "admins", which is not configured. Configured servers: "public", "editors".', AdminLoader::class));
+
+        $this->compileContainer([AdminLoader::class]);
     }
 
     public function testRegistryAndSessionStoreAreBoundToTheServer()
@@ -1125,6 +1160,62 @@ class McpBundleTest extends TestCase
     }
 
     /**
+     * Compiles a "public" and an "editors" server with the bundle's compiler passes, the given
+     * classes registered as autoconfigured services.
+     *
+     * @param list<class-string> $services
+     */
+    private function compileContainer(array $services): ContainerBuilder
+    {
+        $container = $this->buildContainer($this->config([
+            'public' => ['session' => ['store' => 'memory']],
+            'editors' => ['session' => ['store' => 'memory']],
+        ]));
+        (new McpBundle())->build($container);
+
+        $container->register('logger', NullLogger::class);
+        $container->register('event_dispatcher', EventDispatcher::class);
+        foreach ($services as $class) {
+            $container->register($class, $class)->setAutoconfigured(true);
+        }
+
+        foreach (['public', 'editors'] as $server) {
+            $container->getDefinition('mcp.server.'.$server.'.builder')->setPublic(true);
+            $container->setAlias('test.server.'.$server, 'mcp.server.'.$server)->setPublic(true);
+            $container->setAlias('test.server.'.$server.'.registry', 'mcp.server.'.$server.'.registry')->setPublic(true);
+        }
+
+        $container->compile();
+
+        return $container;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function toolNames(ContainerBuilder $container, string $server): array
+    {
+        // Building the server runs its loaders against its registry.
+        $container->get('test.server.'.$server);
+
+        $registry = $container->get('test.server.'.$server.'.registry');
+        $this->assertInstanceOf(Registry::class, $registry);
+
+        return array_keys($registry->getTools()->getArrayCopy());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function iteratedServiceIds(ContainerBuilder $container, string $server, string $method): array
+    {
+        $argument = $this->callsNamed($container, $method, $server)[0][1][0];
+        $this->assertInstanceOf(IteratorArgument::class, $argument);
+
+        return array_map('strval', array_values($argument->getValues()));
+    }
+
+    /**
      * @param array<string, mixed> $configuration
      */
     private function buildContainer(array $configuration): ContainerBuilder
@@ -1155,5 +1246,60 @@ class NonInvokableService
     public function doSomething(): string
     {
         return 'ok';
+    }
+}
+
+final class CatalogLoader implements LoaderInterface
+{
+    public function load(RegistryInterface $registry): void
+    {
+        $registry->registerTool(new Tool('catalog', null, ['type' => 'object'], null, null), static fn (): string => 'catalog');
+    }
+}
+
+#[AutoconfigureTag('mcp.loader', ['server' => 'editors'])]
+final class EditorialLoader implements LoaderInterface
+{
+    public function load(RegistryInterface $registry): void
+    {
+        $registry->registerTool(new Tool('publish', null, ['type' => 'object'], null, null), static fn (): string => 'published');
+    }
+}
+
+#[AutoconfigureTag('mcp.loader', ['server' => 'admins'])]
+final class AdminLoader implements LoaderInterface
+{
+    public function load(RegistryInterface $registry): void
+    {
+    }
+}
+
+/**
+ * @implements RequestHandlerInterface<mixed>
+ */
+#[AutoconfigureTag('mcp.request_handler', ['server' => 'editors'])]
+final class EditorialRequestHandler implements RequestHandlerInterface
+{
+    public function supports(Request $request): bool
+    {
+        return false;
+    }
+
+    public function handle(Request $request, SessionInterface $session): Response|Error
+    {
+        throw new LogicException('Not supported.');
+    }
+}
+
+#[AutoconfigureTag('mcp.notification_handler', ['server' => 'editors'])]
+final class EditorialNotificationHandler implements NotificationHandlerInterface
+{
+    public function supports(Notification $notification): bool
+    {
+        return false;
+    }
+
+    public function handle(Notification $notification, SessionInterface $session): void
+    {
     }
 }

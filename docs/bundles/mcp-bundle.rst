@@ -239,7 +239,8 @@ reflected once, including the generation of the tool input schemas, and the resu
 compiled container. Classes that are not registered as services (for example excluded in
 ``services.yaml`` or shipped by a third-party package) must be registered as services to be exposed.
 For fully custom registration logic you can implement ``Mcp\Server\Capability\Registry\Loader\LoaderInterface``;
-implementations are autoconfigured with the ``mcp.loader`` tag and run when the server is built.
+implementations are autoconfigured with the ``mcp.loader`` tag and run when the server is built, on every
+server unless the tag names one (see `Multiple Servers`_).
 
 Building a server still turns every registered capability into its protocol definition, which resolves
 each handler through reflection. Outside of debug mode, the bundle stores the finished definitions in
@@ -335,6 +336,26 @@ Access control is plain Symfony security — the routes have distinct, stable pa
 
 Each server gets its own registry, session store and HTTP route (named ``_mcp_endpoint_<name>``), and its
 own services under ``mcp.server.<name>.*``. Autowire a specific server with ``Mcp\Server\Server $editorsServer``.
+
+``registry:`` only selects the services carrying an MCP attribute. Custom loaders (``mcp.loader``),
+request handlers (``mcp.request_handler``) and notification handlers (``mcp.notification_handler``) run on
+every server, unless their tag names one with the ``server`` attribute::
+
+    use Mcp\Server\Capability\Registry\Loader\LoaderInterface;
+    use Mcp\Server\Capability\RegistryInterface;
+    use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
+
+    #[AutoconfigureTag('mcp.loader', ['server' => 'editors'])]
+    class EditorialToolLoader implements LoaderInterface
+    {
+        public function load(RegistryInterface $registry): void
+        {
+            // registered on the "editors" server only
+        }
+    }
+
+Repeat the tag to run the service on several servers. A tag naming a server that is not configured fails
+when the container is compiled.
 
 .. caution::
 
