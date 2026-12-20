@@ -10,8 +10,8 @@ CHANGELOG
  * Add `resources:list` and `resources:inspect`, the resource counterparts of `tools:list` and `tools:inspect`: they show resources and resource templates with URI, type, MIME type and URI parameters, and accept `--filter`, `--extension` and `--format`
  * Change `init` and `discover` to stop creating a `CLAUDE.md`, since Claude Code falls back to `AGENTS.md` without one; an existing `CLAUDE.md` or `.claude/CLAUDE.md` still gets the managed `@AGENTS.md` import
  * Remove the `symfony/ai-mate-composer-plugin` requirement, the `symfony/ai-mate` Symfony Flex recipe refreshes the discovered extensions through `auto-scripts` instead
- * Stop generating `mate/AGENT_INSTRUCTIONS.md` in `mate init` and `mate discover`, and drop the pointer to it from the managed `AGENTS.md` block; the guidance it carried now lives in the skills. An existing copy is left alone and `discover` prints a note that it can be deleted
- * Deprecate the `extra.ai-mate.instructions` composer.json key; it is ignored, `discover` points it out for the root project and `debug:extensions` flags it for every extension
+ * Stop generating `mate/AGENT_INSTRUCTIONS.md` in `mate init` and `mate discover`, and drop the pointer to it from the managed `AGENTS.md` block. The guidance it carried now lives in the skills. An existing copy is left alone and `discover` prints a note that it can be deleted
+ * Deprecate the `extra.ai-mate.instructions` composer.json key. It is ignored, `discover` points it out for the root project and `debug:extensions` flags it for every extension
  * Remove `Agent\AgentInstructionsAggregator`, `AgentInstructionsMaterializer::synchronizeFromCurrentInstructionsFile()` and the `instructions_file_updated` key of the materialization result
  * Move the tool guidance of the core, Symfony and Monolog `INSTRUCTIONS.md` files into their skills and remove the files
 

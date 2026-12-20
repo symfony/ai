@@ -37,7 +37,7 @@ final class AgentInstructionsMaterializer
     public const CLAUDE_END_MARKER = '<!-- END AI_MATE_AGENTS_IMPORT -->';
 
     /**
-     * The file older versions generated. It is no longer written or read; it is only looked up
+     * The file older versions generated. It is no longer written or read. It is only looked up
      * so `discover` can point out a leftover copy.
      */
     public const LEGACY_INSTRUCTIONS_FILE = 'mate/AGENT_INSTRUCTIONS.md';

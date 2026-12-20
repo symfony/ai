@@ -300,11 +300,11 @@ class DiscoverCommand extends Command
         }
 
         if ($this->instructionsMaterializer->hasLegacyInstructionsFile()) {
-            $io->writeln(\sprintf('<comment>Note:</comment> %s is no longer generated or read by Mate (the skills carry that guidance now); you can delete it.', AgentInstructionsMaterializer::LEGACY_INSTRUCTIONS_FILE));
+            $io->writeln(\sprintf('<comment>Note:</comment> %s is no longer generated or read by Mate (the skills carry that guidance now). You can delete it.', AgentInstructionsMaterializer::LEGACY_INSTRUCTIONS_FILE));
         }
 
         if (isset($rootProjectExtension['instructions'])) {
-            $io->writeln(\sprintf('<comment>Note:</comment> "extra.ai-mate.instructions" in composer.json is deprecated and ignored; move the content of %s into a skill.', $rootProjectExtension['instructions']));
+            $io->writeln(\sprintf('<comment>Note:</comment> "extra.ai-mate.instructions" in composer.json is deprecated and ignored. Move the content of %s into a skill.', $rootProjectExtension['instructions']));
         }
     }
 

@@ -470,7 +470,7 @@ Mate
  * `mate init` and `mate discover` no longer write `mate/AGENT_INSTRUCTIONS.md`, and the managed
    block in `AGENTS.md` no longer points at it. The tool guidance lives in the skills that
    `discover` installs into `.agents/skills/` and `.claude/skills/`. An existing file is left in
-   place and is no longer updated; delete it, and drop any reference to it from your own agent
+   place and is no longer updated. Delete it, and drop any reference to it from your own agent
    instructions.
 
  * The `extra.ai-mate.instructions` key in `composer.json` is deprecated and ignored. Move the
