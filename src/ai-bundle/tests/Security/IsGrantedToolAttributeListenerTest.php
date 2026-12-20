@@ -12,12 +12,16 @@
 namespace Symfony\AI\AiBundle\Tests\Security;
 
 use PHPUnit\Framework\Attributes\Before;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
 use Symfony\AI\AiBundle\Exception\RuntimeException;
 use Symfony\AI\AiBundle\Security\EventListener\IsGrantedToolAttributeListener;
+use Symfony\AI\AiBundle\Tests\Fixture\Tool\LazyToolProxy;
+use Symfony\AI\AiBundle\Tests\Fixture\Tool\LazyToolWithIsGrantedOnClass;
+use Symfony\AI\AiBundle\Tests\Fixture\Tool\LazyToolWithIsGrantedOnMethod;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithIsGrantedOnClass;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithIsGrantedOnMethod;
 use Symfony\AI\Platform\Tool\ExecutionReference;
@@ -26,6 +30,7 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\VarExporter\LazyObjectInterface;
 
 class IsGrantedToolAttributeListenerTest extends TestCase
 {
@@ -42,6 +47,59 @@ class IsGrantedToolAttributeListenerTest extends TestCase
         $this->expectException(AccessDeniedException::class);
         $this->expectExceptionMessage(\sprintf('No access to %s tool.', $metadata->getName()));
         $this->dispatcher->dispatch(new ToolCallArgumentsResolved($tool, $metadata, []));
+    }
+
+    #[DataProvider('provideLazyTools')]
+    public function testItWillThrowWhenNotGrantedOnLazyTool(object $tool, string $message)
+    {
+        $this->authChecker->expects($this->once())->method('isGranted')->with('ROLE_ADMIN')->willReturn(false);
+
+        $this->expectException(AccessDeniedException::class);
+        $this->expectExceptionMessage($message);
+        $this->dispatcher->dispatch(new ToolCallArgumentsResolved($tool, new Tool(new ExecutionReference($tool::class, '__invoke'), 'lazy_tool', ''), []));
+    }
+
+    /**
+     * @return iterable<string, array{object, string}>
+     */
+    public static function provideLazyTools(): iterable
+    {
+        yield 'ghost, class guard' => [new class extends LazyToolWithIsGrantedOnClass implements LazyObjectInterface {
+            public function isLazyObjectInitialized(bool $partial = false): bool
+            {
+                return true;
+            }
+
+            public function initializeLazyObject(): static
+            {
+                return $this;
+            }
+
+            public function resetLazyObject(): bool
+            {
+                return false;
+            }
+        }, 'No access to LazyToolWithIsGrantedOnClass tool.'];
+
+        yield 'ghost, method guard' => [new class extends LazyToolWithIsGrantedOnMethod implements LazyObjectInterface {
+            public function isLazyObjectInitialized(bool $partial = false): bool
+            {
+                return true;
+            }
+
+            public function initializeLazyObject(): static
+            {
+                return $this;
+            }
+
+            public function resetLazyObject(): bool
+            {
+                return false;
+            }
+        }, 'No access to LazyToolWithIsGrantedOnMethod tool.'];
+
+        yield 'interface proxy, class guard' => [new LazyToolProxy(new LazyToolWithIsGrantedOnClass()), 'No access to LazyToolWithIsGrantedOnClass tool.'];
+        yield 'interface proxy, method guard' => [new LazyToolProxy(new LazyToolWithIsGrantedOnMethod()), 'No access to LazyToolWithIsGrantedOnMethod tool.'];
     }
 
     #[TestWith([new ToolWithIsGrantedOnMethod(), new Tool(new ExecutionReference(ToolWithIsGrantedOnMethod::class, 'simple'), '', '')], 'method')]
