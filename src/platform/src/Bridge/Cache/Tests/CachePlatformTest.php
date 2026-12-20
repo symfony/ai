@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Cache\CacheKeyGenerator;
 use Symfony\AI\Platform\Bridge\Cache\CachePlatform;
 use Symfony\AI\Platform\Bridge\Cache\ResultNormalizer;
+use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\City;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Content\Collection;
 use Symfony\AI\Platform\Message\Content\DocumentUrl;
@@ -27,6 +28,7 @@ use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
+use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -112,6 +114,24 @@ final class CachePlatformTest extends TestCase
         $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
 
         $this->assertSame(['answer' => 'accepted'], $deferredResult->getRawResult()->getData());
+    }
+
+    public function testPlatformRestoresCachedObjectResultWithSharedSerializer()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter(new ObjectResult(new City('Paris'))), new InMemoryRawResult(),
+        ));
+
+        $objectNormalizer = new ObjectNormalizer();
+        $serializer = new Serializer([new ResultNormalizer($objectNormalizer), $objectNormalizer], [new JsonEncoder()]);
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()), $serializer);
+
+        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+        $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+
+        $this->assertEquals(new City('Paris'), $deferredResult->getResult()->getContent());
     }
 
     public function testPlatformCanReturnCachedResultWhenCalledTwiceWithMessageBag()

@@ -121,7 +121,7 @@ final class CachePlatform implements PlatformInterface
             ];
         });
 
-        $restoredResult = $this->serializer->denormalize($cached['result'], ResultInterface::class);
+        $restoredResult = $this->serializer->denormalize($cached['result'], ResultInterface::class, null, [ResultNormalizer::CACHE_ENTRY => true]);
 
         $result = new DeferredResult(
             new PlainConverter($restoredResult),

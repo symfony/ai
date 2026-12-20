@@ -38,6 +38,8 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
 {
     use NormalizerAwareTrait;
 
+    public const CACHE_ENTRY = 'ai_cache_entry';
+
     public function __construct(
         private readonly ObjectNormalizer $objectNormalizer,
     ) {
@@ -113,7 +115,7 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
             )),
             ThinkingResult::class => new ThinkingResult($data['payload']['content'], $data['payload']['signature']),
             CommentaryResult::class => new CommentaryResult($data['payload']),
-            ObjectResult::class => new ObjectResult('array' === $data['payload']['type'] ? $data['payload']['content'] : $this->objectNormalizer->denormalize($data['payload']['content'], $data['payload']['type'], $format, $context), $data['payload']['text'] ?? null),
+            ObjectResult::class => new ObjectResult($this->denormalizeObjectResultContent($data['payload'], $format, $context), $data['payload']['text'] ?? null),
             TextResult::class => $this->denormalizeTextResult($data['payload']),
             ToolCallResult::class => new ToolCallResult(array_map(
                 static fn (array $toolCall): ToolCall => new ToolCall(
@@ -133,14 +135,34 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
 
     public function supportsDenormalization(mixed $data, string $type, ?string $format = null, array $context = []): bool
     {
-        return ResultInterface::class === $type;
+        // the payload names the classes to build, so only entries written by CachePlatform are restored
+        return ResultInterface::class === $type && true === ($context[self::CACHE_ENTRY] ?? false);
     }
 
     public function getSupportedTypes(?string $format): array
     {
         return [
-            ResultInterface::class => true,
+            ResultInterface::class => false,
         ];
+    }
+
+    /**
+     * @param array{type: string, content: array<mixed>} $payload
+     * @param array<string, mixed>                       $context
+     *
+     * @return object|array<mixed>
+     */
+    private function denormalizeObjectResultContent(array $payload, ?string $format, array $context): object|array
+    {
+        if ('array' === $payload['type']) {
+            return $payload['content'];
+        }
+
+        if (\stdClass::class !== $payload['type'] && (!class_exists($payload['type']) || (new \ReflectionClass($payload['type']))->isInternal())) {
+            throw new InvalidArgumentException(\sprintf('Unsupported object result type: "%s".', $payload['type']));
+        }
+
+        return $this->objectNormalizer->denormalize($payload['content'], $payload['type'], $format, $context);
     }
 
     /**
