@@ -15,6 +15,7 @@ use Symfony\AI\Agent\Bridge\Filesystem\Exception\OperationNotPermittedException;
 use Symfony\AI\Agent\Bridge\Filesystem\Exception\PathSecurityException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\Component\Filesystem\Filesystem as SymfonyFilesystem;
+use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Finder\Finder;
 
 /**
@@ -144,7 +145,7 @@ final class Filesystem
     /**
      * Move or rename a file or directory.
      *
-     * @throws OperationNotPermittedException If write operations are not allowed
+     * @throws OperationNotPermittedException If write operations are not allowed, or delete operations when the destination is a non-empty directory
      * @throws PathSecurityException          If the path violates security constraints
      */
     public function move(string $source, string $destination): string
@@ -158,6 +159,16 @@ final class Filesystem
         } else {
             $resolvedSource = $this->pathValidator->validate($source);
             $resolvedDestination = $this->pathValidator->validate($destination, mustExist: false);
+        }
+
+        // rename() falls back to mirror() and remove(), which delete the source when one path contains the other
+        if (Path::isBasePath($resolvedSource, $resolvedDestination) || Path::isBasePath($resolvedDestination, $resolvedSource)) {
+            throw new PathSecurityException(\sprintf('Cannot move "%s" to "%s" as one contains the other.', $source, $destination));
+        }
+
+        // Overwriting a directory deletes the entries that the source does not have
+        if (is_dir($resolvedDestination) && (new \FilesystemIterator($resolvedDestination))->valid()) {
+            $this->assertDeleteAllowed();
         }
 
         $this->pathValidator->validateDirectoryContents($resolvedSource, $resolvedDestination);
