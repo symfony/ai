@@ -10,7 +10,7 @@
  */
 
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
 use Symfony\AI\Platform\Contract\JsonSchema\Enricher\SchemaAttributeEnricher;
 use Symfony\AI\Platform\Contract\JsonSchema\Factory as SchemaFactory;
 use Symfony\AI\Platform\Contract\JsonSchema\Provider\SchemaProviderInterface;
@@ -19,6 +19,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\StructuredOutput\PlatformSubscriber;
 use Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\JsonSchema\PropertySchemaEnricher\AttributePropertySchemaEnricher;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -43,13 +44,14 @@ final class IssueQuery
      * @param string $category Category of the issue
      */
     public function __construct(
-        #[Schema(provider: CategoryProvider::class)]
+        #[JsonSchemaProvider(CategoryProvider::class)]
         public readonly string $category,
     ) {
     }
 }
 
 $schemaFactory = new SchemaFactory([
+    new AttributePropertySchemaEnricher(),
     new SchemaAttributeEnricher([
         CategoryProvider::class => new CategoryProvider(['bug', 'feature', 'docs', 'chore']),
     ]),

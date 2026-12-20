@@ -108,7 +108,7 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $event = new ToolCallArgumentsResolved(
             $tool,
-            new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[Schema] constraints on scalar parameters'),
+            new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters'),
             ['reference' => 'ORD-2026-0042', 'quantity' => 5, 'ratings' => [1, 2, 3]],
         );
 
@@ -124,7 +124,7 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $event = new ToolCallArgumentsResolved(
             $tool,
-            new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[Schema] constraints on scalar parameters'),
+            new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters'),
             ['reference' => 'not-a-valid-reference', 'quantity' => 5, 'ratings' => [1, 2, 3]],
         );
 
@@ -142,7 +142,7 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $event = new ToolCallArgumentsResolved(
             $tool,
-            new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[Schema] constraints on scalar parameters'),
+            new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters'),
             ['reference' => 'ORD-2026-0042', 'quantity' => 42, 'ratings' => [1, 2, 3]],
         );
 
@@ -159,7 +159,7 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $event = new ToolCallArgumentsResolved(
             $tool,
-            new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[Schema] constraints on scalar parameters'),
+            new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters'),
             ['reference' => 'ORD-2026-0042', 'quantity' => 5, 'ratings' => [1, 2, 3, 4]],
         );
 
@@ -176,7 +176,7 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $event = new ToolCallArgumentsResolved(
             $tool,
-            new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[Schema] constraints on scalar parameters'),
+            new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters'),
             ['reference' => 'ORD-2026-0042', 'quantity' => 5, 'ratings' => [1, 1, 2]],
         );
 

@@ -11,12 +11,12 @@
 
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 final class ToolMinLength
 {
     public function __invoke(
-        #[Schema(minLength: 5)]
+        #[JsonSchemaConstraint(minLength: 5)]
         string $text,
     ): string {
         return "Text: $text";

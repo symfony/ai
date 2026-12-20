@@ -41,31 +41,13 @@ Symfony\AI\Platform\Contract::create(): public static function create(array $nor
 Symfony\AI\Platform\Contract::createQuestionsOption(): final public function createQuestionsOption(array $questions, Symfony\AI\Platform\Model $model): array
 Symfony\AI\Platform\Contract::createRequestPayload(): final public function createRequestPayload(Symfony\AI\Platform\Model $model, array|object|string $input, array $options = []): array|string
 Symfony\AI\Platform\Contract::createToolOption(): final public function createToolOption(array $tools, Symfony\AI\Platform\Model $model): array
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema: final class
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$const: public readonly array|int|null|string
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$context: public readonly array
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$dependentRequired: public readonly bool|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$description: public readonly null|string
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$enum: public readonly array|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$example: public readonly mixed
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$exclusiveMaximum: public readonly float|int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$exclusiveMinimum: public readonly float|int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$maxContains: public readonly int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$maxItems: public readonly int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$maxLength: public readonly int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$maxProperties: public readonly int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$maximum: public readonly float|int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$minContains: public readonly int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$minItems: public readonly int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$minLength: public readonly int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$minProperties: public readonly int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$minimum: public readonly float|int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$multipleOf: public readonly float|int|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$pattern: public readonly null|string
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$provider: public readonly null|string
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$ref: public readonly null|string
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::$uniqueItems: public readonly bool|null
-Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema::__construct(): public function __construct(null|string $description = null, mixed $example = null, array|null $enum = null, array|int|null|string $const = null, null|string $pattern = null, int|null $minLength = null, int|null $maxLength = null, float|int|null $minimum = null, float|int|null $maximum = null, float|int|null $multipleOf = null, float|int|null $exclusiveMinimum = null, float|int|null $exclusiveMaximum = null, int|null $minItems = null, int|null $maxItems = null, bool|null $uniqueItems = null, int|null $minContains = null, int|null $maxContains = null, int|null $minProperties = null, int|null $maxProperties = null, bool|null $dependentRequired = null, null|string $ref = null, null|string $provider = null, array $context = [])
+Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaFile: final class
+Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaFile::$path: public readonly string
+Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaFile::__construct(): public function __construct(string $path)
+Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider: final class
+Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider::$context: public readonly array
+Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider::$provider: public readonly string
+Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider::__construct(): public function __construct(string $provider, array $context = [])
 Symfony\AI\Platform\Contract\JsonSchema\Enricher\RequiredPropertyEnricher: final class implements Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchemaEnricherInterface
 Symfony\AI\Platform\Contract\JsonSchema\Enricher\RequiredPropertyEnricher::enrich(): public function enrich(Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchema $property, Symfony\Component\JsonSchema\Configuration $config, Symfony\Component\JsonSchema\SchemaDocument $document): Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchema
 Symfony\AI\Platform\Contract\JsonSchema\Enricher\SchemaAttributeEnricher: final class implements Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchemaEnricherInterface, Symfony\AI\Platform\Contract\JsonSchema\Enricher\ParameterSchemaEnricherInterface

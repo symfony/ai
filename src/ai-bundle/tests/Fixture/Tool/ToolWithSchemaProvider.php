@@ -12,14 +12,14 @@
 namespace Symfony\AI\AiBundle\Tests\Fixture\Tool;
 
 use Symfony\AI\AiBundle\Tests\Fixture\JsonSchema\CategoryProvider;
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
 
 final class ToolWithSchemaProvider
 {
     public function __invoke(
-        #[Schema(provider: CategoryProvider::class)]
+        #[JsonSchemaProvider(CategoryProvider::class)]
         string $category,
-        #[Schema(provider: 'app.provider.tag')]
+        #[JsonSchemaProvider('app.provider.tag')]
         string $tag,
     ): string {
         return $category.'/'.$tag;

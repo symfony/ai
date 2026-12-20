@@ -7,7 +7,7 @@
 Runtime-driven Tool Parameters and Structured Output
 ====================================================
 
-The ``#[Schema(enum: [...])]`` attribute constrains a value to a static allowlist, but PHP
+The ``#[JsonSchemaConstraint(enum: [...])]`` attribute constrains a value to a static allowlist, but PHP
 attributes only accept constant expressions. As soon as the allowed values come from ``.env``,
 a database table, or any service, ``enum`` alone is no longer usable. In this guide you will
 build a *schema provider* that contributes a JSON Schema fragment at runtime and reference it
@@ -77,22 +77,22 @@ them as services is enough — no tag, no compiler pass.
 Step 3: Constrain a Tool Parameter
 ----------------------------------
 
-Reference each provider from a tool parameter via ``#[Schema(provider: ...)]``::
+Reference each provider from a tool parameter with ``#[JsonSchemaProvider]``::
 
     namespace App\Tool;
 
     use App\Schema\PartColorProvider;
     use App\Schema\PartStatusProvider;
     use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-    use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+    use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
 
     #[AsTool('search_parts', 'Search parts by status and color')]
     final class SearchPartsTool
     {
         public function __invoke(
-            #[Schema(provider: PartStatusProvider::class)]
+            #[JsonSchemaProvider(PartStatusProvider::class)]
             string $status,
-            #[Schema(provider: PartColorProvider::class)]
+            #[JsonSchemaProvider(PartColorProvider::class)]
             string $color,
         ): array {
             // ...
@@ -104,7 +104,7 @@ accordingly when calling ``search_parts``.
 
 .. tip::
 
-    On tagged tools the AI Bundle validates every ``provider`` reference at container build
+    On tagged tools the AI Bundle validates every provider reference at container build
     time, so a typo or a missing service fails the build instead of a request.
 
 Step 4: Reuse the Provider for Structured Output
@@ -117,14 +117,14 @@ provider implementation serves both tools and structured output without duplicat
 
     use App\Schema\PartColorProvider;
     use App\Schema\PartStatusProvider;
-    use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+    use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
 
     final class PartQuery
     {
         public function __construct(
-            #[Schema(provider: PartStatusProvider::class)]
+            #[JsonSchemaProvider(PartStatusProvider::class)]
             public readonly string $status,
-            #[Schema(provider: PartColorProvider::class)]
+            #[JsonSchemaProvider(PartColorProvider::class)]
             public readonly string $color,
         ) {
         }
@@ -133,12 +133,15 @@ provider implementation serves both tools and structured output without duplicat
 Step 5: Compose with Static Constraints
 ---------------------------------------
 
-The runtime fragment is merged on top of the static schema built from the same attribute,
-reflection, PHPDoc and Validator constraints, so static and dynamic concerns coexist on the
-same parameter::
+The runtime fragment is merged on top of the static schema built from reflection, PHPDoc,
+``#[JsonSchemaConstraint]`` and Validator constraints, so static and dynamic concerns coexist
+on the same parameter::
+
+    use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
     public function __invoke(
-        #[Schema(provider: PartStatusProvider::class, description: 'The current part status')]
+        #[JsonSchemaConstraint(description: 'The current part status')]
+        #[JsonSchemaProvider(PartStatusProvider::class)]
         string $status,
     ): array {
         // schema['properties']['status'] = [
@@ -182,12 +185,12 @@ reuse the same provider class for different data sets::
         }
     }
 
-Pass the context via the ``context`` argument of ``#[Schema]``::
+Pass the context with the ``context`` argument of ``#[JsonSchemaProvider]``::
 
     public function __invoke(
-        #[Schema(provider: EntityEnumProvider::class, context: ['entity' => Color::class])]
+        #[JsonSchemaProvider(EntityEnumProvider::class, context: ['entity' => Color::class])]
         string $color,
-        #[Schema(provider: EntityEnumProvider::class, context: ['entity' => Category::class, 'field' => 'label'])]
+        #[JsonSchemaProvider(EntityEnumProvider::class, context: ['entity' => Category::class, 'field' => 'label'])]
         string $category,
     ): array {
         // ...
@@ -196,7 +199,7 @@ Pass the context via the ``context`` argument of ``#[Schema]``::
 Step 7: Register Multiple Instances by Service ID
 -------------------------------------------------
 
-The ``provider`` argument accepts any container service ID, not only fully-qualified class
+The first argument of ``#[JsonSchemaProvider]`` accepts any container service ID, not only fully-qualified class
 names. This lets you register the same provider class as several services with different
 configurations and reference each one by its service ID:
 
@@ -216,9 +219,9 @@ configurations and reference each one by its service ID:
 
 ::
 
-    #[Schema(provider: 'app.provider.status')]
+    #[JsonSchemaProvider('app.provider.status')]
     string $status,
-    #[Schema(provider: 'app.provider.priority')]
+    #[JsonSchemaProvider('app.provider.priority')]
     string $priority,
 
 Using the Components Directly
@@ -226,8 +229,10 @@ Using the Components Directly
 
 Without the AI Bundle, create a
 :class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Enricher\\SchemaAttributeEnricher` and pass
-it an iterable of providers indexed by the identifier referenced from ``#[Schema(provider: ...)]``
-(FQCN by default). Pass it to the :class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Factory`, which is then handed
+it an iterable of providers indexed by the identifier referenced from ``#[JsonSchemaProvider]``
+(FQCN by default). Pass it to the :class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Factory`, together with the
+``AttributePropertySchemaEnricher`` of the JsonSchema component, which applies ``#[JsonSchemaConstraint]``
+to properties. The factory is then handed
 to :class:`Symfony\\AI\\Agent\\Toolbox\\ToolFactory\\ReflectionToolFactory` for tool parameters or
 to :class:`Symfony\\AI\\Platform\\StructuredOutput\\ResponseFormatFactory` for structured output.
 See ``examples/toolbox/schema-provider.php`` and

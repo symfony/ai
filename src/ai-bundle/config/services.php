@@ -97,6 +97,7 @@ use Symfony\AI\Store\Command\RetrieveCommand;
 use Symfony\AI\Store\Command\SetupStoreCommand;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 use Symfony\Component\JsonSchema\ClassSchemaResolver\NativeClassSchemaResolver;
+use Symfony\Component\JsonSchema\PropertySchemaEnricher\AttributePropertySchemaEnricher;
 
 return static function (ContainerConfigurator $container): void {
     $container->services()
@@ -204,6 +205,8 @@ return static function (ContainerConfigurator $container): void {
                 service('validator')->nullOnInvalid(),
             ])
             ->tag('ai.platform.json_schema.enricher')
+        ->set('ai.platform.json_schema.enricher.json_schema_constraint', AttributePropertySchemaEnricher::class)
+            ->tag('ai.platform.json_schema.enricher', ['priority' => -5])
         ->set('ai.platform.json_schema.enricher.schema_attribute', SchemaAttributeEnricher::class)
             ->args([
                 tagged_iterator('ai.platform.json_schema.provider', indexAttribute: 'key'),

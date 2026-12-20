@@ -14,12 +14,13 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
 use Symfony\AI\Platform\Contract\JsonSchema\Enricher\SchemaAttributeEnricher;
 use Symfony\AI\Platform\Contract\JsonSchema\Factory as SchemaFactory;
 use Symfony\AI\Platform\Contract\JsonSchema\Provider\SchemaProviderInterface;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\Component\JsonSchema\PropertySchemaEnricher\AttributePropertySchemaEnricher;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -27,7 +28,7 @@ require_once dirname(__DIR__).'/bootstrap.php';
 final class IssueSearchTool
 {
     public function __invoke(
-        #[Schema(provider: StatusProvider::class)]
+        #[JsonSchemaProvider(StatusProvider::class)]
         string $status,
     ): string {
         return sprintf('Found 3 issues with status="%s".', $status);
@@ -50,6 +51,7 @@ final class StatusProvider implements SchemaProviderInterface
 }
 
 $schemaFactory = new SchemaFactory([
+    new AttributePropertySchemaEnricher(),
     new SchemaAttributeEnricher([
         StatusProvider::class => new StatusProvider(['open', 'in_progress', 'closed']),
     ]),

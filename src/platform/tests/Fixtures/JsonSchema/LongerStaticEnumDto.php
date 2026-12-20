@@ -11,7 +11,8 @@
 
 namespace Symfony\AI\Platform\Tests\Fixtures\JsonSchema;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 /**
  * The static enum intentionally holds more values than the provider returns, so an
@@ -20,7 +21,8 @@ use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
 final class LongerStaticEnumDto
 {
     public function __construct(
-        #[Schema(enum: ['a', 'b', 'c'], provider: StatusProvider::class)]
+        #[JsonSchemaConstraint(enum: ['a', 'b', 'c'])]
+        #[JsonSchemaProvider(StatusProvider::class)]
         public readonly string $status,
     ) {
     }

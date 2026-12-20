@@ -11,12 +11,12 @@
 
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 final class ToolMultipleOf
 {
     public function __invoke(
-        #[Schema(multipleOf: 5)]
+        #[JsonSchemaConstraint(multipleOf: 5)]
         int $value,
     ): string {
         return "Value: $value";

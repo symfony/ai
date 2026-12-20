@@ -17,8 +17,8 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
 use Symfony\Component\Clock\Clock;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -67,9 +67,9 @@ final class Firecrawl implements HasSourcesInterface
      * }>
      */
     public function search(
-        #[Schema(maxLength: 500)]
+        #[JsonSchemaConstraint(maxLength: 500)]
         string $query,
-        #[Schema(minimum: 1, maximum: 20)]
+        #[JsonSchemaConstraint(minimum: 1, maximum: 20)]
         int $limit = 5,
     ): array {
         $response = $this->httpClient->request('POST', \sprintf('%s/v2/search', $this->endpoint), [
@@ -126,7 +126,7 @@ final class Firecrawl implements HasSourcesInterface
      */
     public function crawl(
         string $url,
-        #[Schema(minimum: 1, maximum: 50)]
+        #[JsonSchemaConstraint(minimum: 1, maximum: 50)]
         int $limit = 10,
     ): array {
         $response = $this->httpClient->request('POST', \sprintf('%s/v2/crawl', $this->endpoint), [

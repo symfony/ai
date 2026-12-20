@@ -14,7 +14,8 @@ namespace Symfony\AI\AiBundle\Tests\Fixture\Tool;
 use Mcp\Server\Capability\Attribute\Schema as McpSchema;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\AiBundle\Tests\Fixture\JsonSchema\CategoryProvider;
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 /**
  * @author Andrey Bolonin <andreybolonin1989@gmail.com>
@@ -37,14 +38,14 @@ final class ToolWithMcpSchema
 
     public function overridden(
         #[McpSchema(enum: ['first', 'second', 'third'], maxLength: 50)]
-        #[Schema(enum: ['second'], maxLength: 10)]
+        #[JsonSchemaConstraint(enum: ['second'], maxLength: 10)]
         string $value,
     ): void {
     }
 
     public function provided(
         #[McpSchema(enum: ['first', 'second', 'third'])]
-        #[Schema(provider: CategoryProvider::class)]
+        #[JsonSchemaProvider(CategoryProvider::class)]
         string $value,
     ): void {
     }
@@ -63,7 +64,7 @@ final class ToolWithMcpSchema
     ): void {
     }
 
-    public function platformOnly(#[Schema(enum: ['only'])] string $value): void
+    public function platformOnly(#[JsonSchemaConstraint(enum: ['only'])] string $value): void
     {
     }
 

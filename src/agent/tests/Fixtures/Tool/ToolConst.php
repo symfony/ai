@@ -11,12 +11,12 @@
 
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 final class ToolConst
 {
     public function __invoke(
-        #[Schema(const: '1.0')]
+        #[JsonSchemaConstraint(const: '1.0')]
         string $version,
     ): string {
         return "Version: $version";

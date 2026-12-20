@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
 use Symfony\Component\Serializer\Attribute\SerializedName;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -22,7 +22,7 @@ final class MappedRecipe
         public string $ingredient,
         #[SerializedName('serving_size')]
         public int $servingSize = 1,
-        #[Schema(provider: StatusProvider::class)]
+        #[JsonSchemaProvider(StatusProvider::class)]
         public string $status = 'active',
     ) {
     }

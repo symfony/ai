@@ -55,7 +55,7 @@ final class SchemaProviderWiringTest extends TestCase
     /**
      * End-to-end "just drop it in" check: a developer registers a SchemaProviderInterface
      * implementation as an ordinary autoconfigured service (id == FQCN, no manual tag) and
-     * references it with #[Schema(provider: TheProvider::class)]. After a full container
+     * references it with #[JsonSchemaProvider(TheProvider::class)]. After a full container
      * compile, the enricher must resolve that provider by its FQCN and merge its fragment.
      */
     public function testDroppedInProviderIsResolvedByFqcnAndMergesItsFragment()
@@ -72,7 +72,7 @@ final class SchemaProviderWiringTest extends TestCase
         $enricher = $container->get('ai.platform.json_schema.enricher.schema_attribute');
         $this->assertInstanceOf(SchemaAttributeEnricher::class, $enricher);
 
-        // ProductDto::$category carries #[Schema(provider: CategoryProvider::class)].
+        // ProductDto::$category carries #[JsonSchemaProvider(CategoryProvider::class)].
         $schema = $enricher->apply(new \ReflectionProperty(ProductDto::class, 'category'), ['type' => 'string']);
 
         $this->assertSame(['type' => 'string', 'enum' => ['electronics', 'books', 'toys']], $schema);

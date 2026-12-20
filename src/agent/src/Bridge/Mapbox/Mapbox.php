@@ -13,7 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Mapbox;
 
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -47,7 +47,7 @@ final class Mapbox
      */
     public function geocode(
         string $address,
-        #[Schema(minimum: 1, maximum: 10)]
+        #[JsonSchemaConstraint(minimum: 1, maximum: 10)]
         int $limit = 1,
     ): array {
         $data = $this->request('https://api.mapbox.com/geocoding/v5/mapbox.places/'.urlencode($address).'.json', [
@@ -100,7 +100,7 @@ final class Mapbox
     public function reverseGeocode(
         float $longitude,
         float $latitude,
-        #[Schema(minimum: 1, maximum: 5)]
+        #[JsonSchemaConstraint(minimum: 1, maximum: 5)]
         int $limit = 1,
     ): array {
         $data = $this->request('https://api.mapbox.com/search/geocode/v6/reverse', [

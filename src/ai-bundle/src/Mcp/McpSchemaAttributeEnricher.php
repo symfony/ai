@@ -14,7 +14,9 @@ namespace Symfony\AI\AiBundle\Mcp;
 use Mcp\Server\Capability\Attribute\Schema;
 use Symfony\AI\Platform\Contract\JsonSchema\Enricher\ParameterSchemaEnricherInterface;
 use Symfony\AI\Platform\Contract\JsonSchema\Enricher\SchemaAttributeEnricher;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Component\JsonSchema\Configuration;
+use Symfony\Component\JsonSchema\PropertySchemaEnricher\AttributePropertySchemaEnricher;
 use Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchema;
 use Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchemaEnricherInterface;
 use Symfony\Component\JsonSchema\SchemaDocument;
@@ -36,11 +38,11 @@ final class McpSchemaAttributeEnricher implements PropertySchemaEnricherInterfac
         return $this->schemaAttributeEnricher->enrich($property, $config, $document);
     }
 
-    public function enrichParameter(\ReflectionParameter $parameter, array $schema): array
+    public function enrichParameter(\ReflectionParameter $parameter, array $schema, Configuration $config): array
     {
         $attributes = $parameter->getAttributes(Schema::class);
         if ([] === $attributes) {
-            return $this->schemaAttributeEnricher->enrichParameter($parameter, $schema);
+            return $this->schemaAttributeEnricher->enrichParameter($parameter, $schema, $config);
         }
 
         $mcpSchema = [];
@@ -66,6 +68,11 @@ final class McpSchemaAttributeEnricher implements PropertySchemaEnricherInterfac
             $mcpSchema['type'] = $schema['type'];
         }
 
-        return array_replace($schema, $mcpSchema, $this->schemaAttributeEnricher->apply($parameter, []));
+        $schema = array_replace($schema, $mcpSchema);
+        foreach ($parameter->getAttributes(JsonSchemaConstraint::class) as $attribute) {
+            $schema = AttributePropertySchemaEnricher::applyConstraint($attribute->newInstance(), $schema, $config->dialect);
+        }
+
+        return $this->schemaAttributeEnricher->apply($parameter, $schema);
     }
 }
