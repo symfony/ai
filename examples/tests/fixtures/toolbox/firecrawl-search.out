@@ -1,9 +1,12 @@
-1. [Messenger: Sync & Queued Message Handling](https://symfony.com/doc/current/messenger.html) — The main Symfony guide covers creating messages and handlers, configuring transports, running workers, and handling retries and failures.
-2. [The Messenger Component (Symfony 7.2)](https://symfony.com/doc/7.2/components/messenger.html) — This guide explains how to use Messenger as a standalone component in a PHP application outside the full Symfony framework.
-3. [Messenger Component (Symfony Packages)](https://symfony.com/packages/messenger) — Symfony’s component page summarizes Messenger’s purpose and links to its documentation, source code, and installation instructions.
+1. [Messenger: Sync & Queued Message Handling](https://symfony.com/doc/current/messenger.html) — The main guide to using Messenger in Symfony, including message buses, transports, workers, retries, and failed messages.
+2. [The Messenger Component (Symfony 7.2)](https://symfony.com/doc/7.2/components/messenger.html) — The component-specific documentation, particularly relevant if you want to use Messenger outside the full Symfony framework.
+3. [Messenger Component on Symfony Packages](https://symfony.com/packages/messenger) — The official package page summarizing Messenger’s purpose and linking to its component resources.
 
 +-------------------------------------------------------+----------------- Tool Sources --------------------------------------------------------------------------+
 | Name (Reference)                                      | Content                                                                                                 |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Symfony Messenger : background task                   | I would like to introduce you how to make a background task with Symfony Messenger component. For mo... |
+| https://weenesta.com/en/blog/post/symfony-messenge... |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
 | Symfony Messenger in Production: What Actually Bre... | # Symfony Messenger in Production: What Actually Breaks at Scale                                        |
 | https://devtide.cy/insights/symfony-messenger-in-p... | ## [#](https://devtide.cy/insights/...                                                                  |
@@ -17,9 +20,6 @@
 | symfony/src/Symfony/Component/Messenger/MessageBus... | The Symfony PHP framework. Learn Documentation Training Certifications. This file is part of the Sym... |
 | https://github.com/symfony/symfony/blob/master/src... |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| The Messenger Component - introduction - Karol Dą...  | The Messenger Component is a powerful and easy tool for building all kinds of message buses. It was ... |
-| https://karoldabrowski.com/blog/the-messenger-comp... |                                                                                                         |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
 | Messaging in Symfony - Francisco Giraldo              | Symfony's Messenger component gives you a system for designing your code around "message" objects an... |
 | https://franciscogiraldo.com/blog/async-messsaging... |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
@@ -32,55 +32,40 @@
 | An Introduction to Symfony Messenger                  | In my talk, I want to give you an introduction to the Messenger component by showing how it can be i... |
 | https://phpconference.com/php-core-technology/an-i... |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Can't setup email getting strange notice. Componen... | I downloaded the version on the site but I can't get it to accept my password all I get each time is... |
-| https://support.mozilla.org/dsb/questions/1601929     |                                                                                                         |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Messenger: Sync & Queued Message Handling             | # Messenger: Sync & Queued Message Handling                                                             |
-| https://symfony.com/doc/current/messenger.html        | ## [Transport Configuration](https://symfony.com/doc/cur...                                             |
+| About the Author - Shannon Messenger                  | She's studied art, screenwriting, and television production, bestselling author of the award-winning... |
+| https://shannonmessenger.com/about-me.html            |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
 | Messenger: Sync & Queued Message Handling             | # Messenger: Sync & Queued Message Handling                                                             |
 | https://symfony.com/doc/current/messenger.html        | ## [Retries & Failures](https://symfony.com/doc/current/...                                             |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Sending Emails with Mailer (Symfony Docs)             | # Sending Emails with Mailer                                                                            |
-| https://symfony.com/doc/current/mailer.html           | ## [Transport Setup](https://symfony.com/doc/current/mailer.html#transp...                              |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Scheduler (Symfony Docs)                              | # Scheduler                                                                                             |
-| https://symfony.com/doc/current/scheduler.html        | ## [Symfony Scheduler Basics](https://symfony.com/doc/current/scheduler.html#symfony-sch...             |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| HTTP Client (Symfony Docs)                            | # HTTP Client                                                                                           |
-| https://symfony.com/doc/current/http_client.html      | ## [Making Requests](https://symfony.com/doc/current/http_client.html#making-requests)...               |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Faire de l'asynchrone (Symfony Docs)                  | Faire de l'asynchrone · Marquer les commentaires · Comprendre Messenger · Coder un gestionnaire d...    |
-| https://symfony.com/doc/current/the-fast-track/fr/... |                                                                                                         |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Events and Event Listeners                            | In programming, an event is a notification that is sent when something meaningful happens in an appl... |
-| https://symfony.com/doc/current/event_dispatcher.h... |                                                                                                         |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Messenger: Sync & Queued Message Handling             | # Messenger: Sync & Queued Message Handling                                                             |
-| https://symfony.com/doc/current/messenger.html        | ## [Consuming Messages (Running the Worker)](https://sym...                                             |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
 | Messenger: Sync & Queued Message Handling             | Messenger provides a message bus with the ability to send messages and then handle them immediately ... |
 | https://symfony.com/doc/current/messenger.html        |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| The Messenger Component (Symfony 7.2 Docs)            | This article explains how to use the Messenger features as an independent component in any PHP appli... |
+| The Messenger Component (Symfony 7.2 Docs)            | The Messenger component helps applications send and receive messages to/from other applications or v... |
 | https://symfony.com/doc/7.2/components/messenger.h... |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Messenger Component (Symfony Packages)                | # Messenger Component                                                                                   |
-| https://symfony.com/packages/messenger                | [Documentation](https://symfony.com/doc/current/messenger.html) [Source Code](...                       |
+| Messenger: Sync & Queued Message Handling             | Messenger provides a message bus with the ability to send messages and then handle. To learn more de... |
+| https://symfony.com/doc/5.x/messenger.html            |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| symfony/messenger: Helps applications send and rec... | Messenger Component. The Messenger component helps applications send and receive messages to/from ot... |
-| https://www.google.com/goto?url=CAESYgHEIkXXEJ6aRj... |                                                                                                         |
+| docker-symfony-api/docs/messenger.md at main          | This document outlines the architectural guidelines and operational procedures for asynchronous task... |
+| https://github.com/systemsdk/docker-symfony-api/bl... |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| How to use Symfony Messenger component in standalo... | This article explains how to use the Messenger features as an independent component in any PHP appli... |
+| https://stackoverflow.com/questions/62959429/how-t... |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Messenger Component (Symfony Packages)                | Messenger is a Symfony Package that Helps applications send and receive messages to/from other appli... |
+| https://symfony.com/packages/messenger                |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| New in Symfony 4.1: Messenger component               | Symfony 4.1 adds a new Messenger component that helps applications send and receive messages to/from... |
+| https://symfony.com/blog/new-in-symfony-4-1-messen... |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Increase Performance Using the Messenger Component... | This guide provides an in-depth look at using the Symfony Messenger component, covering setup, confi... |
+| https://medium.com/@laurentmn/increase-performance... |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Message bus — TYPO3 Explained main documentation      | The Symfony Messenger Component · Sync & Queued Message Handling. More details and an example imple...  |
+| https://docs.typo3.org/permalink/t3coreapi:message... |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
 | Messenger: Sync & Queued Message Handling             | Messenger provides a message bus with the ability to send messages and then handle them immediately ... |
-| https://www.google.com/goto?url=CAESaAHEIkXXus5Oer... |                                                                                                         |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Messenger: Sync & Queued Message Handling             | # Messenger: Sync & Queued Message Handling                                                             |
-| https://symfony.com/doc/current/messenger.html        | ## [Creating a Message & Handler](https://symfony.com/do...                                             |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Scheduler (Symfony Docs)                              | # Scheduler                                                                                             |
-| https://symfony.com/doc/current/scheduler.html        | ## [Consuming Messages](https://symfony.com/doc/current/scheduler.html#consuming-message...             |
-+-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
-| Volviéndonos asíncronos (Symfony Docs)                | Creando un manejador de mensajes (Message handler). Un mensaje es una clase de ... # https://symfony... |
-| https://symfony.com/doc/current/the-fast-track/es/... |                                                                                                         |
+| https://symfony.com/doc/4.x/messenger.html            |                                                                                                         |
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
 +-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+

@@ -7,7 +7,7 @@ Firecrawl Documentation
 -----------------------
 
  * [Search API reference (v2)](https://docs.firecrawl.dev/api-reference/endpoint/search)
- * [API reference (v1)](https://docs.firecrawl.dev/api-reference/v1-endpoint/map)
+ * [API reference (v2)](https://docs.firecrawl.dev/api-reference/endpoint/map)
  * [Docs](https://docs.firecrawl.dev/)
 
 Resources

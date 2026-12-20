@@ -1,0 +1,5 @@
+Symfony setup requires PHP 8.4+, the listed core extensions, and Composer. The Symfony CLI is optional but useful for checking requirements, creating projects, and running a local development server.
+
+Create a web app with `symfony new … --webapp`; for an API, microservice, or console app, omit `--webapp`. Composer alternatives are also provided. For an existing project, clone it and run `composer install`, then review its `.env` and project details. Use Nginx or Apache in production; the Symfony CLI server is convenient for local development. Symfony Flex automates package setup through recipes, and `symfony check:security` (or `composer audit` in CI) checks for vulnerable dependencies.
+
+The second crawled page covers Symfony Cache. It recommends the Cache Contracts API for concise usage and built-in stampede protection, while also supporting PSR-6. Cache pools can use backends such as filesystem, Redis, APCu, and Memcached; items can expire or be invalidated by tags.

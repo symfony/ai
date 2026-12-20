@@ -1,3 +1,21 @@
 {
-    "status": "completed"
+    "status": "completed",
+    "total": 2,
+    "completed": 2,
+    "creditsUsed": 2,
+    "expiresAt": "2026-01-01T00:00:00.000Z",
+    "next": "https://127.0.0.1:3002/v2/crawl/123-456-789?skip=1",
+    "data": [
+        {
+            "markdown": "# Symfony",
+            "html": "<!DOCTYPE html><html lang=\"en\"><body><h1>Symfony</h1></body></html>",
+            "metadata": {
+                "title": "Symfony",
+                "language": "en",
+                "sourceURL": "https://www.symfony.com",
+                "url": "https://www.symfony.com",
+                "statusCode": 200
+            }
+        }
+    ]
 }

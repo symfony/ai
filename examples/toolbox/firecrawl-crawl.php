@@ -30,7 +30,7 @@ $toolbox = new Toolbox([$firecrawl], logger: logger());
 
 $agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox);
 
-$messages = new MessageBag(Message::ofUser('Crawl the following URL: https://symfony.com/doc/current/setup.html then resume it in less than 200 words.'));
+$messages = new MessageBag(Message::ofUser('Crawl at most 2 pages of https://symfony.com/doc/current/setup.html, then summarize them in less than 200 words.'));
 $result = $agent->call($messages);
 
 echo $result->asText().\PHP_EOL;
