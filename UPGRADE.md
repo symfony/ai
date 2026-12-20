@@ -96,6 +96,14 @@ Agent
    +$toolbox = new McpToolbox($toolset);
    ```
 
+ * `Bridge\Firecrawl\Firecrawl::scrape()` and `crawl()` return only the `markdown` of a page by default. To also get its
+   `html`, pass both formats to the constructor:
+
+   ```diff
+   -$firecrawl = new Firecrawl($httpClient, $apiKey, 'https://api.firecrawl.dev');
+   +$firecrawl = new Firecrawl($httpClient, $apiKey, 'https://api.firecrawl.dev', ['markdown', 'html']);
+   ```
+
 AI Bundle
 ---------
 

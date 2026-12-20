@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Bridge\Firecrawl;
 
+use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
@@ -33,11 +34,26 @@ final class Firecrawl implements HasSourcesInterface
 {
     use HasSourcesTrait;
 
+    private const SUPPORTED_FORMATS = ['markdown', 'html'];
+
+    /**
+     * @param list<'markdown'|'html'> $formats The formats of the pages returned by scrape() and crawl()
+     */
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         #[\SensitiveParameter] private readonly string $apiKey,
         private readonly string $endpoint,
+        private readonly array $formats = ['markdown'],
     ) {
+        if ([] === $formats) {
+            throw new InvalidArgumentException('At least one Firecrawl format must be given.');
+        }
+
+        foreach ($formats as $format) {
+            if (!\in_array($format, self::SUPPORTED_FORMATS, true)) {
+                throw new InvalidArgumentException(\sprintf('The Firecrawl format "%s" is not supported, use one of "%s".', $format, implode('", "', self::SUPPORTED_FORMATS)));
+            }
+        }
     }
 
     /**
@@ -82,8 +98,8 @@ final class Firecrawl implements HasSourcesInterface
     /**
      * @return array{
      *     url: string,
-     *     markdown: string,
-     *     html: string,
+     *     markdown?: string,
+     *     html?: string,
      * }
      */
     public function scrape(string $url): array
@@ -92,17 +108,11 @@ final class Firecrawl implements HasSourcesInterface
             'auth_bearer' => $this->apiKey,
             'json' => [
                 'url' => $url,
-                'formats' => ['markdown', 'html'],
+                'formats' => $this->formats,
             ],
         ]);
 
-        $scrapingPayload = $response->toArray();
-
-        return [
-            'url' => $url,
-            'markdown' => $scrapingPayload['data']['markdown'] ?? '',
-            'html' => $scrapingPayload['data']['html'] ?? '',
-        ];
+        return $this->toPage($url, $response->toArray()['data'] ?? []);
     }
 
     /**
@@ -110,8 +120,8 @@ final class Firecrawl implements HasSourcesInterface
      *
      * @return array<int, array{
      *     url: string,
-     *     markdown: string,
-     *     html: string,
+     *     markdown?: string,
+     *     html?: string,
      * }>|array{}
      */
     public function crawl(
@@ -125,7 +135,7 @@ final class Firecrawl implements HasSourcesInterface
                 'url' => $url,
                 'limit' => $limit,
                 'scrapeOptions' => [
-                    'formats' => ['markdown', 'html'],
+                    'formats' => $this->formats,
                 ],
             ],
         ]);
@@ -134,7 +144,7 @@ final class Firecrawl implements HasSourcesInterface
         $statusUrl = \sprintf('%s/v2/crawl/%s', $this->endpoint, $crawlId);
 
         while ('scraping' === ($crawlingPayload = $this->requestCrawlStatus($statusUrl))['status']) {
-            Clock::get()->sleep(0.5);
+            Clock::get()->sleep(2);
         }
 
         if ('completed' !== $crawlingPayload['status']) {
@@ -149,11 +159,10 @@ final class Firecrawl implements HasSourcesInterface
             $scrapedItems = [...$scrapedItems, ...$crawlingPayload['data'] ?? []];
         }
 
-        return array_map(static fn (array $scrapedItem): array => [
-            'url' => $scrapedItem['metadata']['url'] ?? $scrapedItem['metadata']['sourceURL'] ?? '',
-            'markdown' => $scrapedItem['markdown'] ?? '',
-            'html' => $scrapedItem['html'] ?? '',
-        ], $scrapedItems);
+        return array_map(fn (array $scrapedItem): array => $this->toPage(
+            $scrapedItem['metadata']['url'] ?? $scrapedItem['metadata']['sourceURL'] ?? '',
+            $scrapedItem,
+        ), $scrapedItems);
     }
 
     /**
@@ -175,6 +184,26 @@ final class Firecrawl implements HasSourcesInterface
             'url' => $url,
             'links' => array_map(static fn (array $link): string => $link['url'], $response->toArray()['links'] ?? []),
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array{
+     *     url: string,
+     *     markdown?: string,
+     *     html?: string,
+     * }
+     */
+    private function toPage(string $url, array $data): array
+    {
+        $page = ['url' => $url];
+
+        foreach ($this->formats as $format) {
+            $page[$format] = $data[$format] ?? '';
+        }
+
+        return $page;
     }
 
     /**

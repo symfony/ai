@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Firecrawl\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Firecrawl\Firecrawl;
+use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -107,7 +108,7 @@ final class FirecrawlTest extends TestCase
 
         $this->assertSame('https://www.symfony.com', $scrapingResult['url']);
         $this->assertNotEmpty($scrapingResult['markdown']);
-        $this->assertNotEmpty($scrapingResult['html']);
+        $this->assertArrayNotHasKey('html', $scrapingResult);
         $this->assertSame(1, $httpClient->getRequestsCount());
 
         $this->assertSame('POST', $response->getRequestMethod());
@@ -115,8 +116,23 @@ final class FirecrawlTest extends TestCase
         $this->assertContains('Authorization: Bearer test', $response->getRequestOptions()['headers']);
         $this->assertSame([
             'url' => 'https://www.symfony.com',
-            'formats' => ['markdown', 'html'],
+            'formats' => ['markdown'],
         ], json_decode($response->getRequestOptions()['body'], true));
+    }
+
+    public function testScrapeWithHtmlFormat()
+    {
+        $response = new JsonMockResponse(['success' => true, 'data' => ['markdown' => '# Symfony', 'html' => '<h1>Symfony</h1>']]);
+        $httpClient = new MockHttpClient($response);
+
+        $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002', ['markdown', 'html']);
+
+        $this->assertSame([
+            'url' => 'https://www.symfony.com',
+            'markdown' => '# Symfony',
+            'html' => '<h1>Symfony</h1>',
+        ], $firecrawl->scrape('https://www.symfony.com'));
+        $this->assertSame(['markdown', 'html'], json_decode($response->getRequestOptions()['body'], true)['formats']);
     }
 
     public function testCrawl()
@@ -140,16 +156,14 @@ final class FirecrawlTest extends TestCase
             [
                 'url' => 'https://www.symfony.com',
                 'markdown' => '# Symfony',
-                'html' => '<!DOCTYPE html><html lang="en"><body><h1>Symfony</h1></body></html>',
             ],
             [
                 'url' => 'https://www.symfony.com/doc',
                 'markdown' => '# Symfony Docs',
-                'html' => '<!DOCTYPE html><html lang="en"><body><h1>Symfony Docs</h1></body></html>',
             ],
         ], $scrapingResult);
         $this->assertSame(4, $httpClient->getRequestsCount());
-        $this->assertEquals($startedAt->modify('+500 milliseconds'), $clock->now());
+        $this->assertEquals($startedAt->modify('+2 seconds'), $clock->now());
 
         $this->assertSame('POST', $responses[0]->getRequestMethod());
         $this->assertSame('https://127.0.0.1:3002/v2/crawl', $responses[0]->getRequestUrl());
@@ -157,7 +171,7 @@ final class FirecrawlTest extends TestCase
             'url' => 'https://www.symfony.com',
             'limit' => 10,
             'scrapeOptions' => [
-                'formats' => ['markdown', 'html'],
+                'formats' => ['markdown'],
             ],
         ], json_decode($responses[0]->getRequestOptions()['body'], true));
 
@@ -198,6 +212,24 @@ final class FirecrawlTest extends TestCase
         $this->assertSame(3, json_decode($response->getRequestOptions()['body'], true)['limit']);
     }
 
+    public function testCrawlWithHtmlFormat()
+    {
+        $response = JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-wait.json');
+        $httpClient = new MockHttpClient([
+            $response,
+            new JsonMockResponse(['status' => 'completed', 'next' => null, 'data' => [
+                ['html' => '<h1>Symfony</h1>', 'metadata' => ['url' => 'https://www.symfony.com']],
+            ]]),
+        ]);
+
+        $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002', ['html']);
+
+        $this->assertSame([
+            ['url' => 'https://www.symfony.com', 'html' => '<h1>Symfony</h1>'],
+        ], $firecrawl->crawl('https://www.symfony.com'));
+        $this->assertSame(['html'], json_decode($response->getRequestOptions()['body'], true)['scrapeOptions']['formats']);
+    }
+
     public function testCrawlThrowsWhenTheCrawlFails()
     {
         $httpClient = new MockHttpClient([
@@ -211,6 +243,22 @@ final class FirecrawlTest extends TestCase
         $this->expectExceptionMessage('The Firecrawl crawl "123-456-789" of "https://www.symfony.com" ended with the status "failed".');
 
         $firecrawl->crawl('https://www.symfony.com');
+    }
+
+    public function testConstructorRejectsUnsupportedFormat()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The Firecrawl format "screenshot" is not supported, use one of "markdown", "html".');
+
+        new Firecrawl(new MockHttpClient(), 'test', 'https://127.0.0.1:3002', ['markdown', 'screenshot']); // @phpstan-ignore argument.type (testing invalid value)
+    }
+
+    public function testConstructorRequiresAFormat()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('At least one Firecrawl format must be given.');
+
+        new Firecrawl(new MockHttpClient(), 'test', 'https://127.0.0.1:3002', []);
     }
 
     public function testMap()

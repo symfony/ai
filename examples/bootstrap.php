@@ -47,6 +47,11 @@ require_once __DIR__.'/vendor/autoload.php';
 // Replay runs use the placeholder values of .env.test, which are also what recordings store.
 (new Dotenv())->loadEnv(__DIR__.'/.env', defaultEnv: 'replay' === ($_SERVER['CASSETTE'] ?? null) ? 'test' : 'dev');
 
+// Replay runs don't wait for polling intervals of the recorded APIs.
+if (is_replay()) {
+    SymfonyClock::set(new MockClock());
+}
+
 // Configure VarDumper to drop ID handles like `{#123}` while dumping object instances
 VarDumper::setHandler(static function (mixed $var, ?string $label = null) {
     static $cloner = null;
