@@ -8,7 +8,6 @@
     "data": [
         {
             "markdown": "# Symfony Docs",
-            "html": "<!DOCTYPE html><html lang=\"en\"><body><h1>Symfony Docs</h1></body></html>",
             "metadata": {
                 "title": "Symfony Docs",
                 "language": "en",

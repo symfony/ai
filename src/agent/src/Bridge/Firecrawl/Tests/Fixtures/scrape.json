@@ -2,7 +2,6 @@
     "success": true,
     "data" : {
         "markdown": "Launch Week I is here! [See our Day 2 Release 🚀](https://www.firecrawl.dev/blog/launch-week-i-day-2-doubled-rate-limits)[💥 Get 2 months free...",
-        "html": "<!DOCTYPE html><html lang=\"en\" class=\"light\" style=\"color-scheme: light;\"><body class=\"__variable_36bd41 __variable_d7dc5d font-inter ...",
         "metadata": {
             "title": "Home - Firecrawl",
             "description": "Firecrawl crawls and converts any website into clean markdown.",

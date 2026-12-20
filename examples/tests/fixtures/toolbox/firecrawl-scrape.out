@@ -1,9 +1,7 @@
-### Symfony setup summary
+Symfony setup requires **PHP 8.4 or later**, several standard PHP extensions, and Composer. The Symfony CLI is optional but recommended for checking system requirements, creating projects, and running a local development server.
 
-Symfony requires **PHP 8.4+**, Composer, and several standard PHP extensions. The Symfony CLI is optional but recommended; it can verify system requirements and run a local development server.
+Create a project with the CLI or Composer. Use the `--webapp` option (or add the `webapp` package) for a traditional website; a basic skeleton suits APIs, microservices, and console apps. For an existing project, clone its code and run `composer install`.
 
-Create a web application with `symfony new my_project --webapp`, or a smaller API/microservice project with `symfony new my_project`. Composer can be used instead. To set up an existing project, clone it and run `composer install`; you may also need to configure `.env` and project-specific services.
+Symfony Flex automates package setup through recipes, while packs group related dependencies. For local development, the Symfony CLI can serve your app; production deployments should use a configured web server such as Nginx or Apache. Docker is another option.
 
-For local development, start the CLI server with `symfony server:start` or `symfony serve -d`. Production deployments should use a configured server such as Nginx or Apache. Docker is also supported.
-
-Symfony Flex automates package setup through recipes; packs group related dependencies. Regularly check dependencies for vulnerabilities with `symfony check:security` or, in CI, `composer audit`. You can choose stable, LTS, or development versions when creating projects. The Symfony Demo application is available as a learning example.
+The guide also recommends regularly checking dependencies for vulnerabilities (`symfony check:security` or `composer audit`) and explains how to select LTS or other Symfony versions. The Symfony Demo application offers a learning example, and the next step is creating your first page.
