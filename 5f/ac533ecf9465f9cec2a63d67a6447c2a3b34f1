@@ -1,0 +1,8 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-20T16:31:26Z
+
+Thanks for working on this @xixi-box! I took it over to get it merged - two things changed:
+
+* the cassettes were edited offline - replay can't tell that from a real recording, so I re-recorded them against the live API (guidance for that in #3213)
+* the `asText()` change returned an empty string for every multi-part result without text, tool-call-only results included - the Anthropic bridge now throws `MaxOutputTokensException` for a response cut while thinking instead, same as for a cut tool call
