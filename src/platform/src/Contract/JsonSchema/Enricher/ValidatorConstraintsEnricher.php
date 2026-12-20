@@ -314,6 +314,18 @@ final class ValidatorConstraintsEnricher implements PropertySchemaEnricherInterf
      */
     private function describeCount(?array &$schema, Assert\Count $constraint): void
     {
+        if ($this->containsType($schema, 'object')) {
+            if (null !== $constraint->min) {
+                $schema['minProperties'] = $constraint->min;
+            }
+
+            if (null !== $constraint->max) {
+                $schema['maxProperties'] = $constraint->max;
+            }
+
+            return;
+        }
+
         if (null !== $constraint->min) {
             $schema['minItems'] = $constraint->min;
         }
@@ -493,8 +505,20 @@ final class ValidatorConstraintsEnricher implements PropertySchemaEnricherInterf
      */
     private function describeAll(?array &$schema, Assert\All $constraint, string $class): void
     {
-        // Since additionalProperties is not supported by all (or none?) platforms, we only support non-assoc arrays here.
-        if (!\in_array('array', (array) ($schema['type'] ??= 'array'), true)) {
+        $schema['type'] ??= 'array';
+        if ($this->containsType($schema, 'object')) {
+            if (!\is_array($schema['additionalProperties'] ?? null)) {
+                return;
+            }
+
+            foreach ((array) $constraint->constraints as $constraint) {
+                $this->applyConstraints($constraint, $schema['additionalProperties'], $class);
+            }
+
+            return;
+        }
+
+        if (!$this->containsType($schema, 'array')) {
             return;
         }
 

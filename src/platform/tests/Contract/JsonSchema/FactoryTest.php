@@ -22,6 +22,7 @@ use Symfony\AI\Platform\Contract\JsonSchema\Factory;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\Category;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesTool;
+use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\ConstrainedMapsDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\OptionalParametersTool;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\VariadicTool;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleBackedEnum;
@@ -381,6 +382,29 @@ final class FactoryTest extends TestCase
 
         $this->assertEquals(new \ArrayObject(), $actual['properties']['any']);
         $this->assertSame('{}', json_encode($actual['properties']['any']));
+    }
+
+    public function testBuildPropertiesAppliesValidatorConstraintsToMaps()
+    {
+        $actual = $this->factory->buildProperties(ConstrainedMapsDto::class);
+
+        $this->assertSame([
+            'type' => 'object',
+            'additionalProperties' => ['type' => 'string', 'maxLength' => 5],
+            'minProperties' => 1,
+            'maxProperties' => 3,
+        ], $actual['properties']['labels']);
+        $this->assertSame([
+            'type' => ['object', 'null'],
+            'additionalProperties' => ['type' => 'integer', 'exclusiveMinimum' => 0],
+        ], $actual['properties']['counts']);
+        $this->assertSame([
+            'type' => 'object',
+            'properties' => ['name' => ['type' => 'string']],
+            'required' => ['name'],
+            'additionalProperties' => false,
+            'maxProperties' => 2,
+        ], $actual['properties']['person']);
     }
 
     public function testBuildPropertiesForCollectionShapes()

@@ -58,6 +58,10 @@ final class ValidatorConstraintsFixture
     #[Assert\Unique]
     public array $countedArray = [];
 
+    /** @var array<string, string> */
+    #[Assert\Count(min: 2, max: 4)]
+    public array $countedMap = [];
+
     #[Assert\CssColor(formats: [Assert\CssColor::HEX_SHORT, Assert\CssColor::HEX_LONG])]
     public string $cssColor;
 
