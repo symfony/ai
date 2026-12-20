@@ -21,7 +21,7 @@ require_once dirname(__DIR__).'/bootstrap.php';
 
 $platform = Factory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_client());
 
-$agent = new Agent($platform, 'claude-sonnet-4-6');
+$agent = new Agent($platform, 'claude-sonnet-5-5');
 
 $serverTools = ['web_search' => ['max_uses' => 2]];
 

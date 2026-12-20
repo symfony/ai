@@ -1,26 +1,30 @@
 Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\MathReasoning {
-  +steps: array:5 [
+  +steps: array:6 [
     0 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
-      +explanation: "Start with the original equation"
+      +explanation: "Start with the original equation. Your goal is to get x alone on one side."
       +output: "8x + 7 = -23"
     }
     1 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
-      +explanation: "Subtract 7 from both sides to isolate the term with x"
-      +output: "8x + 7 - 7 = -23 - 7"
+      +explanation: "Subtract 7 from both sides to undo the +7 on the left side."
+      +output: "8x = -23 - 7"
     }
     2 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
-      +explanation: "Simplify both sides"
+      +explanation: "Simplify the right side: -23 - 7 equals -30."
       +output: "8x = -30"
     }
     3 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
-      +explanation: "Divide both sides by 8 to solve for x"
-      +output: "8x / 8 = -30 / 8"
+      +explanation: "Divide both sides by 8 to undo the multiplication by 8."
+      +output: "x = -30/8"
     }
     4 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
-      +explanation: "Simplify the fraction -30/8 by dividing both numerator and denominator by their GCF (2)"
-      +output: "x = -15/4"
+      +explanation: "Simplify the fraction by dividing numerator and denominator by 2."
+      +output: "x = -15/4 = -3.75"
+    }
+    5 => Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Step {
+      +explanation: "Check the answer by substituting x = -3.75 into the original equation: 8(-3.75) + 7 = -30 + 7 = -23, which matches."
+      +output: "8(-3.75) + 7 = -23 ✓"
     }
   ]
-  +finalAnswer: "x = -15/4 or -3.75"
+  +finalAnswer: "x = -15/4 (or -3.75)"
   +result: -3.75
 }

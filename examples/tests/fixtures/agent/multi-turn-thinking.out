@@ -1,13 +1,17 @@
-Turn 1: The current date and time is **December 19th, 2026** at **2:50 PM (14:50:17 UTC)**. Keep in mind this may differ from your local time depending on your timezone!
-Turn 2: You just asked me **"What time is it right now?"** — and I used the clock tool to fetch the current date and time for you!
-+---+-----------+--- Conversation Shape --------------------+
-| # | Role      | Content parts                             |
-+---+-----------+-------------------------------------------+
-| 0 | system    | Text                                      |
-| 1 | user      | Text                                      |
-| 2 | assistant | Thinking(signed) + Text + ToolCall(clock) |
-| 3 | tool      | ToolResult(clock)                         |
-| 4 | assistant | Thinking(signed) + Text                   |
-| 5 | user      | Text                                      |
-| 6 | assistant | Thinking(signed) + Text                   |
-+---+-----------+-------------------------------------------+
+Turn 1: It's currently **4:35:09 PM** (16:35:09) on December 20, 2026.
+
+There are **7 hours, 24 minutes, and 51 seconds** left until midnight. That's about **445 minutes**, or exactly 444 minutes and 51 seconds.
+Turn 2: Your first message asked: "What time is it right now, and how many minutes are left until midnight?"
+
+Your latest message asked what you had just asked me.
++---+------ Conversation Shape -----------+
+| # | Role      | Content parts           |
++---+-----------+-------------------------+
+| 0 | system    | Text                    |
+| 1 | user      | Text                    |
+| 2 | assistant | ToolCall(clock)         |
+| 3 | tool      | ToolResult(clock)       |
+| 4 | assistant | Thinking(signed) + Text |
+| 5 | user      | Text                    |
+| 6 | assistant | Thinking(signed) + Text |
++---+-----------+-------------------------+

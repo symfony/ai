@@ -25,6 +25,6 @@ $messages = new MessageBag(
         'Describe this image.',
     ),
 );
-$result = $platform->invoke('claude-sonnet-4-6', $messages);
+$result = $platform->invoke('claude-sonnet-5-5', $messages);
 
 echo $result->asText().\PHP_EOL;

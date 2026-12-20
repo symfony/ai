@@ -1,24 +1,14 @@
 ====== Turn 1 ======
-Search: PHP latest stable release 2026 (completed)
-Assistant: Based on the most up-to-date sources, here is the current status of PHP:
+Search: latest stable PHP release (completed)
+Assistant: The latest stable PHP release is **PHP 8.6.0**. Wikipedia lists it as released on 19 November 2026. A separate source, written on December 7, 2026, agrees: "PHP 8.6.0 is the latest stable PHP release", and it shipped on November 19.
 
-The latest **stable release of PHP is 8.6.0**, released on **19 November 2026**. Its latest patch update is **8.6.1**, released on **17 December 2026**.
+Some of the search results are older and still name PHP 8.5.12 as the latest. They were written before 8.6 came out. One of them was current as of October 24, 2026, when 8.5.12 was the latest stable release. At that point PHP 8.6 was at Release Candidate 4.
 
-Here's a quick overview of the currently supported PHP versions:
+**Support status:**
+- **PHP 8.6:** Active fixes run through December 31, 2028, and security fixes through December 31, 2030.
+- **Older branches:** PHP 8.2 reaches end of life on December 31, 2026.
 
-
-| Version | Released | Active Support Until | Security/EOL | Status |
-|---------|----------|----------------------|--------------|--------|
-| **8.6** | 19 Nov 2026 | 31 Dec 2028 | 31 Dec 2030 | ✅ Supported |
-| **8.5** | 20 Nov 2025 | 31 Dec 2027 | 31 Dec 2029 | ✅ Supported |
-| **8.4** | 21 Nov 2024 | 31 Dec 2026 | 31 Dec 2028 | ✅ Supported |
-| **8.3** | 23 Nov 2023 | 31 Dec 2025 | 31 Dec 2027 | 🔒 Security fixes only |
-| **8.2** | 8 Dec 2022 | 31 Dec 2024 | 31 Dec 2026 | 🔒 Security fixes only |
-
-
-As of December 2026, **5 versions are supported**: PHP 8.6 (until 31 Dec 2030), PHP 8.5 (until 31 Dec 2029), PHP 8.4 (until 31 Dec 2028), PHP 8.3 (until 31 Dec 2027), and PHP 8.2 (until 31 Dec 2026).
+If you're starting a new project, the advice is to choose PHP 8.6 once your host, extensions, and Composer packages support it. The current patch versions are always listed at php.net/downloads.
 
 ====== Turn 2 ======
-Assistant: Based on the release history table I provided, that information came from:
-
-**tecadmin.net**
+Assistant: benjamincrozat.com and en.wikipedia.org

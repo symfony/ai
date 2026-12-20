@@ -23,18 +23,18 @@ require_once dirname(__DIR__).'/bootstrap.php';
 $platform = Factory::createPlatform(env('ANTHROPIC_API_KEY'), httpClient: http_client());
 
 $toolbox = new Toolbox([new Clock(clock())], logger: logger());
-$agent = new Agent($platform, 'claude-sonnet-4-6', toolbox: $toolbox);
+$agent = new Agent($platform, 'claude-sonnet-5-5', toolbox: $toolbox);
 
 $options = [
     'max_tokens' => 4000,
-    'thinking' => ['type' => 'enabled', 'budget_tokens' => 1024],
+    'thinking' => ['type' => 'adaptive', 'display' => 'summarized'],
 ];
 
 $messages = new MessageBag(
-    Message::forSystem('You are a helpful assistant.'),
+    Message::forSystem('You are a helpful assistant. Think through every step before you answer or call a tool.'),
 );
 
-$execution = $agent->call($messages->with(Message::ofUser('What time is it right now?')), $options);
+$execution = $agent->call($messages->with(Message::ofUser('What time is it right now, and how many minutes are left until midnight?')), $options);
 
 output()->writeln('<info>Turn 1:</info> '.$execution->asText());
 

@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "9aa23473f9e34c28e90350761e2ba53c",
-                "signature_v2": "6cc21dee02f31869583deb864509b819",
+                "signature": "73dd17ed61d99c5bba9065d588752be8",
+                "signature_v2": "f0836eb170726bb70a0cf42a8cede302",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -15,12 +15,9 @@
                     ],
                     "content-type": [
                         "application/json"
-                    ],
-                    "anthropic-beta": [
-                        "interleaved-thinking-2025-05-14"
                     ]
                 },
-                "body": "{\"stream\":true,\"max_tokens\":4000,\"thinking\":{\"type\":\"enabled\",\"budget_tokens\":1024},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"stream\":true,\"max_tokens\":4000,\"thinking\":{\"type\":\"adaptive\",\"display\":\"summarized\"},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now, and how many minutes are left until midnight?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant. Think through every step before you answer or call a tool.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -35,10 +32,10 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-remaining": [
-                        "4999000"
+                        "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:17Z"
+                        "2026-12-20T16:35:13Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -47,25 +44,25 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:17Z"
+                        "2026-12-20T16:35:13Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4996"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:17Z"
+                        "2026-12-20T16:35:13Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-remaining": [
-                        "5999000"
+                        "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:17Z"
+                        "2026-12-20T16:35:13Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -74,7 +71,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-2ace17e408a9b0b4a45c338f8a25e7f3-b7d64a69a8367cda-01"
+                        "00-38d8ac3e9ff3384f01a33b63a18c8e86-4353ed2d710a4692-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -99,15 +96,15 @@
                     ]
                 },
                 "body_format": "sse",
-                "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGg7RMpQqgF3qaNb2Gm\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":599,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":3,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}              }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}   }\n\nevent: ping\ndata: {\"type\": \"ping\"}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"The user wants\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" to know the current time. I'll\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" use the clock function to get the current\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" date\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" and time.\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"EvECCqgBCCQYAipAJ+g6duu/JByLzfc0mWtVi4hDJxA0fBqTRFbyM9BYavQZWiTUDsn6gZ3RE7LiR+2pMg2h6JP5DI+5PhzHC4816jIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAaqzmtkGEgyJlz4LEjOJfRL0F04aDCoJBWwlOqZVNRA00iIwcOuQzRQCMH9Gs+vqaBVUPYSOSUFDHjv1AKQq7xX3iqHH2m8Q3E4U6UR/7zTKgjpLKnar+ccDnnkAQ0GsQ585w4WviBV/IeEjkKav3GIvyI8XmFlgZqY+DuH0UvNs2yF2Hq5E5lQO1MCSUoYMAP6rM+PtqYfu4zoJ45c3izRlhrYaJydcBCNOUtOlEjGE8cdh0gvJJxbfGGg0kohjuZK0cyM3bTHZgkUfGAE=\"}           }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0         }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"Sure\"}       }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\",\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" let me check that\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" for you!\"}  }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1     }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01JSGiCqhXVYJZPok7Q6ephP\",\"name\":\"clock\",\"input\":{},\"caller\":{\"type\":\"direct\"}} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\"}    }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":2 }\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null},\"usage\":{\"input_tokens\":599,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":75,\"output_tokens_details\":{\"thinking_tokens\":28}}           }\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"        }\n\n"
+                "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDJV9mBq5UHLEeqi2gmk\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":383,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":16,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}       }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_01GsL7RKtkAS7u7EUiM6cC84\",\"name\":\"clock\",\"input\":{},\"caller\":{\"type\":\"direct\"}}    }\n\nevent: ping\ndata: {\"type\": \"ping\"}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"input_json_delta\",\"partial_json\":\"\"}          }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0 }\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null},\"usage\":{\"input_tokens\":383,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":25,\"output_tokens_details\":{\"thinking_tokens\":0}}        }\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"   }\n\n"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "b04a6e950a84e85cb3ca4e5216f3896b",
-                "signature_v2": "c8770b42f8e1e6ddb2938795e2542cad",
+                "signature": "7d53c33dde9dd704a751dbaa2c26c2a5",
+                "signature_v2": "f0c9f92d0f0b1cbfb542c310b3fb8870",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -117,12 +114,9 @@
                     ],
                     "content-type": [
                         "application/json"
-                    ],
-                    "anthropic-beta": [
-                        "interleaved-thinking-2025-05-14"
                     ]
                 },
-                "body": "{\"stream\":true,\"max_tokens\":4000,\"thinking\":{\"type\":\"enabled\",\"budget_tokens\":1024},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now?\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The user wants to know the current time. I\\u0027ll use the clock function to get the current date and time.\",\"signature\":\"EvECCqgBCCQYAipAJ+g6duu\\/JByLzfc0mWtVi4hDJxA0fBqTRFbyM9BYavQZWiTUDsn6gZ3RE7LiR+2pMg2h6JP5DI+5PhzHC4816jIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAaqzmtkGEgyJlz4LEjOJfRL0F04aDCoJBWwlOqZVNRA00iIwcOuQzRQCMH9Gs+vqaBVUPYSOSUFDHjv1AKQq7xX3iqHH2m8Q3E4U6UR\\/7zTKgjpLKnar+ccDnnkAQ0GsQ585w4WviBV\\/IeEjkKav3GIvyI8XmFlgZqY+DuH0UvNs2yF2Hq5E5lQO1MCSUoYMAP6rM+PtqYfu4zoJ45c3izRlhrYaJydcBCNOUtOlEjGE8cdh0gvJJxbfGGg0kohjuZK0cyM3bTHZgkUfGAE=\"},{\"type\":\"text\",\"text\":\"Sure, let me check that for you!\"},{\"type\":\"tool_use\",\"id\":\"toolu_01JSGiCqhXVYJZPok7Q6ephP\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01JSGiCqhXVYJZPok7Q6ephP\",\"content\":\"Current date is 2026-12-19 (YYYY-MM-DD) and the time is 14:50:17 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"stream\":true,\"max_tokens\":4000,\"thinking\":{\"type\":\"adaptive\",\"display\":\"summarized\"},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What time is it right now, and how many minutes are left until midnight?\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01GsL7RKtkAS7u7EUiM6cC84\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01GsL7RKtkAS7u7EUiM6cC84\",\"content\":\"Current date is 2026-12-20 (YYYY-MM-DD) and the time is 16:35:13 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant. Think through every step before you answer or call a tool.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -140,7 +134,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:19Z"
+                        "2026-12-20T16:35:14Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -149,16 +143,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:19Z"
+                        "2026-12-20T16:35:14Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:19Z"
+                        "2026-12-20T16:35:14Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -167,7 +161,7 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:19Z"
+                        "2026-12-20T16:35:14Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -176,7 +170,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-00cadb53e839a688fe1c7c7f2449d698-1b95ae74fbdc0773-01"
+                        "00-956c1751821fba535bcc4341917ad42f-789d9d70c845539e-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -201,15 +195,15 @@
                     ]
                 },
                 "body_format": "sse",
-                "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGgD5Ba6moe9KXEn5ey\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":731,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":8,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}          }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}      }\n\nevent: ping\ndata: {\"type\": \"ping\"}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"The current date and time is 2\"}      }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"026-12-19 at \"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"14:50:17.\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"Er8CCqgBCCQYAipAbWhD2N8XAg3oMTY4CxCmLUZ38MQefWtAK4pL1/d6rF9tpgS6X02meEv+ppaUC351WR58VNeXYaxysxHPnjw48jIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAauzmtkGEgwoQn3fPeZz8Iy3B/UaDMUnJ9UrwzytOtvgECIw94TFDFXM6WcG9PqOLArD7/Yo+UfNtDTd+P3kdwYCclRgBbYeXT6Vy2ERZDpj+M9xKkRDXHTHYvEEesJEulUKT5udtUk6Aca+WKqcq07ZfCUtFmYGrS80FCbogiUSonRRuKBwyMzs+69N+gWct5zc7Gj1iY1SchgB\"}              }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0           }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"The\"}   }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" current date\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" and time is **December\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" 19, 2026,\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" at 2\"}       }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\":50 \"}      }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"PM**\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" (14:50:17).\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" Is\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" there anything else I\"}       }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" can help you with?\"}              }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1              }\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null},\"usage\":{\"input_tokens\":731,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":73,\"output_tokens_details\":{\"thinking_tokens\":27}}         }\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"           }\n\n"
+                "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDJVBy9HBMTy2v8qhbsa\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":458,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":8,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}               }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}            }\n\nevent: ping\ndata: {\"type\": \"ping\"}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"I'm working\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" out the\"}       }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" time left\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" until midnight: it\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"'s 16\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\":35:13, so that\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"'s 7 hours,\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" 24 minutes and \"}   }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"47 seconds, which com\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"es to ro\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"ughly 444.78 min\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"utes.\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\\n\\n\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQS/AUKEAgkGAI4AUIIdGhpbmtpbmcSDLs3KNZl1hVJ7tSf0BoMHuJ7BnEqFluxXPA8IjCbMESBl8PwxhtBjY+9Epi9pKjdNAH7c6AtB0+gMpx56ChqJo8b8Ck836ZnnU9JTkIqmQUMdQ0JMttOC8zGE0hu9sUH93+I2IpD10RI975WRAotc0fGceDRx5jFCOIOQRKXJuDGpJasInHGBEajan+i3Cqv1oYZ6n3X5HaA0EozYfIg/f743LMGHciksX+umPif559eBId66KyYqRkkIj6z+BrKkbalc+lzXTva9PSdtK88Ak3tgWcHeBsENfq/W6VA0K1gwXDn7XeDehkpmq6isnSOkw7sdD1JaA3B1OaPiJTkztDifnabAWwFNlRv40Dbx8UqBMaYNLhhPJO8GX2N2Pv4s+ooZCB2/7bG0bRGbm2P3YAsvzJ4/en57ZWwaeIsqwu0+Og/EWCo3SU6B86tgeS3g/u1S/k6FnBbMNSbsLZWqw8XEAWENnZiOQBjMCYPaZy+wdQZ36u6TJ0Y2iK16UtOMRfglR54Fp2Jmpe1yXZQ40DjQcI9IjlQ4C43gbWHYGyX0dEy0KsKyNg9jCWB5EUrnIe18/wQDBXgsPkAi1sGxPJZL+XK50hjBB/LBCWnh/2xQ5SFFE2zUF0xI8+6gccYhMVMj+PcFzi7l3LVQCrW/bW5gdm+6o+n1d0mNh6g5jR6xTY0HBqY+ssVPU9vTFakPvzwSfCgsrHzLdGY8TZDWrOlQcHjYn4hl6gNitFsZ0qC6PkoXW2jzUkXWqsqUWlWjUwickfoKzO2vjAmClpsSmFcfQRErklrpn/cSfFbZIZtxlNeCGGw5iC8KMQdt0x5KeYRqM9eFivmpV9suP8bPUoBegurAsnzGP7UWWgzIg2g3m9afKghojAvI8thBiXAeA9vaZZY5hwsgmxpqRFnSFbW7FLN/bTW3z5GOuDSox/jhTndbP93nX5ypv2mHqj9n+7bmPd/X4Uf6RKfzDYpZ1YDw9eUX41EoxgB\"}     }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0  }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"It's\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" **4\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\":35:\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"13 PM** (16:\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"35:13) on December 20\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\", 2026.\\n\\nThere are\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" about **445\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" minutes**\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" left until midnight. The ex\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"act fig\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"ure is 444 minutes\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" and 47 seconds,\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" which\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" is 7 hours,\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" 24 minutes and \"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"47 seconds.\"}            }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1  }\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null},\"usage\":{\"input_tokens\":458,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":168,\"output_tokens_details\":{\"thinking_tokens\":79}}      }\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"         }\n\n"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "78bf83e8957a0220a1729ef7aa672d32",
-                "signature_v2": "bff33b865a68652e6f216b5cb90c30d7",
+                "signature": "5798f0d6f222cf1c8dd778a8b0d84e89",
+                "signature_v2": "cdb4c38417de595225b7c251e9298f17",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -219,12 +213,9 @@
                     ],
                     "content-type": [
                         "application/json"
-                    ],
-                    "anthropic-beta": [
-                        "interleaved-thinking-2025-05-14"
                     ]
                 },
-                "body": "{\"stream\":true,\"max_tokens\":4000,\"thinking\":{\"type\":\"enabled\",\"budget_tokens\":1024},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":\"What time is it right now?\"},{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The user wants to know the current time. I\\u0027ll use the clock function to get the current date and time.\",\"signature\":\"EvECCqgBCCQYAipAJ+g6duu\\/JByLzfc0mWtVi4hDJxA0fBqTRFbyM9BYavQZWiTUDsn6gZ3RE7LiR+2pMg2h6JP5DI+5PhzHC4816jIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAaqzmtkGEgyJlz4LEjOJfRL0F04aDCoJBWwlOqZVNRA00iIwcOuQzRQCMH9Gs+vqaBVUPYSOSUFDHjv1AKQq7xX3iqHH2m8Q3E4U6UR\\/7zTKgjpLKnar+ccDnnkAQ0GsQ585w4WviBV\\/IeEjkKav3GIvyI8XmFlgZqY+DuH0UvNs2yF2Hq5E5lQO1MCSUoYMAP6rM+PtqYfu4zoJ45c3izRlhrYaJydcBCNOUtOlEjGE8cdh0gvJJxbfGGg0kohjuZK0cyM3bTHZgkUfGAE=\"},{\"type\":\"text\",\"text\":\"Sure, let me check that for you!\"},{\"type\":\"tool_use\",\"id\":\"toolu_01JSGiCqhXVYJZPok7Q6ephP\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01JSGiCqhXVYJZPok7Q6ephP\",\"content\":\"Current date is 2026-12-19 (YYYY-MM-DD) and the time is 14:50:17 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"The current date and time is 2026-12-19 at 14:50:17.\",\"signature\":\"Er8CCqgBCCQYAipAbWhD2N8XAg3oMTY4CxCmLUZ38MQefWtAK4pL1\\/d6rF9tpgS6X02meEv+ppaUC351WR58VNeXYaxysxHPnjw48jIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAauzmtkGEgwoQn3fPeZz8Iy3B\\/UaDMUnJ9UrwzytOtvgECIw94TFDFXM6WcG9PqOLArD7\\/Yo+UfNtDTd+P3kdwYCclRgBbYeXT6Vy2ERZDpj+M9xKkRDXHTHYvEEesJEulUKT5udtUk6Aca+WKqcq07ZfCUtFmYGrS80FCbogiUSonRRuKBwyMzs+69N+gWct5zc7Gj1iY1SchgB\"},{\"type\":\"text\",\"text\":\"The current date and time is **December 19, 2026, at 2:50 PM** (14:50:17). Is there anything else I can help you with?\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What did I just ask you?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"stream\":true,\"max_tokens\":4000,\"thinking\":{\"type\":\"adaptive\",\"display\":\"summarized\"},\"tools\":[{\"name\":\"clock\",\"description\":\"Provides the current date and time.\",\"input_schema\":{\"type\":\"object\"},\"cache_control\":{\"type\":\"ephemeral\"}}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":\"What time is it right now, and how many minutes are left until midnight?\"},{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_01GsL7RKtkAS7u7EUiM6cC84\",\"name\":\"clock\",\"input\":{}}]},{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_01GsL7RKtkAS7u7EUiM6cC84\",\"content\":\"Current date is 2026-12-20 (YYYY-MM-DD) and the time is 16:35:13 (HH:MM:SS).\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"I\\u0027m working out the time left until midnight: it\\u0027s 16:35:13, so that\\u0027s 7 hours, 24 minutes and 47 seconds, which comes to roughly 444.78 minutes.\\n\\n\",\"signature\":\"CAQS\\/AUKEAgkGAI4AUIIdGhpbmtpbmcSDLs3KNZl1hVJ7tSf0BoMHuJ7BnEqFluxXPA8IjCbMESBl8PwxhtBjY+9Epi9pKjdNAH7c6AtB0+gMpx56ChqJo8b8Ck836ZnnU9JTkIqmQUMdQ0JMttOC8zGE0hu9sUH93+I2IpD10RI975WRAotc0fGceDRx5jFCOIOQRKXJuDGpJasInHGBEajan+i3Cqv1oYZ6n3X5HaA0EozYfIg\\/f743LMGHciksX+umPif559eBId66KyYqRkkIj6z+BrKkbalc+lzXTva9PSdtK88Ak3tgWcHeBsENfq\\/W6VA0K1gwXDn7XeDehkpmq6isnSOkw7sdD1JaA3B1OaPiJTkztDifnabAWwFNlRv40Dbx8UqBMaYNLhhPJO8GX2N2Pv4s+ooZCB2\\/7bG0bRGbm2P3YAsvzJ4\\/en57ZWwaeIsqwu0+Og\\/EWCo3SU6B86tgeS3g\\/u1S\\/k6FnBbMNSbsLZWqw8XEAWENnZiOQBjMCYPaZy+wdQZ36u6TJ0Y2iK16UtOMRfglR54Fp2Jmpe1yXZQ40DjQcI9IjlQ4C43gbWHYGyX0dEy0KsKyNg9jCWB5EUrnIe18\\/wQDBXgsPkAi1sGxPJZL+XK50hjBB\\/LBCWnh\\/2xQ5SFFE2zUF0xI8+6gccYhMVMj+PcFzi7l3LVQCrW\\/bW5gdm+6o+n1d0mNh6g5jR6xTY0HBqY+ssVPU9vTFakPvzwSfCgsrHzLdGY8TZDWrOlQcHjYn4hl6gNitFsZ0qC6PkoXW2jzUkXWqsqUWlWjUwickfoKzO2vjAmClpsSmFcfQRErklrpn\\/cSfFbZIZtxlNeCGGw5iC8KMQdt0x5KeYRqM9eFivmpV9suP8bPUoBegurAsnzGP7UWWgzIg2g3m9afKghojAvI8thBiXAeA9vaZZY5hwsgmxpqRFnSFbW7FLN\\/bTW3z5GOuDSox\\/jhTndbP93nX5ypv2mHqj9n+7bmPd\\/X4Uf6RKfzDYpZ1YDw9eUX41EoxgB\"},{\"type\":\"text\",\"text\":\"It\\u0027s **4:35:13 PM** (16:35:13) on December 20, 2026.\\n\\nThere are about **445 minutes** left until midnight. The exact figure is 444 minutes and 47 seconds, which is 7 hours, 24 minutes and 47 seconds.\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What did I just ask you?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a helpful assistant. Think through every step before you answer or call a tool.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -242,7 +233,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:20Z"
+                        "2026-12-20T16:35:15Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -251,16 +242,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:20Z"
+                        "2026-12-20T16:35:15Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:20Z"
+                        "2026-12-20T16:35:15Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -269,7 +260,7 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:20Z"
+                        "2026-12-20T16:35:15Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -278,7 +269,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-706ce0242cdc8caa7ef7b828a11afbdf-0caa760d9addffe2-01"
+                        "00-03b08f9719509c96f4558b37bca00e3d-f0cdd9465b7bd8dc-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -303,7 +294,7 @@
                     ]
                 },
                 "body_format": "sse",
-                "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGgJUNzahjVijHkJqnm\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":821,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":3,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}               }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}              }\n\nevent: ping\ndata: {\"type\": \"ping\"}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"The user is\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" asking me\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" what they just\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" asked me. I\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" can\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" answer\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" this\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" from\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" my conversation\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" history without\"}      }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" needing to use any tools.\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"EosDCqgBCCQYAipALdDGqczYcsAyQSysgxaMDIpDlRkva1UExIYj4jDX0MLnY1e6TrTU5XVWg+BleJgGtRnDo+9GmjpBOhw7zvyZ7zIRY2xhdWRlLXNvbm5ldC00LTY4AEIIdGhpbmtpbmdaJDE1MmQ4OGQ5LTBkMTgtNGNhZS04MGM5LWM0MjVhNWJmNGUyNZoBEwoRY2xhdWRlLXNvbm5ldC00LTaoAa2zmtkGEgylsW8mNTY9c5ic/XgaDOwIl00FsUTNNwkaSSIwi/yOSrQYt3SVvZbF/cXQ53dmOxlGtQLeI/qqBZaK9NHZR1jqsBxTIOK2KiAq7+9eKo8B1UCDQXhYZ73lW4CI61Xzf0cWZOWdEag3YpHgwhvmtBARLQgYj5qq4D+5yk3GM5ikS/vb9eTuG8jRmJM28yOZ+7mXhH9/hP7/E4PtYaE/1rYIdRwnDepSw77tMk6zqgFP1BTpQzcr5zHnv0Dqn7cJaafPQGeP8mY098PDruOioYORea91LgEdrX/I5lmCsJAYAQ==\"}           }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0       }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"You just\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" asked me **\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"\\\"\"}       }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"What time\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" is it right now?\\\"** —\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" to\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" which I used\"}        }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" the clock tool\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" and\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" provided\"}       }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" you\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" with the current date\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" and time.\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" Is\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" there anything else you'd like to know\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"?\"}           }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1   }\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null},\"usage\":{\"input_tokens\":821,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"output_tokens\":80,\"output_tokens_details\":{\"thinking_tokens\":32}}           }\n\nevent: message_stop\ndata: {\"type\":\"message_stop\" }\n\n"
+                "body": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDJVJNrhJuiV7CmdUv7Y\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[],\"container\":null,\"stop_reason\":null,\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":4,\"cache_creation_input_tokens\":634,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":634,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":2,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}   }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"\"}  }\n\nevent: ping\ndata: {\"type\": \"ping\"}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"I'm checking what they as\"}     }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"ked in\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" their first message, which\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" was the current\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" time and how many minutes rem\"}       }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"ain until midnight. They're\"}         }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" now asking me\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" to\"}          }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" rec\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"all that question, so I can\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" just\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\" rest\"}      }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"ate it direct\"}           }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"ly.\"}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"\\n\\n\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"CAQSpgcKEAgkGAI4AUIIdGhpbmtpbmcSDCUI777a0kHytnTH2hoMGYvCiwCm1L1S0uGNIjB1FTJVlcOhLsL4hE9MqTJfi3awsL3akdtTgPKHUX4EBSnxZBm/O7E/BLLNcPuD8egqwwaqUBIBmv1FRvEVO4ji9juTYc8vJlUivIEvC50+NnKzxxcD8KO7fJEHYXk5tsBB0NWcY2wsTy73xYqZDZDWTuJ64120SzRkSjdAlyIgOwVqnJRbXXlNy+8Ar/Suuq486LY4FiTGD+7vThBUticxrr4ayOB0ht+zioKPKkcVvf0T52VRqYlbDB2L6WPMCh7uc8H3lIBK8aRDdBb8n0LnijBbK/pvgQyJAllJikNBEw5SF7BVxlN92kHM2vmFiP2Fjpsy7QuskA90E4Fv+n+yoAP8li0cOuyF/ruHfhp7SsGfYDzlQttkAoB5yiKF6qngYyG3V+7F/amp/8JBXrK0Z3u7xM7B8a7pvlTbFIcv2LNQ9ILRoMsw5g/vNyKnV6Ts1lVkggD7yyX5fnlZz7J19QYSzmRhmE3jK0nJqnJheZ0aBHlBFZLxlkx+ojVJIg60XSeLLOVRLSHhKHrPQwJQ1hX9SN080ts96toQqrn0AkPXLcNmoAUel8PM1qMzDcLUYrMZapX0pPdEcUx5C98Xn/A2c+foGfPF0G1zfoNnkQSbAwoRNpPErBwU2Vd3sxi3t1goTji9oy0LPKcBY/gZY83smiZuu5s7slK0C4j3I1wXM6WNqZxf+qHykLeIYWHagQxC1x5OzmG8/2OEr0pO4Obd+MVb08zJ/n+YKrwEh2Itwz/Fpw/dP3nAVQfAoqbh5L6BlFSbVbj+0CY6vhsYt5TzoyBg11s7F2KtUMkzrePeaUL0yYhM74okX7imDub3LY0goAkieqqDaCfxblzsaMvFC9pnn2XN68u14P9AW8BbN6tWvPEwacKAOzrHBfzMZrOdfGGcrMEDlFeuRNGmrXrPDzjAgrSqEAfTEbne6x5yVbk16DWmtG4nVgezPsa4eq87FzZWkoUljBo/7O69mOmtw3XeJOAwkqPGgdw1dl1+Ky+H35t+Gx94DwO4yDnwkaB2Z747byVSHHG65svWcxfsBzT3DzbGNicO30trhELzDUJu5W06F9eh95I+fivqfDtC0T25hParRODbxicBIpueOsOIepkt0LDb+Jevjapgfv5ER6IezeyCjZpHRToGkydm7bngad5Qiycwahgb70UcMlZsGAE=\"}      }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":0             }\n\nevent: content_block_start\ndata: {\"type\":\"content_block_start\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"Your previ\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"ous question was: \\\"What time is\"} }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" it right now, and how many min\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"utes are left until midnight\"}              }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"?\\\"\"}    }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" Your lat\"}  }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"est message is\"}}\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" the\"}             }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" one as\"}               }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\"king what you\"}            }\n\nevent: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",\"text\":\" just asked.\"}   }\n\nevent: content_block_stop\ndata: {\"type\":\"content_block_stop\",\"index\":1           }\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"container\":null},\"usage\":{\"input_tokens\":4,\"cache_creation_input_tokens\":634,\"cache_read_input_tokens\":0,\"output_tokens\":115,\"output_tokens_details\":{\"thinking_tokens\":68}}         }\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"              }\n\n"
             }
         }
     ]

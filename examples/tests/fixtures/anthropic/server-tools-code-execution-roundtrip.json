@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "55b8726ea56f0d3d3ac8bfef5583b058",
-                "signature_v2": "3d521117f174771a0f7dc787205c32d5",
+                "signature": "894da6fc555dc0f0a350641d993067c9",
+                "signature_v2": "488c269b0400252fe0d173e0d5a95aa9",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -17,7 +17,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"max_tokens\":1000,\"tools\":[{\"type\":\"code_execution_20250825\",\"name\":\"code_execution\"}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Compute the 10th Fibonacci number using a short Python snippet.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"max_tokens\":1000,\"tools\":[{\"type\":\"code_execution_20250825\",\"name\":\"code_execution\"}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Compute the 10th Fibonacci number using a short Python snippet.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -32,7 +32,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:25Z"
+                        "2026-12-20T15:52:44Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -41,16 +41,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:29Z"
+                        "2026-12-20T15:52:44Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:22Z"
+                        "2026-12-20T15:52:40Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -59,7 +59,7 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:25Z"
+                        "2026-12-20T15:52:44Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -68,7 +68,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-c69e7bb9fcdef53ef7fad47c59670337-a5acb79d10f0d5d1-01"
+                        "00-9ca02b6e89fb69ef08208370aa806528-2881a0a90b2f45e5-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -93,15 +93,15 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGgTQPp8HToxG1SGYzw\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"server_tool_use\",\"id\":\"srvtoolu_01J1Ezx6cEivkmBTeC8wN6C2\",\"name\":\"bash_code_execution\",\"input\":{\"command\":\"python3 -c \\\"\\nfib = [0, 1]\\nfor i in range(2, 11):\\n    fib.append(fib[i-1] + fib[i-2])\\nprint(f'The 10th Fibonacci number is: {fib[10]}')\\n\\\"\\n\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"bash_code_execution_tool_result\",\"tool_use_id\":\"srvtoolu_01J1Ezx6cEivkmBTeC8wN6C2\",\"content\":{\"type\":\"bash_code_execution_result\",\"stdout\":\"The 10th Fibonacci number is: 55\\n\",\"stderr\":\"\",\"return_code\":0,\"content\":[]}},{\"type\":\"text\",\"text\":\"The **10th Fibonacci number is 55**. 🎉\\n\\nHere's a quick breakdown of how the snippet works:\\n\\n1. **Seed the list** – Start with `[0, 1]`, the first two Fibonacci numbers.\\n2. **Loop from index 2 to 10** – Each new number is the sum of the two preceding ones:\\n   ```\\n   F(n) = F(n-1) + F(n-2)\\n   ```\\n3. **Index into the list** – `fib[10]` gives the 10th Fibonacci number.\\n\\nThe full sequence up to the 10th term looks like this:\\n\\n| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6  | 7  | 8  | 9  | 10 |\\n|-------|---|---|---|---|---|---|----|----|----|----|----|\\n| Value | 0 | 1 | 1 | 2 | 3 | 5 | 8  | 13 | 21 | 34 | **55** |\"}],\"container\":{\"id\":\"container_013eEE8GVqKuyFw7ALtxcdXd\",\"expires_at\":\"2026-12-19T15:50:24.964661Z\"},\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":4,\"cache_creation_input_tokens\":2414,\"cache_read_input_tokens\":2256,\"cache_creation\":{\"ephemeral_5m_input_tokens\":2414,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":394,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\",\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0}},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDFEwG7wBvxFVVLafv7E\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"server_tool_use\",\"id\":\"srvtoolu_01C2GW5DqCrr3xc5XdTwDdG5\",\"name\":\"bash_code_execution\",\"input\":{\"command\":\"python3 -c \\\"\\na,b=0,1\\nfor _ in range(10): a,b=b,a+b\\nprint(a)\\\"\"},\"caller\":{\"type\":\"direct\"}},{\"type\":\"bash_code_execution_tool_result\",\"tool_use_id\":\"srvtoolu_01C2GW5DqCrr3xc5XdTwDdG5\",\"content\":{\"type\":\"bash_code_execution_result\",\"stdout\":\"55\\n\",\"stderr\":\"\",\"return_code\":0,\"content\":[]}},{\"type\":\"text\",\"text\":\"The 10th Fibonacci number is **55**. I got it by running this snippet:\\n\\n```python\\na, b = 0, 1\\nfor _ in range(10):\\n    a, b = b, a + b\\nprint(a)  # 55\\n```\\n\\nThis uses the convention F(0) = 0 and F(1) = 1. The sequence runs 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, so 55 is F(10).\"}],\"container\":{\"id\":\"container_01EkPZBRVUce2R7PNVSeEf8m\",\"expires_at\":\"2026-12-20T16:52:42.503852Z\"},\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":6,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":5875,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":232,\"output_tokens_details\":{\"thinking_tokens\":0},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\",\"server_tool_use\":{\"web_search_requests\":0,\"web_fetch_requests\":0}},\"diagnostics\":null}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "fe2f8a544afa3f0baa3157b3452d3bff",
-                "signature_v2": "a432a134241c283189f9f8bca472c7be",
+                "signature": "5a686c51a328fd26428a72692cf58f21",
+                "signature_v2": "54d6136f500750190e77e53046dfc1c5",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -113,7 +113,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"max_tokens\":1000,\"tools\":[{\"type\":\"code_execution_20250825\",\"name\":\"code_execution\"}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Compute the 10th Fibonacci number using a short Python snippet.\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"server_tool_use\",\"name\":\"bash_code_execution\",\"input\":{\"command\":\"python3 -c \\u0022\\nfib = [0, 1]\\nfor i in range(2, 11):\\n    fib.append(fib[i-1] + fib[i-2])\\nprint(f\\u0027The 10th Fibonacci number is: {fib[10]}\\u0027)\\n\\u0022\\n\"},\"id\":\"srvtoolu_01J1Ezx6cEivkmBTeC8wN6C2\"},{\"type\":\"bash_code_execution_tool_result\",\"tool_use_id\":\"srvtoolu_01J1Ezx6cEivkmBTeC8wN6C2\",\"content\":{\"type\":\"bash_code_execution_result\",\"stdout\":\"The 10th Fibonacci number is: 55\\n\",\"stderr\":\"\",\"return_code\":0,\"content\":[]}},{\"type\":\"text\",\"text\":\"The **10th Fibonacci number is 55**. \\ud83c\\udf89\\n\\nHere\\u0027s a quick breakdown of how the snippet works:\\n\\n1. **Seed the list** \\u2013 Start with `[0, 1]`, the first two Fibonacci numbers.\\n2. **Loop from index 2 to 10** \\u2013 Each new number is the sum of the two preceding ones:\\n   ```\\n   F(n) = F(n-1) + F(n-2)\\n   ```\\n3. **Index into the list** \\u2013 `fib[10]` gives the 10th Fibonacci number.\\n\\nThe full sequence up to the 10th term looks like this:\\n\\n| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6  | 7  | 8  | 9  | 10 |\\n|-------|---|---|---|---|---|---|----|----|----|----|----|\\n| Value | 0 | 1 | 1 | 2 | 3 | 5 | 8  | 13 | 21 | 34 | **55** |\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What number did your snippet print? Answer with the number only.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"max_tokens\":1000,\"tools\":[{\"type\":\"code_execution_20250825\",\"name\":\"code_execution\"}],\"tool_choice\":{\"type\":\"auto\"},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Compute the 10th Fibonacci number using a short Python snippet.\",\"cache_control\":{\"type\":\"ephemeral\"}}]},{\"role\":\"assistant\",\"content\":[{\"type\":\"server_tool_use\",\"name\":\"bash_code_execution\",\"input\":{\"command\":\"python3 -c \\u0022\\na,b=0,1\\nfor _ in range(10): a,b=b,a+b\\nprint(a)\\u0022\"},\"id\":\"srvtoolu_01C2GW5DqCrr3xc5XdTwDdG5\"},{\"type\":\"bash_code_execution_tool_result\",\"tool_use_id\":\"srvtoolu_01C2GW5DqCrr3xc5XdTwDdG5\",\"content\":{\"type\":\"bash_code_execution_result\",\"stdout\":\"55\\n\",\"stderr\":\"\",\"return_code\":0,\"content\":[]}},{\"type\":\"text\",\"text\":\"The 10th Fibonacci number is **55**. I got it by running this snippet:\\n\\n```python\\na, b = 0, 1\\nfor _ in range(10):\\n    a, b = b, a + b\\nprint(a)  # 55\\n```\\n\\nThis uses the convention F(0) = 0 and F(1) = 1. The sequence runs 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, so 55 is F(10).\"}]},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What number did your snippet print? Answer with the number only.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -128,7 +128,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:30Z"
+                        "2026-12-20T15:52:45Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -137,16 +137,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:30Z"
+                        "2026-12-20T15:52:45Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:29Z"
+                        "2026-12-20T15:52:44Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -155,7 +155,7 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:30Z"
+                        "2026-12-20T15:52:45Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -164,7 +164,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-d1012193f7b2eef504750791f4a0a83f-01595b4c2822a0a4-01"
+                        "00-292d2de1953e66158668956ef38f327c-10eb8ac2a4618e28-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -189,7 +189,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGgzgpu5dBvRsvCPLSz\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"55\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":3,\"cache_creation_input_tokens\":280,\"cache_read_input_tokens\":2414,\"cache_creation\":{\"ephemeral_5m_input_tokens\":280,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":5,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDFFCioFMuSPVy7jCcC6\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"55\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":4,\"cache_creation_input_tokens\":163,\"cache_read_input_tokens\":2991,\"cache_creation\":{\"ephemeral_5m_input_tokens\":163,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":3,\"output_tokens_details\":{\"thinking_tokens\":0},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         }
     ]

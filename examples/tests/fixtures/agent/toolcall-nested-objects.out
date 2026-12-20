@@ -1,5 +1,5 @@
 
-=== Testing with model: claude-sonnet-4-6 ===
+=== Testing with model: claude-sonnet-5-5 ===
 
 Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder {
   +recipientName: "John Doe"
@@ -28,18 +28,17 @@ Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder 
     }
   ]
 }
-Your express shipping order has been successfully created! Here's a summary:
+I created the express shipping order:
 
 - **Recipient:** John Doe
 - **Address:** 123 Main St, Springfield, 62701
-- **Priority:** Express
-- **Deliver By:** March 15, 2026
+- **Deliver by:** March 15, 2026
 - **Items:**
-  - Widget × 3 — $9.99 each ($29.97)
-  - Gadget × 1 — $24.99
-- **Items Total:** $54.96
+  - 3 × Widget at $9.99 each ($29.97)
+  - 1 × Gadget at $24.99
+- **Items total:** $54.96
 
-Let me know if you need any changes or have additional orders to create!
+You didn't give a delivery time, so I set the deadline to the start of March 15 (00:00 UTC). If you want a different time on that day, I can change it.
 
 === Testing with model: gpt-6-luna ===
 
@@ -70,7 +69,7 @@ Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ShippingOrder\ShippingOrder 
     }
   ]
 }
-Express shipping order created for John Doe at 123 Main St, Springfield, 62701. Delivery is scheduled by March 15, 2026. It includes 3 Widgets at $9.99 each and 1 Gadget at $24.99.
+Express shipping order created for John Doe, with delivery due by March 15, 2026. It includes 3 Widgets at $9.99 each and 1 Gadget at $24.99.
 
 === Testing with model: gemini-2.5-flash ===
 

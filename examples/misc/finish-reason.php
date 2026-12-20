@@ -24,7 +24,7 @@ $messages = new MessageBag(
 
 $platforms = [
     'openai' => [OpenAiFactory::createPlatform(env('OPENAI_API_KEY'), http_client()), 'gpt-4o-mini', ['max_output_tokens' => 16]],
-    'anthropic' => [AnthropicFactory::createPlatform(env('ANTHROPIC_API_KEY'), http_client()), 'claude-sonnet-4-6', ['max_tokens' => 16]],
+    'anthropic' => [AnthropicFactory::createPlatform(env('ANTHROPIC_API_KEY'), http_client()), 'claude-sonnet-5-5', ['max_tokens' => 16, 'thinking' => ['type' => 'between_tools']]],
 ];
 
 foreach ($platforms as $name => [$platform, $model, $options]) {
@@ -45,7 +45,7 @@ foreach ($platforms as $name => [$platform, $model, $options]) {
 output()->writeln('<info>anthropic (streamed)</info>');
 
 [$platform, $model] = $platforms['anthropic'];
-$result = $platform->invoke($model, new MessageBag(Message::ofUser('Reply with a single short sentence.')), ['stream' => true, 'max_tokens' => 100]);
+$result = $platform->invoke($model, new MessageBag(Message::ofUser('Reply with a single short sentence.')), ['stream' => true, 'max_tokens' => 100, 'thinking' => ['type' => 'between_tools']]);
 
 foreach ($result->asTextStream() as $delta) {
     echo $delta;

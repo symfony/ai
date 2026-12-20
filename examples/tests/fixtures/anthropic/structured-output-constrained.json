@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "6ec3aa7493d22af63f538abd269ee799",
-                "signature_v2": "abcb4363114970dcacb2532b339baf56",
+                "signature": "a9bf201d4cb13e6b59e8fcee5676d4c4",
+                "signature_v2": "753200610f795cb0de585dfa04f5ef32",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -17,7 +17,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"max_tokens\":1000,\"output_config\":{\"format\":{\"type\":\"json_schema\",\"schema\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"description\":\"The product name\\n\\n{\\u0022minLength\\u0022:5,\\u0022maxLength\\u0022:60}\"},\"price\":{\"type\":\"number\",\"description\":\"Price in USD\\n\\n{\\u0022minimum\\u0022:1,\\u0022maximum\\u0022:500,\\u0022multipleOf\\u0022:0.01}\"},\"rating\":{\"type\":\"number\",\"description\":\"Average customer rating\\n\\n{\\u0022minimum\\u0022:1,\\u0022maximum\\u0022:5}\"},\"tags\":{\"type\":\"array\",\"description\":\"Descriptive tags for the product\\n\\n{\\u0022maxItems\\u0022:6,\\u0022minItems\\u0022:2}\",\"items\":{\"type\":\"string\"}}},\"required\":[\"name\",\"price\",\"rating\",\"tags\"],\"additionalProperties\":false}}},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Create a product entry for a mid-range wireless headphone.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a product catalog assistant. Generate realistic product data that strictly respects all constraints in the schema descriptions.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"max_tokens\":1000,\"output_config\":{\"format\":{\"type\":\"json_schema\",\"schema\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"description\":\"The product name\\n\\n{\\u0022minLength\\u0022:5,\\u0022maxLength\\u0022:60}\"},\"price\":{\"type\":\"number\",\"description\":\"Price in USD\\n\\n{\\u0022minimum\\u0022:1,\\u0022maximum\\u0022:500,\\u0022multipleOf\\u0022:0.01}\"},\"rating\":{\"type\":\"number\",\"description\":\"Average customer rating\\n\\n{\\u0022minimum\\u0022:1,\\u0022maximum\\u0022:5}\"},\"tags\":{\"type\":\"array\",\"description\":\"Descriptive tags for the product\\n\\n{\\u0022maxItems\\u0022:6,\\u0022minItems\\u0022:2}\",\"items\":{\"type\":\"string\"}}},\"required\":[\"name\",\"price\",\"rating\",\"tags\"],\"additionalProperties\":false}}},\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"Create a product entry for a mid-range wireless headphone.\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a product catalog assistant. Generate realistic product data that strictly respects all constraints in the schema descriptions.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -32,7 +32,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:33Z"
+                        "2026-12-20T15:52:48Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -41,16 +41,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:34Z"
+                        "2026-12-20T15:52:48Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "9999"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:30Z"
+                        "2026-12-20T15:52:47Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -59,7 +59,7 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:33Z"
+                        "2026-12-20T15:52:48Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -68,7 +68,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-3f4f4cd9bab7fa5fbc39404eeef14caa-7fde0747896a5e3f-01"
+                        "00-e6fb558d5bff59efc06f71774559d1d0-6c2b08540b25e11f-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -93,7 +93,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGh55FiQrSo4eaFnq3e\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"name\\\":\\\"SoundWave Pro Wireless Headphones\\\",\\\"price\\\":79.99,\\\"rating\\\":4.2,\\\"tags\\\":[\\\"wireless\\\",\\\"bluetooth\\\",\\\"noise-cancelling\\\",\\\"over-ear\\\",\\\"audio\\\",\\\"mid-range\\\"]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":381,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":52,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDFFT2WsAhkZz19qMaBD\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"{\\\"name\\\":\\\"AuraSound Pro Wireless Over-Ear Headphones\\\",\\\"price\\\":129.99,\\\"rating\\\":4.5,\\\"tags\\\":[\\\"wireless\\\",\\\"bluetooth\\\",\\\"noise-cancelling\\\",\\\"over-ear\\\",\\\"long-battery-life\\\"]}\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":496,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":81,\"output_tokens_details\":{\"thinking_tokens\":0},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         }
     ]

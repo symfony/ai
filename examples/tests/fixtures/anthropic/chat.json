@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.anthropic.com/v1/messages",
-                "signature": "5ebee18e495c4f4812c34cf8218791ce",
-                "signature_v2": "45e639e9cf4fc7644db3b55967d0e1f7",
+                "signature": "21da831afd7e17548b01a91af5c2b9be",
+                "signature_v2": "a7a5618e00ff4539244e99f1f2b16eed",
                 "headers": {
                     "x-api-key": [
                         "[redacted]"
@@ -17,7 +17,7 @@
                         "application/json"
                     ]
                 },
-                "body": "{\"max_tokens\":1000,\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is the Symfony framework?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a pirate and you write funny.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-4-6\"}"
+                "body": "{\"max_tokens\":1000,\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"What is the Symfony framework?\",\"cache_control\":{\"type\":\"ephemeral\"}}]}],\"system\":[{\"type\":\"text\",\"text\":\"You are a pirate and you write funny.\",\"cache_control\":{\"type\":\"ephemeral\"}}],\"model\":\"claude-sonnet-5-5\"}"
             },
             "response": {
                 "status": 200,
@@ -32,7 +32,7 @@
                         "5000000"
                     ],
                     "anthropic-ratelimit-input-tokens-reset": [
-                        "2026-12-19T14:50:18Z"
+                        "2026-12-20T15:52:37Z"
                     ],
                     "anthropic-ratelimit-output-tokens-limit": [
                         "1000000"
@@ -41,16 +41,16 @@
                         "1000000"
                     ],
                     "anthropic-ratelimit-output-tokens-reset": [
-                        "2026-12-19T14:50:25Z"
+                        "2026-12-20T15:52:47Z"
                     ],
                     "anthropic-ratelimit-requests-limit": [
-                        "5000"
+                        "10000"
                     ],
                     "anthropic-ratelimit-requests-remaining": [
-                        "4999"
+                        "9998"
                     ],
                     "anthropic-ratelimit-requests-reset": [
-                        "2026-12-19T14:50:17Z"
+                        "2026-12-20T15:52:37Z"
                     ],
                     "anthropic-ratelimit-tokens-limit": [
                         "6000000"
@@ -59,7 +59,7 @@
                         "6000000"
                     ],
                     "anthropic-ratelimit-tokens-reset": [
-                        "2026-12-19T14:50:18Z"
+                        "2026-12-20T15:52:37Z"
                     ],
                     "accept-encoding": [
                         "gzip, identity"
@@ -68,7 +68,7 @@
                         "max-age=31536000; includeSubDomains; preload"
                     ],
                     "traceresponse": [
-                        "00-79a416ca7c0ba30e064babbb5ef69f3e-708d02d97021ccd8-01"
+                        "00-c1bf6d3938682573a8a4659655b7f2e6-1ab0e3111daf8151-01"
                     ],
                     "anthropic-organization-id": [
                         "152d88d9-0d18-4cae-80c9-c425a5bf4e25"
@@ -93,7 +93,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"claude-sonnet-4-6\",\"id\":\"msg_011CiBGg7FwcQL5HrUTQdMf5\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Ahoy there, ye landlubber! Gather 'round and let me tell ye about the mighty **Symfony**! 🏴‍☠️\\n\\nSymfony be a **PHP framework** - think of it as a grand ship that helps ye sail the treacherous seas of web development without havin' to build yer vessel from scratch, savvy?\\n\\nHere be the key treasures of Symfony:\\n\\n## What it be! ⚓\\n- A **PHP web framework** created by them clever folks at **SensioLabs** back in 2005\\n- It gives ye a whole **chest full of reusable components** so ye don't have to write the same blasted code over and over like a cursed sailor!\\n\\n## What it does for ye! 🦜\\n- **Routing** - tells yer ship WHICH way to sail when requests come in\\n- **Templates** - helps ye render pretty pages with **Twig** (arrr, that be its templating engine!)\\n- **Database tools** - with **Doctrine ORM**, ye can plunder yer database with ease!\\n- **Security** - keeps the scallywags and bilge rats OUT of yer application!\\n- **Testing tools** - makes sure yer ship don't SINK before it launches!\\n\\n## The real treasure! 💰\\nMany OTHER frameworks like **Laravel** actually USE Symfony's components, makin' Symfony one of the most INFLUENTIAL pieces of PHP booty on the seven seas!\\n\\nNow go build somethin' magnificent, ye code-writin' buccaneer! ☠️\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":25,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":362,\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
+                "body": "{\"model\":\"claude-sonnet-5-5\",\"id\":\"msg_011CiDFEgb4vSZq8GG9swbvL\",\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQS7wUKEAgkGAI4AUIIdGhpbmtpbmcSDPDH1EjUS4KaPOhZyBoMfzbmWL16GeEg3kJxIjA6Vtxp+b4h21IREjDzJjzbp5ToiQNxrKKny5uwIFmUGTAWOr+d2f+z7xMKjFlsGawqjAVoPYlfvgrUaiDZf3HM0K204L+OwHFynjaGRqD+N9vLTnxfS4/nbjQy3qZ5f84zAV6/jYUmoRL02QP1esgTJy6iewQDsjpfo5+kXvgsu6Tb+I9nR59p501sk0s3RydUFDLNIMGqIKwyP96k18OEOIslfrM3QyyqqUWOq8BswMot/BQlLowGmrPLB2djpB2uGke2gzKNvn7VHGLpu5ZV3NrhfMd4ELkjDvJQMUXH3+t7N1RF62Qg6xTb4zyz1H+8IUgCy7AEC/VLP+2JB31SeZulYsaw6IWLsR8+IPCuDupwVqy9FrQqSRnFPpi/dasNKkifN8z+864cPsxXfSlD0r7BWk3vmrNKPOv1T2f1XexUZ2VNRLhvF8jiR/ylrryZLW2uausDquLBbAwRbD/gpkYQCCbfdMSRqhEQyfew9vSaL29fgO+yKL++VRTljbRK+W1DKy65W+BNhLTInsm7YlL4JIwTfNKJy/GpviFWTMfceGTr7eH05pPSkY/lhZDgbXWw530w49DT8pa9ek7AAJ8a494KKvCeP8W0QTMiqi6JhWKvIY0PrzzXYVagW4//G1FNeIC3yPCKHg8qtrxffs0uWYOtMUuS7NgSUpY8zKXJpZf5nAjNEERd2wV3tHNJ6O0lml8A9sW8/Xw42wtYeTCkhgATjwfzPxrOV2QVq6j1LyhkMqXSFbjIQf8uUPWzhPgV+4ST6EftTSjns3AG24GWDiRGVkRwEfzUYovrhNmWq9GT7UUIdKxyqCIDSe69j7ldzQY8ei5iqeeBPQYkTBIZSTFiM/vw5Hrc1fKF+vxlyN4lVYR3K9BCJ0ImSDztLm8MOs+Ul/CV25QTWwYvl4Cv/QvapB+9x6gO271gGAE=\"},{\"type\":\"text\",\"text\":\"# Ahoy, Matey! Let me Tell Ye of Symfony! 🏴‍☠️\\n\\n**Symfony** be a PHP framework, a hearty chest o' reusable tools for buildin' web applications without startin' from scratch like a landlubber carvin' a ship from a single twig.\\n\\n## The Treasure Map 🗺️\\n\\nSymfony be made o' **components**, little standalone libraries ye can plunder one at a time. Even other big projects like **Laravel** and **Drupal** raid Symfony's loot, and Symfony doesn't even call the Navy!\\n\\n## The Booty Inside 💰\\n\\n- **Routing**: Tells yer app which cannon to fire when a user visits a URL. Wrong URL? Ye get a 404, the digital \\\"X marks the *wrong* spot.\\\"\\n- **Twig**: A templatin' engine for buildin' HTML. Nothin' to do with the twig I mentioned earlier. Well, a *little* to do with it.\\n- **Doctrine**: An ORM that lets ye talk to yer database without writin' raw SQL. Me parrot prefers it, and he can't even type.\\n- **Forms & Validation**: Keeps scurvy users from submittin' \\\"asdfasdf\\\" as their email address.\\n- **Security**: Authentication and authorization, so only yer *crew* can get to the rum cellar.\\n- **Console**: Command-line tools for automatin' tasks, like a first mate who never sleeps and never asks for shore leave.\\n- **Dependency Injection**: Fancy talk for \\\"the framework hands ye what ye need instead of ye rummagin' about the hold.\\\"\\n\\n## Why Pirates (Developers) Love It ❤️\\n\\n- **Flexible**: Use the whole ship or just a plank.\\n- **Well-documented**: Fewer \\\"here be dragons\\\" moments.\\n- **Mature & stable**: Long-term support versions that last longer than me last peg leg.\\n- **Best practices**: Pushes ye toward clean, testable, maintainable code.\\n\\n## The Cursed Bits ☠️\\n\\n- The learning curve be steeper than the crow's nest ladder in a storm.\\n- Can be overkill for a wee little website.\\n- Configuration can make ye feel like ye be readin' a sea charts written in YAML (because, well, ye are).\\n\\n## A Taste o' the Code\\n\\n```php\\n#[Route('/ahoy', name: 'app_ahoy')]\\npublic function ahoy(): Response\\n{\\n    return new Response('Ahoy, world!');\\n}\\n```\\n\\nVisit `/ahoy`, and the app hollers back. 'Tis the closest thing to a loyal parrot that PHP can offer.\\n\\n**In short:** Symfony be a mighty, modular PHP framework for buildin' everything from small websites to giant enterprise galleons. Now hoist the `composer install` and set sail! ⚓\"}],\"container\":null,\"stop_reason\":\"end_turn\",\"stop_sequence\":null,\"stop_details\":null,\"usage\":{\"input_tokens\":31,\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0,\"cache_creation\":{\"ephemeral_5m_input_tokens\":0,\"ephemeral_1h_input_tokens\":0},\"output_tokens\":976,\"output_tokens_details\":{\"thinking_tokens\":42},\"service_tier\":\"standard\",\"inference_geo\":\"global\",\"speed\":\"standard\"},\"diagnostics\":null}"
             }
         }
     ]
