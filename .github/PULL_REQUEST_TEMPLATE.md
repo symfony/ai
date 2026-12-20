@@ -4,6 +4,8 @@
 | New feature?  | yes/no <!-- please update src/**/CHANGELOG.md files -->
 | Docs?         | yes/no <!-- required for new features -->
 | Issues        | Fix #... <!-- prefix each issue number with "Fix #", no need to create an issue if none exist, explain below instead -->
+| Use case      | <!-- what were you doing when you needed this change? -->
+| AI-assisted   | no <!-- or the tool and model you used, e.g. "Claude Code with Claude Opus 5.5" -->
 | License       | MIT
 
 <!--

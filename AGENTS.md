@@ -233,6 +233,8 @@ These conventions are enforced on every PR by `.github/workflows/changelog.yaml`
   - New feature?: yes/no (update CHANGELOG.md files for new features)
   - Docs?: yes/no (required for new features)
   - Issues: Fix #... (prefix each issue number with "Fix #")
+  - Use case: what the user was doing when they needed the change; never invent one
+  - AI-assisted: the tool and model that made the change, e.g. "Claude Code with Claude Opus 5.5"
   - License: MIT
 - Provide a clear description of the changes below the table
 
