@@ -202,8 +202,12 @@ conversation in the meantime, saving fails with a :class:`Symfony\\AI\\Agent\\Ex
 .. warning::
 
     When a message is serialized, the objects in its metadata keep their class name. On loading, the serializer
-    creates objects of the stored class names. Only load conversations from a storage that only your application
-    writes to.
+    creates objects of the stored class names and restores templates, because the message stores pass the
+    ``TRUSTED_DATA`` context option of :class:`Symfony\\AI\\Platform\\Serializer\\MessageNormalizer`. Only load
+    conversations from a storage that only your application writes to.
+
+    Without this option, the platform's token usage and finish reason are the only objects restored in the metadata,
+    and other objects and templates are rejected.
 
 .. _agent-message-store-bridges:
 

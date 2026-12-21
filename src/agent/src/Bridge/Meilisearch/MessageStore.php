@@ -19,6 +19,7 @@ use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Serializer\MessageBagNormalizer;
+use Symfony\AI\Platform\Serializer\MessageNormalizer;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\Serializer;
@@ -78,7 +79,7 @@ final class MessageStore implements ManagedMessageStoreInterface, MessageStoreIn
             return MessageBag::forId($id);
         }
 
-        return $this->serializer->deserialize($response->toArray()['messages'], MessageBag::class, 'json');
+        return $this->serializer->deserialize($response->toArray()['messages'], MessageBag::class, 'json', [MessageNormalizer::TRUSTED_DATA => true]);
     }
 
     public function save(MessageBag $messages): void

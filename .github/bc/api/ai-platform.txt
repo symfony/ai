@@ -902,6 +902,7 @@ Symfony\AI\Platform\Serializer\MessageBagNormalizer::setNormalizer(): public fun
 Symfony\AI\Platform\Serializer\MessageBagNormalizer::supportsDenormalization(): public function supportsDenormalization(mixed $data, string $type, null|string $format = null, array $context = []): bool
 Symfony\AI\Platform\Serializer\MessageBagNormalizer::supportsNormalization(): public function supportsNormalization(mixed $data, null|string $format = null, array $context = []): bool
 Symfony\AI\Platform\Serializer\MessageNormalizer: final class implements Symfony\Component\Serializer\Normalizer\NormalizerInterface, Symfony\Component\Serializer\Normalizer\DenormalizerInterface, Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface, Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface
+Symfony\AI\Platform\Serializer\MessageNormalizer::TRUSTED_DATA: public const
 Symfony\AI\Platform\Serializer\MessageNormalizer::__construct(): public function __construct()
 Symfony\AI\Platform\Serializer\MessageNormalizer::denormalize(): public function denormalize(mixed $data, string $type, null|string $format = null, array $context = []): Symfony\AI\Platform\Message\MessageInterface
 Symfony\AI\Platform\Serializer\MessageNormalizer::getSupportedTypes(): public function getSupportedTypes(null|string $format): array
