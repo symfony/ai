@@ -1,0 +1,21 @@
+---------------------------------------------------------------------------
+
+by valtzu at 2026-12-21T14:49:42Z
+
+> @valtzu would that still work for your DTOs, or do you rely on the attribute sitting on the parameter?
+
+I'm mostly using Validator constraints, so no issue for me I think 👍
+
+---------------------------------------------------------------------------
+
+by soyuka at 2026-12-21T15:28:17Z
+
+Indeed it'd be a good idea to move these 2 to Symfony and FrameworkBundle would do its magic :).
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-21T15:51:05Z
+
+> Indeed it'd be a good idea to move these 2 to Symfony and FrameworkBundle would do its magic :).
+
+nice, will send the PR and we can deprecate here with symfony/json-schema:8.3 👍
