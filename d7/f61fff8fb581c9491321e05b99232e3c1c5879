@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by lyrixx at 2026-12-21T08:10:27Z
+
+Thanks, fixed: the error messages lose their control characters (`error()` already escapes the tags), and the tool description, the resource name, description, URI and MIME type are printed as plain text.
