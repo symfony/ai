@@ -421,7 +421,7 @@ final class AgentTest extends TestCase
         $toolbox->method('getTools')->willReturn([]);
         $toolbox->method('execute')->willReturn(new ToolResult($toolCall, 'Test response'));
         $platform = MockPlatformFactory::createPlatform(static fn (): ResultInterface => new ToolCallResult([$toolCall]));
-        $agent = new Agent($platform, 'gpt-4', toolbox: $toolbox, maxToolCalls: 2);
+        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $toolbox, null, 2);
 
         $execution = $agent->call(new MessageBag(Message::ofUser('Hi')));
 

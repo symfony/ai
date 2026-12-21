@@ -695,12 +695,14 @@ final class ExecutionTest extends TestCase
             throw new RateLimitExceededException(30);
         });
 
+        $thrown = null;
         try {
             $execution->getResult();
-            $this->fail('The execution should have thrown.');
-        } catch (RateLimitExceededException) {
+        } catch (\Throwable $exception) {
+            $thrown = $exception;
         }
 
+        $this->assertInstanceOf(RateLimitExceededException::class, $thrown);
         $this->assertSame('rate_limit_exceeded', $execution->getErrorCode());
     }
 

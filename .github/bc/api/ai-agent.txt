@@ -34,8 +34,10 @@ Symfony\AI\Agent\Exception\ConflictException::forMessages(): public static funct
 Symfony\AI\Agent\Exception\ExceptionInterface: interface extends Throwable
 Symfony\AI\Agent\Exception\InvalidArgumentException: class extends InvalidArgumentException implements Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Exception\LogicException: class extends LogicException implements Symfony\AI\Agent\Exception\ExceptionInterface
-Symfony\AI\Agent\Exception\MaxIterationsExceededException: final class extends Symfony\AI\Agent\Exception\RuntimeException
+Symfony\AI\Agent\Exception\MaxIterationsExceededException: final class extends Symfony\AI\Agent\Exception\RuntimeException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
 Symfony\AI\Agent\Exception\MaxIterationsExceededException::__construct(): public function __construct(int $maxToolCalls, Throwable|null $previous = null)
+Symfony\AI\Agent\Exception\MaxIterationsExceededException::getErrorCode(): public function getErrorCode(): string
+Symfony\AI\Agent\Exception\MaxIterationsExceededException::isRetryable(): public function isRetryable(): bool
 Symfony\AI\Agent\Exception\OutOfBoundsException: class extends OutOfBoundsException implements Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Execution\Execution: final class implements Symfony\AI\Agent\Execution\ExecutionInterface uses Symfony\AI\Platform\Result\TypedResultTrait
@@ -44,6 +46,8 @@ Symfony\AI\Agent\Execution\Execution::asStream(): public function asStream(): Ge
 Symfony\AI\Agent\Execution\Execution::cancel(): public function cancel(null|string $reason = null): void
 Symfony\AI\Agent\Execution\Execution::getContent(): public function getContent(): iterable|null|object|string
 Symfony\AI\Agent\Execution\Execution::getError(): public function getError(): null|string
+Symfony\AI\Agent\Execution\Execution::getErrorCode(): public function getErrorCode(): null|string
+Symfony\AI\Agent\Execution\Execution::getEventsSince(): public function getEventsSince(int $sequence = 0): array
 Symfony\AI\Agent\Execution\Execution::getId(): public function getId(): Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface
 Symfony\AI\Agent\Execution\Execution::getIterator(): public function getIterator(): Generator
 Symfony\AI\Agent\Execution\Execution::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
@@ -56,7 +60,15 @@ Symfony\AI\Agent\Execution\Execution::isStreamed(): public function isStreamed()
 Symfony\AI\Agent\Execution\Execution::isSuspended(): public function isSuspended(): bool
 Symfony\AI\Agent\Execution\Execution::onProgress(): public function onProgress(callable $callback): self
 Symfony\AI\Agent\Execution\Execution::onResult(): public function onResult(callable $callback): self
+Symfony\AI\Agent\Execution\Execution::record(): public function record(Symfony\AI\Agent\Execution\Update\Progress $progress, int|null $sequence = null): void
 Symfony\AI\Agent\Execution\Execution::setRawResult(): public function setRawResult(Symfony\AI\Platform\Result\RawResultInterface $rawResult): void
+Symfony\AI\Agent\Execution\ExecutionEvent: final class
+Symfony\AI\Agent\Execution\ExecutionEvent::__construct(): public function __construct(int $sequence, string $stage, string $message = '', mixed $payload = null)
+Symfony\AI\Agent\Execution\ExecutionEvent::fromProgress(): public static function fromProgress(int $sequence, Symfony\AI\Agent\Execution\Update\Progress $progress): self
+Symfony\AI\Agent\Execution\ExecutionEvent::getMessage(): public function getMessage(): string
+Symfony\AI\Agent\Execution\ExecutionEvent::getPayload(): public function getPayload(): mixed
+Symfony\AI\Agent\Execution\ExecutionEvent::getSequence(): public function getSequence(): int
+Symfony\AI\Agent\Execution\ExecutionEvent::getStage(): public function getStage(): string
 Symfony\AI\Agent\Execution\ExecutionInterface: interface extends IteratorAggregate, Symfony\AI\Platform\Result\ResultInterface
 Symfony\AI\Agent\Execution\ExecutionInterface::asBatch(): public function asBatch(): iterable
 Symfony\AI\Agent\Execution\ExecutionInterface::asBinary(): public function asBinary(): string
@@ -72,6 +84,8 @@ Symfony\AI\Agent\Execution\ExecutionInterface::asTextStream(): public function a
 Symfony\AI\Agent\Execution\ExecutionInterface::asToolCalls(): public function asToolCalls(): array
 Symfony\AI\Agent\Execution\ExecutionInterface::cancel(): public function cancel(null|string $reason = null): void
 Symfony\AI\Agent\Execution\ExecutionInterface::getError(): public function getError(): null|string
+Symfony\AI\Agent\Execution\ExecutionInterface::getErrorCode(): public function getErrorCode(): null|string
+Symfony\AI\Agent\Execution\ExecutionInterface::getEventsSince(): public function getEventsSince(int $sequence = 0): array
 Symfony\AI\Agent\Execution\ExecutionInterface::getId(): public function getId(): Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface
 Symfony\AI\Agent\Execution\ExecutionInterface::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\Execution\ExecutionInterface::getPendingToolCalls(): public function getPendingToolCalls(): array
@@ -295,14 +309,18 @@ Symfony\AI\Agent\Toolbox\Exception\ToolErrorException::getToolCallResult(): publ
 Symfony\AI\Agent\Toolbox\Exception\ToolException: final class extends Symfony\AI\Agent\Exception\InvalidArgumentException implements Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\ToolException::invalidReference(): public static function invalidReference(mixed $reference): self
 Symfony\AI\Agent\Toolbox\Exception\ToolException::missingAttribute(): public static function missingAttribute(string $className): self
-Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface
+Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface, Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException::executionFailed(): public static function executionFailed(Symfony\AI\Platform\Result\ToolCall $toolCall, Throwable $previous): self
+Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall|null
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException::getToolCallResult(): public function getToolCallResult(): string
+Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException::isRetryable(): public function isRetryable(): bool
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface: interface extends Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface::getToolCallResult(): public function getToolCallResult(): mixed
-Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface
+Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface, Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
+Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall|null
+Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException::isRetryable(): public function isRetryable(): bool
 Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException::notFoundForReference(): public static function notFoundForReference(Symfony\AI\Platform\Tool\ExecutionReference $reference): self
 Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException::notFoundForToolCall(): public static function notFoundForToolCall(Symfony\AI\Platform\Result\ToolCall $toolCall): self
 Symfony\AI\Agent\Toolbox\FaultTolerantToolbox: final class implements Symfony\AI\Agent\Toolbox\ToolboxInterface
