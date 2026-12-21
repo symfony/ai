@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Doctrine;
 
 use Doctrine\DBAL\Connection as DBALConnection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\Schema\AbstractAsset;
 use Doctrine\DBAL\Schema\ComparatorConfig;
 use Doctrine\DBAL\Schema\Name\Identifier;
 use Doctrine\DBAL\Schema\Name\UnqualifiedName;
@@ -61,8 +62,7 @@ final class DoctrineDbalMessageStore implements ManagedMessageStoreInterface, Me
         }
 
         $schemaManager = $this->dbalConnection->createSchemaManager();
-
-        $schema = $schemaManager->introspectSchema();
+        $schema = $this->introspectSchema();
 
         if ($schema->hasTable($this->tableName)) {
             return;
@@ -84,9 +84,7 @@ final class DoctrineDbalMessageStore implements ManagedMessageStoreInterface, Me
 
     public function drop(): void
     {
-        $schema = $this->dbalConnection->createSchemaManager()->introspectSchema();
-
-        if (!$schema->hasTable($this->tableName)) {
+        if (!$this->introspectSchema()->hasTable($this->tableName)) {
             return;
         }
 
@@ -162,6 +160,19 @@ final class DoctrineDbalMessageStore implements ManagedMessageStoreInterface, Me
             ->fetchAssociative();
 
         return false === $row ? null : $row;
+    }
+
+    private function introspectSchema(): Schema
+    {
+        $configuration = $this->dbalConnection->getConfiguration();
+        $assetFilter = $configuration->getSchemaAssetsFilter();
+        $configuration->setSchemaAssetsFilter(fn (string|AbstractAsset $assetName): bool => $assetName === $this->tableName);
+
+        try {
+            return $this->dbalConnection->createSchemaManager()->introspectSchema();
+        } finally {
+            $configuration->setSchemaAssetsFilter($assetFilter);
+        }
     }
 
     private function addTableToSchema(Schema $currentSchema): Schema
