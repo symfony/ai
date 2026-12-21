@@ -55,11 +55,14 @@ final class PathValidator
      */
     public function validate(string $path, bool $mustExist = true): string
     {
+        // Before resolving, so the answer does not depend on whether the path exists
+        $this->assertExtensionAllowed($path);
+
         $resolvedPath = $this->resolvePath($path, $mustExist);
 
         $this->assertWithinBasePath($path, $resolvedPath);
         $this->assertExtensionAllowed($resolvedPath);
-        $this->assertNotDeniedPattern($resolvedPath);
+        $this->assertNotDeniedPattern($this->makeRelative($resolvedPath));
 
         return $resolvedPath;
     }
@@ -74,7 +77,7 @@ final class PathValidator
         $resolvedPath = $this->resolvePath($path, $mustExist);
 
         $this->assertWithinBasePath($path, $resolvedPath);
-        $this->assertNotDeniedPattern($resolvedPath);
+        $this->assertNotDeniedPattern($this->makeRelative($resolvedPath));
 
         return $resolvedPath;
     }
@@ -135,6 +138,14 @@ final class PathValidator
             throw new PathSecurityException(\sprintf('Path traversal detected in "%s".', $path));
         }
 
+        $fullPath = Path::canonicalize($fullPath);
+
+        // Writers refuse a final symlink below, so it is not followed here
+        $location = $mustExist ? $this->resolveLocation($fullPath) : $this->resolveLocation(\dirname($fullPath)).'/'.basename($fullPath);
+
+        // Decide on where the path lands before checking that it exists, so the answer does not depend on it
+        $this->assertAllowedLocation($path, $fullPath, $location);
+
         if ($mustExist) {
             $realPath = realpath($fullPath);
 
@@ -162,15 +173,48 @@ final class PathValidator
         return $realParent.'/'.$basename;
     }
 
-    private function assertWithinBasePath(string $path, string $resolvedPath): void
+    private function assertAllowedLocation(string $path, string $fullPath, string $location): void
     {
-        $realBasePath = realpath($this->basePath);
+        // A path spelled below the configured base path or below its real path is checked as spelled too
+        foreach ([$this->basePath, $this->getRealBasePath()] as $basePath) {
+            $basePath = Path::canonicalize($basePath);
 
-        if (false === $realBasePath) {
-            throw new PathSecurityException('The base path of the filesystem does not exist.');
+            if (Path::isBasePath($basePath, $fullPath)) {
+                $this->assertNotDeniedPattern(substr($fullPath, \strlen(rtrim($basePath, '/')) + 1));
+
+                break;
+            }
         }
 
-        $base = $realBasePath;
+        $this->assertWithinBasePath($path, $location);
+        $this->assertNotDeniedPattern($this->makeRelative($location));
+    }
+
+    /**
+     * Gives the real path of the longest existing part of a path, followed by the rest of it.
+     */
+    private function resolveLocation(string $fullPath): string
+    {
+        $current = $fullPath;
+        $rest = '';
+
+        while (false === $realPath = realpath($current)) {
+            $parent = \dirname($current);
+
+            if ($parent === $current) {
+                return $fullPath;
+            }
+
+            $rest = '/'.basename($current).$rest;
+            $current = $parent;
+        }
+
+        return $realPath.$rest;
+    }
+
+    private function assertWithinBasePath(string $path, string $resolvedPath): void
+    {
+        $base = $this->getRealBasePath();
         $candidate = $resolvedPath;
 
         // On Windows, realpath() yields backslashes while non-existing paths are
@@ -219,10 +263,8 @@ final class PathValidator
         }
     }
 
-    private function assertNotDeniedPattern(string $path): void
+    private function assertNotDeniedPattern(string $relativePath): void
     {
-        $relativePath = $this->makeRelative($path);
-
         if ('' === $relativePath) {
             return;
         }
@@ -246,12 +288,17 @@ final class PathValidator
 
     private function makeRelative(string $path): string
     {
-        $basePath = realpath($this->basePath);
+        return Path::makeRelative($path, $this->getRealBasePath());
+    }
 
-        if (false === $basePath) {
+    private function getRealBasePath(): string
+    {
+        $realBasePath = realpath($this->basePath);
+
+        if (false === $realBasePath) {
             throw new PathSecurityException('The base path of the filesystem does not exist.');
         }
 
-        return Path::makeRelative($path, $basePath);
+        return $realBasePath;
     }
 }
