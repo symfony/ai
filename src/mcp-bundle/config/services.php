@@ -12,6 +12,7 @@
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
 use Symfony\AI\McpBundle\Http\Psr17Factory;
+use Symfony\AI\McpBundle\Security\RequestStateBinder;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 
@@ -34,5 +35,11 @@ return static function (ContainerConfigurator $container): void {
             ])
 
         ->set('mcp.http_foundation_factory', HttpFoundationFactory::class)
+
+        ->set('mcp.request_state_binder', RequestStateBinder::class)
+            ->args([
+                service('request_stack'),
+                service('security.token_storage')->nullOnInvalid(),
+            ])
     ;
 };

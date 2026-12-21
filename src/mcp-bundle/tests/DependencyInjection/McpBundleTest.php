@@ -47,6 +47,7 @@ use Symfony\AI\McpBundle\Cache\CacheStoreFactory;
 use Symfony\AI\McpBundle\Controller\McpController;
 use Symfony\AI\McpBundle\Exception\LogicException;
 use Symfony\AI\McpBundle\McpBundle;
+use Symfony\AI\McpBundle\Security\RequestStateBinder;
 use Symfony\AI\McpBundle\Session\FrameworkSessionStore;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\Argument\IteratorArgument;
@@ -844,7 +845,11 @@ class McpBundleTest extends TestCase
             'modern' => ['request_state' => ['key' => $key, 'ttl' => 90]],
         ]));
 
-        $this->assertSame([[$key, 90]], array_column($this->callsNamed($container, 'setRequestState', 'modern'), 1));
+        $this->assertEquals(
+            [[$key, 90, new Reference('mcp.request_state_binder')]],
+            array_column($this->callsNamed($container, 'setRequestState', 'modern'), 1),
+        );
+        $this->assertSame(RequestStateBinder::class, $container->getDefinition('mcp.request_state_binder')->getClass());
     }
 
     public function testAShortRequestStateKeyIsRejectedWhenTheContainerIsCompiled()
@@ -864,8 +869,8 @@ class McpBundleTest extends TestCase
             'modern' => ['request_state' => ['key' => '%env(MCP_REQUEST_STATE_KEY)%']],
         ]));
 
-        $this->assertSame(
-            [['%env(MCP_REQUEST_STATE_KEY)%', 600]],
+        $this->assertEquals(
+            [['%env(MCP_REQUEST_STATE_KEY)%', 600, new Reference('mcp.request_state_binder')]],
             array_column($this->callsNamed($container, 'setRequestState', 'modern'), 1),
         );
     }
