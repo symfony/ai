@@ -45,6 +45,8 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class ServerConnection implements ServerConnectionInterface, ResetInterface
 {
+    private const MAX_PAGES = 1000;
+
     private bool $connected = false;
 
     public function __construct(
@@ -144,7 +146,7 @@ final class ServerConnection implements ServerConnectionInterface, ResetInterfac
 
     public function getTools(): array
     {
-        return $this->paginate(fn (?string $cursor): ListToolsResult => $this->listTools($cursor), 'tools');
+        return $this->paginate('tools/list', fn (?string $cursor): ListToolsResult => $this->listTools($cursor), 'tools');
     }
 
     public function callTool(string $name, array $arguments = [], ?callable $onProgress = null): CallToolResult
@@ -159,7 +161,7 @@ final class ServerConnection implements ServerConnectionInterface, ResetInterfac
 
     public function getResources(): array
     {
-        return $this->paginate(fn (?string $cursor): ListResourcesResult => $this->listResources($cursor), 'resources');
+        return $this->paginate('resources/list', fn (?string $cursor): ListResourcesResult => $this->listResources($cursor), 'resources');
     }
 
     public function readResource(string $uri, ?callable $onProgress = null): ReadResourceResult
@@ -174,7 +176,7 @@ final class ServerConnection implements ServerConnectionInterface, ResetInterfac
 
     public function getResourceTemplates(): array
     {
-        return $this->paginate(fn (?string $cursor): ListResourceTemplatesResult => $this->listResourceTemplates($cursor), 'resourceTemplates');
+        return $this->paginate('resources/templates/list', fn (?string $cursor): ListResourceTemplatesResult => $this->listResourceTemplates($cursor), 'resourceTemplates');
     }
 
     public function listPrompts(?string $cursor = null): ListPromptsResult
@@ -184,7 +186,7 @@ final class ServerConnection implements ServerConnectionInterface, ResetInterfac
 
     public function getPrompts(): array
     {
-        return $this->paginate(fn (?string $cursor): ListPromptsResult => $this->listPrompts($cursor), 'prompts');
+        return $this->paginate('prompts/list', fn (?string $cursor): ListPromptsResult => $this->listPrompts($cursor), 'prompts');
     }
 
     public function getPrompt(string $name, array $arguments = [], ?callable $onProgress = null): GetPromptResult
@@ -214,20 +216,33 @@ final class ServerConnection implements ServerConnectionInterface, ResetInterfac
      *
      * @return list<mixed>
      */
-    private function paginate(callable $page, string $property): array
+    private function paginate(string $operation, callable $page, string $property): array
     {
         $items = [];
         $cursor = null;
+        $seenCursors = [];
 
-        do {
+        while (true) {
             $result = $page($cursor);
             foreach ($result->{$property} as $item) {
                 $items[] = $item;
             }
             $cursor = $result->nextCursor;
-        } while (null !== $cursor);
 
-        return $items;
+            if (null === $cursor) {
+                return $items;
+            }
+
+            if (isset($seenCursors[$cursor])) {
+                throw RemoteCallException::cursorRepeated($this->clientName, $this->name, $operation);
+            }
+
+            $seenCursors[$cursor] = true;
+
+            if (self::MAX_PAGES === \count($seenCursors)) {
+                throw RemoteCallException::pageLimitReached($this->clientName, $this->name, $operation, self::MAX_PAGES);
+            }
+        }
     }
 
     /**

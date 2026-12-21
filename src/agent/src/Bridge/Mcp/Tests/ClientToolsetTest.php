@@ -61,6 +61,65 @@ final class ClientToolsetTest extends TestCase
         $this->assertSame(['a', 'b', 'c'], array_map(static fn (McpTool $t) => $t->name, $tools));
     }
 
+    public function testGetToolsFailsWhenTheServerRepeatsACursor()
+    {
+        $client = $this->createClient();
+        $client->method('connect');
+        $client->expects($this->exactly(3))
+            ->method('listTools')
+            ->willReturnOnConsecutiveCalls(
+                new ListToolsResult([$this->makeTool('a')], 'cursor-1'),
+                new ListToolsResult([$this->makeTool('b')], 'cursor-2'),
+                new ListToolsResult([$this->makeTool('c')], 'cursor-1'),
+            );
+
+        $toolset = new ClientToolset('demo', $client, $this->createMock(TransportInterface::class));
+
+        $this->expectException(ToolCallException::class);
+        $this->expectExceptionMessage('Failed to list tools on MCP server "demo": the server returned a pagination cursor it had already returned.');
+
+        $toolset->getTools();
+    }
+
+    public function testGetToolsFollowsUpTo1000Pages()
+    {
+        $calls = 0;
+
+        $client = $this->createClient();
+        $client->method('connect');
+        $client->expects($this->exactly(1000))
+            ->method('listTools')
+            ->willReturnCallback(function () use (&$calls): ListToolsResult {
+                ++$calls;
+
+                return new ListToolsResult([$this->makeTool('tool-'.$calls)], 1000 === $calls ? null : 'cursor-'.$calls);
+            });
+
+        $toolset = new ClientToolset('demo', $client, $this->createMock(TransportInterface::class));
+
+        $this->assertCount(1000, $toolset->getTools());
+    }
+
+    public function testGetToolsFailsWhenTheServerHasMoreThan1000Pages()
+    {
+        $calls = 0;
+
+        $client = $this->createClient();
+        $client->method('connect');
+        $client->expects($this->exactly(1000))
+            ->method('listTools')
+            ->willReturnCallback(static function () use (&$calls): ListToolsResult {
+                return new ListToolsResult([], 'cursor-'.++$calls);
+            });
+
+        $toolset = new ClientToolset('demo', $client, $this->createMock(TransportInterface::class));
+
+        $this->expectException(ToolCallException::class);
+        $this->expectExceptionMessage('Failed to list tools on MCP server "demo": the server returned more than 1000 pages.');
+
+        $toolset->getTools();
+    }
+
     public function testCallToolForwardsToTheClient()
     {
         $client = $this->createClient();

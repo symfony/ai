@@ -21,6 +21,16 @@ class ToolCallException extends RuntimeException
         return new self(\sprintf('Failed to list tools on MCP server "%s": %s', $serverName, $previous->getMessage()), 0, $previous);
     }
 
+    public static function listCursorRepeated(string $serverName): self
+    {
+        return new self(\sprintf('Failed to list tools on MCP server "%s": the server returned a pagination cursor it had already returned.', $serverName));
+    }
+
+    public static function listPageLimitReached(string $serverName, int $maxPages): self
+    {
+        return new self(\sprintf('Failed to list tools on MCP server "%s": the server returned more than %d pages.', $serverName, $maxPages));
+    }
+
     public static function callFailed(string $serverName, string $toolName, \Throwable $previous): self
     {
         return new self(\sprintf('Tool "%s" on MCP server "%s" failed: %s', $toolName, $serverName, $previous->getMessage()), 0, $previous);

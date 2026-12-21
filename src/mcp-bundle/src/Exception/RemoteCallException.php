@@ -22,4 +22,14 @@ class RemoteCallException extends RuntimeException
     {
         return new self(\sprintf('The "%s" request of MCP client "%s" to server "%s" failed: %s', $operation, $client, $server, $previous->getMessage()), 0, $previous);
     }
+
+    public static function cursorRepeated(string $client, string $server, string $operation): self
+    {
+        return new self(\sprintf('The "%s" request of MCP client "%s" to server "%s" returned a pagination cursor it had already returned.', $operation, $client, $server));
+    }
+
+    public static function pageLimitReached(string $client, string $server, string $operation, int $maxPages): self
+    {
+        return new self(\sprintf('The "%s" request of MCP client "%s" to server "%s" returned more than %d pages.', $operation, $client, $server, $maxPages));
+    }
 }

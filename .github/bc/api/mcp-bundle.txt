@@ -136,7 +136,9 @@ Symfony\AI\McpBundle\Exception\ExceptionInterface: interface extends Throwable
 Symfony\AI\McpBundle\Exception\InvalidArgumentException: class extends InvalidArgumentException implements Symfony\AI\McpBundle\Exception\ExceptionInterface
 Symfony\AI\McpBundle\Exception\LogicException: class extends LogicException implements Symfony\AI\McpBundle\Exception\ExceptionInterface
 Symfony\AI\McpBundle\Exception\RemoteCallException: class extends Symfony\AI\McpBundle\Exception\RuntimeException
+Symfony\AI\McpBundle\Exception\RemoteCallException::cursorRepeated(): public static function cursorRepeated(string $client, string $server, string $operation): self
 Symfony\AI\McpBundle\Exception\RemoteCallException::failed(): public static function failed(string $client, string $server, string $operation, Throwable $previous): self
+Symfony\AI\McpBundle\Exception\RemoteCallException::pageLimitReached(): public static function pageLimitReached(string $client, string $server, string $operation, int $maxPages): self
 Symfony\AI\McpBundle\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\McpBundle\Exception\ExceptionInterface
 Symfony\AI\McpBundle\Http\MiddlewareFactory: final class
 Symfony\AI\McpBundle\Http\MiddlewareFactory::__construct(): public function __construct(array|false|null $allowedHosts = null, array $allowedOrigins = [])
