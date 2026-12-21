@@ -31,6 +31,7 @@ use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\City;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\SomeStructure;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\UserWithAccessors;
+use Symfony\Component\Serializer\Attribute\Ignore;
 
 final class ResultConverterTest extends TestCase
 {
@@ -138,6 +139,23 @@ final class ResultConverterTest extends TestCase
 
         $this->assertSame(2161000, $populatedCity->population);
         $this->assertSame('Anne Hidalgo', $populatedCity->mayor);
+    }
+
+    public function testConvertWithObjectToPopulateKeepsIgnoredProperties()
+    {
+        $city = new class {
+            public ?string $name = 'Paris';
+            #[Ignore]
+            public ?string $country = 'France';
+        };
+        $innerConverter = new PlainConverter(new TextResult('{"name": "Lyon", "country": "Spain"}'));
+        $converter = new ResultConverter($innerConverter, new Serializer(), $city::class, $city);
+
+        $result = $converter->convert(new InMemoryRawResult());
+
+        $this->assertSame($city, $result->getContent());
+        $this->assertSame('Lyon', $city->name);
+        $this->assertSame('France', $city->country);
     }
 
     public function testConvertWithNullObjectToPopulateCreatesNewInstance()
