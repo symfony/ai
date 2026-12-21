@@ -93,13 +93,15 @@ final class MessageStore implements MessageStoreInterface
 
     private function request(string $method, string $key, ?string $body = null, bool $onlyIfAbsent = false): ResponseInterface
     {
-        $query = ['auth' => $this->password];
+        $query = [];
 
         if ($onlyIfAbsent) {
             $query['nx'] = 1;
         }
 
         return $this->httpClient->request($method, \sprintf('%s/%s', $this->host, $key), [
+            // Not auth_bearer: it rejects the spaces that Pogocache accepts in passwords.
+            'headers' => ['Authorization' => 'Bearer '.$this->password],
             'query' => $query,
             'body' => $body ?? '',
         ]);
