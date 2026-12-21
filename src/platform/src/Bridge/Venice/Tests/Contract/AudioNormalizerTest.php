@@ -13,6 +13,9 @@ namespace Symfony\AI\Platform\Bridge\Venice\Tests\Contract;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Venice\Contract\AudioNormalizer;
+use Symfony\AI\Platform\Bridge\Venice\Venice;
+use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Contract;
 use Symfony\AI\Platform\Message\Content\Audio;
 
 final class AudioNormalizerTest extends TestCase
@@ -83,5 +86,19 @@ final class AudioNormalizerTest extends TestCase
 
         $this->assertSame($path, $result['input_audio']['path']);
         $this->assertSame('mp3', $result['input_audio']['format']);
+        $this->assertArrayNotHasKey('file', $result['input_audio']);
+    }
+
+    public function testNormalizeOpensFileForSpeechToTextModel()
+    {
+        $normalizer = new AudioNormalizer();
+        $audio = Audio::fromFile(\dirname(__DIR__, 7).'/fixtures/audio.mp3');
+
+        $result = $normalizer->normalize($audio, null, [
+            Contract::CONTEXT_MODEL => new Venice('nvidia/parakeet-tdt-0.6b-v3', [Capability::SPEECH_TO_TEXT]),
+        ]);
+
+        $this->assertArrayHasKey('file', $result['input_audio']);
+        $this->assertIsResource($result['input_audio']['file']);
     }
 }

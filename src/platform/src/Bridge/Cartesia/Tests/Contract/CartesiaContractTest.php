@@ -26,13 +26,11 @@ final class CartesiaContractTest extends TestCase
 
         $payload = $contract->createRequestPayload(new Cartesia('ink-whisper'), $audio);
 
-        $this->assertSame([
-            'type' => 'input_audio',
-            'input_audio' => [
-                'data' => $audio->asBase64(),
-                'path' => $audio->asPath(),
-                'format' => 'mp3',
-            ],
-        ], $payload);
+        $this->assertIsArray($payload);
+        $this->assertSame('input_audio', $payload['type']);
+        $this->assertSame($audio->asBase64(), $payload['input_audio']['data']);
+        $this->assertSame($audio->asPath(), $payload['input_audio']['path']);
+        $this->assertIsResource($payload['input_audio']['file']);
+        $this->assertSame('mp3', $payload['input_audio']['format']);
     }
 }

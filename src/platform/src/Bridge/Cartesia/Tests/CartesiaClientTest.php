@@ -221,6 +221,21 @@ final class CartesiaClientTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testClientCannotPerformSpeechToTextWithPathInRawPayload()
+    {
+        $client = new CartesiaClient(new MockHttpClient(), 'my-api-key', 'foo');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The speech-to-text payload must contain an "input_audio" array with a "file" resource, use an "Audio" created with "Audio::fromFile()".');
+        $client->request(new Cartesia('ink-whisper', [Capability::SPEECH_TO_TEXT]), [
+            'type' => 'input_audio',
+            'input_audio' => [
+                'path' => \dirname(__DIR__, 6).'/fixtures/audio.mp3',
+                'format' => 'mp3',
+            ],
+        ]);
+    }
+
     public function testHttpOptionsAreSentWithTheRequest()
     {
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {

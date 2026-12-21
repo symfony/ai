@@ -169,6 +169,28 @@ final class VenicePayloadTest extends TestCase
         $payload->asSpeechToTextPayload();
     }
 
+    public function testAsSpeechToTextFileReturnsAudioFile()
+    {
+        $file = fopen('php://memory', 'r');
+        $payload = new VenicePayload([
+            'input_audio' => [
+                'file' => $file,
+                'format' => 'mp3',
+            ],
+        ]);
+
+        $this->assertSame($file, $payload->asSpeechToTextFile());
+    }
+
+    public function testAsSpeechToTextFileFailsWhenFileMissing()
+    {
+        $payload = new VenicePayload(['input_audio' => ['path' => '/tmp/sample.mp3', 'format' => 'mp3']]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Payload "input_audio" must contain a "file" resource for transcription, use an "Audio" created with "Audio::fromFile()".');
+        $payload->asSpeechToTextFile();
+    }
+
     public function testAsEmbeddingsPayloadAcceptsString()
     {
         $payload = new VenicePayload('Embed me');

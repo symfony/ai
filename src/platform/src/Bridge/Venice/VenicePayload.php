@@ -146,6 +146,26 @@ final class VenicePayload
     }
 
     /**
+     * @return resource
+     */
+    public function asSpeechToTextFile()
+    {
+        if (!\is_array($this->payload)) {
+            throw new InvalidArgumentException(\sprintf('Payload must be an array when using file-based transcription endpoint, given "%s".', \gettype($this->payload)));
+        }
+
+        if (!\is_array($this->payload['input_audio'] ?? null)) {
+            throw new InvalidArgumentException('Payload must contain an "input_audio" array key for transcription.');
+        }
+
+        if (!\is_resource($this->payload['input_audio']['file'] ?? null)) {
+            throw new InvalidArgumentException('Payload "input_audio" must contain a "file" resource for transcription, use an "Audio" created with "Audio::fromFile()".');
+        }
+
+        return $this->payload['input_audio']['file'];
+    }
+
+    /**
      * @param array<string, mixed> $options
      *
      * @return array{image: string, prompt?: string}

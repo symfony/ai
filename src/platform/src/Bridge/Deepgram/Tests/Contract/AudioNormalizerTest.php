@@ -52,6 +52,7 @@ final class AudioNormalizerTest extends TestCase
         $inputAudio = $payload['input_audio'];
         $this->assertSame(base64_encode('binary'), $inputAudio['data']);
         $this->assertSame('/path/audio.mp3', $inputAudio['path']);
+        $this->assertNull($inputAudio['file']);
         $this->assertSame('mp3', $inputAudio['format']);
     }
 
@@ -84,6 +85,7 @@ final class AudioNormalizerTest extends TestCase
         $inputAudio = $payload['input_audio'];
         $this->assertSame('mp3', $inputAudio['format']);
         $this->assertSame($fixture, $inputAudio['path']);
+        $this->assertIsResource($inputAudio['file']);
         $this->assertSame(base64_encode((string) file_get_contents($fixture)), $inputAudio['data']);
     }
 }

@@ -110,7 +110,7 @@ final class VeniceClient implements ModelClientInterface
             'body' => [
                 'response_format' => 'json',
                 ...$options,
-                'file' => fopen($payload->asSpeechToTextPayload(), 'r'),
+                'file' => $payload->asSpeechToTextFile(),
                 'model' => $model->getName(),
             ],
         ] + $httpOptions));

@@ -310,4 +310,25 @@ final class DeepgramPayloadTest extends TestCase
         yield 'empty path' => [['type' => 'input_audio', 'input_audio' => ['data' => 'eA==', 'path' => '']]];
         yield 'non-string path' => [['type' => 'input_audio', 'input_audio' => ['data' => 'eA==', 'path' => 42]]];
     }
+
+    public function testGetAudioFileReturnsTransportedFile()
+    {
+        $file = fopen('php://memory', 'r');
+        $payload = new DeepgramPayload([
+            'type' => 'input_audio',
+            'input_audio' => ['data' => base64_encode('x'), 'file' => $file, 'format' => 'mp3'],
+        ]);
+
+        $this->assertSame($file, $payload->getAudioFile());
+    }
+
+    public function testGetAudioFileReturnsNullForPath()
+    {
+        $payload = new DeepgramPayload([
+            'type' => 'input_audio',
+            'input_audio' => ['data' => base64_encode('x'), 'path' => __DIR__.'/Fixtures/audio.mp3', 'format' => 'mp3'],
+        ]);
+
+        $this->assertNull($payload->getAudioFile());
+    }
 }

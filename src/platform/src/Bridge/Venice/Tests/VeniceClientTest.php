@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Bridge\Venice\Venice;
 use Symfony\AI\Platform\Bridge\Venice\VeniceClient;
 use Symfony\AI\Platform\Bridge\Venice\VeniceParameters;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Contract;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -197,7 +198,14 @@ final class VeniceClientTest extends TestCase
 
     public function testClientCanTriggerTextRecognition()
     {
-        $payload = (new AudioNormalizer())->normalize(Audio::fromFile(\dirname(__DIR__, 6).'/fixtures/audio.mp3'));
+        $model = new Venice('nvidia/parakeet-tdt-0.6b-v3', [
+            Capability::SPEECH_TO_TEXT,
+            Capability::INPUT_AUDIO,
+            Capability::OUTPUT_TEXT,
+        ]);
+        $payload = (new AudioNormalizer())->normalize(Audio::fromFile(\dirname(__DIR__, 6).'/fixtures/audio.mp3'), null, [
+            Contract::CONTEXT_MODEL => $model,
+        ]);
 
         $httpClient = new MockHttpClient([
             new JsonMockResponse([
@@ -208,13 +216,24 @@ final class VeniceClientTest extends TestCase
 
         $client = new VeniceClient($httpClient);
 
-        $client->request(new Venice('nvidia/parakeet-tdt-0.6b-v3', [
-            Capability::SPEECH_TO_TEXT,
-            Capability::INPUT_AUDIO,
-            Capability::OUTPUT_TEXT,
-        ]), $payload);
+        $client->request($model, $payload);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testClientCannotTriggerTextRecognitionWithPathInRawPayload()
+    {
+        $client = new VeniceClient(new MockHttpClient());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Payload "input_audio" must contain a "file" resource for transcription, use an "Audio" created with "Audio::fromFile()".');
+        $client->request(new Venice('nvidia/parakeet-tdt-0.6b-v3', [Capability::SPEECH_TO_TEXT]), [
+            'type' => 'input_audio',
+            'input_audio' => [
+                'path' => \dirname(__DIR__, 6).'/fixtures/audio.mp3',
+                'format' => 'mp3',
+            ],
+        ]);
     }
 
     public function testClientCanTriggerEmbeddings()

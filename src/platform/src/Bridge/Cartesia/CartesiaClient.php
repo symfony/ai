@@ -91,6 +91,10 @@ final class CartesiaClient implements ModelClientInterface
      */
     private function doSpeechToText(Model $model, array|string $payload, array $options, array $httpOptions): RawHttpResult
     {
+        if (!\is_array($payload) || !\is_array($payload['input_audio'] ?? null) || !\is_resource($payload['input_audio']['file'] ?? null)) {
+            throw new RuntimeException('The speech-to-text payload must contain an "input_audio" array with a "file" resource, use an "Audio" created with "Audio::fromFile()".');
+        }
+
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.'/stt', [
             'auth_bearer' => $this->apiKey,
             'headers' => [
@@ -99,7 +103,7 @@ final class CartesiaClient implements ModelClientInterface
             'body' => [
                 ...$options,
                 'model' => $model->getName(),
-                'file' => fopen($payload['input_audio']['path'], 'r'),
+                'file' => $payload['input_audio']['file'],
                 'timestamp_granularities[]' => 'word',
             ],
         ] + $httpOptions));

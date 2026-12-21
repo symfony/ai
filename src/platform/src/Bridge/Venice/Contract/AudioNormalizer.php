@@ -11,7 +11,10 @@
 
 namespace Symfony\AI\Platform\Bridge\Venice\Contract;
 
+use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Contract;
 use Symfony\AI\Platform\Message\Content\Audio;
+use Symfony\AI\Platform\Model;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
@@ -22,6 +25,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  *     input_audio: array{
  *         data: string,
  *         path: string|null,
+ *         file?: resource|false|null,
  *         format: 'mp3'|'wav'|string,
  *     }
  * }
@@ -47,7 +51,7 @@ final class AudioNormalizer implements NormalizerInterface
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
-        return [
+        $normalized = [
             'type' => 'input_audio',
             'input_audio' => [
                 'data' => $data->asBase64(),
@@ -59,5 +63,13 @@ final class AudioNormalizer implements NormalizerInterface
                 },
             ],
         ];
+
+        // Only the transcription endpoint uploads the file, completions send the audio as JSON
+        $model = $context[Contract::CONTEXT_MODEL] ?? null;
+        if ($model instanceof Model && $model->supports(Capability::SPEECH_TO_TEXT)) {
+            $normalized['input_audio']['file'] = null !== $data->asPath() ? $data->asResource() : null;
+        }
+
+        return $normalized;
     }
 }

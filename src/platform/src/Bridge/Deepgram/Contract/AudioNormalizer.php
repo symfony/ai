@@ -22,6 +22,7 @@ use Symfony\AI\Platform\Model;
  * @phpstan-type AudioData array{type: 'input_audio', input_audio: array{
  *     data: string,
  *     path: string|null,
+ *     file: resource|false|null,
  *     format: string,
  * }}
  */
@@ -34,11 +35,14 @@ final class AudioNormalizer extends ModelContractNormalizer
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
+        $path = $data->asPath();
+
         return [
             'type' => 'input_audio',
             'input_audio' => [
                 'data' => $data->asBase64(),
-                'path' => $data->asPath(),
+                'path' => $path,
+                'file' => null !== $path && is_file($path) && is_readable($path) ? $data->asResource() : null,
                 'format' => match ($data->getFormat()) {
                     'audio/mpeg' => 'mp3',
                     'audio/wav' => 'wav',

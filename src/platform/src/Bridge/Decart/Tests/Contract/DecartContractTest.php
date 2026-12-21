@@ -27,14 +27,12 @@ final class DecartContractTest extends TestCase
 
         $payload = $contract->createRequestPayload(new Decart('lucy-pro-i2i'), $image);
 
-        $this->assertSame([
-            'type' => 'input_image',
-            'input_image' => [
-                'data' => $image->asBase64(),
-                'path' => $image->asPath(),
-                'format' => 'jpg',
-            ],
-        ], $payload);
+        $this->assertIsArray($payload);
+        $this->assertSame('input_image', $payload['type']);
+        $this->assertSame($image->asBase64(), $payload['input_image']['data']);
+        $this->assertSame($image->asPath(), $payload['input_image']['path']);
+        $this->assertIsResource($payload['input_image']['file']);
+        $this->assertSame('jpg', $payload['input_image']['format']);
     }
 
     public function testItCanCreatePayloadWithVideo()
@@ -45,13 +43,11 @@ final class DecartContractTest extends TestCase
 
         $payload = $contract->createRequestPayload(new Decart('lucy-pro-v2v'), $image);
 
-        $this->assertSame([
-            'type' => 'input_video',
-            'input_video' => [
-                'data' => $image->asBase64(),
-                'path' => $image->asPath(),
-                'format' => 'video/mp4',
-            ],
-        ], $payload);
+        $this->assertIsArray($payload);
+        $this->assertSame('input_video', $payload['type']);
+        $this->assertSame($image->asBase64(), $payload['input_video']['data']);
+        $this->assertSame($image->asPath(), $payload['input_video']['path']);
+        $this->assertIsResource($payload['input_video']['file']);
+        $this->assertSame('video/mp4', $payload['input_video']['format']);
     }
 }

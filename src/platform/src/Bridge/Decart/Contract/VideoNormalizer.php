@@ -25,6 +25,7 @@ final class VideoNormalizer implements NormalizerInterface
      * @return array{type: 'input_video', input_video: array{
      *     data: string,
      *     path: string,
+     *     file: resource|false|null,
      *     format: 'mp3'|'wav'|string,
      * }}
      */
@@ -35,6 +36,7 @@ final class VideoNormalizer implements NormalizerInterface
             'input_video' => [
                 'data' => $data->asBase64(),
                 'path' => $data->asPath(),
+                'file' => null !== $data->asPath() ? $data->asResource() : null,
                 'format' => $data->getFormat(),
             ],
         ];
