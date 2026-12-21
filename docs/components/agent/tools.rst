@@ -55,6 +55,22 @@ Loads the visible text and title of a webpage. No API key required.
 
     $ composer require symfony/ai-scraper-tool
 
+Without an HTTP client, the tool creates one that cannot reach private networks, like ``127.0.0.1``
+or ``10.0.0.0/8``, and that stops a request after 30 seconds. Pages larger than ``maxReadSize``
+(10 MiB by default) are rejected.
+
+.. caution::
+
+    A client you pass to the tool, like the ``http_client`` service that autowiring injects in a
+    Symfony application, is used as is and reaches every address the server can reach. Unless the
+    agent must read pages of your internal network, wrap it in
+    :class:`Symfony\\Component\\HttpClient\\NoPrivateNetworkHttpClient`::
+
+        use Symfony\AI\Agent\Bridge\Scraper\Scraper;
+        use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
+
+        $scraper = new Scraper(new NoPrivateNetworkHttpClient($httpClient));
+
 Firecrawl
 ~~~~~~~~~
 
