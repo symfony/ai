@@ -74,6 +74,48 @@ final class ServerConnectionTest extends TestCase
         $this->assertSame(['first', 'second'], array_map(static fn ($tool): string => $tool->name, $tools));
     }
 
+    public function testGetToolsFailsWhenTheServerRepeatsACursor()
+    {
+        $transport = new InMemoryTransport(['tools/list' => [
+            ['tools' => [$this->tool('first')], 'nextCursor' => 'page-2'],
+            ['tools' => [$this->tool('second')], 'nextCursor' => 'page-2'],
+        ]]);
+
+        $this->expectException(RemoteCallException::class);
+        $this->expectExceptionMessage('The "tools/list" request of MCP client "research" to server "github" returned a pagination cursor it had already returned.');
+
+        $this->createConnection($transport)->getTools();
+    }
+
+    public function testGetToolsFollowsUpTo1000Pages()
+    {
+        $pages = [];
+        for ($i = 1; $i < 1000; ++$i) {
+            $pages[] = ['tools' => [$this->tool('tool-'.$i)], 'nextCursor' => 'page-'.($i + 1)];
+        }
+        $pages[] = ['tools' => [$this->tool('tool-1000')]];
+
+        $this->assertCount(1000, $this->createConnection(new InMemoryTransport(['tools/list' => $pages]))->getTools());
+    }
+
+    public function testGetToolsFailsWhenTheServerHasMoreThan1000Pages()
+    {
+        $pages = [];
+        for ($i = 1; $i <= 1001; ++$i) {
+            $pages[] = ['tools' => [], 'nextCursor' => 'page-'.($i + 1)];
+        }
+        $transport = new InMemoryTransport(['tools/list' => $pages]);
+
+        try {
+            $this->createConnection($transport)->getTools();
+            $this->fail('Expected a RemoteCallException.');
+        } catch (RemoteCallException $e) {
+            $this->assertSame('The "tools/list" request of MCP client "research" to server "github" returned more than 1000 pages.', $e->getMessage());
+        }
+
+        $this->assertCount(1000, array_filter($transport->sent, static fn (array $message): bool => 'tools/list' === ($message['method'] ?? null)));
+    }
+
     public function testServerInfoAndInstructionsComeFromTheHandshake()
     {
         $connection = $this->createConnection(new InMemoryTransport());

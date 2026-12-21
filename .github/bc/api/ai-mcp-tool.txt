@@ -12,7 +12,9 @@ Symfony\AI\Agent\Bridge\Mcp\Exception\ExceptionInterface: interface extends Thro
 Symfony\AI\Agent\Bridge\Mcp\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\Agent\Bridge\Mcp\Exception\ExceptionInterface, Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Bridge\Mcp\Exception\ToolCallException: class extends Symfony\AI\Agent\Bridge\Mcp\Exception\RuntimeException
 Symfony\AI\Agent\Bridge\Mcp\Exception\ToolCallException::callFailed(): public static function callFailed(string $serverName, string $toolName, Throwable $previous): self
+Symfony\AI\Agent\Bridge\Mcp\Exception\ToolCallException::listCursorRepeated(): public static function listCursorRepeated(string $serverName): self
 Symfony\AI\Agent\Bridge\Mcp\Exception\ToolCallException::listFailed(): public static function listFailed(string $serverName, Throwable $previous): self
+Symfony\AI\Agent\Bridge\Mcp\Exception\ToolCallException::listPageLimitReached(): public static function listPageLimitReached(string $serverName, int $maxPages): self
 Symfony\AI\Agent\Bridge\Mcp\Exception\ToolErrorException: final class extends Symfony\AI\Agent\Bridge\Mcp\Exception\ToolCallException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface
 Symfony\AI\Agent\Bridge\Mcp\Exception\ToolErrorException::__construct(): public function __construct(string $message, string $detail)
 Symfony\AI\Agent\Bridge\Mcp\Exception\ToolErrorException::getToolCallResult(): public function getToolCallResult(): string

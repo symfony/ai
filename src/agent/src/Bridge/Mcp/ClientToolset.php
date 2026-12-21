@@ -26,6 +26,8 @@ use Symfony\AI\Agent\Bridge\Mcp\Exception\ToolCallException;
  */
 final class ClientToolset implements ToolsetInterface
 {
+    private const MAX_PAGES = 1000;
+
     private bool $connected = false;
 
     public function __construct(
@@ -55,8 +57,9 @@ final class ClientToolset implements ToolsetInterface
 
         $tools = [];
         $cursor = null;
+        $seenCursors = [];
 
-        do {
+        while (true) {
             try {
                 $page = $this->client->listTools($cursor);
             } catch (McpSdkExceptionInterface $e) {
@@ -70,9 +73,21 @@ final class ClientToolset implements ToolsetInterface
             }
 
             $cursor = $page->nextCursor;
-        } while (null !== $cursor);
 
-        return $tools;
+            if (null === $cursor) {
+                return $tools;
+            }
+
+            if (isset($seenCursors[$cursor])) {
+                throw ToolCallException::listCursorRepeated($this->name);
+            }
+
+            $seenCursors[$cursor] = true;
+
+            if (self::MAX_PAGES === \count($seenCursors)) {
+                throw ToolCallException::listPageLimitReached($this->name, self::MAX_PAGES);
+            }
+        }
     }
 
     public function callTool(string $name, array $arguments = []): CallToolResult
