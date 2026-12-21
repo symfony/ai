@@ -33,6 +33,8 @@ Reporting a Security Issue
 
 Report security issues to **security@symfony.com**, the same address used for
 the rest of the Symfony project, and never through the public issue tracker.
+The exception is a bypass that only a model steered by a prompt injection can
+trigger, as [`SECURITY.md`][security] describes.
 
 * [Security Issues][4]
 
@@ -238,3 +240,4 @@ pull request are the ones in that document.
 [demo]: demo/
 [docs]: docs/
 [agents]: AGENTS.md
+[security]: SECURITY.md
