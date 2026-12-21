@@ -1,0 +1,40 @@
+---------------------------------------------------------------------------
+
+by vikashmaddi-sarvam at 2026-12-08T06:28:39Z
+
+Hi @chr-hertel @wachterjohannes, could you take a look when you have a moment? All checks are passing. Thanks!
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-13T23:00:54Z
+
+Thanks for working on this - the issue is def valid, and the `/v1/v1` is easy to run into.
+
+I'm not convinced by the two path getters tho, since you need to know about them to not end up with the 404 again. They also only cover URLs ending with `/vN`, but e.g. `upstage` (`/v1/solar`), `deepinfra` (`/v1/openai`) and `github-copilot` still end up with a 404.
+
+From my point of view the root cause is the Generic bridge assuming `/v1` in its default paths. A dedicated bridge knows the API version of its provider, but Generic only knows the OpenAI format - so the version needs to be part of the base URL, and that's how models.dev does it as well.
+
+So I'd rather change the defaults to `/chat/completions` and `/embeddings`, and add `/v1` to the fallback URLs in `ProviderRegistry` where needed. With that `getApiBaseUrl()` just works with the Generic bridge, without additional arguments.
+
+It's a BC break for users of the Generic bridge, but I'd rather do that before 1.0 than live with it afterwards. WDYT?
+
+cc @wachterjohannes
+
+---------------------------------------------------------------------------
+
+by vikashmaddi-sarvam at 2026-12-14T06:25:24Z
+
+@chr-hertel Thanks, agreed. That's the cleaner fix. I've reworked the PR along those lines:
+
+- Generic default paths are now `/chat/completions` and `/embeddings` (Factory, model clients and the bundle config)
+- the npm fallback URLs in `ProviderRegistry` include the version, so every `getApiBaseUrl()` result works with Generic as is (upstage, deepinfra, github-copilot included)
+- Albert, AmazeeAi, HuggingFace and Ovh pass `/v1` explicitly, so their URLs don't change
+- BC break noted in the CHANGELOGs and `UPGRADE.md`. Could you add the `BC Break` label?
+
+The path getters are gone.
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-21T08:39:03Z
+
+Agreed, the version belongs in the base URL, and the break is better now than after 1.0. The rework does exactly this.
