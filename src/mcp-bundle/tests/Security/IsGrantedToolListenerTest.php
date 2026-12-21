@@ -11,10 +11,13 @@
 
 namespace Symfony\AI\McpBundle\Tests\Security;
 
+use Mcp\Schema\Tool;
+use Mcp\Server\Capability\Registry;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\McpBundle\Security\IsGrantedToolListener;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ControllerEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
@@ -79,6 +82,30 @@ final class IsGrantedToolListenerTest extends TestCase
     }
 
     /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('provideToolsRegisteredInTheRegistry')]
+    public function testAddsTheAttributesOfAToolRegisteredInTheRegistry(string $name, array $expected)
+    {
+        $event = $this->dispatch(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name]]);
+
+        $this->assertSame(['ROLE_CONTROLLER', ...$expected], $this->grantedAttributes($event));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function provideToolsRegisteredInTheRegistry(): iterable
+    {
+        yield 'a method' => ['refund_order', ['ROLE_BILLING', 'ROLE_ADMIN']];
+        yield 'a method of an object' => ['refund_order_of_object', ['ROLE_BILLING', 'ROLE_ADMIN']];
+        yield 'a method closure' => ['refund_order_closure', ['ROLE_BILLING', 'ROLE_ADMIN']];
+        yield 'an invokable class' => ['cancel_order', ['ROLE_BILLING', 'ROLE_SUPPORT']];
+        yield 'a closure' => ['archive_order', ['ROLE_ARCHIVIST']];
+        yield 'a function' => ['export_orders', ['ROLE_ACCOUNTANT']];
+    }
+
+    /**
      * @param array<array-key, mixed>|string $body
      */
     #[DataProvider('provideRequestsLeftAsIs')]
@@ -100,6 +127,7 @@ final class IsGrantedToolListenerTest extends TestCase
         yield 'not a POST' => [$call, 'GET'];
         yield 'another method' => [['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list']];
         yield 'an unknown tool' => [['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'unknown']]];
+        yield 'a tool without attributes' => [['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'ping']]];
         yield 'invalid JSON' => ['{"jsonrpc":'];
         yield 'not an object' => ['"tools/call"'];
     }
@@ -114,13 +142,27 @@ final class IsGrantedToolListenerTest extends TestCase
 
         $event = new ControllerEvent($this->createStub(HttpKernelInterface::class), [new FakeMcpController(), 'handle'], $request, HttpKernelInterface::MAIN_REQUEST);
 
+        $registry = new Registry();
+        $registry->registerTool($this->tool('refund_order'), [OrderTools::class, 'refund']);
+        $registry->registerTool($this->tool('refund_order_of_object'), [new OrderTools(), 'refund']);
+        $registry->registerTool($this->tool('refund_order_closure'), (new OrderTools())->refund(...));
+        $registry->registerTool($this->tool('cancel_order'), CancelOrder::class);
+        $registry->registerTool($this->tool('archive_order'), #[IsGranted('ROLE_ARCHIVIST')] static fn (): null => null);
+        $registry->registerTool($this->tool('export_orders'), __NAMESPACE__.'\\export_orders');
+        $registry->registerTool($this->tool('ping'), static fn (): string => 'pong');
+
         $listener = new IsGrantedToolListener([self::CONTROLLER => [
             'delete_account' => [AccountTools::class, 'deleteAccount'],
             'list_accounts' => [AccountTools::class, 'listAccounts'],
-        ]], [self::CONTROLLER => $maxBodyBytes]);
+        ]], [self::CONTROLLER => $maxBodyBytes], new ServiceLocator([self::CONTROLLER => static fn (): Registry => $registry]));
         $listener->onKernelController($event);
 
         return $event;
+    }
+
+    private function tool(string $name): Tool
+    {
+        return new Tool($name, null, ['type' => 'object'], null, null);
     }
 
     /**
@@ -152,4 +194,27 @@ class AccountTools
     public function listAccounts(): void
     {
     }
+}
+
+#[IsGranted('ROLE_BILLING')]
+class OrderTools
+{
+    #[IsGranted('ROLE_ADMIN')]
+    public function refund(): void
+    {
+    }
+}
+
+#[IsGranted('ROLE_BILLING')]
+class CancelOrder
+{
+    #[IsGranted('ROLE_SUPPORT')]
+    public function __invoke(): void
+    {
+    }
+}
+
+#[IsGranted('ROLE_ACCOUNTANT')]
+function export_orders(): void
+{
 }

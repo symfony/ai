@@ -206,7 +206,7 @@ final class McpPass implements CompilerPassInterface
 
         $container->setParameter('mcp.servers.unassigned', $unassigned);
 
-        $this->registerIsGrantedToolListener($container, $guardedTools);
+        $this->registerIsGrantedToolListener($container, array_keys($servers), $guardedTools);
 
         /** @var array<string, array<string, string>> $appHandlers */
         $appHandlers = $container->hasParameter('mcp.servers.app_handlers') ? $container->getParameter('mcp.servers.app_handlers') : [];
@@ -246,9 +246,12 @@ final class McpPass implements CompilerPassInterface
     /**
      * Lets Symfony check the #[IsGranted] attributes of the tools that an HTTP request calls.
      *
+     * Registered for every server exposed over HTTP: a loader can register guarded tools that are only known at runtime.
+     *
+     * @param list<string>                                              $servers
      * @param array<string, array<string, array{class-string, string}>> $guardedTools
      */
-    private function registerIsGrantedToolListener(ContainerBuilder $container, array $guardedTools): void
+    private function registerIsGrantedToolListener(ContainerBuilder $container, array $servers, array $guardedTools): void
     {
         $hasSecurity = $container->hasDefinition('controller.is_granted_attribute_listener');
         /** @var array<string, int|null> $serverMaxBodyBytes */
@@ -256,27 +259,32 @@ final class McpPass implements CompilerPassInterface
 
         $tools = [];
         $maxBodyBytes = [];
-        foreach ($guardedTools as $server => $serverTools) {
+        $registries = [];
+        foreach ($servers as $server) {
             if (!$container->hasDefinition($controller = 'mcp.server.'.$server.'.controller')) {
                 continue;
             }
 
-            if (!$hasSecurity) {
-                [$class, $method] = $serverTools[array_key_first($serverTools)];
+            if (!$hasSecurity && isset($guardedTools[$server])) {
+                [$class, $method] = $guardedTools[$server][array_key_first($guardedTools[$server])];
 
                 throw new LogicException(\sprintf('The "%s::%s()" MCP tool has an #[IsGranted] attribute, but SecurityBundle is not enabled. Run "composer require symfony/security-bundle".', $class, $method));
             }
 
-            $tools[$controller.'::handle'] = $serverTools;
             $maxBodyBytes[$controller.'::handle'] = $serverMaxBodyBytes[$server] ?? null;
+            $registries[$controller.'::handle'] = new Reference('mcp.server.'.$server.'.registry');
+
+            if (isset($guardedTools[$server])) {
+                $tools[$controller.'::handle'] = $guardedTools[$server];
+            }
         }
 
-        if ([] === $tools) {
+        if (!$hasSecurity || [] === $registries) {
             return;
         }
 
         $container->register('mcp.security.is_granted_tool_listener', IsGrantedToolListener::class)
-            ->setArguments([LiteralArguments::escape($tools), LiteralArguments::escape($maxBodyBytes)])
+            ->setArguments([LiteralArguments::escape($tools), LiteralArguments::escape($maxBodyBytes), ServiceLocatorTagPass::register($container, $registries)])
             ->addTag('kernel.event_subscriber');
     }
 

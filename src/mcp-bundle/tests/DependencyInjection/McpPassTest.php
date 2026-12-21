@@ -410,13 +410,14 @@ final class McpPassTest extends TestCase
 
         $this->assertTrue($container->getDefinition('mcp.security.is_granted_tool_listener')->hasTag('kernel.event_subscriber'));
         $this->assertSame([
-            ['mcp.server.default.controller::handle' => [
+            'mcp.server.default.controller::handle' => [
                 'delete-account' => [GrantedTool::class, 'deleteAccount'],
                 'listAccounts' => [GrantedTool::class, 'listAccounts'],
                 'GrantedClassTool' => [GrantedClassTool::class, '__invoke'],
-            ]],
-            ['mcp.server.default.controller::handle' => 20971520],
-        ], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArguments());
+            ],
+        ], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument(0));
+        $this->assertSame(['mcp.server.default.controller::handle' => 20971520], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument(1));
+        $this->assertSame(['mcp.server.default.controller::handle' => 'mcp.server.default.registry'], $this->isGrantedToolListenerRegistries($container));
     }
 
     public function testRegistersTheIsGrantedToolListenerForAppTools()
@@ -433,12 +434,12 @@ final class McpPassTest extends TestCase
         (new McpPass())->process($container);
 
         $this->assertSame([
-            ['mcp.server.default.controller::handle' => [
+            'mcp.server.default.controller::handle' => [
                 'dashboard' => [GrantedClassTool::class, '__invoke'],
                 'delete_from_app' => [GrantedTool::class, 'deleteAccount'],
-            ]],
-            ['mcp.server.default.controller::handle' => null],
-        ], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArguments());
+            ],
+        ], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument(0));
+        $this->assertSame(['mcp.server.default.controller::handle' => null], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument(1));
     }
 
     public function testIsGrantedWithoutSecurityThrows()
@@ -463,10 +464,22 @@ final class McpPassTest extends TestCase
         $this->assertFalse($container->hasDefinition('mcp.security.is_granted_tool_listener'));
     }
 
-    public function testDoesNotRegisterTheIsGrantedToolListenerWithoutGrantedTools()
+    public function testRegistersTheIsGrantedToolListenerWithoutGrantedTools()
     {
         $container = $this->containerWithBuilder();
         $container->setDefinition('controller.is_granted_attribute_listener', new Definition());
+        $container->setDefinition('mcp.server.default.controller', new Definition());
+        $container->setDefinition(TimeTool::class, (new Definition(TimeTool::class))->addTag('mcp.tool', ['method' => 'getCurrentTime']));
+
+        (new McpPass())->process($container);
+
+        $this->assertSame([], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument(0));
+        $this->assertSame(['mcp.server.default.controller::handle' => 'mcp.server.default.registry'], $this->isGrantedToolListenerRegistries($container));
+    }
+
+    public function testDoesNotRegisterTheIsGrantedToolListenerWithoutSecurity()
+    {
+        $container = $this->containerWithBuilder();
         $container->setDefinition('mcp.server.default.controller', new Definition());
         $container->setDefinition(TimeTool::class, (new Definition(TimeTool::class))->addTag('mcp.tool', ['method' => 'getCurrentTime']));
 
@@ -527,6 +540,19 @@ final class McpPassTest extends TestCase
             $container->getDefinition('mcp.server.'.$server.'.builder')->getMethodCalls(),
             static fn (array $call): bool => $call[0] === $method,
         ));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function isGrantedToolListenerRegistries(ContainerBuilder $container): array
+    {
+        $locatorId = (string) $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument(2);
+
+        return array_map(
+            static fn (ServiceClosureArgument $argument): string => (string) $argument->getValues()[0],
+            $container->getDefinition($locatorId)->getArgument(0),
+        );
     }
 
     /**

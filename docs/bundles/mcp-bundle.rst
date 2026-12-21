@@ -145,7 +145,7 @@ Securing Tools
 
 When SecurityBundle is enabled, you can restrict a tool with the ``#[IsGranted]`` attribute, on its method
 or on its class. This also works for the tools of an ``#[AsMcpApp]`` class and for its ``#[AsMcpAppTool]``
-methods::
+methods, and for the tools that a custom loader registers::
 
     use Mcp\Server\Capability\Attribute\McpTool;
     use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -172,8 +172,8 @@ use to ask the user for more scopes.
 The ``subject`` option of ``#[IsGranted]`` refers to the arguments of the controller, so it can't refer to an
 argument of the tool. The attributes are not checked over the STDIO transport, which has no firewall.
 
-Without SecurityBundle, the container fails to compile when a tool that is exposed over HTTP has an
-``#[IsGranted]`` attribute.
+Without SecurityBundle, the container fails to compile when an ``#[McpTool]`` or MCP App tool that is
+exposed over HTTP has an ``#[IsGranted]`` attribute.
 
 Prompts
 ^^^^^^^
