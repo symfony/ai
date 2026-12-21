@@ -12,6 +12,11 @@
 namespace Symfony\AI\McpBundle\Tests\Controller;
 
 use Mcp\Schema\Enum\ProtocolVersion;
+use Mcp\Schema\RequestMeta;
+use Mcp\Schema\Result\InputRequiredResult;
+use Mcp\Schema\Wire\McpHeader;
+use Mcp\Server\Builder;
+use Mcp\Server\RequestContext;
 use Mcp\Server\Server;
 use Mcp\Server\Session\InMemorySessionStore;
 use Mcp\Server\Transport\StreamableHttpTransport;
@@ -19,9 +24,11 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\McpBundle\Controller\McpController;
 use Symfony\AI\McpBundle\Http\MiddlewareFactory;
+use Symfony\AI\McpBundle\Security\RequestStateBinder;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
@@ -30,11 +37,15 @@ use Symfony\Component\Security\Core\User\InMemoryUser;
 
 final class McpControllerTest extends TestCase
 {
+    private const REQUEST_STATE_KEY = '4f8a1c05b7e2d93610fa8c4b2e57d0913a6ecb4728f105d3c9b60a7e8412fd56';
+
     private TokenStorage $tokenStorage;
+    private RequestStack $requestStack;
 
     protected function setUp(): void
     {
         $this->tokenStorage = new TokenStorage();
+        $this->requestStack = new RequestStack();
     }
 
     public function testSessionServesTheUserThatOpenedIt()
@@ -134,6 +145,51 @@ final class McpControllerTest extends TestCase
         $this->assertSame(Response::HTTP_OK, $controller->handle($this->listToolsRequest(null))->getStatusCode());
     }
 
+    public function testRequestStateResumesTheCallItWasIssuedFor()
+    {
+        $controller = $this->controllerWithRequestState();
+
+        $this->logIn('alice');
+        $requestState = $this->issueRequestState($controller, 'transfer', ['amount' => 10]);
+
+        $response = $this->handle($controller, $this->callToolRequest('transfer', ['amount' => 10], $requestState));
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+        $this->assertStringContainsString('transfer done', (string) $response->getContent());
+    }
+
+    public function testRequestStateRefusesAnotherUser()
+    {
+        $controller = $this->controllerWithRequestState();
+
+        $this->logIn('alice');
+        $requestState = $this->issueRequestState($controller, 'transfer', ['amount' => 10]);
+
+        $this->logIn('bob');
+
+        $this->assertRequestStateIsRefused($this->handle($controller, $this->callToolRequest('transfer', ['amount' => 10], $requestState)));
+    }
+
+    public function testRequestStateRefusesAnotherTool()
+    {
+        $controller = $this->controllerWithRequestState();
+
+        $this->logIn('alice');
+        $requestState = $this->issueRequestState($controller, 'transfer', ['amount' => 10]);
+
+        $this->assertRequestStateIsRefused($this->handle($controller, $this->callToolRequest('refund', ['amount' => 10], $requestState)));
+    }
+
+    public function testRequestStateRefusesOtherArguments()
+    {
+        $controller = $this->controllerWithRequestState();
+
+        $this->logIn('alice');
+        $requestState = $this->issueRequestState($controller, 'transfer', ['amount' => 10]);
+
+        $this->assertRequestStateIsRefused($this->handle($controller, $this->callToolRequest('transfer', ['amount' => 1000], $requestState)));
+    }
+
     public function testRejectsABodyOverTheConfiguredLimit()
     {
         $response = $this->controller(withSessions: false, maxBodyBytes: 10)->handle($this->request('POST', str_repeat('a', 100)));
@@ -155,9 +211,9 @@ final class McpControllerTest extends TestCase
         $this->assertNotSame(Response::HTTP_REQUEST_ENTITY_TOO_LARGE, $response->getStatusCode());
     }
 
-    private function controller(bool $withSessions, TokenStorage|false|null $tokenStorage = false, ?int $maxBodyBytes = null): McpController
+    private function controller(bool $withSessions, TokenStorage|false|null $tokenStorage = false, ?int $maxBodyBytes = null, ?Builder $builder = null): McpController
     {
-        $builder = Server::builder()->setServerInfo('test', '1.0.0');
+        $builder ??= Server::builder()->setServerInfo('test', '1.0.0');
         if ($withSessions) {
             $builder->setSession(new InMemorySessionStore());
         }
@@ -175,6 +231,55 @@ final class McpControllerTest extends TestCase
             $maxBodyBytes,
             false === $tokenStorage ? $this->tokenStorage : $tokenStorage,
         );
+    }
+
+    private function controllerWithRequestState(): McpController
+    {
+        $builder = Server::builder()
+            ->setServerInfo('test', '1.0.0')
+            ->setRequestState(self::REQUEST_STATE_KEY, 600, new RequestStateBinder($this->requestStack, $this->tokenStorage));
+
+        foreach (['transfer', 'refund'] as $tool) {
+            $builder->addTool(static fn (int $amount, RequestContext $context): InputRequiredResult|string => null === $context->getInputContext()
+                ? new InputRequiredResult(requestState: $context->mintRequestState(['confirmed' => true]))
+                : $tool.' done', $tool);
+        }
+
+        return $this->controller(withSessions: false, builder: $builder);
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     */
+    private function issueRequestState(McpController $controller, string $tool, array $arguments): string
+    {
+        $response = $this->handle($controller, $this->callToolRequest($tool, $arguments));
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        $requestState = json_decode((string) $response->getContent(), true, flags: \JSON_THROW_ON_ERROR)['result']['requestState'] ?? null;
+        $this->assertIsString($requestState);
+
+        return $requestState;
+    }
+
+    private function assertRequestStateIsRefused(Response $response): void
+    {
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertStringContainsString('The supplied requestState failed verification.', (string) $response->getContent());
+    }
+
+    /**
+     * The binder reads the user from the request being handled, as it does behind the kernel.
+     */
+    private function handle(McpController $controller, Request $request): Response
+    {
+        $this->requestStack->push($request);
+
+        try {
+            return $controller->handle($request);
+        } finally {
+            $this->requestStack->pop();
+        }
     }
 
     private function logIn(string $identifier): void
@@ -212,6 +317,33 @@ final class McpControllerTest extends TestCase
     private function listToolsRequest(?string $sessionId): Request
     {
         return $this->request('POST', json_encode(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], \JSON_THROW_ON_ERROR), $sessionId);
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     */
+    private function callToolRequest(string $tool, array $arguments, ?string $requestState = null): Request
+    {
+        $params = [
+            'name' => $tool,
+            'arguments' => $arguments,
+            '_meta' => [
+                RequestMeta::PROTOCOL_VERSION => ProtocolVersion::V2026_07_28->value,
+                RequestMeta::CLIENT_CAPABILITIES => new \stdClass(),
+            ],
+        ];
+
+        if (null !== $requestState) {
+            $params['requestState'] = $requestState;
+        }
+
+        $request = $this->request('POST', json_encode(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => $params], \JSON_THROW_ON_ERROR));
+        $request->headers->set('Accept', 'application/json');
+        $request->headers->set(StreamableHttpTransport::PROTOCOL_VERSION_HEADER, ProtocolVersion::V2026_07_28->value);
+        $request->headers->set(McpHeader::METHOD, 'tools/call');
+        $request->headers->set(McpHeader::NAME, $tool);
+
+        return $request;
     }
 
     private function request(string $method, string $body, ?string $sessionId = null): Request

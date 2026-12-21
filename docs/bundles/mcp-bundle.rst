@@ -951,6 +951,10 @@ shorter literal is refused when the container is compiled, and the SDK refuses o
 env variable at runtime. **The same value must reach every process that might serve the retry**: a
 per-worker random key makes the follow-up request fail signature validation.
 
+A state only resumes the call it was issued for: the same method, the same tool, prompt or resource, the
+same arguments and the same user, identified as the session owner is (see *Session Owner* above). On any
+other request, it fails signature validation.
+
 Two kinds of handler need it. One returns an ``InputRequiredResult`` itself. The other simply calls
 ``$gateway->elicit()``: on the modern leg the ask ends the request and the client re-sends the whole
 call with the answer, so a handler that asks more than once has to carry the earlier answers to the

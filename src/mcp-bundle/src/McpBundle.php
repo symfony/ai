@@ -498,7 +498,7 @@ final class McpBundle extends AbstractBundle
                 throw new LogicException(\sprintf('The "request_state.key" of server "%s" must be at least %d bytes, got %d: below that the signature protecting the carried state is forgeable, and the SDK refuses it.', $name, RequestStateCodec::MINIMUM_KEY_BYTES, \strlen($key)));
             }
 
-            $builder->addMethodCall('setRequestState', [$key, $server['request_state']['ttl']]);
+            $builder->addMethodCall('setRequestState', [$key, $server['request_state']['ttl'], new Reference('mcp.request_state_binder')]);
         }
 
         // "private, immediately stale" is what the SDK does without a policy, so only a
