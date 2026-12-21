@@ -11,10 +11,19 @@
 
 namespace Symfony\AI\Agent\Bridge\Mapbox\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
 use Symfony\AI\Agent\Bridge\Mapbox\Mapbox;
+use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException;
+use Symfony\AI\Agent\Toolbox\Toolbox;
+use Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver;
+use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
+use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class MapboxTest extends TestCase
 {
@@ -151,5 +160,58 @@ final class MapboxTest extends TestCase
         ];
 
         $this->assertEquals($expected, $actual);
+    }
+
+    #[DataProvider('provideFailingToolCalls')]
+    public function testFailedRequestDoesNotExposeTheAccessToken(ToolCall $toolCall, MockResponse|\Closure $response)
+    {
+        $logger = new class extends AbstractLogger {
+            /** @var list<array{message: string, context: array<string, mixed>}> */
+            public array $records = [];
+
+            public function log($level, \Stringable|string $message, array $context = []): void
+            {
+                $this->records[] = ['message' => (string) $message, 'context' => $context];
+            }
+        };
+        $toolbox = new Toolbox([new Mapbox(new MockHttpClient($response), 'test_token')], new ReflectionToolFactory(), new ToolCallArgumentResolver(), $logger);
+
+        try {
+            $toolbox->execute($toolCall);
+            $this->fail('The tool call should have failed.');
+        } catch (ToolExecutionException $e) {
+            $this->assertExceptionChainDoesNotContain('test_token', $e);
+        }
+
+        $loggedExceptions = array_column(array_column($logger->records, 'context'), 'exception');
+        $this->assertCount(1, $loggedExceptions);
+        $this->assertExceptionChainDoesNotContain('test_token', $loggedExceptions[0]);
+        foreach ($logger->records as $record) {
+            $this->assertStringNotContainsString('test_token', $record['message']);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{ToolCall, MockResponse|\Closure}>
+     */
+    public static function provideFailingToolCalls(): iterable
+    {
+        $toolCalls = [
+            'geocode' => new ToolCall('call_1', 'geocode', ['address' => 'Berlin']),
+            'reverse_geocode' => new ToolCall('call_1', 'reverse_geocode', ['longitude' => 13.4, 'latitude' => 52.5]),
+        ];
+
+        foreach ($toolCalls as $name => $toolCall) {
+            yield $name.' with an error status' => [$toolCall, new MockResponse('Unauthorized', ['http_code' => 401])];
+            yield $name.' with invalid JSON' => [$toolCall, new MockResponse('<html></html>')];
+            yield $name.' with a transport error' => [$toolCall, static fn (string $method, string $url) => throw new TransportException(\sprintf('Could not resolve host for "%s".', $url))];
+        }
+    }
+
+    private function assertExceptionChainDoesNotContain(string $needle, ?\Throwable $exception): void
+    {
+        for (; null !== $exception; $exception = $exception->getPrevious()) {
+            $this->assertStringNotContainsString($needle, $exception->getMessage());
+        }
     }
 }

@@ -11,8 +11,11 @@
 
 namespace Symfony\AI\Agent\Bridge\Mapbox;
 
+use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -47,14 +50,10 @@ final class Mapbox
         #[Schema(minimum: 1, maximum: 10)]
         int $limit = 1,
     ): array {
-        $response = $this->httpClient->request('GET', 'https://api.mapbox.com/geocoding/v5/mapbox.places/'.urlencode($address).'.json', [
-            'query' => [
-                'access_token' => $this->accessToken,
-                'limit' => $limit,
-            ],
+        $data = $this->request('https://api.mapbox.com/geocoding/v5/mapbox.places/'.urlencode($address).'.json', [
+            'access_token' => $this->accessToken,
+            'limit' => $limit,
         ]);
-
-        $data = $response->toArray();
 
         if (!isset($data['features']) || [] === $data['features']) {
             return [
@@ -104,16 +103,12 @@ final class Mapbox
         #[Schema(minimum: 1, maximum: 5)]
         int $limit = 1,
     ): array {
-        $response = $this->httpClient->request('GET', 'https://api.mapbox.com/search/geocode/v6/reverse', [
-            'query' => [
-                'longitude' => $longitude,
-                'latitude' => $latitude,
-                'access_token' => $this->accessToken,
-                'limit' => $limit,
-            ],
+        $data = $this->request('https://api.mapbox.com/search/geocode/v6/reverse', [
+            'longitude' => $longitude,
+            'latitude' => $latitude,
+            'access_token' => $this->accessToken,
+            'limit' => $limit,
         ]);
-
-        $data = $response->toArray();
 
         if (!isset($data['features']) || [] === $data['features']) {
             return [
@@ -155,5 +150,21 @@ final class Mapbox
             'results' => $results,
             'count' => \count($results),
         ];
+    }
+
+    /**
+     * @param array<string, string|int|float> $query
+     *
+     * @return array<string, mixed>
+     */
+    private function request(string $url, array $query): array
+    {
+        try {
+            return $this->httpClient->request('GET', $url, ['query' => $query])->toArray();
+        } catch (HttpExceptionInterface $e) {
+            throw new RuntimeException(\sprintf('The Mapbox request failed with HTTP status %d.', $e->getResponse()->getStatusCode()));
+        } catch (HttpClientExceptionInterface) {
+            throw new RuntimeException('The Mapbox request failed.');
+        }
     }
 }

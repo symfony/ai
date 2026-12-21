@@ -11,10 +11,13 @@
 
 namespace Symfony\AI\Agent\Bridge\SerpApi;
 
+use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -38,14 +41,18 @@ final class SerpApi implements HasSourcesInterface
      */
     public function __invoke(string $query): array
     {
-        $result = $this->httpClient->request('GET', 'https://serpapi.com/search', [
-            'query' => [
-                'q' => $query,
-                'api_key' => $this->apiKey,
-            ],
-        ]);
-
-        $data = $result->toArray();
+        try {
+            $data = $this->httpClient->request('GET', 'https://serpapi.com/search', [
+                'query' => [
+                    'q' => $query,
+                    'api_key' => $this->apiKey,
+                ],
+            ])->toArray();
+        } catch (HttpExceptionInterface $e) {
+            throw new RuntimeException(\sprintf('The SerpApi request failed with HTTP status %d.', $e->getResponse()->getStatusCode()));
+        } catch (HttpClientExceptionInterface) {
+            throw new RuntimeException('The SerpApi request failed.');
+        }
 
         $results = [];
         foreach ($data['organic_results'] as $result) {

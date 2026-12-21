@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Bridge\Pogocache\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Pogocache\MessageStore;
 use Symfony\AI\Agent\Exception\ConflictException;
@@ -22,6 +23,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\Serializer;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
 
 final class MessageStoreTest extends TestCase
 {
@@ -30,7 +32,7 @@ final class MessageStoreTest extends TestCase
         $id = Uuid::v7();
         $httpClient = new MockHttpClient(static function (string $method, string $url) use ($id): MockResponse {
             self::assertSame('GET', $method);
-            self::assertSame('http://127.0.0.1:9401/chat:'.$id->toRfc4122().'?auth=secret', $url);
+            self::assertSame('http://127.0.0.1:9401/chat:'.$id->toRfc4122(), $url);
 
             return new MockResponse('Not Found', ['http_code' => 404]);
         });
@@ -58,7 +60,7 @@ final class MessageStoreTest extends TestCase
             new MockResponse('Not Found', ['http_code' => 404]),
             function (string $method, string $url, array $options) use ($messages): MockResponse {
                 $this->assertSame('PUT', $method);
-                $this->assertSame('http://127.0.0.1:9401/chat:'.$messages->getId()->toRfc4122().'?auth=secret&nx=1', $url);
+                $this->assertSame('http://127.0.0.1:9401/chat:'.$messages->getId()->toRfc4122().'?nx=1', $url);
                 $this->assertSame($this->serializer()->serialize($messages, 'json'), $options['body']);
 
                 return new MockResponse('Stored');
@@ -118,7 +120,7 @@ final class MessageStoreTest extends TestCase
         $id = Uuid::v7();
         $httpClient = new MockHttpClient(static function (string $method, string $url) use ($id): MockResponse {
             self::assertSame('DELETE', $method);
-            self::assertSame('http://127.0.0.1:9401/chat:'.$id->toRfc4122().'?auth=secret', $url);
+            self::assertSame('http://127.0.0.1:9401/chat:'.$id->toRfc4122(), $url);
 
             return new MockResponse('Deleted');
         });
@@ -135,6 +137,42 @@ final class MessageStoreTest extends TestCase
         $this->store($httpClient)->delete(Uuid::v7());
 
         $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    #[DataProvider('providePasswords')]
+    public function testPasswordIsSentAsABearerToken(string $password)
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options) use ($password): MockResponse {
+            $this->assertStringNotContainsString('auth=', $url);
+            $this->assertContains('Authorization: Bearer '.$password, $options['headers']);
+
+            return new MockResponse('Not Found', ['http_code' => 404]);
+        });
+
+        (new MessageStore($httpClient, 'http://127.0.0.1:9401', $password, 'chat'))->load(Uuid::v7());
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function providePasswords(): iterable
+    {
+        yield 'plain' => ['secret'];
+        yield 'with a space' => ['my secret'];
+    }
+
+    public function testFailedRequestDoesNotExposeThePassword()
+    {
+        $httpClient = new MockHttpClient([new MockResponse('Internal Server Error', ['http_code' => 500])]);
+
+        try {
+            $this->store($httpClient)->load(Uuid::v7());
+            $this->fail('Loading the conversation should have failed.');
+        } catch (ServerExceptionInterface $e) {
+            $this->assertStringNotContainsString('secret', $e->getMessage());
+        }
     }
 
     private function store(MockHttpClient $httpClient): MessageStore
