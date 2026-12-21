@@ -80,6 +80,11 @@ class ClearCacheCommand extends Command
         $fileList = [];
 
         foreach ($finder as $file) {
+            // Finder 5.4 also gives the dangling links, which are removed below
+            if (!$file->isFile()) {
+                continue;
+            }
+
             $size = $file->getSize();
             $totalSize += $size;
             $fileList[] = [
