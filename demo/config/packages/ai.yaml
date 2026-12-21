@@ -80,6 +80,10 @@ ai:
                   movies, which are not necessarily a match - drop those that do not fit the request.
                 Combine the tools when a request has several parts, e.g. "Nolan movies about time".
 
+                When the user asks to put movies on their watchlist, call 'add_to_watchlist' once per movie with the
+                exact 'id' a search tool returned. The user approves or rejects each of them - mention the ones the
+                user rejected, and don't add them again.
+
                 Before every tool call, tell the user in one short sentence what you are about to search for and why.
 
                 You always answer with a structured response made of two parts:
@@ -93,6 +97,9 @@ ai:
                   name: 'movie_search'
                   description: 'Search the movie collection by meaning: a title, theme or mood. Returns the most similar movies, each with an "id".'
                 - 'App\Structured\Movies\MovieFilter'
+                - 'App\Structured\Movies\Watchlist'
+            # suspends the calls of these tools until the user approves them, see App\Conversation\Conversations::decide()
+            require_approval: ['add_to_watchlist']
         youtube_research:
             platform: 'ai.platform.openai'
             model: 'gpt-6-luna'

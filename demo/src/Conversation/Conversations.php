@@ -58,7 +58,7 @@ final class Conversations
     {
         $messages = $this->load($chat);
 
-        return [] !== $messages->getMessages() && !self::isAnswered($messages);
+        return [] !== $messages->getMessages() && !self::isAnswered($messages) && [] === $messages->getSuspendedToolCalls();
     }
 
     /**
@@ -69,6 +69,27 @@ final class Conversations
         $last = array_last($messages->getMessages());
 
         return $last instanceof AssistantMessage && !$last->hasToolCalls();
+    }
+
+    /**
+     * Stores the decision on a suspended tool call, and hands the reply to the worker once every call is decided.
+     */
+    public function decide(string $chat, string $toolCallId, bool $approve): void
+    {
+        $messages = $this->load($chat);
+        $toolCall = $messages->getToolCall($toolCallId);
+
+        // decided already, e.g. by a second click
+        if (null === $toolCall || !$toolCall->isSuspended()) {
+            return;
+        }
+
+        $messages = $messages->withToolCall($approve ? $toolCall->approve() : $toolCall->reject('The user rejected the tool call.'));
+        $this->messageStore->save($messages);
+
+        if ([] === $messages->getSuspendedToolCalls()) {
+            $this->bus->dispatch(new Reply($chat, $messages->getId()->toRfc4122(), $this->getTopic($chat)));
+        }
     }
 
     /**

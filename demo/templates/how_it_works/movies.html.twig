@@ -4,12 +4,15 @@
 
 {% block what %}
     <p>An agent searches a movie collection with three tools. It answers with a <code>MovieAnswer</code> object: a short text and the movies behind it, each with the reason it fits.</p>
+    <p>Ask it to put a movie on your watchlist: the agent suspends that tool call and waits until you approve or reject it.</p>
 {% endblock %}
 
 {% block parts %}
     <dt>movie_search</dt><dd>Similarity search for titles, themes and moods. A Doctrine store keeps the vectors in the movie entities</dd>
     <dt>App\Structured\Movies\MovieFilter</dt><dd>The tools <code>search_by_director</code> and <code>search_by_actor</code>. They return exact matches, or none</dd>
     <dt>'response_format' => MovieAnswer::class</dt><dd>The answer in markdown, and the movies with the ID the tool returned and a reason</dd>
+    <dt>App\Structured\Movies\Watchlist</dt><dd>The tool <code>add_to_watchlist</code>. <code>require_approval</code> suspends its calls</dd>
+    <dt>App\Conversation\Conversations::decide()</dt><dd>Approves or rejects a suspended call in the stored conversation, and hands the reply back to the worker once every call is decided</dd>
     <dt>App\Structured\Movies\Responder</dt><dd>Publishes the commentary, the tool calls and the partial objects while the agent runs</dd>
 {% endblock %}
 
@@ -21,7 +24,9 @@
     tools:
         - service: 'app.movies.similarity_search'
           name: 'movie_search'
-        - 'App\Structured\Movies\MovieFilter'</code></pre>
+        - 'App\Structured\Movies\MovieFilter'
+        - 'App\Structured\Movies\Watchlist'
+    require_approval: ['add_to_watchlist']</code></pre>
 <pre class="drawer-code"><span>src/Structured/Movies/Responder.php</span><code>$execution = $this->agent->call($turn->messages, [
     'stream' => true,
     'response_format' => MovieAnswer::class,
@@ -30,6 +35,7 @@
 
 {% block docs %}
     {{ include('how_it_works/_doc.html.twig', { label: 'Platform: structured output', path: 'components/platform.rst' }) }}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Agent: suspending tool calls', path: 'components/agent.rst' }) }}
     {{ include('how_it_works/_doc.html.twig', { label: 'Store: retrieval', path: 'components/store.rst' }) }}
     {{ include('how_it_works/_doc.html.twig', { label: 'Store: Doctrine', path: 'components/store/doctrine.rst' }) }}
 {% endblock %}
