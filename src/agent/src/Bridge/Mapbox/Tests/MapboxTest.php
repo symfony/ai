@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Mapbox\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Mapbox\Mapbox;
+use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -135,7 +136,7 @@ final class MapboxTest extends TestCase
         ];
 
         $this->assertEquals($expected, $actual);
-        $this->assertSame('https://api.mapbox.com/search/geocode/v6/reverse?longitude=-73.985131&latitude=40.758895&access_token=test_token', $result->getRequestUrl());
+        $this->assertSame('https://api.mapbox.com/search/geocode/v6/reverse?longitude=-73.985131&latitude=40.758895&access_token=test_token&limit=1', $result->getRequestUrl());
     }
 
     public function testReverseGeocodeWithNoResults()
@@ -152,5 +153,29 @@ final class MapboxTest extends TestCase
         ];
 
         $this->assertEquals($expected, $actual);
+    }
+
+    public function testReverseGeocodeWithTypeAndLimit()
+    {
+        $result = JsonMockResponse::fromFile(__DIR__.'/Fixtures/reverse-geocode.json');
+        $httpClient = new MockHttpClient($result);
+
+        $mapbox = new Mapbox($httpClient, 'test_token');
+
+        $mapbox->reverseGeocode(-73.985131, 40.758895, 3, 'address');
+
+        $this->assertSame('https://api.mapbox.com/search/geocode/v6/reverse?longitude=-73.985131&latitude=40.758895&access_token=test_token&limit=3&types=address', $result->getRequestUrl());
+    }
+
+    public function testReverseGeocodeWithLimitWithoutTypeThrows()
+    {
+        $httpClient = new MockHttpClient();
+
+        $mapbox = new Mapbox($httpClient, 'test_token');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('A "limit" greater than 1 requires a "type"');
+
+        $mapbox->reverseGeocode(-73.985131, 40.758895, 3);
     }
 }
