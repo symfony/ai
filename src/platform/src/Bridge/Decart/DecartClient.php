@@ -84,13 +84,19 @@ final class DecartClient implements ModelClientInterface
      */
     private function edit(Model $model, array|string $payload, array $options, array $httpOptions): RawResultInterface
     {
+        $file = \is_array($payload) ? ($payload['input_image']['file'] ?? $payload['input_video']['file'] ?? null) : null;
+
+        if (!\is_resource($file)) {
+            throw new InvalidArgumentException('The payload must contain an "input_image" or "input_video" array with a "file" resource, use an "Image" or a "Video" created with "fromFile()".');
+        }
+
         return new RawHttpResult($this->httpClient->request('POST', \sprintf('%s/generate/%s', $this->baseUrl, $model->getName()), [
             'headers' => [
                 'x-api-key' => $this->apiKey,
             ],
             'body' => [
                 'prompt' => $options['prompt'],
-                'data' => fopen($payload['input_image']['path'] ?? $payload['input_video']['path'], 'r'),
+                'data' => $file,
                 ...$options,
             ],
         ] + $httpOptions));

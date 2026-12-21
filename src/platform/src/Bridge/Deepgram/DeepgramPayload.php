@@ -101,6 +101,20 @@ final class DeepgramPayload
         return $path;
     }
 
+    /**
+     * @return resource|null
+     */
+    public function getAudioFile()
+    {
+        if (\is_string($this->payload)) {
+            return null;
+        }
+
+        $file = $this->payload['input_audio']['file'] ?? null;
+
+        return \is_resource($file) ? $file : null;
+    }
+
     public function getAudioBinary(): string
     {
         $audio = $this->getInputAudio();

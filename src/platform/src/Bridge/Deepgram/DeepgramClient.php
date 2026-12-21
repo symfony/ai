@@ -120,14 +120,6 @@ final class DeepgramClient implements ModelClientInterface
      */
     private function resolveAudioBody(DeepgramPayload $payload)
     {
-        $path = $payload->getAudioPath();
-        if (null !== $path && is_file($path) && is_readable($path)) {
-            $stream = fopen($path, 'r');
-            if (false !== $stream) {
-                return $stream;
-            }
-        }
-
-        return $payload->getAudioBinary();
+        return $payload->getAudioFile() ?? $payload->getAudioBinary();
     }
 }

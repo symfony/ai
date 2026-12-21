@@ -58,6 +58,19 @@ final class VeniceContractTest extends TestCase
         $this->assertArrayHasKey('path', $audioContent['input_audio']);
     }
 
+    public function testCreateKeepsAudioFromFileEncodableForCompletions()
+    {
+        $contract = VeniceContract::create();
+        $model = new Venice('venice-uncensored', [Capability::INPUT_MESSAGES, Capability::INPUT_AUDIO]);
+
+        $payload = $contract->createRequestPayload($model, new MessageBag(
+            Message::ofUser(Audio::fromFile(\dirname(__DIR__, 7).'/fixtures/audio.mp3')),
+        ));
+
+        $this->assertIsArray($payload);
+        $this->assertJson(json_encode($payload, \JSON_THROW_ON_ERROR));
+    }
+
     public function testCreateAcceptsAdditionalNormalizers()
     {
         $contract = VeniceContract::create([new PlatformContract\Normalizer\Message\Content\TextNormalizer()]);

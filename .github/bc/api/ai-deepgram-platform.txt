@@ -12,6 +12,7 @@ Symfony\AI\Platform\Bridge\Deepgram\DeepgramPayload: final class
 Symfony\AI\Platform\Bridge\Deepgram\DeepgramPayload::__construct(): public function __construct(array|string $payload)
 Symfony\AI\Platform\Bridge\Deepgram\DeepgramPayload::asTextToSpeechPayload(): public function asTextToSpeechPayload(): string
 Symfony\AI\Platform\Bridge\Deepgram\DeepgramPayload::getAudioBinary(): public function getAudioBinary(): string
+Symfony\AI\Platform\Bridge\Deepgram\DeepgramPayload::getAudioFile(): public function getAudioFile()
 Symfony\AI\Platform\Bridge\Deepgram\DeepgramPayload::getAudioMimeType(): public function getAudioMimeType(): string
 Symfony\AI\Platform\Bridge\Deepgram\DeepgramPayload::getAudioPath(): public function getAudioPath(): null|string
 Symfony\AI\Platform\Bridge\Deepgram\DeepgramPayload::getAudioUrl(): public function getAudioUrl(): string

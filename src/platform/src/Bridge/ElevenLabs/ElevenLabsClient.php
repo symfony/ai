@@ -18,6 +18,7 @@ use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
+use Symfony\Component\Mime\MimeTypes;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\Multipart\FormDataPart;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -71,12 +72,18 @@ final class ElevenLabsClient implements ModelClientInterface
             throw new InvalidArgumentException('Input audio is required for speech-to-text request.');
         }
 
-        if (!\is_array($payload['input_audio'])) {
-            throw new InvalidArgumentException('Input audio must be an array with a "path" key for speech-to-text request.');
+        if (!\is_array($payload['input_audio']) || !\is_resource($payload['input_audio']['file'] ?? null)) {
+            throw new InvalidArgumentException('Input audio must be an array with a "file" resource for speech-to-text request, use an "Audio" created with "Audio::fromFile()".');
         }
 
+        $file = $payload['input_audio']['file'];
+        $metadata = stream_get_meta_data($file);
+        $path = $metadata['uri'] ?? null;
+        // Named and typed like HttpClient does for a stream in a multipart body
+        $contentType = null !== $path && 'plainfile' === $metadata['wrapper_type'] ? MimeTypes::getDefault()->guessMimeType($path) : null;
+
         $fields = [
-            ['file' => DataPart::fromPath($payload['input_audio']['path'])],
+            ['file' => new DataPart($file, null !== $path ? basename($path) : null, $contentType ?? 'application/octet-stream')],
             ['model_id' => $model->getName()],
         ];
 

@@ -164,6 +164,31 @@ final class DeepgramClientTest extends TestCase
         $this->assertSame('raw-audio-bytes', $capturedBody);
     }
 
+    public function testSpeechToTextIgnoresPathInRawPayload()
+    {
+        $capturedBody = null;
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$capturedBody) {
+            $capturedBody = $options['body'] ?? null;
+
+            return new MockResponse('{"results":{"channels":[{"alternatives":[{"transcript":"hello"}]}]}}');
+        }, 'https://api.deepgram.com/v1/');
+
+        $client = new DeepgramClient($httpClient);
+        $client->request(
+            new Deepgram('nova-3', [Capability::SPEECH_TO_TEXT]),
+            [
+                'type' => 'input_audio',
+                'input_audio' => [
+                    'data' => base64_encode('raw-audio-bytes'),
+                    'path' => __DIR__.'/Fixtures/audio.mp3',
+                    'format' => 'mp3',
+                ],
+            ],
+        );
+
+        $this->assertSame('raw-audio-bytes', $capturedBody);
+    }
+
     public function testSpeechToTextWithUrlInput()
     {
         $capturedMethod = '';

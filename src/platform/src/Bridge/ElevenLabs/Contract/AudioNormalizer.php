@@ -37,6 +37,7 @@ final class AudioNormalizer implements NormalizerInterface
      * @return array{type: 'input_audio', input_audio: array{
      *     data: string,
      *     path: string|null,
+     *     file: resource|false|null,
      *     format: 'mp3'|'wav'|string,
      * }}
      */
@@ -47,6 +48,7 @@ final class AudioNormalizer implements NormalizerInterface
             'input_audio' => [
                 'data' => $data->asBase64(),
                 'path' => $data->asPath(),
+                'file' => null !== $data->asPath() ? $data->asResource() : null,
                 'format' => match ($data->getFormat()) {
                     'audio/mpeg' => 'mp3',
                     'audio/wav' => 'wav',

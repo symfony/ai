@@ -159,6 +159,23 @@ final class DecartClientTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testClientCannotEditWithPathInRawPayload()
+    {
+        $client = new DecartClient(new MockHttpClient(), 'my-api-key');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The payload must contain an "input_image" or "input_video" array with a "file" resource, use an "Image" or a "Video" created with "fromFile()".');
+        $client->request(new Decart('lucy-pro-i2i', [Capability::IMAGE_TO_IMAGE]), [
+            'type' => 'input_image',
+            'input_image' => [
+                'path' => \dirname(__DIR__, 6).'/fixtures/image.jpg',
+                'format' => 'jpg',
+            ],
+        ], [
+            'prompt' => 'foo',
+        ]);
+    }
+
     public function testHttpOptionsAreSentWithTheRequest()
     {
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {

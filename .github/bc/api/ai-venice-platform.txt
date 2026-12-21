@@ -42,6 +42,7 @@ Symfony\AI\Platform\Bridge\Venice\VenicePayload::asCompletionPayload(): public f
 Symfony\AI\Platform\Bridge\Venice\VenicePayload::asEmbeddingsPayload(): public function asEmbeddingsPayload(): string
 Symfony\AI\Platform\Bridge\Venice\VenicePayload::asImageEditPayload(): public function asImageEditPayload(array $options = [], bool $requirePrompt = false): array
 Symfony\AI\Platform\Bridge\Venice\VenicePayload::asImageGeneration(): public function asImageGeneration(): string
+Symfony\AI\Platform\Bridge\Venice\VenicePayload::asSpeechToTextFile(): public function asSpeechToTextFile()
 Symfony\AI\Platform\Bridge\Venice\VenicePayload::asSpeechToTextPayload(): public function asSpeechToTextPayload(): string
 Symfony\AI\Platform\Bridge\Venice\VenicePayload::asTextToSpeechPayload(): public function asTextToSpeechPayload(): string
 Symfony\AI\Platform\Bridge\Venice\VenicePayload::asUpscalePayload(): public function asUpscalePayload(): array

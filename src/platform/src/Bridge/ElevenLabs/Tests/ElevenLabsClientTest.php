@@ -68,6 +68,21 @@ final class ElevenLabsClientTest extends TestCase
         $client->request(new ElevenLabs('eleven_multilingual_v2', [Capability::SPEECH_TO_TEXT]), 'foo');
     }
 
+    public function testClientCannotPerformSpeechToTextRequestWithPathInRawPayload()
+    {
+        $client = new ElevenLabsClient(new MockHttpClient());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Input audio must be an array with a "file" resource for speech-to-text request, use an "Audio" created with "Audio::fromFile()".');
+        $client->request(new ElevenLabs('scribe_v1', [Capability::SPEECH_TO_TEXT]), [
+            'type' => 'input_audio',
+            'input_audio' => [
+                'path' => \dirname(__DIR__, 6).'/fixtures/audio.mp3',
+                'format' => 'mp3',
+            ],
+        ]);
+    }
+
     public function testClientCanPerformSpeechToTextRequest()
     {
         $httpClient = new MockHttpClient(function (string $method, string $url): JsonMockResponse {
@@ -141,6 +156,7 @@ final class ElevenLabsClientTest extends TestCase
             $this->assertStringContainsString("timestamps_granularity\"\r\n\r\nword\r\n", $body);
             $this->assertStringContainsString('Content-Disposition: form-data; name="additional_formats"', $body);
             $this->assertStringContainsString('{"format":"srt","include_timestamps":true}', $body);
+            $this->assertMatchesRegularExpression('{Content-Type: audio/mpeg\r\n(?:[^\r\n]+\r\n)*Content-Disposition: form-data; name="?file"?; filename="?audio\.mp3"?\r\n}', $body);
 
             return new JsonMockResponse([
                 'text' => 'foo',

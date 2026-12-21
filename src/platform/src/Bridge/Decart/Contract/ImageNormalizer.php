@@ -25,6 +25,7 @@ final class ImageNormalizer implements NormalizerInterface
      * @return array{type: 'input_image', input_image: array{
      *     data: string,
      *     path: string,
+     *     file: resource|false|null,
      *     format: 'jpg'|'png'|string,
      * }}
      */
@@ -35,6 +36,7 @@ final class ImageNormalizer implements NormalizerInterface
             'input_image' => [
                 'data' => $data->asBase64(),
                 'path' => $data->asPath(),
+                'file' => null !== $data->asPath() ? $data->asResource() : null,
                 'format' => match ($data->getFormat()) {
                     'image/jpeg' => 'jpg',
                     'image/png' => 'png',
