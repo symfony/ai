@@ -45,6 +45,7 @@ final class Agent implements AgentInterface
      * @param non-empty-string|Model     $model
      * @param bool                       $includeSources   exposes the sources collected during tool calling as `sources` result metadata
      * @param MessageStoreInterface|null $messageStore     continues the conversation stored under the id of the given messages and saves its progress
+     * @param string[]                   $examples         example prompts showing what the agent can handle
      */
     public function __construct(
         PlatformInterface $platform,
@@ -59,6 +60,8 @@ final class Agent implements AgentInterface
         ?EventDispatcherInterface $eventDispatcher = null,
         ToolResultConverter $toolResultConverter = new ToolResultConverter(),
         private readonly ?MessageStoreInterface $messageStore = null,
+        private readonly ?string $description = null,
+        private readonly array $examples = [],
     ) {
         if (null === $toolExecutor && $toolbox instanceof ToolboxInterface) {
             $toolExecutor = new SequentialToolExecutor($toolbox);
@@ -86,6 +89,19 @@ final class Agent implements AgentInterface
     public function getName(): string
     {
         return $this->name;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getExamples(): array
+    {
+        return $this->examples;
     }
 
     /**

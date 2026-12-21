@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * [BC BREAK] Add `AgentInterface::getDescription()` and `AgentInterface::getExamples()`, configured on `Agent`, `MockAgent` and `MultiAgent`, forwarded by `TraceableAgent` and `SpeechAgent`, and included in the `MultiAgent` orchestrator's agent selection prompt
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the default denormalizer of `ToolCallArgumentResolver`
  * Allow the `#[AsTool]` attribute on public methods, making the tool call the method it is placed on
  * [BC BREAK] Accept a `Symfony\AI\Platform\Model` instance as model of `Agent`, `Input`, `Output` and as `model` option of `ModelOverrideInputProcessor`, widening the return type of their `getModel()` methods to `string|Model`

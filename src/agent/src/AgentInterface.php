@@ -38,4 +38,16 @@ interface AgentInterface
      * Get the agent's name, which can be used for debugging or multi-agent configuration.
      */
     public function getName(): string;
+
+    /**
+     * Get a description of what the agent can handle, for routing and user interfaces.
+     */
+    public function getDescription(): ?string;
+
+    /**
+     * Get example prompts that show what the agent can handle.
+     *
+     * @return string[]
+     */
+    public function getExamples(): array;
 }

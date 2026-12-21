@@ -434,4 +434,22 @@ final class MockAgentTest extends TestCase
 
         $this->assertSame('custom', $agent->getName());
     }
+
+    public function testGetDescriptionAndExamplesReturnProvidedValues()
+    {
+        $examples = ['How do I return an item?'];
+
+        $agent = new MockAgent([], 'support', 'Handles support requests.', $examples);
+
+        $this->assertSame('Handles support requests.', $agent->getDescription());
+        $this->assertSame($examples, $agent->getExamples());
+    }
+
+    public function testGetDescriptionAndExamplesReturnDefaults()
+    {
+        $agent = new MockAgent();
+
+        $this->assertNull($agent->getDescription());
+        $this->assertSame([], $agent->getExamples());
+    }
 }

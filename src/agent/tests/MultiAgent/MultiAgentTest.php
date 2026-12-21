@@ -14,11 +14,13 @@ namespace Symfony\AI\Agent\Tests\MultiAgent;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Execution;
+use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\MockAgent;
@@ -34,6 +36,7 @@ use Symfony\AI\Platform\Message\SystemMessage;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
+use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
@@ -76,6 +79,19 @@ class MultiAgentTest extends TestCase
         $multiAgent = new MultiAgent($orchestrator, [$handoff], $fallback);
 
         $this->assertSame('multi-agent', $multiAgent->getName());
+    }
+
+    public function testGetDescriptionAndExamples()
+    {
+        $orchestrator = new MockAgent([], 'orchestrator');
+        $fallback = new MockAgent([], 'fallback');
+        $handoff = new Handoff(new MockAgent([], 'technical'), ['technical']);
+        $examples = ['How do I fix this bug?'];
+
+        $multiAgent = new MultiAgent($orchestrator, [$handoff], $fallback, 'multi-agent', new NullLogger(), 'Routes requests to specialists.', $examples);
+
+        $this->assertSame('Routes requests to specialists.', $multiAgent->getDescription());
+        $this->assertSame($examples, $multiAgent->getExamples());
     }
 
     public function testCallThrowsExceptionWhenNoUserMessage()
@@ -409,6 +425,69 @@ class MultiAgentTest extends TestCase
         $multiAgent->call($messages)->getResult();
     }
 
+    public function testSelectionPromptIncludesAgentDescriptionsAndExamples()
+    {
+        $decision = new Decision('', 'No specific agent matches');
+        $orchestrator = new class(new ObjectResult($decision)) implements AgentInterface {
+            public ?string $prompt = null;
+
+            public function __construct(private ResultInterface $result)
+            {
+            }
+
+            public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
+            {
+                $this->prompt = $input instanceof MessageBag ? $input->getUserMessage()?->asText() : null;
+
+                return new Execution(function (): \Generator {
+                    yield new ResultUpdate($this->result);
+                });
+            }
+
+            public function getName(): string
+            {
+                return 'orchestrator';
+            }
+
+            public function getDescription(): ?string
+            {
+                return null;
+            }
+
+            public function getExamples(): array
+            {
+                return [];
+            }
+        };
+
+        $technical = $this->describedAgent(
+            'technical',
+            'Helps with technical problems such as bugs and coding.',
+            ['How do I fix this bug?', 'Can you review my code?'],
+            new TextResult('Technical response'),
+        );
+        $fallback = $this->describedAgent(
+            'general-fallback',
+            'Answers general questions.',
+            ['Tell me a joke.'],
+            new TextResult('Fallback response'),
+        );
+
+        $multiAgent = new MultiAgent($orchestrator, [new Handoff($technical, ['technical', 'coding'])], $fallback);
+
+        $result = $multiAgent->call(new MessageBag(Message::ofUser('Question')))->getResult();
+
+        $this->assertSame('Fallback response', $result->getContent());
+        $this->assertStringContainsString(
+            '- technical: Helps with technical problems such as bugs and coding. (technical, coding) Examples: "How do I fix this bug?", "Can you review my code?"',
+            $orchestrator->prompt,
+        );
+        $this->assertStringContainsString(
+            '- general-fallback: Answers general questions. (fallback agent for general/unmatched queries) Examples: "Tell me a joke."',
+            $orchestrator->prompt,
+        );
+    }
+
     public function testCancelPropagatesToTheOrchestratorExecution()
     {
         $response = $this->createMock(ResponseInterface::class);
@@ -576,5 +655,46 @@ class MultiAgentTest extends TestCase
         return new Execution(static function () use ($result): \Generator {
             yield new ResultUpdate($result);
         });
+    }
+
+    /**
+     * @param string[] $examples
+     */
+    private function describedAgent(string $name, ?string $description, array $examples, ResultInterface $result): AgentInterface
+    {
+        return new class($name, $description, $examples, $result) implements AgentInterface {
+            /**
+             * @param string[] $examples
+             */
+            public function __construct(
+                private string $name,
+                private ?string $description,
+                private array $examples,
+                private ResultInterface $result,
+            ) {
+            }
+
+            public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
+            {
+                return new Execution(function (): \Generator {
+                    yield new ResultUpdate($this->result);
+                });
+            }
+
+            public function getName(): string
+            {
+                return $this->name;
+            }
+
+            public function getDescription(): ?string
+            {
+                return $this->description;
+            }
+
+            public function getExamples(): array
+            {
+                return $this->examples;
+            }
+        };
     }
 }

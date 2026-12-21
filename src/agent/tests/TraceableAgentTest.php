@@ -62,6 +62,18 @@ final class TraceableAgentTest extends TestCase
         ], $traceableAgent->getCalls());
     }
 
+    public function testGetDescriptionAndExamplesDelegateToInnerAgent()
+    {
+        $agent = $this->createStub(AgentInterface::class);
+        $agent->method('getDescription')->willReturn('Handles support requests.');
+        $agent->method('getExamples')->willReturn(['How do I return an item?']);
+
+        $traceableAgent = new TraceableAgent($agent);
+
+        $this->assertSame('Handles support requests.', $traceableAgent->getDescription());
+        $this->assertSame(['How do I return an item?'], $traceableAgent->getExamples());
+    }
+
     public function testExecutionIsReturnedAsIsWithoutStopwatch()
     {
         $execution = new Execution(static function (): \Generator {

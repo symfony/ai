@@ -68,6 +68,31 @@ Options
 As with the Platform component, you can pass options to the agent when running it. These options configure the agent's
 behavior, for example available tools to execute, or are forwarded to the underlying platform and model.
 
+Agent Metadata
+--------------
+
+An agent can carry a description and example prompts to tell routers and user interfaces what it handles. Both are
+available through :class:`Symfony\\AI\\Agent\\AgentInterface`, forwarded by decorators like
+:class:`Symfony\\AI\\Agent\\TraceableAgent` and :class:`Symfony\\AI\\Agent\\SpeechAgent`, and included in the
+:class:`Symfony\\AI\\Agent\\MultiAgent\\MultiAgent` orchestrator's selection prompt::
+
+    use Symfony\AI\Agent\Agent;
+
+    $technical = new Agent(
+        $platform,
+        $model,
+        description: 'Helps with technical problems such as bugs and coding.',
+        examples: [
+            'How do I fix this bug?',
+            'Can you review my code?',
+        ],
+    );
+
+    $technical->getDescription(); // 'Helps with technical problems such as bugs and coding.'
+    $technical->getExamples();    // ['How do I fix this bug?', 'Can you review my code?']
+
+The default description is ``null`` and the default examples are an empty array.
+
 Execution
 ---------
 

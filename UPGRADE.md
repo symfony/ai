@@ -4,6 +4,25 @@ UPGRADE FROM 0.15 to 1.0
 Agent
 -----
 
+ * `AgentInterface` has new `getDescription()` and `getExamples()` methods, so the description and example prompts of
+   an agent can be read through decorators like `TraceableAgent` and included in routing prompts. Custom
+   implementations of `AgentInterface` must add them and return the metadata of the agent they wrap:
+
+   ```diff
+   +public function getDescription(): ?string
+   +{
+   +    return $this->agent->getDescription();
+   +}
+   +
+   +/**
+   + * @return string[]
+   + */
+   +public function getExamples(): array
+   +{
+   +    return $this->agent->getExamples();
+   +}
+   ```
+
  * `ToolCallArgumentResolver` honors the Serializer's `#[SerializedName]` attribute by default, so a DTO argument is
    mapped from the serialized name, which the generated tool schema uses as well. A property with `#[SerializedPath]`
    is nested under that path, and a constructor argument with `#[Ignore]` needs a default value.

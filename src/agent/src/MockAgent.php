@@ -54,10 +54,13 @@ final class MockAgent implements AgentInterface
 
     /**
      * @param array<string, string|MockResponse|StreamResult|\Closure> $responses Predefined responses for specific inputs
+     * @param string[]                                                 $examples  example prompts showing what the agent can handle
      */
     public function __construct(
         array $responses = [],
         private string $name = 'mock',
+        private ?string $description = null,
+        private array $examples = [],
     ) {
         $this->responses = $responses;
     }
@@ -271,6 +274,19 @@ final class MockAgent implements AgentInterface
     public function getName(): string
     {
         return $this->name;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getExamples(): array
+    {
+        return $this->examples;
     }
 
     private function extractText(MessageBag $messages): string

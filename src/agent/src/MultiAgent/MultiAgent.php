@@ -44,6 +44,7 @@ final class MultiAgent implements AgentInterface
      * @param AgentInterface   $fallback     Fallback agent when no handoff conditions match
      * @param non-empty-string $name         Name of the multi-agent
      * @param LoggerInterface  $logger       Logger for debugging handoff decisions
+     * @param string[]         $examples     example prompts showing what the multi-agent can handle
      */
     public function __construct(
         private AgentInterface $orchestrator,
@@ -51,6 +52,8 @@ final class MultiAgent implements AgentInterface
         private AgentInterface $fallback,
         private string $name = 'multi-agent',
         private LoggerInterface $logger = new NullLogger(),
+        private ?string $description = null,
+        private array $examples = [],
     ) {
         if ([] === $handoffs) {
             throw new InvalidArgumentException('MultiAgent requires at least 1 handoff.');
@@ -63,6 +66,19 @@ final class MultiAgent implements AgentInterface
     public function getName(): string
     {
         return $this->name;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getExamples(): array
+    {
+        return $this->examples;
     }
 
     /**
@@ -232,13 +248,12 @@ final class MultiAgent implements AgentInterface
         $agentNames = [];
 
         foreach ($this->handoffs as $handoff) {
-            $triggers = implode(', ', $handoff->getWhen());
-            $agentName = $handoff->getTo()->getName();
-            $agentDescriptions[] = "- {$agentName}: {$triggers}";
-            $agentNames[] = $agentName;
+            $agent = $handoff->getTo();
+            $agentDescriptions[] = $this->describeAgent($agent, implode(', ', $handoff->getWhen()));
+            $agentNames[] = $agent->getName();
         }
 
-        $agentDescriptions[] = "- {$this->fallback->getName()}: fallback agent for general/unmatched queries";
+        $agentDescriptions[] = $this->describeAgent($this->fallback, 'fallback agent for general/unmatched queries');
         $agentNames[] = $this->fallback->getName();
 
         $agentList = implode("\n", $agentDescriptions);
@@ -259,5 +274,24 @@ final class MultiAgent implements AgentInterface
 
             Provide your selection and explain your reasoning.
             PROMPT;
+    }
+
+    private function describeAgent(AgentInterface $agent, string $capabilities): string
+    {
+        $description = $agent->getDescription();
+        $line = "- {$agent->getName()}: ";
+
+        if (null !== $description && '' !== $description) {
+            $line .= $description.' ('.$capabilities.')';
+        } else {
+            $line .= $capabilities;
+        }
+
+        $examples = $agent->getExamples();
+        if ([] !== $examples) {
+            $line .= ' Examples: '.implode(', ', array_map(static fn (string $example): string => '"'.$example.'"', $examples));
+        }
+
+        return $line;
     }
 }

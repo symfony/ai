@@ -378,6 +378,26 @@ You can also define models for the vectorizer this way:
             embeddings:
                 model: 'text-embedding-3-small?dimensions=512&encoding_format=float'
 
+Agent Metadata
+~~~~~~~~~~~~~~
+
+Agents can declare a ``description`` and ``examples`` to help routers and user interfaces understand what they
+handle. The metadata is available through
+:class:`Symfony\\AI\\Agent\\AgentInterface` and included in the selection prompt of
+:class:`Symfony\\AI\\Agent\\MultiAgent\\MultiAgent`:
+
+.. code-block:: yaml
+
+    ai:
+        agent:
+            technical:
+                model: 'gpt-4o-mini'
+                prompt: 'You are a technical support specialist.'
+                description: 'Helps with technical problems such as bugs and coding.'
+                examples:
+                    - 'How do I fix this bug?'
+                    - 'Can you review my code?'
+
 .. _ai-bundle-model-catalog:
 
 Configuring the Model Catalog

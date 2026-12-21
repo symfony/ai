@@ -1585,6 +1585,8 @@ final class AiBundle extends AbstractBundle
                 null,
                 new Definition(ToolResultConverter::class),
                 null,
+                $config['description'],
+                $config['examples'],
             ]);
 
         // TOOLBOX
