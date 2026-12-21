@@ -302,6 +302,20 @@ final class SpeechAgentTest extends TestCase
         $this->assertSame('It is sunny', $result->getMetadata()->get('text'));
     }
 
+    public function testGetModelDelegatesToInnerAgent()
+    {
+        $innerAgent = $this->createMock(AgentInterface::class);
+        $innerAgent->expects($this->once())
+            ->method('getModel')
+            ->willReturn('gpt-4o');
+
+        $platform = $this->createMock(PlatformInterface::class);
+
+        $agent = new SpeechAgent($innerAgent, new SpeechConfiguration(), $platform, $platform);
+
+        $this->assertSame('gpt-4o', $agent->getModel());
+    }
+
     public function testGetNameDelegatesToInnerAgent()
     {
         $innerAgent = $this->createMock(AgentInterface::class);

@@ -27,6 +27,7 @@ use Symfony\AI\Agent\MultiAgent\Handoff\Decision;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
+use Symfony\AI\Platform\Model;
 
 /**
  * A multi-agent system that coordinates multiple specialized agents.
@@ -55,6 +56,11 @@ final class MultiAgent implements AgentInterface
         if ([] === $handoffs) {
             throw new InvalidArgumentException('MultiAgent requires at least 1 handoff.');
         }
+    }
+
+    public function getModel(): string|Model|null
+    {
+        return null;
     }
 
     /**

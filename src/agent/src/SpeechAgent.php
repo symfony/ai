@@ -24,6 +24,7 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Message\UserMessage;
+use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ResultInterface;
@@ -96,6 +97,11 @@ final class SpeechAgent implements AgentInterface
             // the messages keep the answer as text
             yield new ResultUpdate($speechResult->getResult(), $agentMessages);
         }, cancellation: $cancellation);
+    }
+
+    public function getModel(): string|Model|null
+    {
+        return $this->agent->getModel();
     }
 
     public function getName(): string

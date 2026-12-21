@@ -17,6 +17,7 @@ use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
+use Symfony\AI\Platform\Model;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\Stopwatch\Stopwatch;
@@ -101,6 +102,11 @@ final class TraceableAgent implements AgentInterface, ResetInterface
                 }
             }
         }, $execution->isStreamed(), $cancellation);
+    }
+
+    public function getModel(): string|Model|null
+    {
+        return $this->agent->getModel();
     }
 
     public function getName(): string

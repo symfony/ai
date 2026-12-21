@@ -19,6 +19,7 @@ use Symfony\AI\Agent\Execution\Update\Result;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\UserMessage;
+use Symfony\AI\Platform\Model;
 use Symfony\Component\Uid\UuidV7;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
@@ -73,6 +74,11 @@ trait TurnTrait
                 }
 
                 return new Execution($this->factory, $options['stream'] ?? false);
+            }
+
+            public function getModel(): string|Model|null
+            {
+                return null;
             }
 
             public function getName(): string

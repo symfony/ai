@@ -56,6 +56,13 @@ class MultiAgentTest extends TestCase
         new MultiAgent($orchestrator, [], $fallback);
     }
 
+    public function testGetModelReturnsNull()
+    {
+        $multiAgent = new MultiAgent(new MockAgent([], 'orchestrator'), [new Handoff(new MockAgent([], 'technical'), ['technical'])], new MockAgent([], 'fallback'));
+
+        $this->assertNull($multiAgent->getModel());
+    }
+
     public function testGetName()
     {
         $orchestrator = new MockAgent([], 'orchestrator');

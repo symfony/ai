@@ -421,6 +421,11 @@ final class MockAgentTest extends TestCase
         $this->assertSame('Tracked: tracked', $calls[0]['response']);
     }
 
+    public function testGetModelReturnsNull()
+    {
+        $this->assertNull((new MockAgent())->getModel());
+    }
+
     public function testGetNameReturnsDefaultName()
     {
         $agent = new MockAgent();

@@ -62,6 +62,14 @@ final class TraceableAgentTest extends TestCase
         ], $traceableAgent->getCalls());
     }
 
+    public function testGetModelDelegatesToInnerAgent()
+    {
+        $agent = $this->createStub(AgentInterface::class);
+        $agent->method('getModel')->willReturn('gpt-4o');
+
+        $this->assertSame('gpt-4o', (new TraceableAgent($agent))->getModel());
+    }
+
     public function testExecutionIsReturnedAsIsWithoutStopwatch()
     {
         $execution = new Execution(static function (): \Generator {

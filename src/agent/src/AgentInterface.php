@@ -15,6 +15,7 @@ use Symfony\AI\Agent\Exception\ExceptionInterface;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
+use Symfony\AI\Platform\Model;
 
 /**
  * @author Denis Zunke <denis.zunke@gmail.com>
@@ -33,6 +34,15 @@ interface AgentInterface
      * @throws ExceptionInterface When the agent encounters an error (e.g., unsupported model capabilities, invalid arguments, network failures, or processor errors)
      */
     public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface;
+
+    /**
+     * The model the agent answers with, or null when it has none of its own, like an agent that routes to others.
+     *
+     * Decorators return the model of the agent they wrap.
+     *
+     * @return non-empty-string|Model|null
+     */
+    public function getModel(): string|Model|null;
 
     /**
      * Get the agent's name, which can be used for debugging or multi-agent configuration.

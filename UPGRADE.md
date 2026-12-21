@@ -54,6 +54,19 @@ Agent
    +public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
    ```
 
+ * `AgentInterface` has a new `getModel()` method, so the model of an agent can be read through decorators like
+   `TraceableAgent`. Custom implementations of `AgentInterface` must add it. Return the model of the agent you wrap,
+   or `null` when the agent has no model of its own:
+
+   ```diff
+   +use Symfony\AI\Platform\Model;
+
+   +public function getModel(): string|Model|null
+   +{
+   +    return $this->agent->getModel();
+   +}
+   ```
+
  * The agent no longer changes the `MessageBag` it is called with. The system prompt, memory and the messages of
    the tool loop stay out of it, so add the answer to your own bag:
 

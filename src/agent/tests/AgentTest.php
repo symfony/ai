@@ -554,6 +554,13 @@ final class AgentTest extends TestCase
         $execution->getMessages();
     }
 
+    public function testGetModelReturnsTheModel()
+    {
+        $agent = new Agent($this->createMock(PlatformInterface::class), 'gpt-4o');
+
+        $this->assertSame('gpt-4o', $agent->getModel());
+    }
+
     public function testGetNameReturnsDefaultName()
     {
         $platform = $this->createMock(PlatformInterface::class);
