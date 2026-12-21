@@ -94,6 +94,8 @@ final class ClearCacheCommandTest extends TestCase
         symlink($this->tempDir.'/outside/file.txt', $this->tempDir.'/cache/sessions/file-link');
         symlink($this->tempDir.'/outside/directory', $this->tempDir.'/cache/directory-link');
         symlink($this->tempDir.'/outside/empty', $this->tempDir.'/cache/empty-directory-link');
+        symlink($this->tempDir.'/outside/missing', $this->tempDir.'/cache/dangling-link');
+        symlink($this->tempDir.'/outside/missing', $this->tempDir.'/cache/sessions/dangling-link');
 
         $tester = new CommandTester(new ClearCacheCommand($this->tempDir.'/cache'));
         $tester->execute([]);

@@ -90,14 +90,14 @@ class ClearCacheCommand extends Command
             ++$count;
         }
 
-        // Clean up empty subdirectories
-        $dirFinder = new Finder();
-        $dirFinder->directories()->in($cacheDir);
-        foreach (array_reverse(iterator_to_array($dirFinder)) as $dir) {
-            if ($dir->isLink()) {
-                unlink($dir->getPathname());
-            } else {
-                @rmdir($dir->getPathname());
+        // Clean up the links to directories, the dangling links and the empty subdirectories
+        $entryFinder = new Finder();
+        $entryFinder->in($cacheDir);
+        foreach (array_reverse(iterator_to_array($entryFinder)) as $entry) {
+            if ($entry->isLink()) {
+                unlink($entry->getPathname());
+            } elseif ($entry->isDir()) {
+                @rmdir($entry->getPathname());
             }
         }
 
