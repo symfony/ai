@@ -135,6 +135,7 @@ final class MapboxTest extends TestCase
         ];
 
         $this->assertEquals($expected, $actual);
+        $this->assertSame('https://api.mapbox.com/search/geocode/v6/reverse?longitude=-73.985131&latitude=40.758895&access_token=test_token', $result->getRequestUrl());
     }
 
     public function testReverseGeocodeWithNoResults()

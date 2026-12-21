@@ -86,7 +86,6 @@ final class Mapbox
     /**
      * @param float $longitude The longitude coordinate
      * @param float $latitude  The latitude coordinate
-     * @param int   $limit     Maximum number of results to return (1-5)
      *
      * @return array{
      *     results: array<array{
@@ -98,18 +97,13 @@ final class Mapbox
      *     count: int
      * }
      */
-    public function reverseGeocode(
-        float $longitude,
-        float $latitude,
-        #[Schema(minimum: 1, maximum: 5)]
-        int $limit = 1,
-    ): array {
+    public function reverseGeocode(float $longitude, float $latitude): array
+    {
         $response = $this->httpClient->request('GET', 'https://api.mapbox.com/search/geocode/v6/reverse', [
             'query' => [
                 'longitude' => $longitude,
                 'latitude' => $latitude,
                 'access_token' => $this->accessToken,
-                'limit' => $limit,
             ],
         ]);
 
