@@ -169,7 +169,7 @@ HELP
         if ('pretty' === $format) {
             $io->title(\sprintf('Executing Tool: %s', $toolName));
             if (null !== $tool->description) {
-                $io->text($tool->description);
+                $io->text(ConsoleText::toPlainText($tool->description));
             }
             $io->newLine();
         }
@@ -179,17 +179,17 @@ HELP
         } catch (InvalidArgumentException $e) {
             // A wrong or missing parameter name is a guess the caller can correct right away;
             // point at the command that shows the full schema instead of leaving it a guess.
-            $io->error(\sprintf('Error: %s', $e->getMessage()));
+            $io->error(\sprintf('Error: %s', ConsoleText::stripControlCharacters($e->getMessage())));
             $io->note(\sprintf('Use "%s tools:inspect %s" to see this tool\'s parameters.', $_SERVER['PHP_SELF'] ?? 'vendor/bin/mate', $toolName));
             if ($verbose) {
-                $io->text($e->getTraceAsString());
+                $io->text(ConsoleText::toPlainText($e->getTraceAsString()));
             }
 
             return Command::FAILURE;
         } catch (\Throwable $e) {
-            $io->error(\sprintf('Error: %s', $e->getMessage()));
+            $io->error(\sprintf('Error: %s', ConsoleText::stripControlCharacters($e->getMessage())));
             if ($verbose) {
-                $io->text($e->getTraceAsString());
+                $io->text(ConsoleText::toPlainText($e->getTraceAsString()));
             }
 
             return Command::FAILURE;
@@ -200,9 +200,9 @@ HELP
         }
 
         if ('json' === $format) {
-            $output->writeln(json_encode($result, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES));
+            $output->writeln(json_encode($result, \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES), OutputInterface::OUTPUT_RAW);
         } elseif ('toon' === $format) {
-            $output->writeln(Toon::encode($result));
+            $output->writeln(Toon::encode($result), OutputInterface::OUTPUT_RAW);
         } elseif ($this->isTooLargeToRenderPretty($result)) {
             $this->renderJsonFallback($result, $io, $output);
         } else {

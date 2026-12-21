@@ -287,6 +287,75 @@ final class ToolsCallBatchCommandTest extends TestCase
         $this->assertMatchesRegularExpression('/^ tags: \["x","y"\]$/m', $output);
     }
 
+    public function testPrettyFormatPrintsTheResultsAsPlainText()
+    {
+        $tester = new CommandTester($this->createCommand());
+
+        $tester->execute([
+            '--json' => json_encode([
+                ['tool' => 'sample-tags', 'params' => ['sku' => "<error>A-1</error>\e[2J"]],
+                ['resource' => 'sample://log'],
+            ]),
+        ], ['decorated' => true]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+
+        // without the style of the sections and the keys
+        $display = preg_replace('/\e\[[0-9;]*m/', '', $tester->getDisplay());
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $display);
+        $this->assertMatchesRegularExpression('/^ sku: <error>A-1<\/error>\[2J$/m', $display);
+        $this->assertStringContainsString(" Upload of <error>invoice</error>]52;c;aGVsbG8= failed[2J\nin C:\\<tmp>\tdone", $display);
+    }
+
+    public function testPrettyFormatPrintsTheErrorsWithoutControlCharacters()
+    {
+        $tester = new CommandTester($this->createCommand());
+
+        $tester->execute([
+            '--json' => json_encode([
+                ['tool' => 'sample-throw', 'params' => ['message' => "Upload of <error>invoice</error>\e]52;c;aGk=\x07 failed\e[2J"]],
+                ['resource' => 'sample://broken'],
+            ]),
+        ], ['decorated' => true]);
+
+        $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+
+        // without the style and the padding of the sections and the errors
+        $display = preg_replace('/\e\[[0-9;]*[CmX]/', '', $tester->getDisplay());
+
+        $this->assertDoesNotMatchRegularExpression('/[\x00-\x08\x0B-\x1F\x7F]/', $display);
+        $this->assertStringContainsString('[ERROR] Upload of <error>invoice</error>]52;c;aGk= failed[2J', $display);
+        $this->assertStringContainsString('[ERROR] Upload of <error>invoice</error>]52;c;aGVsbG8= failed[2J', $display);
+    }
+
+    public function testJsonFormatKeepsTheErrorsUnchanged()
+    {
+        $message = "Upload of <error>invoice</error>\e]52;c;aGk=\x07 failed\e[2J";
+        $tester = new CommandTester($this->createCommand());
+
+        $tester->execute([
+            '--json' => json_encode([['tool' => 'sample-throw', 'params' => ['message' => $message]]]),
+            '--format' => 'json',
+        ]);
+
+        $results = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        $this->assertSame($message, $results[0]['error']);
+    }
+
+    public function testJsonFormatKeepsTheResultsUnchanged()
+    {
+        $tester = new CommandTester($this->createCommand());
+
+        $tester->execute([
+            '--json' => json_encode([['resource' => 'sample://log']]),
+            '--format' => 'json',
+        ]);
+
+        $results = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        $this->assertSame((new SampleResources())->getLog(), $results[0]['result']);
+    }
+
     public function testPrettyFormatFallsBackToJsonForAnOversizedResult()
     {
         $tester = new CommandTester($this->createCommand());

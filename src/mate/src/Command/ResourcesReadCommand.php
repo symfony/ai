@@ -105,9 +105,9 @@ HELP
 
             return Command::FAILURE;
         } catch (\Throwable $e) {
-            $io->error(\sprintf('Error: %s', $e->getMessage()));
+            $io->error(\sprintf('Error: %s', ConsoleText::stripControlCharacters($e->getMessage())));
             if ($verbose) {
-                $io->text($e->getTraceAsString());
+                $io->text(ConsoleText::toPlainText($e->getTraceAsString()));
             }
 
             return Command::FAILURE;
@@ -116,23 +116,23 @@ HELP
         $contents = $result['contents'];
 
         if ('json' === $format) {
-            $output->writeln(json_encode($this->decodeContents($contents), \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES));
+            $output->writeln(json_encode($this->decodeContents($contents), \JSON_THROW_ON_ERROR | \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES), OutputInterface::OUTPUT_RAW);
 
             return Command::SUCCESS;
         }
 
         if ('toon' === $format) {
-            $output->writeln(Toon::encode($this->decodeContents($contents)));
+            $output->writeln(Toon::encode($this->decodeContents($contents)), OutputInterface::OUTPUT_RAW);
 
             return Command::SUCCESS;
         }
 
         $io->title(\sprintf('Reading Resource: %s', $uri));
         if (null !== $result['name']) {
-            $io->text(\sprintf('<info>Name:</info> %s', $result['name']));
+            $io->text(\sprintf('<info>Name:</info> %s', ConsoleText::toPlainText($result['name'])));
         }
         if (null !== $result['description']) {
-            $io->text($result['description']);
+            $io->text(ConsoleText::toPlainText($result['description']));
         }
         $io->newLine();
 
@@ -172,12 +172,12 @@ HELP
     private function renderContent(array $content, SymfonyStyle $io): void
     {
         $io->definitionList(
-            ['URI' => $content['uri']],
-            ['MIME Type' => $content['mimeType'] ?? '<comment>N/A</comment>'],
+            ['URI' => ConsoleText::toPlainText($content['uri'])],
+            ['MIME Type' => null !== $content['mimeType'] ? ConsoleText::toPlainText($content['mimeType']) : '<comment>N/A</comment>'],
         );
 
         if (isset($content['text'])) {
-            $io->text($content['text']);
+            $io->text(ConsoleText::toPlainText($content['text']));
 
             return;
         }

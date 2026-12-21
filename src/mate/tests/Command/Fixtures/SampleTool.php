@@ -69,4 +69,13 @@ final class SampleTool
     {
         throw new RuntimeException('Sample tool failure');
     }
+
+    /**
+     * @param string $message Message of the exception
+     */
+    #[MateTool(name: 'sample-throw', title: 'Sample Throw', description: "Throws <error>the given message</error>\e[2J")]
+    public function throwMessage(string $message): string
+    {
+        throw new RuntimeException($message);
+    }
 }
