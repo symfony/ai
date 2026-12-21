@@ -235,7 +235,7 @@ Based on the generic bridge, you can configure any service, that complies with t
         platform:
             generic:
                 litellm:
-                    base_url: '%env(LITELLM_HOST_URL)%' # e.g. http://localhost:4000
+                    base_url: '%env(LITELLM_HOST_URL)%' # e.g. http://localhost:4000/v1
                     api_key: '%env(LITELLM_API_KEY)%' # e.g. sk-1234
                     model_catalog: 'Symfony\AI\Platform\Bridge\Generic\ModelCatalog' # see below
         agent:

@@ -1,6 +1,12 @@
 CHANGELOG
 =========
 
+1.0
+---
+
+ * The well-known npm-package fallback URLs of `ProviderRegistry::getApiBaseUrl()` include the API version, so
+   every base URL works with the Generic bridge defaults as it is
+
 0.10
 ----
 

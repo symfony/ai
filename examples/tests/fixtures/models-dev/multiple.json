@@ -3,9 +3,9 @@
         {
             "request": {
                 "method": "POST",
-                "url": "https://api.deepseek.com/v1/chat/completions",
-                "signature": "d061508af7437971486700f83845d4d8",
-                "signature_v2": "c2e469deb84af5e73a32344c8ac0c288",
+                "url": "https://api.deepseek.com/chat/completions",
+                "signature": "e503c45270714f2c86786d6210471ec1",
+                "signature_v2": "aff4687cc3a20e338ab5744b4649e794",
                 "headers": {
                     "content-type": [
                         "application/json"

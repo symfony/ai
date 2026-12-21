@@ -31,7 +31,7 @@ $modelCatalog = new ModelCatalog([
     ],
 ]);
 
-$platform = Factory::createPlatform('https://api.openai.com', env('OPENAI_API_KEY'), http_client(), $modelCatalog, supportsEmbeddings: false);
+$platform = Factory::createPlatform('https://api.openai.com/v1', env('OPENAI_API_KEY'), http_client(), $modelCatalog, supportsEmbeddings: false);
 
 $messages = new MessageBag(
     Message::ofUser(

@@ -27,14 +27,14 @@ final class ModelClientTest extends TestCase
 {
     public function testItIsSupportingTheCorrectModel()
     {
-        $modelClient = new ModelClient(new MockHttpClient(), 'http://localhost:8000');
+        $modelClient = new ModelClient(new MockHttpClient(), 'http://localhost:8000/v1');
 
         $this->assertTrue($modelClient->supports(new CompletionsModel('gpt-4o')));
     }
 
     public function testStringPayloadThrowsException()
     {
-        $modelClient = new ModelClient(new MockHttpClient(), 'http://localhost:8000');
+        $modelClient = new ModelClient(new MockHttpClient(), 'http://localhost:8000/v1');
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Payload must be an array, but a string was given');
@@ -53,7 +53,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         };
         $httpClient = new MockHttpClient([$resultCallback]);
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-valid-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-valid-api-key');
         $modelClient->request(new CompletionsModel('gpt-4o'), ['model' => 'gpt-4o', 'messages' => [['role' => 'user', 'content' => 'test message']]], ['temperature' => 1]);
     }
 
@@ -68,7 +68,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         };
         $httpClient = new MockHttpClient([$resultCallback]);
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-valid-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-valid-api-key');
         $modelClient->request(new CompletionsModel('gpt-4o'), ['model' => 'gpt-4o', 'messages' => [['role' => 'user', 'content' => 'Hello']]], ['temperature' => 0.7]);
     }
 
@@ -84,7 +84,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         };
         $httpClient = new MockHttpClient([$resultCallback]);
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-valid-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-valid-api-key');
         $modelClient->request(
             new CompletionsModel('gpt-4o'),
             ['model' => 'gpt-4o', 'messages' => [['role' => 'user', 'content' => 'Hello']]],
@@ -104,7 +104,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         };
         $httpClient = new MockHttpClient([$resultCallback]);
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-valid-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-valid-api-key');
         $modelClient->request(
             new CompletionsModel('gpt-4o'),
             ['model' => 'gpt-4o', 'messages' => [['role' => 'user', 'content' => 'Hello']]],
@@ -112,10 +112,10 @@ final class ModelClientTest extends TestCase
         );
     }
 
-    #[TestWith(['https://api.inference.eu', 'https://api.inference.eu/v1/chat/completions'])]
-    #[TestWith(['https://api.inference.com', 'https://api.inference.com/v1/chat/completions'])]
-    #[TestWith(['https://api.inference.com/', 'https://api.inference.com/v1/chat/completions'])]
-    #[TestWith(['https://api.inference.com///', 'https://api.inference.com/v1/chat/completions'])]
+    #[TestWith(['https://api.inference.eu/v1', 'https://api.inference.eu/v1/chat/completions'])]
+    #[TestWith(['https://api.inference.com/v1', 'https://api.inference.com/v1/chat/completions'])]
+    #[TestWith(['https://api.inference.com/v1/', 'https://api.inference.com/v1/chat/completions'])]
+    #[TestWith(['https://api.inference.com/v1///', 'https://api.inference.com/v1/chat/completions'])]
     public function testItUsesCorrectBaseUrl(string $baseUrl, string $expectedUrl)
     {
         $resultCallback = static function (string $method, string $url, array $options) use ($expectedUrl): HttpResponse {
@@ -156,7 +156,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         };
         $httpClient = new MockHttpClient([$resultCallback]);
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-valid-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-valid-api-key');
         $modelClient->request(new CompletionsModel('gpt-4o'), ['messages' => [['role' => 'user', 'content' => "tool output \xB1 here"]]]);
     }
 
@@ -185,7 +185,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         });
 
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-valid-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-valid-api-key');
         $modelClient->request(new CompletionsModel('gpt-4o'), [
             'messages' => [['role' => 'user', 'content' => 'Hello']],
         ], ['http_options' => ['max_duration' => 30, 'body' => 'overridden']]);
@@ -236,7 +236,7 @@ final class ModelClientTest extends TestCase
             ]));
         });
 
-        $modelClient = new ModelClient($httpClient, 'http://localhost:8000', 'sk-valid-api-key');
+        $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-valid-api-key');
         $modelClient->request(new CompletionsModel('gpt-4o'), [
             'messages' => [['role' => 'user', 'content' => 'Hello']],
         ], $options);

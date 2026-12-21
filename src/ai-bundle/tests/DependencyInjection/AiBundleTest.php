@@ -11245,8 +11245,8 @@ class AiBundleTest extends TestCase
         $this->assertSame('event_dispatcher', (string) $arguments[5]);
         $this->assertTrue($arguments[6]);
         $this->assertTrue($arguments[7]);
-        $this->assertSame('/v1/chat/completions', $arguments[8]);
-        $this->assertSame('/v1/embeddings', $arguments[9]);
+        $this->assertSame('/chat/completions', $arguments[8]);
+        $this->assertSame('/embeddings', $arguments[9]);
     }
 
     public function testGenericPlatformCanBeInstantiated()

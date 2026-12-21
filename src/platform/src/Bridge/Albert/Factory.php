@@ -55,8 +55,8 @@ final class Factory
         return new Provider(
             $name,
             [
-                new GenericCompletions\ModelClient($httpClient, $baseUrl, $apiKey),
-                new GenericEmbeddings\ModelClient($httpClient, $baseUrl, $apiKey),
+                new GenericCompletions\ModelClient($httpClient, $baseUrl, $apiKey, '/v1/chat/completions'),
+                new GenericEmbeddings\ModelClient($httpClient, $baseUrl, $apiKey, '/v1/embeddings'),
             ],
             [
                 new ResultConverter(),
