@@ -698,6 +698,11 @@ The following delta types are available:
 * :class:`Symfony\\AI\\Platform\\Result\\Stream\\Delta\\PartialObjectDelta` -- the partially populated object of a
   streamed structured output
 
+Thinking follows a fixed shape across bridges: every block opens with a ``ThinkingStart``, its
+text follows as ``ThinkingDelta`` chunks if the provider streams it, and a ``ThinkingComplete``
+closes it with the whole text and its signature, if any. ``StreamResult`` adds the start and the
+completion for providers that leave them out.
+
 Tool calls follow a fixed shape across bridges: every call is announced with a
 ``ToolCallStart`` at the position it appears in the response, its arguments follow as
 ``ToolInputDelta`` chunks if the provider streams them, and one final ``ToolCallComplete``

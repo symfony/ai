@@ -14,7 +14,14 @@ namespace Symfony\AI\Platform\Result;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Result\Stream\AssistantMessageStreamListener;
 use Symfony\AI\Platform\Result\Stream\CompleteEvent;
+use Symfony\AI\Platform\Result\Stream\Delta\CommentaryStart;
 use Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface;
+use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingStart;
+use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
+use Symfony\AI\Platform\Result\Stream\Delta\ToolCallStart;
 use Symfony\AI\Platform\Result\Stream\DeltaEvent;
 use Symfony\AI\Platform\Result\Stream\ErrorEvent;
 use Symfony\AI\Platform\Result\Stream\ListenerInterface;
@@ -25,6 +32,11 @@ use Symfony\AI\Platform\Result\Stream\StartEvent;
  */
 final class StreamResult extends BaseResult
 {
+    /**
+     * @var \Generator<DeltaInterface>
+     */
+    private readonly \Generator $generator;
+
     private readonly AssistantMessageStreamListener $assistantMessage;
 
     /**
@@ -46,9 +58,10 @@ final class StreamResult extends BaseResult
      * @param ListenerInterface[]        $listeners
      */
     public function __construct(
-        private readonly \Generator $generator,
+        \Generator $generator,
         private array $listeners = [],
     ) {
+        $this->generator = self::frameThinking($generator);
         $this->assistantMessage = new AssistantMessageStreamListener();
     }
 
@@ -105,6 +118,44 @@ final class StreamResult extends BaseResult
         $this->stream = \WeakReference::create($stream);
 
         return $stream;
+    }
+
+    /**
+     * Opens every thinking block with a ThinkingStart and closes it with a ThinkingComplete, since
+     * some providers start a block with a delta or end it without a completion.
+     *
+     * @param \Generator<DeltaInterface> $deltas
+     *
+     * @return \Generator<DeltaInterface>
+     */
+    private static function frameThinking(\Generator $deltas): \Generator
+    {
+        // the text of the open block, null while no block is open
+        $thinking = null;
+
+        foreach ($deltas as $delta) {
+            if ($delta instanceof ThinkingStart) {
+                $thinking = '';
+            } elseif ($delta instanceof ThinkingDelta || $delta instanceof ThinkingComplete) {
+                if (null === $thinking) {
+                    $thinking = '';
+
+                    yield new ThinkingStart();
+                }
+
+                $thinking = $delta instanceof ThinkingDelta ? $thinking.$delta->getThinking() : null;
+            } elseif (null !== $thinking && ($delta instanceof TextDelta || $delta instanceof ToolCallStart || $delta instanceof ToolCallComplete || $delta instanceof CommentaryStart)) {
+                yield new ThinkingComplete($thinking);
+
+                $thinking = null;
+            }
+
+            yield $delta;
+        }
+
+        if (null !== $thinking) {
+            yield new ThinkingComplete($thinking);
+        }
     }
 
     /**

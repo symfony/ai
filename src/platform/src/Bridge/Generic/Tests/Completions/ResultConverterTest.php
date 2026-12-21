@@ -37,6 +37,7 @@ use Symfony\AI\Platform\Result\Stream\Delta\MetadataDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingStart;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallStart;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolInputDelta;
@@ -903,6 +904,7 @@ class ResultConverterTest extends TestCase
         $this->assertInstanceOf(StreamResult::class, $streamResult);
 
         $this->assertSame([
+            ThinkingStart::class,
             ThinkingDelta::class,
             ThinkingComplete::class,
             TextDelta::class,
@@ -953,6 +955,7 @@ class ResultConverterTest extends TestCase
         $this->assertSame([
             ToolCallStart::class,
             ToolInputDelta::class,
+            ThinkingStart::class,
             ThinkingDelta::class,
             ThinkingComplete::class,
             ToolCallComplete::class,

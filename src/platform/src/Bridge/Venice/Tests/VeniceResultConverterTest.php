@@ -23,7 +23,9 @@ use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\JobResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingStart;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
@@ -389,13 +391,15 @@ final class VeniceResultConverterTest extends TestCase
 
         $chunks = iterator_to_array($converted->getContent());
 
-        $this->assertInstanceOf(ThinkingDelta::class, $chunks[0]);
-        $this->assertSame('Let me think...', $chunks[0]->getThinking());
+        $this->assertInstanceOf(ThinkingStart::class, $chunks[0]);
+        $this->assertInstanceOf(ThinkingDelta::class, $chunks[1]);
+        $this->assertSame('Let me think...', $chunks[1]->getThinking());
+        $this->assertEquals(new ThinkingComplete('Let me think...'), $chunks[2]);
 
-        $this->assertInstanceOf(TextDelta::class, $chunks[1]);
-        $this->assertSame('The answer is 42.', $chunks[1]->getText());
+        $this->assertInstanceOf(TextDelta::class, $chunks[3]);
+        $this->assertSame('The answer is 42.', $chunks[3]->getText());
 
-        $toolCallChunk = $chunks[2];
+        $toolCallChunk = $chunks[4];
         $this->assertInstanceOf(ToolCallComplete::class, $toolCallChunk);
         $calls = $toolCallChunk->getToolCalls();
         $this->assertCount(1, $calls);
