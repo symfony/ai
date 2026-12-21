@@ -108,4 +108,53 @@ final class ConversationsTest extends TestCase
         $this->assertCount(3, $this->conversations->load('chat'));
         $this->assertCount(2, $this->dispatched);
     }
+
+    public function testSuspendedToolCallsWaitForADecision()
+    {
+        $this->conversations->ask('chat', Message::ofUser('Put Inception on my watchlist'));
+        $this->suspend(new ToolCall('call_1', 'add_to_watchlist', ['id' => 1]));
+
+        $this->assertFalse($this->conversations->isReplying('chat'));
+        $this->assertCount(1, $this->conversations->load('chat')->getSuspendedToolCalls());
+    }
+
+    public function testReplyIsHandedToTheWorkerOnceEveryToolCallIsDecided()
+    {
+        $this->conversations->ask('chat', Message::ofUser('Put Inception and Tenet on my watchlist'));
+        $this->suspend(new ToolCall('call_1', 'add_to_watchlist', ['id' => 1]), new ToolCall('call_2', 'add_to_watchlist', ['id' => 2]));
+
+        $this->conversations->decide('chat', 'call_1', true);
+
+        $this->assertCount(1, $this->dispatched);
+        $this->assertFalse($this->conversations->isReplying('chat'));
+
+        $this->conversations->decide('chat', 'call_2', false);
+
+        $this->assertCount(2, $this->dispatched);
+        $this->assertTrue($this->conversations->isReplying('chat'));
+
+        [$approved, $rejected] = $this->conversations->load('chat')->getPendingToolCalls();
+        $this->assertTrue($approved->isApproved());
+        $this->assertTrue($rejected->isRejected());
+        $this->assertSame('The user rejected the tool call.', $rejected->getReason());
+    }
+
+    public function testDecidedToolCallIsNotDecidedAgain()
+    {
+        $this->conversations->ask('chat', Message::ofUser('Put Inception on my watchlist'));
+        $this->suspend(new ToolCall('call_1', 'add_to_watchlist', ['id' => 1]));
+
+        $this->conversations->decide('chat', 'call_1', true);
+        $this->conversations->decide('chat', 'call_1', false);
+
+        $this->assertCount(2, $this->dispatched);
+        $this->assertTrue($this->conversations->load('chat')->getToolCall('call_1')?->isApproved());
+    }
+
+    private function suspend(ToolCall ...$toolCalls): void
+    {
+        $suspended = array_map(static fn (ToolCall $toolCall): ToolCall => $toolCall->suspend('The tool call needs approval.'), $toolCalls);
+
+        $this->store->save($this->conversations->load('chat')->with(Message::ofAssistant(...$suspended)));
+    }
 }

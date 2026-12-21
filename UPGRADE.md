@@ -8,6 +8,16 @@ Agent
    mapped from the serialized name, which the generated tool schema uses as well. A property with `#[SerializedPath]`
    is nested under that path, and a constructor argument with `#[Ignore]` needs a default value.
 
+ * `Agent` answers tool calls that a conversation left unanswered before a later message, e.g. with "The tool call was
+   not answered.", instead of sending the conversation to the platform as is, which providers reject.
+
+ * `maxToolCalls` of `Agent` limits the tool calling rounds since the last user message of the conversation, instead
+   of the rounds of a single call. A conversation that ends with tool calling rounds leaves fewer rounds to the call.
+
+ * `MessageStore\ConflictDetector::version()` returns a hash of 36 characters instead of the id of the last message
+   once a tool call of the conversation is suspended, approved, rejected or fulfilled, since deciding on a tool call
+   changes a stored message in place. Don't rely on the version being a message id; compare it as an opaque string.
+
  * The default serializer of `Toolbox\ToolResultConverter` includes `BackedEnumNormalizer`, so a backed enum in a tool
    result is serialized as its value (`"open"`) instead of an object with name and value (`{"name":"Open","value":"open"}`).
    To keep the previous output, pass a serializer without `BackedEnumNormalizer` to the constructor.

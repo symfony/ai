@@ -50,4 +50,13 @@ final class Suggestions
 
         return $resolved;
     }
+
+    /**
+     * Resolves the movie of a tool call, e.g. the one the agent wants to add to the watchlist.
+     */
+    #[AsTwigFunction('movie')]
+    public function find(int|string $id): ?Movie
+    {
+        return $this->movies->find((int) $id);
+    }
 }

@@ -129,6 +129,7 @@ Advanced Example with Multiple Agents
                     - { mcp_server: 'research.filesystem' } # Tools of a remote MCP server configured under "mcp.clients"
                 fault_tolerant_toolbox: false # Disables fault tolerant toolbox, default is true
                 max_tool_calls: 75 # Cap of tool-calling iterations per agent call (default 50); set to null to disable the limit
+                require_approval: true # Suspend calls of tools that are not read-only until approved, or list tool names (default false)
             search_agent:
                 platform: 'ai.platform.perplexity'
                 model: 'fast'
@@ -1308,6 +1309,63 @@ reference its service ID:
 
 To write tools that cooperate with the Fiber strategy, see
 :ref:`Writing Fiber-Compatible Tools <agent-fiber-compatible-tools>` in the Agent component documentation.
+
+.. _ai-bundle-approving-tool-calls:
+
+Approving Tool Calls
+--------------------
+
+Some tools change data or send messages, and you may want a person to confirm each call first. Use the
+``require_approval`` option of an agent to suspend these calls until your application approves or rejects them:
+
+.. code-block:: yaml
+
+    ai:
+        agent:
+            assistant:
+                model: 'gpt-4o-mini'
+                tools:
+                    - 'App\Tool\WeatherTool'
+                    - 'App\Tool\DeleteFileTool'
+                # true: every tool that is not read-only needs approval
+                # a list of tool names, e.g. ['delete_file']: only these tools need approval
+                # false (default): no tool needs approval
+                require_approval: true
+
+With ``true``, a tool runs without approval only if it sets ``readOnlyHint: true`` in its
+:ref:`effect hints <agent-tool-effect-hints>`. A tool without effect hints needs approval as well. The option
+requires tools on the agent and only applies to the calls of this agent.
+
+When the model calls a tool that needs approval, the agent executes the other calls of the round and ends the
+execution, waiting for input::
+
+    $execution = $agent->call($messages);
+
+    if ($execution->isSuspended()) {
+        foreach ($execution->getPendingToolCalls() as $toolCall) {
+            // show $toolCall->getName() and $toolCall->getArguments() to the user
+        }
+    }
+
+To continue, approve, reject or fulfill each suspended call in the conversation and call the agent again::
+
+    $conversation = $execution->getMessages()
+        ->withToolCall($toolCall->approve()); // or $toolCall->reject('The user rejected the call.')
+                                              // or $toolCall->fulfill('The answer of the user.')
+
+    $execution = $agent->call($conversation);
+
+The agent executes the approved calls, answers the rejected ones with their reason and the fulfilled ones with their
+content, and invokes the model again.
+
+.. warning::
+
+    The approval is part of the conversation. Without a ``message_store`` for the agent, a client that sends the
+    conversation back could approve calls on its own. Configure a :ref:`message store <agent-storing-conversations>`
+    when the conversation comes from a client.
+
+For other rules, for example checking the arguments of a call, write a listener of the ``ToolCallsRequested``
+event. See :ref:`Suspending Tool Calls <agent-suspending-tool-calls>` for the details.
 
 Tools of a Remote MCP Server
 ----------------------------

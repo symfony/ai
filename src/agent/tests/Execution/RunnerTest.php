@@ -12,11 +12,14 @@
 namespace Symfony\AI\Agent\Tests\Execution;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
 use Symfony\AI\Agent\Execution\Runner;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\Execution\UpdateInterface;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
 use Symfony\AI\Agent\Toolbox\Source\Source;
@@ -54,6 +57,7 @@ use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\StructuredOutput\Serializer;
 use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
@@ -62,6 +66,8 @@ use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\AI\Platform\TokenUsage\TokenUsageAggregation;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final class RunnerTest extends TestCase
 {
@@ -1039,6 +1045,295 @@ final class RunnerTest extends TestCase
         $this->assertSame('Hello world!', $result->getContent());
     }
 
+    public function testSuspendedToolCallIsNotExecutedAndEndsTheExecution()
+    {
+        $executed = new ToolCall('id1', 'tool1');
+        $suspended = new ToolCall('id2', 'tool2');
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox
+            ->expects($this->once())
+            ->method('execute')
+            ->with($executed)
+            ->willReturn(new ToolResult($executed, 'Executed'));
+
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event) use ($suspended): void {
+            $event->suspend($suspended, 'Needs approval.');
+        });
+
+        // a second model request would fail, as only one result is configured
+        $platform = $this->platform(new ToolCallResult([$executed, $suspended]));
+        $updates = $this->collectUpdates($this->createRunner($platform, $toolbox, eventDispatcher: $eventDispatcher), new MessageBag(Message::ofUser('Hello')));
+
+        $suspension = array_values(array_filter($updates, static fn (UpdateInterface $update): bool => $update instanceof Progress && Progress::STAGE_SUSPENSION === $update->getStage()));
+        $this->assertCount(1, $suspension);
+        $this->assertEquals([$suspended->suspend('Needs approval.')], $suspension[0]->getPayload());
+
+        $resultUpdate = $updates[array_key_last($updates)];
+        $this->assertInstanceOf(ResultUpdate::class, $resultUpdate);
+
+        $result = $resultUpdate->getResult();
+        $this->assertInstanceOf(ToolCallResult::class, $result);
+        $this->assertEquals([$suspended->suspend('Needs approval.')], $result->getContent());
+
+        $messages = $resultUpdate->getMessages()?->getMessages() ?? [];
+        $this->assertCount(3, $messages);
+        $this->assertInstanceOf(AssistantMessage::class, $messages[1]);
+        $this->assertEquals([$executed, $suspended->suspend('Needs approval.')], $messages[1]->getToolCalls());
+        $this->assertInstanceOf(ToolCallMessage::class, $messages[2]);
+        $this->assertSame('id1', $messages[2]->getToolCall()->getId());
+    }
+
+    public function testRejectedToolCallIsAnsweredWithItsReasonInsteadOfBeingExecuted()
+    {
+        $rejected = new ToolCall('id1', 'tool1');
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->expects($this->never())->method('execute');
+
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event) use ($rejected): void {
+            $event->reject($rejected, 'Not allowed.');
+        });
+
+        $platform = $this->platform(new ToolCallResult([$rejected]), new TextResult('I may not do that.'));
+        $result = $this->drive($this->createRunner($platform, $toolbox, eventDispatcher: $eventDispatcher), new MessageBag(Message::ofUser('Hello')));
+
+        $this->assertSame('I may not do that.', $result->getContent());
+
+        $messages = $this->lastInvokedMessages()->getMessages();
+        $this->assertInstanceOf(AssistantMessage::class, $messages[1]);
+        $this->assertSame(ToolCallState::Rejected, $messages[1]->getToolCalls()[0]->getState());
+        $this->assertInstanceOf(ToolCallMessage::class, $messages[2]);
+        $this->assertSame('Not allowed.', $messages[2]->asText());
+    }
+
+    public function testApprovedToolCallIsExecutedWithItsArgumentsBeforeTheModelIsInvoked()
+    {
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox
+            ->expects($this->once())
+            ->method('execute')
+            ->willReturnCallback(function (ToolCall $toolCall): ToolResult {
+                $this->assertSame(['path' => 'edited.txt'], $toolCall->getArguments());
+
+                return new ToolResult($toolCall, 'Deleted');
+            });
+
+        $platform = $this->platform(new TextResult('Done'));
+        $result = $this->drive($this->createRunner($platform, $toolbox), $this->decided((new ToolCall('id2', 'tool2', ['path' => 'notes.txt']))->suspend()->approve(['path' => 'edited.txt'])));
+
+        $this->assertSame('Done', $result->getContent());
+
+        $messages = $this->lastInvokedMessages()->getMessages();
+        $this->assertCount(4, $messages);
+        $this->assertInstanceOf(ToolCallMessage::class, $messages[3]);
+        $this->assertSame('id2', $messages[3]->getToolCall()->getId());
+        $this->assertSame('Deleted', $messages[3]->asText());
+    }
+
+    public function testStillSuspendedToolCallKeepsTheExecutionWaitingWithoutInvokingTheModel()
+    {
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->expects($this->never())->method('execute');
+
+        $suspended = (new ToolCall('id2', 'tool2'))->suspend('Needs approval.');
+        $result = $this->drive($this->createRunner($this->platform(), $toolbox), $this->decided($suspended));
+
+        $this->assertInstanceOf(ToolCallResult::class, $result);
+        $this->assertEquals([$suspended], $result->getContent());
+    }
+
+    public function testRoundsOfTheSuspendedExecutionCountTowardsTheMaximumOfToolCalls()
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'Done'));
+
+        // the suspended round already used the single allowed round of this turn
+        $platform = $this->platform(new ToolCallResult([new ToolCall('id3', 'tool1')]));
+
+        $this->expectException(MaxIterationsExceededException::class);
+
+        $this->drive($this->createRunner($platform, $toolbox, maxToolCalls: 1), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->reject()));
+    }
+
+    public function testSuspensionInAStreamedRoundKeepsTheStreamedAssistantMessage()
+    {
+        $executed = new ToolCall('id1', 'tool1');
+        $suspended = new ToolCall('id2', 'tool2');
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->expects($this->once())->method('execute')->with($executed)->willReturn(new ToolResult($executed, 'Executed'));
+
+        $stream = new StreamResult((static function () use ($executed, $suspended) {
+            yield new TextDelta('Let me check.');
+            yield new ToolCallComplete([$executed, $suspended]);
+        })());
+
+        $runner = $this->createRunner($this->platform($stream), $toolbox, eventDispatcher: $this->suspending('tool2'));
+        $updates = $this->collectUpdates($runner, new MessageBag(Message::ofUser('Hello')));
+
+        $resultUpdate = $updates[array_key_last($updates)];
+        $this->assertInstanceOf(ResultUpdate::class, $resultUpdate);
+        $this->assertEquals([$suspended->suspend()], $resultUpdate->getResult()->getContent());
+
+        $messages = $resultUpdate->getMessages()?->getMessages() ?? [];
+        $this->assertCount(3, $messages);
+        $this->assertInstanceOf(AssistantMessage::class, $messages[1]);
+        $this->assertSame('Let me check.', $messages[1]->asText());
+        $this->assertEquals([$executed, $suspended->suspend()], $messages[1]->getToolCalls());
+    }
+
+    public function testSuspensionInAMultiPartResultKeepsItsText()
+    {
+        $suspended = new ToolCall('id1', 'tool1');
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->expects($this->never())->method('execute');
+
+        $result = new MultiPartResult([new TextResult('Checking'), new ToolCallResult([$suspended])]);
+        $updates = $this->collectUpdates($this->createRunner($this->platform($result), $toolbox, eventDispatcher: $this->suspending('tool1')), new MessageBag(Message::ofUser('Hello')));
+
+        $resultUpdate = $updates[array_key_last($updates)];
+        $this->assertInstanceOf(ResultUpdate::class, $resultUpdate);
+        $this->assertEquals([$suspended->suspend()], $resultUpdate->getResult()->getContent());
+
+        $messages = $resultUpdate->getMessages()?->getMessages() ?? [];
+        $this->assertInstanceOf(AssistantMessage::class, $messages[1]);
+        $this->assertSame('Checking', $messages[1]->asText());
+        $this->assertEquals([$suspended->suspend()], $messages[1]->getToolCalls());
+    }
+
+    public function testToolCallingRoundsOfEarlierTurnsDoNotCountTowardsTheMaximumOfToolCalls()
+    {
+        $earlier = new ToolCall('id1', 'tool1');
+        $toolCall = new ToolCall('id2', 'tool1');
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'Done'));
+
+        $platform = $this->platform(new ToolCallResult([$toolCall]), new TextResult('Done again'));
+        $result = $this->drive($this->createRunner($platform, $toolbox, maxToolCalls: 1), new MessageBag(
+            Message::ofUser('Do it'),
+            new AssistantMessage($earlier),
+            Message::ofToolCall($earlier, 'Done'),
+            Message::ofAssistant('Done'),
+            Message::ofUser('Do it again'),
+        ));
+
+        $this->assertSame('Done again', $result->getContent());
+    }
+
+    public function testToolCallsExecutedOfASuspendedRoundCarriesItsPendingToolCalls()
+    {
+        $executed = new ToolCall('id1', 'tool1');
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturn(new ToolResult($executed, 'Done'));
+
+        $eventDispatcher = $this->suspending('tool2');
+        $events = [];
+        $eventDispatcher->addListener(ToolCallsExecuted::class, static function (ToolCallsExecuted $event) use (&$events): void {
+            $events[] = $event;
+        });
+
+        $platform = $this->platform(new ToolCallResult([$executed, new ToolCall('id2', 'tool2')]));
+        $this->drive($this->createRunner($platform, $toolbox, eventDispatcher: $eventDispatcher), new MessageBag(Message::ofUser('Hello')));
+
+        $this->assertCount(1, $events);
+        $this->assertCount(1, $events[0]->getToolResults());
+        $this->assertSame('id1', $events[0]->getToolResults()[0]->getToolCall()->getId());
+        $this->assertEquals([(new ToolCall('id2', 'tool2'))->suspend()], $events[0]->getPendingToolCalls());
+    }
+
+    public function testToolCallsExecutedCanAnswerTheResumedRoundInsteadOfTheModel()
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'Deleted'));
+
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener(ToolCallsExecuted::class, static function (ToolCallsExecuted $event): void {
+            $event->setResult(new TextResult('Deleted, no need to ask the model.'));
+        });
+
+        // without a configured result, invoking the model would fail
+        $result = $this->drive($this->createRunner($this->platform(), $toolbox, eventDispatcher: $eventDispatcher), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->approve()));
+
+        $this->assertSame('Deleted, no need to ask the model.', $result->getContent());
+    }
+
+    public function testApprovedToolCallIsExecutedWhileAnotherOneStaysSuspended()
+    {
+        $approved = (new ToolCall('id1', 'tool1'))->suspend()->approve();
+        $suspended = (new ToolCall('id2', 'tool2'))->suspend();
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->expects($this->once())->method('execute')->with($approved)->willReturn(new ToolResult($approved, 'Executed'));
+
+        // without a configured result, invoking the model would fail
+        $updates = $this->collectUpdates($this->createRunner($this->platform(), $toolbox), new MessageBag(Message::ofUser('Hello'), new AssistantMessage($approved, $suspended)));
+
+        $resultUpdate = $updates[array_key_last($updates)];
+        $this->assertInstanceOf(ResultUpdate::class, $resultUpdate);
+        $this->assertEquals([$suspended], $resultUpdate->getResult()->getContent());
+
+        $messages = $resultUpdate->getMessages()?->getMessages() ?? [];
+        $this->assertCount(3, $messages);
+        $this->assertInstanceOf(ToolCallMessage::class, $messages[2]);
+        $this->assertSame('id1', $messages[2]->getToolCall()->getId());
+    }
+
+    public function testFulfilledToolCallIsAnsweredWithItsContentBeforeTheModelIsInvoked()
+    {
+        $result = $this->drive(new Runner($this->platform(new TextResult('Mooring B4 at Sauzon is yours.'))), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->fulfill('Reserved mooring B4.')));
+
+        $this->assertSame('Mooring B4 at Sauzon is yours.', $result->getContent());
+
+        $messages = $this->invokedMessages[0]->getMessages();
+        $this->assertInstanceOf(ToolCallMessage::class, $messages[3]);
+        $this->assertSame('id2', $messages[3]->getToolCall()->getId());
+        $this->assertSame('Reserved mooring B4.', $messages[3]->asText());
+    }
+
+    public function testApprovedToolCallOmittedFromTheToolsOptionIsNotExecuted()
+    {
+        $tool1 = new Tool(new ExecutionReference('ClassTool1', 'method1'), 'tool1', 'description1', null);
+        $tool2 = new Tool(new ExecutionReference('ClassTool2', 'method1'), 'tool2', 'description2', null);
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([$tool1, $tool2]);
+        $toolbox->expects($this->never())->method('execute');
+
+        $this->expectException(ToolNotFoundException::class);
+        $this->expectExceptionMessage('Tool not found for call: tool2.');
+
+        $this->drive($this->createRunner($this->platform(), $toolbox), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->approve()), ['tools' => ['tool1']]);
+    }
+
+    public function testApprovedToolCallWithoutToolboxIsRejected()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Executing a tool call requires a toolbox.');
+
+        $this->drive(new Runner($this->platform()), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->approve()));
+    }
+
+    /**
+     * A conversation whose last round executed tool1 and holds the given call of tool2.
+     */
+    private function decided(ToolCall $toolCall): MessageBag
+    {
+        return new MessageBag(
+            Message::ofUser('List the files, then delete notes.txt'),
+            new AssistantMessage(new ToolCall('id1', 'tool1'), $toolCall),
+            Message::ofToolCall(new ToolCall('id1', 'tool1'), 'notes.txt'),
+        );
+    }
+
     /**
      * @return array{type: 'function', function: array{name: string, description: string, parameters: array{type: 'object', properties: \stdClass}}}
      */
@@ -1097,6 +1392,7 @@ final class RunnerTest extends TestCase
         ToolboxInterface $toolbox,
         ?int $maxToolCalls = 50,
         bool $includeSources = false,
+        ?EventDispatcherInterface $eventDispatcher = null,
     ): Runner {
         return new Runner(
             $platform,
@@ -1104,6 +1400,7 @@ final class RunnerTest extends TestCase
             new SequentialToolExecutor($toolbox),
             $maxToolCalls,
             $includeSources,
+            $eventDispatcher,
         );
     }
 
@@ -1144,6 +1441,20 @@ final class RunnerTest extends TestCase
                 return $this->platform->getModelCatalog();
             }
         };
+    }
+
+    private function suspending(string $toolName): EventDispatcher
+    {
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event) use ($toolName): void {
+            foreach ($event->getToolCalls() as $toolCall) {
+                if ($toolName === $toolCall->getName()) {
+                    $event->suspend($toolCall);
+                }
+            }
+        });
+
+        return $eventDispatcher;
     }
 
     private function lastInvokedMessages(): MessageBag

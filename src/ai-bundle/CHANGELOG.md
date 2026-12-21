@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add the `require_approval` option of agents, suspending the calls of every tool that is not read-only, or of the listed tools, until they get approved
  * Register `ai.platform.structured_output.violation_formatter`, aliased to `ViolationFormatterInterface`, so the message that asks a model to fix its invalid structured output can be reworded or translated
  * Organize the profiler panel in tabs with a color-coded trace of the agent, platform and tool calls that can be filtered by kind, fold messages already sent with an earlier call, clip long texts and play binary results inline, and show the platforms, tools and stores of each configured agent
  * [BC BREAK] Change binary results in `DataCollector::getPlatformCalls()` from the raw content to an array with `mime_type`, `size` and `data_uri`, and their `result_type` from `text` to `binary`

@@ -588,6 +588,43 @@ final class ExecutionTest extends TestCase
         $this->assertCount(1, $execution->getPendingToolCalls());
     }
 
+    public function testReadingTheAnswerOfASuspendedExecutionNamesTheSuspendedToolCalls()
+    {
+        $toolCall = (new ToolCall('call_1', 'delete_file', []))->suspend();
+
+        $execution = new Execution(static function () use ($toolCall): \Generator {
+            yield new ResultUpdate(new ToolCallResult([$toolCall]));
+        });
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The execution waits for a decision on the tool calls "delete_file"; approve, reject or fulfill them and call the agent again for its answer.');
+
+        $execution->asObject();
+    }
+
+    public function testReadingTheAnswerOfUnansweredToolCallsKeepsTheTypeError()
+    {
+        $execution = new Execution(static function (): \Generator {
+            yield new ResultUpdate(new ToolCallResult([new ToolCall('call_1', 'weather', [])]));
+        });
+
+        $this->expectException(UnexpectedResultTypeException::class);
+
+        $execution->asText();
+    }
+
+    public function testTextNextToSuspendedToolCallsCanStillBeRead()
+    {
+        $toolCall = (new ToolCall('call_1', 'delete_file', []))->suspend();
+
+        $execution = new Execution(static function () use ($toolCall): \Generator {
+            yield new ResultUpdate(new MultiPartResult([new TextResult('Let me check.'), new ToolCallResult([$toolCall])]));
+        });
+
+        $this->assertSame('Let me check.', $execution->asText());
+        $this->assertTrue($execution->isSuspended());
+    }
+
     public function testStatusIsWaitingForInputWithToolCallsInAMultiPartResult()
     {
         $toolCall = new ToolCall('call_1', 'weather', []);
