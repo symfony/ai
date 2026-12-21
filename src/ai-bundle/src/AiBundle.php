@@ -433,10 +433,9 @@ final class AiBundle extends AbstractBundle
             ->addTag('ai.platform.json_schema.provider');
 
         if (!ContainerBuilder::willBeAvailable('symfony/security-core', AuthorizationCheckerInterface::class, ['symfony/ai-bundle'])) {
-            $builder->removeDefinition('ai.security.is_granted_attribute_listener');
             $builder->registerAttributeForAutoconfiguration(
                 IsGrantedTool::class,
-                static fn () => throw new InvalidArgumentException('Using #[IsGrantedTool] attribute requires additional dependencies. Try running "composer install symfony/security-core".'),
+                static fn (ChildDefinition $definition, IsGrantedTool $attribute, \ReflectionClass|\ReflectionMethod $reflector) => throw new InvalidArgumentException('Using #[IsGrantedTool] attribute requires additional dependencies. Try running "composer install symfony/security-core".'),
             );
         }
 
