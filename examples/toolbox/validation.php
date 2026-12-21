@@ -16,22 +16,22 @@ use Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener;
 use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Component\Validator\Constraints as Assert;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
 // ValidateToolCallArgumentsListener validates both kinds of tool parameters in the same call:
-// - $reference is a scalar, validated through its #[Schema] constraint;
+// - $reference is a scalar, validated through its #[JsonSchemaConstraint] attribute;
 // - $destination is an object, validated through the Symfony Validator constraints on its properties.
 #[AsTool('get_order', 'Get the status of an order by its reference and shipping destination')]
 final class GetOrder
 {
     public function __invoke(
-        #[Schema(pattern: '^ORD-\d{4}-\d{4}$', description: 'Order reference, e.g. "ORD-2026-0042"')]
+        #[JsonSchemaConstraint(pattern: '^ORD-\d{4}-\d{4}$', description: 'Order reference, e.g. "ORD-2026-0042"')]
         string $reference,
         ShippingAddress $destination,
     ): string {
@@ -67,7 +67,7 @@ $result = $agent->call($messages);
 
 echo $result->asText().\PHP_EOL;
 
-// The LLM is instructed to use a malformed reference on purpose, to show the #[Schema] pattern being enforced.
+// The LLM is instructed to use a malformed reference on purpose, to show the #[JsonSchemaConstraint] pattern being enforced.
 $messages = new MessageBag(Message::ofUser('Look up the order using exactly this reference, unmodified: "not-a-valid-reference", shipping to Berlin, DE.'));
 $result = $agent->call($messages);
 

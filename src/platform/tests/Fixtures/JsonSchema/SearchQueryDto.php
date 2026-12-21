@@ -11,18 +11,19 @@
 
 namespace Symfony\AI\Platform\Tests\Fixtures\JsonSchema;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 final class SearchQueryDto
 {
     public function __construct(
-        #[Schema(provider: StatusProvider::class)]
+        #[JsonSchemaProvider(StatusProvider::class)]
         public readonly string $status,
-        #[Schema(provider: ColorProvider::class)]
+        #[JsonSchemaProvider(ColorProvider::class)]
         public readonly string $color,
-        #[Schema(provider: ContextAwareProvider::class, context: ['values' => ['foo', 'bar']])]
+        #[JsonSchemaProvider(ContextAwareProvider::class, context: ['values' => ['foo', 'bar']])]
         public readonly string $category,
-        #[Schema(minLength: 3)]
+        #[JsonSchemaConstraint(minLength: 3)]
         public readonly string $query,
     ) {
     }
@@ -31,13 +32,13 @@ final class SearchQueryDto
      * Same shape as a tool method, exercises buildParameters().
      */
     public function search(
-        #[Schema(provider: StatusProvider::class)]
+        #[JsonSchemaProvider(StatusProvider::class)]
         string $status,
-        #[Schema(provider: ColorProvider::class)]
+        #[JsonSchemaProvider(ColorProvider::class)]
         string $color,
-        #[Schema(provider: ContextAwareProvider::class, context: ['values' => ['foo', 'bar']])]
+        #[JsonSchemaProvider(ContextAwareProvider::class, context: ['values' => ['foo', 'bar']])]
         string $category,
-        #[Schema(minLength: 3)]
+        #[JsonSchemaConstraint(minLength: 3)]
         string $query,
     ): string {
         return \sprintf('%s/%s/%s/%s', $status, $color, $category, $query);
@@ -47,7 +48,7 @@ final class SearchQueryDto
      * Exercises resolution by an arbitrary (non-FQCN) service ID.
      */
     public function searchByServiceId(
-        #[Schema(provider: 'app.provider.tag')]
+        #[JsonSchemaProvider('app.provider.tag')]
         string $tag,
     ): string {
         return $tag;

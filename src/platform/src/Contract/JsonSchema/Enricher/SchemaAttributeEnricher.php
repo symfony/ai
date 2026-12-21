@@ -11,7 +11,8 @@
 
 namespace Symfony\AI\Platform\Contract\JsonSchema\Enricher;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaFile;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
 use Symfony\AI\Platform\Contract\JsonSchema\Provider\SchemaProviderInterface;
 use Symfony\AI\Platform\Exception\IOException;
 use Symfony\AI\Platform\Exception\RuntimeException;
@@ -19,11 +20,9 @@ use Symfony\Component\JsonSchema\Configuration;
 use Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchema;
 use Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchemaEnricherInterface;
 use Symfony\Component\JsonSchema\SchemaDocument;
-use Symfony\Component\PropertyInfo\Extractor\ReflectionExtractor;
-use Symfony\Component\PropertyInfo\PropertyWriteInfo;
 
 /**
- * Applies the #[Schema] attribute of a property, its promoted constructor argument or its setter argument.
+ * Applies the #[JsonSchemaFile] and #[JsonSchemaProvider] attributes of a property or a tool parameter.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
@@ -33,7 +32,6 @@ final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface, 
      * @var array<string, SchemaProviderInterface>
      */
     private readonly array $providers;
-    private readonly ReflectionExtractor $reflectionExtractor;
 
     /**
      * @param iterable<string, SchemaProviderInterface> $providers
@@ -41,25 +39,23 @@ final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface, 
     public function __construct(iterable $providers = [])
     {
         $this->providers = $providers instanceof \Traversable ? iterator_to_array($providers) : $providers;
-        $this->reflectionExtractor = new ReflectionExtractor();
     }
 
     public function enrich(PropertySchema $property, Configuration $config, SchemaDocument $document): PropertySchema
     {
-        foreach ($this->getReflectors($property->class, $property->property) as $reflector) {
-            $schema = $this->apply($reflector, $property->schema);
-            if ($schema !== $property->schema) {
-                return $property->withSchema($schema);
-            }
+        if (!property_exists($property->class, $property->property)) {
+            return $property;
         }
 
-        return $property;
+        $schema = $this->apply(new \ReflectionProperty($property->class, $property->property), $property->schema);
+
+        return $schema === $property->schema ? $property : $property->withSchema($schema);
     }
 
     /**
      * @internal
      */
-    public function enrichParameter(\ReflectionParameter $parameter, array $schema): array
+    public function enrichParameter(\ReflectionParameter $parameter, array $schema, Configuration $config): array
     {
         return $this->apply($parameter, $schema);
     }
@@ -73,30 +69,30 @@ final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface, 
      */
     public function apply(\ReflectionProperty|\ReflectionParameter $reflector, array $schema): array
     {
-        foreach ($reflector->getAttributes(Schema::class) as $reflectionAttribute) {
-            $attribute = $reflectionAttribute->newInstance();
+        foreach ($reflector->getAttributes() as $reflectionAttribute) {
+            $attribute = match ($reflectionAttribute->getName()) {
+                JsonSchemaFile::class, JsonSchemaProvider::class => $reflectionAttribute->newInstance(),
+                default => null,
+            };
 
-            if ($attribute->ref) {
+            if ($attribute instanceof JsonSchemaFile) {
                 try {
-                    $attributeSchema = json_decode((string) file_get_contents($attribute->ref), true, flags: \JSON_THROW_ON_ERROR);
+                    $fileSchema = json_decode((string) file_get_contents($attribute->path), true, flags: \JSON_THROW_ON_ERROR);
                 } catch (\JsonException $e) {
-                    throw new IOException(\sprintf('Failed to load the schema from "%s"', $attribute->ref), 0, $e);
+                    throw new IOException(\sprintf('Failed to load the schema from "%s"', $attribute->path), 0, $e);
                 }
-            } else {
-                $attributeSchema = array_filter((array) $attribute, static fn ($value) => null !== $value && [] !== $value);
-                unset($attributeSchema['provider'], $attributeSchema['context']);
+
+                // Lists like "enum" replace the generated ones instead of being merged by index.
+                foreach ($fileSchema as $key => $value) {
+                    if (\is_array($value) && array_is_list($value)) {
+                        unset($schema[$key]);
+                    }
+                }
+
+                $schema = array_replace_recursive($schema, $fileSchema);
             }
 
-            // Lists like "enum" replace the generated ones instead of being merged by index.
-            foreach ($attributeSchema as $key => $value) {
-                if (\is_array($value) && array_is_list($value)) {
-                    unset($schema[$key]);
-                }
-            }
-
-            $schema = array_replace_recursive($schema, $attributeSchema);
-
-            if (null !== $attribute->provider) {
+            if ($attribute instanceof JsonSchemaProvider) {
                 if (!isset($this->providers[$attribute->provider])) {
                     throw new RuntimeException(\sprintf('Schema provider "%s" is not registered. Register it as a service tagged "ai.platform.json_schema.provider" or pass it to the enricher.', $attribute->provider));
                 }
@@ -107,25 +103,5 @@ final class SchemaAttributeEnricher implements PropertySchemaEnricherInterface, 
         }
 
         return $schema;
-    }
-
-    /**
-     * @param class-string $class
-     *
-     * @return iterable<\ReflectionProperty|\ReflectionParameter>
-     */
-    private function getReflectors(string $class, string $property): iterable
-    {
-        if (property_exists($class, $property)) {
-            yield new \ReflectionProperty($class, $property);
-        }
-
-        $writeInfo = $this->reflectionExtractor->getWriteInfo($class, $property);
-
-        yield from match ($writeInfo?->getType()) {
-            PropertyWriteInfo::TYPE_METHOD => [new \ReflectionParameter([$class, $writeInfo->getName()], 0)],
-            PropertyWriteInfo::TYPE_CONSTRUCTOR => [new \ReflectionParameter([$class, '__construct'], $writeInfo->getName())],
-            default => [],
-        };
     }
 }

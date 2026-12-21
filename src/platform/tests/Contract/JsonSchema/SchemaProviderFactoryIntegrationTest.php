@@ -21,6 +21,7 @@ use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\ContextAwareProvider;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\LongerStaticEnumDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\SearchQueryDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\StatusProvider;
+use Symfony\Component\JsonSchema\PropertySchemaEnricher\AttributePropertySchemaEnricher;
 
 final class SchemaProviderFactoryIntegrationTest extends TestCase
 {
@@ -29,6 +30,7 @@ final class SchemaProviderFactoryIntegrationTest extends TestCase
     protected function setUp(): void
     {
         $this->factory = new Factory([
+            new AttributePropertySchemaEnricher(),
             new SchemaAttributeEnricher([
                 StatusProvider::class => new StatusProvider(['active', 'archived']),
                 ColorProvider::class => new ColorProvider(['red', 'blue']),
@@ -77,7 +79,7 @@ final class SchemaProviderFactoryIntegrationTest extends TestCase
 
     public function testRuntimeProviderWinsOverStaticEnumOnConflict()
     {
-        // ConflictDto: #[Schema(enum: ['a','b'], provider: StatusProvider::class)] - provider applied after
+        // ConflictDto: #[JsonSchemaConstraint(enum: ['a', 'b'])] and #[JsonSchemaProvider(StatusProvider::class)] - provider applied after
         // the static fragment via array_replace_recursive, so the runtime values override.
         $schema = $this->factory->buildProperties(ConflictDto::class);
 
@@ -86,7 +88,7 @@ final class SchemaProviderFactoryIntegrationTest extends TestCase
 
     public function testRuntimeProviderReplacesLongerStaticEnum()
     {
-        // LongerStaticEnumDto: #[Schema(enum: ['a', 'b', 'c'], provider: StatusProvider::class)].
+        // LongerStaticEnumDto: #[JsonSchemaConstraint(enum: ['a', 'b', 'c'])] and #[JsonSchemaProvider(StatusProvider::class)].
         // The provider returns fewer values than the static enum, so an index-wise merge would
         // leave the trailing 'c' behind. The runtime fragment must replace the enum wholesale.
         $schema = $this->factory->buildProperties(LongerStaticEnumDto::class);

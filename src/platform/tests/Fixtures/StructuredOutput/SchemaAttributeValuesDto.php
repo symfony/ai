@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\Platform\Tests\Fixtures\StructuredOutput;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 class SchemaAttributeValuesDto
 {
@@ -19,7 +19,7 @@ class SchemaAttributeValuesDto
      * @param string $name this is the PHPDoc description
      */
     public function __construct(
-        #[Schema(description: 'This is the attribute description.', example: 'Attribute example')]
+        #[JsonSchemaConstraint(description: 'This is the attribute description.', example: 'Attribute example')]
         public string $name,
     ) {
     }

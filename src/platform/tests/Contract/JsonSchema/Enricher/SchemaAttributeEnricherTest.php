@@ -11,9 +11,7 @@
 
 namespace Symfony\AI\Platform\Tests\Contract\JsonSchema\Enricher;
 
-use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithObjectAccessors;
 use Symfony\AI\Platform\Contract\JsonSchema\Enricher\SchemaAttributeEnricher;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\IOException;
@@ -21,30 +19,30 @@ use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\ColorProvider;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\ContextAwareProvider;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\LongerStaticEnumDto;
-use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\NarrowedEnumDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\SearchQueryDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\StatusProvider;
-use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\ExampleDto;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\SchemaAttributeRefDto;
 
 final class SchemaAttributeEnricherTest extends TestCase
 {
-    /**
-     * @param array<string, mixed> $expectedSchema
-     */
-    #[TestWith([['enum' => [7, 19]], new \ReflectionParameter([ExampleDto::class, '__construct'], 'taxRate')], 'parameter')]
-    #[TestWith([['const' => 42], new \ReflectionParameter([ToolWithObjectAccessors::class, 'setValue2'], 0)], 'setter')]
-    #[TestWith([['pattern' => '^foo$'], new \ReflectionParameter([ToolWithObjectAccessors::class, '__construct'], 'value3')], 'constructor')]
-    #[TestWith([['description' => 'The quantity of the ingredient', 'example' => '2 cups'], new \ReflectionParameter([ExampleDto::class, '__construct'], 'quantity')], 'example')]
-    #[TestWith([['type' => 'string', 'description' => 'This is a test schema from a ref file.'], new \ReflectionParameter([SchemaAttributeRefDto::class, '__construct'], 'schemaFromFile')], 'schema from file')]
-    public function testApply(array $expectedSchema, \ReflectionParameter|\ReflectionProperty $property)
+    public function testFileIsMergedIntoGeneratedSchema()
     {
         $enricher = new SchemaAttributeEnricher();
-        $schema = [];
+        $parameter = new \ReflectionParameter([SchemaAttributeRefDto::class, '__construct'], 'schemaFromFile');
 
-        $schema = $enricher->apply($property, $schema);
+        $schema = $enricher->apply($parameter, ['type' => ['string', 'null'], 'minLength' => 1]);
 
-        $this->assertSame($expectedSchema, $schema);
+        $this->assertSame(['type' => 'string', 'minLength' => 1, 'description' => 'This is a test schema from a ref file.'], $schema);
+    }
+
+    public function testFileListReplacesGeneratedList()
+    {
+        $enricher = new SchemaAttributeEnricher();
+        $parameter = new \ReflectionParameter([SchemaAttributeRefDto::class, '__construct'], 'enumFromFile');
+
+        $schema = $enricher->apply($parameter, ['type' => 'string', 'enum' => ['low', 'normal', 'high']]);
+
+        $this->assertSame(['type' => 'string', 'enum' => ['low', 'normal']], $schema);
     }
 
     public function testApplyWithNonExistentFile()
@@ -146,7 +144,7 @@ final class SchemaAttributeEnricherTest extends TestCase
             StatusProvider::class => new StatusProvider(['active', 'archived']),
         ]);
 
-        // LongerStaticEnumDto::$status carries #[Schema(enum: ['a', 'b', 'c'], provider: StatusProvider::class)].
+        // LongerStaticEnumDto::$status carries #[JsonSchemaConstraint(enum: ['a', 'b', 'c'])] and #[JsonSchemaProvider(StatusProvider::class)].
         $reflector = new \ReflectionProperty(LongerStaticEnumDto::class, 'status');
         $schema = ['type' => 'string'];
 
@@ -163,7 +161,7 @@ final class SchemaAttributeEnricherTest extends TestCase
             StatusProvider::class => new StatusProvider(['active', 'archived']),
         ]);
 
-        // SearchQueryDto::$status only carries #[Schema(provider: StatusProvider::class)] (no
+        // SearchQueryDto::$status only carries #[JsonSchemaProvider(StatusProvider::class)] (no
         // static enum), so the incoming enum stands in for one an earlier enricher produced
         // (e.g. the generator listing cases() for a backed-enum-typed property).
         $reflector = new \ReflectionProperty(SearchQueryDto::class, 'status');
@@ -172,18 +170,5 @@ final class SchemaAttributeEnricherTest extends TestCase
         $schema = $enricher->apply($reflector, $schema);
 
         $this->assertSame(['type' => 'string', 'enum' => ['active', 'archived']], $schema);
-    }
-
-    public function testStaticEnumReplacesEnumLeftByEarlierEnricher()
-    {
-        $enricher = new SchemaAttributeEnricher();
-
-        // The incoming enum stands in for the cases() the generator lists for a backed enum.
-        $reflector = new \ReflectionProperty(NarrowedEnumDto::class, 'priority');
-        $schema = ['type' => 'string', 'enum' => ['low', 'normal', 'high']];
-
-        $schema = $enricher->apply($reflector, $schema);
-
-        $this->assertSame(['type' => 'string', 'enum' => ['low', 'normal']], $schema);
     }
 }

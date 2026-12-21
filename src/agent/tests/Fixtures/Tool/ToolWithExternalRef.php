@@ -12,13 +12,13 @@
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
 
 #[AsTool('tool_with_external_ref', 'A tool with external schema provider')]
 final class ToolWithExternalRef
 {
     public function __invoke(
-        #[Schema(provider: 'external_schema_provider')]
+        #[JsonSchemaProvider('external_schema_provider')]
         string $data,
     ): string {
         return "Data: $data";

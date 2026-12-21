@@ -1258,8 +1258,8 @@ When ``mcp/sdk`` is installed, agent tools also use parameter constraints declar
 
 This lets a service shared with an MCP server declare its constraints once. The SDK's
 ``definition`` argument contributes a raw schema fragment. If a parameter also carries
-``Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema``, its explicitly declared
-keywords take precedence, including complete ``enum`` lists. Method-level MCP schemas
+``#[JsonSchemaConstraint]``, its keywords take precedence, including complete ``enum`` lists.
+The same applies to ``#[JsonSchemaProvider]`` and ``#[JsonSchemaFile]``. Method-level MCP schemas
 are not imported, and installing the MCP SDK is optional.
 
 Tool Execution Strategy

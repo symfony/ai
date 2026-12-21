@@ -11,12 +11,14 @@
 
 namespace Symfony\AI\Platform\Tests\Fixtures\JsonSchema;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 final class ConflictDto
 {
     public function __construct(
-        #[Schema(enum: ['a', 'b'], provider: StatusProvider::class)]
+        #[JsonSchemaConstraint(enum: ['a', 'b'])]
+        #[JsonSchemaProvider(StatusProvider::class)]
         public readonly string $status,
     ) {
     }

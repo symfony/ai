@@ -5,6 +5,10 @@ CHANGELOG
 ---
 
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the JSON Schema `Factory` and the structured output `Serializer`
+ * [BC BREAK] Remove the `#[Schema]` attribute in favor of `#[JsonSchemaConstraint]` of `symfony/json-schema`, `#[JsonSchemaProvider]` and `#[JsonSchemaFile]`
+ * Add the `#[JsonSchemaProvider]` attribute to merge the fragment of a `SchemaProviderInterface` into the schema of a parameter or property
+ * Add the `#[JsonSchemaFile]` attribute to merge the schema of a JSON file into the schema of a parameter or property
+ * Apply the `#[JsonSchemaConstraint]` attribute of `symfony/json-schema` to properties by default
  * Add the `validate_response` option to validate structured output against validation groups or a `GroupSequence`, or to skip the validation with `false`
  * Add the `validation_retries` option to hand the violations of structured output back to the model and let it answer again, with the message built by a `StructuredOutput\Validator\ViolationFormatterInterface`, `ViolationFormatter` by default
  * Add `Result\DeferredResult::getOptions()`

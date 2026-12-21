@@ -569,13 +569,14 @@ Symfony AI generates a JSON Schema representation for all tools in the :class:`S
 method arguments and param comments in the doc block. Additionally, JSON Schema support validation rules, which are
 partially supported by LLMs like GPT.
 
-Parameter Validation with ``#[Schema]`` Attribute
-.................................................
+Parameter Constraints with ``#[JsonSchemaConstraint]``
+......................................................
 
-To leverage JSON Schema validation rules, configure the :class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Attribute\\Schema` attribute on the method arguments of your tool::
+To add JSON Schema keywords to a tool argument, use the ``#[JsonSchemaConstraint]`` attribute of the
+`JsonSchema component`_ on the method arguments of your tool::
 
     use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-    use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+    use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
     #[AsTool('my_tool', 'Example tool with parameters requirements.')]
     final class MyTool
@@ -586,58 +587,59 @@ To leverage JSON Schema validation rules, configure the :class:`Symfony\\AI\\Pla
          * @param array<string> $categories List of valid categories
          */
         public function __invoke(
-            #[Schema(pattern: '^[a-z0-1]{5}$')]
+            #[JsonSchemaConstraint(pattern: '^[a-z0-1]{5}$')]
             string $name,
-            #[Schema(minimum: 0, maximum: 10)]
+            #[JsonSchemaConstraint(minimum: 0, maximum: 10)]
             int $number,
-            #[Schema(enum: ['tech', 'business', 'science'])]
+            #[JsonSchemaConstraint(enum: ['tech', 'business', 'science'])]
             array $categories,
         ): string {
             // ...
         }
     }
 
-See attribute class :class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Attribute\\Schema` for all available options.
+The attribute also works on the properties of DTOs used as tool arguments or for structured output.
+Its keywords take precedence over the ones derived from Validator constraints.
 
 .. note::
 
     ``pattern`` follows the JSON Schema convention: a plain regular expression without PCRE delimiters
     (e.g. ``'^[a-z0-9]{5}$'``).
 
-By itself, ``#[Schema]`` is only converted into a JSON Schema for the LLM to respect, it is not enforced by Symfony AI.
+By itself, ``#[JsonSchemaConstraint]`` is only converted into a JSON Schema for the LLM to respect, it is not enforced by Symfony AI.
 To reject tool calls whose arguments don't actually satisfy these constraints, register the
 :class:`Symfony\\AI\\Agent\\Toolbox\\EventListener\\ValidateToolCallArgumentsListener`, see `Tool Call Argument Validation`_.
 
 Defining Schema from File
 .........................
 
-If you already have a JSON Schema defined in a file, you can reference it using the ``ref`` argument::
+If you already have a JSON Schema defined in a file, use the
+:class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Attribute\\JsonSchemaFile` attribute::
 
     use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-    use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+    use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaFile;
 
     #[AsTool('my_tool', 'Example tool with external schema.')]
     final class MyTool
     {
         public function __invoke(
-            #[Schema(ref: __DIR__.'/schema.json')]
+            #[JsonSchemaFile(__DIR__.'/schema.json')]
             array $data,
         ): string {
             // ...
         }
     }
 
-.. note::
+The content of the file is merged into the schema generated for the argument. Lists like ``enum`` in the file
+replace the generated ones. If the file is not readable, the attribute throws an exception. The AI Bundle checks this for all tools when the container is built.
 
-    When using ``ref``, other arguments on the ``#[Schema]`` attribute are not allowed as the entire schema is loaded from the file.
+Runtime-driven Schema with ``#[JsonSchemaProvider]``
+....................................................
 
-Runtime-driven Schema with ``#[Schema(provider: ...)]``
-.......................................................
-
-When the allowed values come from runtime state (environment variables, database, injected services), ``#[Schema(enum: [...])]`` is not usable because PHP attributes only accept constant expressions. Set the ``provider`` argument on :class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Attribute\\Schema` to point at a service implementing :class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Provider\\SchemaProviderInterface`, which contributes a JSON Schema fragment computed at runtime::
+When the allowed values come from runtime state (environment variables, database, injected services), ``#[JsonSchemaConstraint(enum: [...])]`` is not usable because PHP attributes only accept constant expressions. Use the :class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Attribute\\JsonSchemaProvider` attribute to point at a service implementing :class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Provider\\SchemaProviderInterface`, which contributes a JSON Schema fragment computed at runtime::
 
     use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-    use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+    use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
     use Symfony\AI\Platform\Contract\JsonSchema\Provider\SchemaProviderInterface;
     use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -659,21 +661,24 @@ When the allowed values come from runtime state (environment variables, database
     final class SearchPartsTool
     {
         public function __invoke(
-            #[Schema(provider: PartStatusProvider::class)]
+            #[JsonSchemaProvider(PartStatusProvider::class)]
             string $status,
         ): array {
             // ...
         }
     }
 
-The fragment returned by the provider is merged on top of the static schema built from reflection, ``#[Schema]``, PHPDoc and Validator constraints, and the attribute also works on properties of structured output DTOs.
+The first argument is the service ID of the provider. The optional second argument ``context`` is passed
+to ``getSchemaFragment()``. The fragment returned by the provider is merged on top of the static schema
+built from reflection, ``#[JsonSchemaConstraint]``, PHPDoc and Validator constraints, and the attribute
+also works on properties of structured output DTOs.
 
 See :doc:`/cookbook/runtime-driven-tool-parameters` for composing with static constraints, structured output usage, and standalone wiring.
 
 Automatic Enum Validation
 .........................
 
-For PHP backed enums, automatic validation without requiring any :class:`Symfony\\AI\\Platform\\Contract\\JsonSchema\\Attribute\\Schema` attribute is supported::
+For PHP backed enums, automatic validation without requiring any ``#[JsonSchemaConstraint]`` attribute is supported::
 
     enum Priority: int
     {
@@ -704,12 +709,12 @@ For PHP backed enums, automatic validation without requiring any :class:`Symfony
             Priority $priority,
             ?ContentType $fallback = null,
         ): array {
-            // Enums are automatically validated - no #[Schema] attribute needed!
+            // Enums are automatically validated - no #[JsonSchemaConstraint] attribute needed!
             // ...
         }
     }
 
-This eliminates the need for manual ``#[Schema(enum: [...])]`` attributes when using PHP's native backed enum types.
+This eliminates the need for manual ``#[JsonSchemaConstraint(enum: [...])]`` attributes when using PHP's native backed enum types.
 
 Using Symfony Validator
 .......................
@@ -737,7 +742,7 @@ If you have `symfony/validator` installed, you can also use validation constrain
         }
     }
 
-This replaces the need to manually define the schema using ``#[Schema(...)]``, though it's possible to use both if needed.
+This replaces the need to manually define the schema using ``#[JsonSchemaConstraint(...)]``, though it's possible to use both if needed.
 
 Mapping a Flat Payload onto a DTO
 .................................
@@ -780,7 +785,7 @@ validates the DTO as usual.
 ``#[MapToolArguments]`` is opt-in and only valid on a method with exactly one non-nullable concrete
 class parameter. Scalar, raw-array, multi-parameter, and unmapped DTO tools keep their existing nested
 or flat parameter shapes. Schema generation still uses the existing JSON Schema facilities, so
-Validator constraints, ``#[Schema]`` attributes, and runtime ``#[Schema(provider: ...)]`` providers on
+Validator constraints, ``#[JsonSchemaConstraint]``, ``#[JsonSchemaFile]`` and ``#[JsonSchemaProvider]`` attributes on
 DTO properties continue to apply.
 
 The default tool factories and AI Bundle configure
@@ -821,16 +826,16 @@ arguments did not pass validation. When using the AI Bundle, the event listener 
 The listener validates both kinds of parameters:
 
 * Object parameters (like ``Person`` above), using the Symfony Validator constraints declared on their properties;
-* Scalar and array parameters carrying a ``#[Schema]`` attribute, using its runtime-enforceable keywords (``pattern``, ``minLength``/``maxLength``,
+* Scalar and array parameters carrying a ``#[JsonSchemaConstraint]`` attribute, using its runtime-enforceable keywords (``pattern``, ``minLength``/``maxLength``,
   ``minimum``/``maximum``/``exclusiveMinimum``/``exclusiveMaximum``, ``multipleOf``, ``minItems``/``maxItems``, ``uniqueItems``, ``enum`` and ``const``).
-  This closes the gap described in the note above: a tool call whose ``reference`` argument doesn't match its ``#[Schema(pattern: ...)]`` is rejected
+  This closes the gap described in the note above: a tool call whose ``reference`` argument doesn't match its ``#[JsonSchemaConstraint(pattern: ...)]`` is rejected
   instead of silently reaching the tool::
 
       #[AsTool('get_order', 'Get the status of an order by its reference')]
       final class GetOrderTool
       {
           public function __invoke(
-              #[Schema(pattern: '^ORD-\d{4}-\d{4}$')]
+              #[JsonSchemaConstraint(pattern: '^ORD-\d{4}-\d{4}$')]
               string $reference,
           ): string {
               // Only ever reached with a well-formed reference, e.g. "ORD-2026-0042"
@@ -1637,6 +1642,7 @@ Code Examples
     agent/tools
 
 .. _`Platform Component`: https://github.com/symfony/ai-platform
+.. _`JsonSchema component`: https://symfony.com/doc/current/components/json_schema.html
 .. _`Anthropic Toolbox Example`: https://github.com/symfony/ai/blob/main/examples/anthropic/toolcall.php
 .. _`Brave Tool`: https://github.com/symfony/ai/blob/main/examples/toolbox/brave.php
 .. _`Clock Tool`: https://github.com/symfony/ai/blob/main/examples/toolbox/clock.php

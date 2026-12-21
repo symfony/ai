@@ -549,6 +549,7 @@ Platform
    -]));
    +$factory = new Factory([
    +    new ValidatorConstraintsEnricher(),
+   +    new AttributePropertySchemaEnricher(),
    +    new SchemaAttributeEnricher($providers),
    +]);
    ```
@@ -559,6 +560,37 @@ Platform
    metadata is honored when the answer is deserialized as well: a constructor argument with `#[Ignore]` needs a default
    value, a `#[Context]` date format applies to the model's answer, and a property with `#[SerializedPath]` is nested
    under that path in the schema and in the answer.
+
+ * The `#[Schema]` attribute has been removed. Use `#[JsonSchemaConstraint]` of the `symfony/json-schema` component for
+   the JSON Schema keywords, `#[JsonSchemaProvider]` instead of the `provider` and `context` arguments, and
+   `#[JsonSchemaFile]` instead of the `ref` argument:
+
+   ```diff
+   -use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+   +use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaFile;
+   +use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
+   +use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
+
+    public function __invoke(
+   -    #[Schema(pattern: '^ORD-\d{4}$', description: 'The order reference')]
+   +    #[JsonSchemaConstraint(pattern: '^ORD-\d{4}$', description: 'The order reference')]
+        string $reference,
+   -    #[Schema(enum: ['low', 'high'], provider: StatusProvider::class, context: ['scope' => 'orders'])]
+   +    #[JsonSchemaConstraint(enum: ['low', 'high'])]
+   +    #[JsonSchemaProvider(StatusProvider::class, context: ['scope' => 'orders'])]
+        string $status,
+   -    #[Schema(ref: __DIR__.'/address.json')]
+   +    #[JsonSchemaFile(__DIR__.'/address.json')]
+        array $address,
+    ): string
+   ```
+
+   The `example` and `const` arguments keep their names, but the generated schema uses `examples` and a single-value
+   `enum` for them. The `minContains`, `maxContains` and `dependentRequired` arguments have no replacement.
+
+   The attributes are silently ignored on the parameter of a setter or of a constructor that doesn't promote it: nothing
+   throws, the constraints are just missing from the schema. Search for `#[Schema]` on such parameters and move the
+   attributes to the property.
 
  * `MessageBag` is immutable. `add()`, `prepend()` and `removeSystemMessage()` have been removed, use the methods
    returning a copy instead, and `replace()` returns a copy as well:

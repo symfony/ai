@@ -24,6 +24,7 @@ use Symfony\Component\JsonSchema\Dialect;
 use Symfony\Component\JsonSchema\DialectKeywords;
 use Symfony\Component\JsonSchema\Direction;
 use Symfony\Component\JsonSchema\NullSyntax;
+use Symfony\Component\JsonSchema\PropertySchemaEnricher\AttributePropertySchemaEnricher;
 use Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchemaEnricherInterface;
 use Symfony\Component\JsonSchema\Schema;
 use Symfony\Component\JsonSchema\SchemaGenerator;
@@ -63,7 +64,7 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
     private readonly Configuration $config;
 
     /**
-     * @param iterable<PropertySchemaEnricherInterface>|null $propertySchemaEnrichers null for the validator constraints and #[Schema] enrichers
+     * @param iterable<PropertySchemaEnricherInterface>|null $propertySchemaEnrichers null for the validator constraints, #[JsonSchemaConstraint] and schema attribute enrichers
      * @param iterable<ClassSchemaResolverInterface>|null    $classSchemaResolvers    null for the native class resolver
      * @param iterable<DefinitionProcessorInterface>|null    $definitionProcessors    null for none
      */
@@ -98,7 +99,8 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
     public function buildParameters(string $className, string $methodName, array $context = []): ?array
     {
         $parameters = (new \ReflectionMethod($className, $methodName))->getParameters();
-        $schema = $this->generator->generateForParameters($parameters, $this->createConfiguration($context))->flatten();
+        $config = $this->createConfiguration($context);
+        $schema = $this->generator->generateForParameters($parameters, $config)->flatten();
         $root = $schema->getRoot();
 
         if (!isset($root['properties'])) {
@@ -117,7 +119,7 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
                 $property = [...(array) $property['items'], ...array_diff_key($property, ['type' => true, 'items' => true])];
             }
             foreach ($this->parameterSchemaEnrichers as $enricher) {
-                $property = $enricher->enrichParameter($parameter, $property);
+                $property = $enricher->enrichParameter($parameter, $property, $config);
             }
             $root['properties'][$parameter->name] = $property;
         }
@@ -151,6 +153,7 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
         if (interface_exists(ValidatorInterface::class)) {
             $enrichers[] = new ValidatorConstraintsEnricher();
         }
+        $enrichers[] = new AttributePropertySchemaEnricher();
         $enrichers[] = new SchemaAttributeEnricher();
 
         return $enrichers;

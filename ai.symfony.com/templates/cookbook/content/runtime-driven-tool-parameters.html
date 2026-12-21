@@ -1,7 +1,7 @@
 <!-- This file is generated from docs/cookbook by "bin/console app:cookbook:build". Do not edit. -->
 <div class="section">
 
-<p>The <code translate="no" class="notranslate">#[Schema(enum: [...])]</code> attribute constrains a value to a static allowlist, but PHP
+<p>The <code translate="no" class="notranslate">#[JsonSchemaConstraint(enum: [...])]</code> attribute constrains a value to a static allowlist, but PHP
 attributes only accept constant expressions. As soon as the allowed values come from <code translate="no" class="notranslate">.env</code>,
 a database table, or any service, <code translate="no" class="notranslate">enum</code> alone is no longer usable. In this guide you will
 build a <em>schema provider</em> that contributes a JSON Schema fragment at runtime and reference it
@@ -156,7 +156,7 @@ them as services is enough — no tag, no compiler pass.</p>
     Step 3: Constrain a Tool Parameter
     
 </h2>
-<p>Reference each provider from a tool parameter via <code translate="no" class="notranslate">#[Schema(provider: ...)]</code>:</p>
+<p>Reference each provider from a tool parameter with <code translate="no" class="notranslate">#[JsonSchemaProvider]</code>:</p>
 <div translate="no" class="highlight-php notranslate">
     <table class="highlighttable">
         <tbody>
@@ -191,15 +191,15 @@ them as services is enough — no tag, no compiler pass.</p>
 <span class="hljs-keyword">use</span> <span class="hljs-title">App</span>\<span class="hljs-title">Schema</span>\<span class="hljs-title">PartColorProvider</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">App</span>\<span class="hljs-title">Schema</span>\<span class="hljs-title">PartStatusProvider</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">Attribute</span>\<span class="hljs-title">AsTool</span>;
-<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Platform</span>\<span class="hljs-title">Contract</span>\<span class="hljs-title">JsonSchema</span>\<span class="hljs-title">Attribute</span>\<span class="hljs-title">Schema</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Platform</span>\<span class="hljs-title">Contract</span>\<span class="hljs-title">JsonSchema</span>\<span class="hljs-title">Attribute</span>\<span class="hljs-title">JsonSchemaProvider</span>;
 
 <span class="hljs-meta">#[AsTool(<span class="hljs-string">'search_parts'</span>, <span class="hljs-string">'Search parts by status and color'</span>)]</span>
 <span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">SearchPartsTool</span>
 </span>{
     <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__invoke</span><span class="hljs-params">(
-        <span class="hljs-meta">#[Schema(<span class="hljs-attr">provider</span>: PartStatusProvider::<span class="hljs-variable language_">class</span>)]</span>
+        <span class="hljs-meta">#[JsonSchemaProvider(PartStatusProvider::<span class="hljs-variable language_">class</span>)]</span>
         <span class="hljs-keyword">string</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>status</span>,
-        <span class="hljs-meta">#[Schema(<span class="hljs-attr">provider</span>: PartColorProvider::<span class="hljs-variable language_">class</span>)]</span>
+        <span class="hljs-meta">#[JsonSchemaProvider(PartColorProvider::<span class="hljs-variable language_">class</span>)]</span>
         <span class="hljs-keyword">string</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>color</span>,
     )</span>: <span class="hljs-title">array</span> </span>{
         <span class="hljs-comment">// ...</span>
@@ -217,7 +217,7 @@ accordingly when calling <code translate="no" class="notranslate">search_parts</
     <p class="admonition-title">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
                 <span>Tip</span>
-    </p><p>On tagged tools the AI Bundle validates every <code translate="no" class="notranslate">provider</code> reference at container build
+    </p><p>On tagged tools the AI Bundle validates every provider reference at container build
 time, so a typo or a missing service fails the build instead of a request.</p>
 </div>
 </div>
@@ -258,14 +258,14 @@ provider implementation serves both tools and structured output without duplicat
 
 <span class="hljs-keyword">use</span> <span class="hljs-title">App</span>\<span class="hljs-title">Schema</span>\<span class="hljs-title">PartColorProvider</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">App</span>\<span class="hljs-title">Schema</span>\<span class="hljs-title">PartStatusProvider</span>;
-<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Platform</span>\<span class="hljs-title">Contract</span>\<span class="hljs-title">JsonSchema</span>\<span class="hljs-title">Attribute</span>\<span class="hljs-title">Schema</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Platform</span>\<span class="hljs-title">Contract</span>\<span class="hljs-title">JsonSchema</span>\<span class="hljs-title">Attribute</span>\<span class="hljs-title">JsonSchemaProvider</span>;
 
 <span class="hljs-keyword">final</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">PartQuery</span>
 </span>{
     <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__construct</span><span class="hljs-params">(
-        <span class="hljs-meta">#[Schema(<span class="hljs-attr">provider</span>: PartStatusProvider::<span class="hljs-variable language_">class</span>)]</span>
+        <span class="hljs-meta">#[JsonSchemaProvider(PartStatusProvider::<span class="hljs-variable language_">class</span>)]</span>
         <span class="hljs-keyword">public</span> readonly <span class="hljs-keyword">string</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>status</span>,
-        <span class="hljs-meta">#[Schema(<span class="hljs-attr">provider</span>: PartColorProvider::<span class="hljs-variable language_">class</span>)]</span>
+        <span class="hljs-meta">#[JsonSchemaProvider(PartColorProvider::<span class="hljs-variable language_">class</span>)]</span>
         <span class="hljs-keyword">public</span> readonly <span class="hljs-keyword">string</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>color</span>,
     )</span> </span>{
     }
@@ -282,9 +282,9 @@ provider implementation serves both tools and structured output without duplicat
     Step 5: Compose with Static Constraints
     
 </h2>
-<p>The runtime fragment is merged on top of the static schema built from the same attribute,
-reflection, PHPDoc and Validator constraints, so static and dynamic concerns coexist on the
-same parameter:</p>
+<p>The runtime fragment is merged on top of the static schema built from reflection, PHPDoc,
+<code translate="no" class="notranslate">#[JsonSchemaConstraint]</code> and Validator constraints, so static and dynamic concerns coexist
+on the same parameter:</p>
 <div translate="no" class="highlight-php notranslate">
     <table class="highlighttable">
         <tbody>
@@ -300,13 +300,19 @@ same parameter:</p>
 7
 8
 9
-10</pre>
+10
+11
+12
+13</pre>
                     </div>
                 </td>
                 <td class="code">
                     <div class="highlight">
-                        <pre class="hljs php"><span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__invoke</span><span class="hljs-params">(
-    <span class="hljs-meta">#[Schema(<span class="hljs-attr">provider</span>: PartStatusProvider::<span class="hljs-variable language_">class</span>, <span class="hljs-attr">description</span>: <span class="hljs-string">'The current part status'</span>)]</span>
+                        <pre class="hljs php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">Component</span>\<span class="hljs-title">JsonSchema</span>\<span class="hljs-title">Attribute</span>\<span class="hljs-title">JsonSchemaConstraint</span>;
+
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__invoke</span><span class="hljs-params">(
+    <span class="hljs-meta">#[JsonSchemaConstraint(<span class="hljs-attr">description</span>: <span class="hljs-string">'The current part status'</span>)]</span>
+    <span class="hljs-meta">#[JsonSchemaProvider(PartStatusProvider::<span class="hljs-variable language_">class</span>)]</span>
     <span class="hljs-keyword">string</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>status</span>,
 )</span>: <span class="hljs-title">array</span> </span>{
     <span class="hljs-comment">// schema['properties']['status'] = [</span>
@@ -395,7 +401,7 @@ reuse the same provider class for different data sets:</p>
         </tbody>
     </table>
 </div>
-<p>Pass the context via the <code translate="no" class="notranslate">context</code> argument of <code translate="no" class="notranslate">#[Schema]</code>:</p>
+<p>Pass the context with the <code translate="no" class="notranslate">context</code> argument of <code translate="no" class="notranslate">#[JsonSchemaProvider]</code>:</p>
 <div translate="no" class="highlight-php notranslate">
     <table class="highlighttable">
         <tbody>
@@ -415,9 +421,9 @@ reuse the same provider class for different data sets:</p>
                 <td class="code">
                     <div class="highlight">
                         <pre class="hljs php"><span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__invoke</span><span class="hljs-params">(
-    <span class="hljs-meta">#[Schema(<span class="hljs-attr">provider</span>: EntityEnumProvider::<span class="hljs-variable language_">class</span>, <span class="hljs-attr">context</span>: [<span class="hljs-string">'entity'</span> =&gt; Color::<span class="hljs-variable language_">class</span>])]</span>
+    <span class="hljs-meta">#[JsonSchemaProvider(EntityEnumProvider::<span class="hljs-variable language_">class</span>, <span class="hljs-attr">context</span>: [<span class="hljs-string">'entity'</span> =&gt; Color::<span class="hljs-variable language_">class</span>])]</span>
     <span class="hljs-keyword">string</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>color</span>,
-    <span class="hljs-meta">#[Schema(<span class="hljs-attr">provider</span>: EntityEnumProvider::<span class="hljs-variable language_">class</span>, <span class="hljs-attr">context</span>: [<span class="hljs-string">'entity'</span> =&gt; Category::<span class="hljs-variable language_">class</span>, <span class="hljs-string">'field'</span> =&gt; <span class="hljs-string">'label'</span>])]</span>
+    <span class="hljs-meta">#[JsonSchemaProvider(EntityEnumProvider::<span class="hljs-variable language_">class</span>, <span class="hljs-attr">context</span>: [<span class="hljs-string">'entity'</span> =&gt; Category::<span class="hljs-variable language_">class</span>, <span class="hljs-string">'field'</span> =&gt; <span class="hljs-string">'label'</span>])]</span>
     <span class="hljs-keyword">string</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>category</span>,
 )</span>: <span class="hljs-title">array</span> </span>{
     <span class="hljs-comment">// ...</span>
@@ -434,7 +440,7 @@ reuse the same provider class for different data sets:</p>
     Step 7: Register Multiple Instances by Service ID
     
 </h2>
-<p>The <code translate="no" class="notranslate">provider</code> argument accepts any container service ID, not only fully-qualified class
+<p>The first argument of <code translate="no" class="notranslate">#[JsonSchemaProvider]</code> accepts any container service ID, not only fully-qualified class
 names. This lets you register the same provider class as several services with different
 configurations and reference each one by its service ID:</p>
 <div translate="no" class="highlight-yaml notranslate">
@@ -489,9 +495,9 @@ configurations and reference each one by its service ID:</p>
                 </td>
                 <td class="code">
                     <div class="highlight">
-                        <pre class="hljs php"><span class="hljs-meta">#[Schema(<span class="hljs-attr">provider</span>: <span class="hljs-string">'app.provider.status'</span>)]</span>
+                        <pre class="hljs php"><span class="hljs-meta">#[JsonSchemaProvider(<span class="hljs-string">'app.provider.status'</span>)]</span>
 <span class="hljs-keyword">string</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>status</span>,
-<span class="hljs-meta">#[Schema(<span class="hljs-attr">provider</span>: <span class="hljs-string">'app.provider.priority'</span>)]</span>
+<span class="hljs-meta">#[JsonSchemaProvider(<span class="hljs-string">'app.provider.priority'</span>)]</span>
 <span class="hljs-keyword">string</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>priority</span>,</pre>
                     </div>
                 </td>
@@ -507,8 +513,10 @@ configurations and reference each one by its service ID:</p>
 </h2>
 <p>Without the AI Bundle, create a
 <a href="https://github.com/symfony/ai/blob/main/src/platform/src/Contract/JsonSchema/Enricher/SchemaAttributeEnricher.php" class="reference external" title="Symfony\AI\Platform\Contract\JsonSchema\Enricher\SchemaAttributeEnricher" rel="external noopener noreferrer" target="_blank">SchemaAttributeEnricher</a> and pass
-it an iterable of providers indexed by the identifier referenced from <code translate="no" class="notranslate">#[Schema(provider: ...)]</code>
-(FQCN by default). Pass it to the <a href="https://github.com/symfony/ai/blob/main/src/platform/src/Contract/JsonSchema/Factory.php" class="reference external" title="Symfony\AI\Platform\Contract\JsonSchema\Factory" rel="external noopener noreferrer" target="_blank">Factory</a>, which is then handed
+it an iterable of providers indexed by the identifier referenced from <code translate="no" class="notranslate">#[JsonSchemaProvider]</code>
+(FQCN by default). Pass it to the <a href="https://github.com/symfony/ai/blob/main/src/platform/src/Contract/JsonSchema/Factory.php" class="reference external" title="Symfony\AI\Platform\Contract\JsonSchema\Factory" rel="external noopener noreferrer" target="_blank">Factory</a>, together with the
+<code translate="no" class="notranslate">AttributePropertySchemaEnricher</code> of the JsonSchema component, which applies <code translate="no" class="notranslate">#[JsonSchemaConstraint]</code>
+to properties. The factory is then handed
 to <a href="https://github.com/symfony/ai/blob/main/src/agent/src/Toolbox/ToolFactory/ReflectionToolFactory.php" class="reference external" title="Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory" rel="external noopener noreferrer" target="_blank">ReflectionToolFactory</a> for tool parameters or
 to <a href="https://github.com/symfony/ai/blob/main/src/platform/src/StructuredOutput/ResponseFormatFactory.php" class="reference external" title="Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory" rel="external noopener noreferrer" target="_blank">ResponseFormatFactory</a> for structured output.
 See <code translate="no" class="notranslate">examples/toolbox/schema-provider.php</code> and

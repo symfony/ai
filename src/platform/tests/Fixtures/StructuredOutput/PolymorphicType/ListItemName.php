@@ -11,13 +11,13 @@
 
 namespace Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\PolymorphicType;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 class ListItemName implements ListItemDiscriminator
 {
     public function __construct(
         public string $name,
-        #[Schema(pattern: '^name$')]
+        #[JsonSchemaConstraint(pattern: '^name$')]
         public string $type = 'name',
     ) {
     }

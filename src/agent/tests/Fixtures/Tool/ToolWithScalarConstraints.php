@@ -12,9 +12,9 @@
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
-#[AsTool('tool_with_scalar_constraints', 'A tool with #[Schema] constraints on scalar parameters')]
+#[AsTool('tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters')]
 final class ToolWithScalarConstraints
 {
     /**
@@ -23,11 +23,11 @@ final class ToolWithScalarConstraints
      * @param array<int> $ratings   Individual ratings, at most 3, without duplicates
      */
     public function __invoke(
-        #[Schema(pattern: '^ORD-\d{4}-\d{4}$')]
+        #[JsonSchemaConstraint(pattern: '^ORD-\d{4}-\d{4}$')]
         string $reference,
-        #[Schema(minimum: 1, maximum: 10)]
+        #[JsonSchemaConstraint(minimum: 1, maximum: 10)]
         int $quantity,
-        #[Schema(maxItems: 3, uniqueItems: true)]
+        #[JsonSchemaConstraint(maxItems: 3, uniqueItems: true)]
         array $ratings,
     ): string {
         return \sprintf('Order "%s": %d item(s).', $reference, $quantity);

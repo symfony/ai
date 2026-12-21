@@ -11,12 +11,12 @@
 
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 final class ToolMaxLength
 {
     public function __invoke(
-        #[Schema(maxLength: 10)]
+        #[JsonSchemaConstraint(maxLength: 10)]
         string $text,
     ): string {
         return "Text: $text";

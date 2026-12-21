@@ -11,7 +11,7 @@
 
 namespace App\Structured\Recipe\Data;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 final class Recipe
 {
@@ -23,19 +23,19 @@ final class Recipe
     /**
      * @var int Duration in minutes
      */
-    #[Schema(minimum: 5, maximum: 240)]
+    #[JsonSchemaConstraint(minimum: 5, maximum: 240)]
     public ?int $duration = null;
 
     /**
      * @var string Difficulty level of the recipe
      */
-    #[Schema(enum: ['Beginner', 'Intermediate', 'Advanced'])]
+    #[JsonSchemaConstraint(enum: ['Beginner', 'Intermediate', 'Advanced'])]
     public ?string $level = null;
 
     /**
      * @var string Dietary preference
      */
-    #[Schema(enum: ['Vegetarian', 'Vegan', 'Gluten-Free', 'Keto', 'Paleo'])]
+    #[JsonSchemaConstraint(enum: ['Vegetarian', 'Vegan', 'Gluten-Free', 'Keto', 'Paleo'])]
     public ?string $diet = null;
 
     /**

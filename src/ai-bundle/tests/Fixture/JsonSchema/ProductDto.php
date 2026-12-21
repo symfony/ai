@@ -11,12 +11,12 @@
 
 namespace Symfony\AI\AiBundle\Tests\Fixture\JsonSchema;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
 
 final class ProductDto
 {
     public function __construct(
-        #[Schema(provider: CategoryProvider::class)]
+        #[JsonSchemaProvider(CategoryProvider::class)]
         public readonly string $category,
     ) {
     }

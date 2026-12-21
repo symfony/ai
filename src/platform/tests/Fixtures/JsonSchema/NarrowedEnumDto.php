@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\Platform\Tests\Fixtures\JsonSchema;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 /**
  * The static enum narrows the cases an earlier describer generated for the property type.
@@ -19,7 +19,7 @@ use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
 final class NarrowedEnumDto
 {
     public function __construct(
-        #[Schema(enum: ['low', 'normal'])]
+        #[JsonSchemaConstraint(enum: ['low', 'normal'])]
         public readonly string $priority,
     ) {
     }

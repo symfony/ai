@@ -13,7 +13,9 @@ namespace Symfony\AI\Agent\Toolbox\EventListener;
 
 use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException;
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaFile;
+use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validation;
@@ -58,29 +60,29 @@ final class ValidateToolCallArgumentsListener
     }
 
     /**
-     * Translates the runtime-enforceable keywords of a #[Schema] attribute into Symfony Validator
+     * Translates the runtime-enforceable keywords of a #[JsonSchemaConstraint] attribute into Symfony Validator
      * constraints, so scalar and array tool parameters get validated the same way object parameters do.
      *
      * @return list<Constraint>
      */
     private function schemaConstraints(\ReflectionParameter $parameter): array
     {
-        $attributes = $parameter->getAttributes(Schema::class);
+        $attributes = $parameter->getAttributes(JsonSchemaConstraint::class);
         if ([] === $attributes) {
+            return [];
+        }
+
+        if ([] !== $parameter->getAttributes(JsonSchemaFile::class) || [] !== $parameter->getAttributes(JsonSchemaProvider::class)) {
+            // Externally defined or runtime-computed schemas are not validated locally.
             return [];
         }
 
         $schema = $attributes[0]->newInstance();
 
-        if (null !== $schema->ref || null !== $schema->provider) {
-            // Externally defined or runtime-computed schemas are not validated locally.
-            return [];
-        }
-
         $constraints = [];
 
         if (null !== $schema->pattern) {
-            // #[Schema]'s pattern follows the JSON Schema convention (no PCRE delimiters), so it needs wrapping before preg_match() can use it.
+            // The pattern follows the JSON Schema convention (no PCRE delimiters), so it needs wrapping before preg_match() can use it.
             $constraints[] = new Assert\Regex('#'.str_replace('#', '\#', $schema->pattern).'#');
         }
 

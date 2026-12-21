@@ -11,12 +11,12 @@
 
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 final class ToolExclusiveMinimum
 {
     public function __invoke(
-        #[Schema(exclusiveMinimum: 5)]
+        #[JsonSchemaConstraint(exclusiveMinimum: 5)]
         int $value,
     ): string {
         return "Value: $value";

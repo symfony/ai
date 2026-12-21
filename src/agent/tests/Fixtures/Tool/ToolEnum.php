@@ -11,12 +11,12 @@
 
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 final class ToolEnum
 {
     public function __invoke(
-        #[Schema(enum: ['red', 'green', 'blue'])]
+        #[JsonSchemaConstraint(enum: ['red', 'green', 'blue'])]
         string $color,
     ): string {
         return "Color: $color";

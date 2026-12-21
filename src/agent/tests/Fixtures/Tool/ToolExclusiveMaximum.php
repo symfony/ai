@@ -11,12 +11,12 @@
 
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
-use Symfony\AI\Platform\Contract\JsonSchema\Attribute\Schema;
+use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 
 final class ToolExclusiveMaximum
 {
     public function __invoke(
-        #[Schema(exclusiveMaximum: 10)]
+        #[JsonSchemaConstraint(exclusiveMaximum: 10)]
         int $value,
     ): string {
         return "Value: $value";

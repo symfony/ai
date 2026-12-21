@@ -23,6 +23,7 @@ use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\Category;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\CollectionShapesTool;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\ConstrainedMapsDto;
+use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\ConstraintOverridesValidatorDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\NullabilityConstraintsDto;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\OptionalParametersTool;
 use Symfony\AI\Platform\Tests\Fixtures\JsonSchema\VariadicTool;
@@ -104,17 +105,17 @@ final class FactoryTest extends TestCase
                 'numberOfArticles' => [
                     'type' => 'integer',
                     'description' => 'The number of articles given to the tool',
-                    'const' => 42,
+                    'enum' => [42],
                 ],
                 'infoEmail' => [
                     'type' => 'string',
                     'description' => 'The info email given to the tool',
-                    'const' => 'info@example.de',
+                    'enum' => ['info@example.de'],
                 ],
                 'locales' => [
                     'type' => 'string',
                     'description' => 'The locales given to the tool',
-                    'const' => ['de', 'en'],
+                    'enum' => [['de', 'en']],
                 ],
                 'text' => [
                     'type' => 'string',
@@ -128,9 +129,9 @@ final class FactoryTest extends TestCase
                     'description' => 'The number given to the tool',
                     'minimum' => 1,
                     'maximum' => 10,
-                    'multipleOf' => 2,
                     'exclusiveMinimum' => 1,
                     'exclusiveMaximum' => 10,
+                    'multipleOf' => 2,
                 ],
                 'products' => [
                     'type' => 'array',
@@ -138,15 +139,12 @@ final class FactoryTest extends TestCase
                     'minItems' => 1,
                     'maxItems' => 10,
                     'uniqueItems' => true,
-                    'minContains' => 1,
-                    'maxContains' => 10,
                 ],
                 'shippingAddress' => [
                     'type' => 'string',
                     'description' => 'The shipping address given to the tool',
                     'minProperties' => 1,
                     'maxProperties' => 10,
-                    'dependentRequired' => true,
                 ],
             ],
             'required' => [
@@ -600,7 +598,7 @@ final class FactoryTest extends TestCase
                 'quantity' => [
                     'type' => ['string', 'null'],
                     'description' => 'The quantity of the ingredient',
-                    'example' => '2 cups',
+                    'examples' => ['2 cups'],
                 ],
             ],
             'required' => ['name', 'taxRate', 'category'],
@@ -612,6 +610,14 @@ final class FactoryTest extends TestCase
         $this->assertSame($expected, $actual);
     }
 
+    public function testJsonSchemaConstraintOverridesValidatorConstraints()
+    {
+        $actual = $this->factory->buildProperties(ConstraintOverridesValidatorDto::class);
+
+        $this->assertSame(['type' => 'string', 'maxLength' => 5], $actual['properties']['name']);
+        $this->assertSame(['type' => 'string', 'enum' => ['low', 'normal']], $actual['properties']['priority']);
+    }
+
     public function testBuildPropertiesAttributeValuesWin()
     {
         $expected = [
@@ -620,7 +626,7 @@ final class FactoryTest extends TestCase
                 'name' => [
                     'type' => 'string',
                     'description' => 'This is the attribute description.',
-                    'example' => 'Attribute example',
+                    'examples' => ['Attribute example'],
                 ],
             ],
             'required' => ['name'],
@@ -677,11 +683,9 @@ final class FactoryTest extends TestCase
                     'properties' => [
                         'value1' => [
                             'type' => 'integer',
-                            'minimum' => 1,
                         ],
                         'value2' => [
                             'type' => 'number',
-                            'const' => 42,
                         ],
                         'value3' => [
                             'type' => 'string',

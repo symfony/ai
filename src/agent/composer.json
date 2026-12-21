@@ -31,6 +31,7 @@
         "symfony/ai-platform": "^1.0",
         "symfony/clock": "^7.4|^8.0",
         "symfony/http-client": "^7.4|^8.0",
+        "symfony/json-schema": "^8.2.2",
         "symfony/polyfill-php85": "^1.33",
         "symfony/property-access": "^7.4|^8.0",
         "symfony/property-info": "^7.4|^8.0",

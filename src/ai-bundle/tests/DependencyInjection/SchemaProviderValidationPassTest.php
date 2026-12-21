@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\AiBundle\DependencyInjection\SchemaProviderValidationPass;
 use Symfony\AI\AiBundle\Exception\InvalidArgumentException;
 use Symfony\AI\AiBundle\Tests\Fixture\JsonSchema\CategoryProvider;
+use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithMissingSchemaFile;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithoutSchemaProvider;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithSchemaProvider;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -59,6 +60,18 @@ final class SchemaProviderValidationPassTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('schema provider "app.provider.tag"');
+
+        (new SchemaProviderValidationPass())->process($container);
+    }
+
+    public function testThrowsWhenSchemaFileIsNotReadable()
+    {
+        $container = new ContainerBuilder();
+        $container->setDefinition('tool.search', new Definition(ToolWithMissingSchemaFile::class))
+            ->addTag('ai.tool', ['name' => 'search', 'description' => 'Search']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(\sprintf('Tool "tool.search" (%s::__invoke()) references an unreadable schema file on parameter "$query".', ToolWithMissingSchemaFile::class));
 
         (new SchemaProviderValidationPass())->process($container);
     }
