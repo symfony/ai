@@ -33,7 +33,7 @@ final class SourceCollectionNormalizerTest extends TestCase
         $answer->getMetadata()->add('sources', $sources);
         $serializer = new Serializer([new MessageNormalizer(), new SourceCollectionNormalizer()], [new JsonEncoder()]);
 
-        $restored = $serializer->deserialize($serializer->serialize($answer, 'json'), MessageInterface::class, 'json');
+        $restored = $serializer->deserialize($serializer->serialize($answer, 'json'), MessageInterface::class, 'json', [MessageNormalizer::TRUSTED_DATA => true]);
 
         $this->assertEquals($sources, $restored->getMetadata()->get('sources'));
     }

@@ -19,10 +19,13 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Doctrine\DoctrineDbalMessageStore;
 use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
+use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
+use Symfony\AI\Platform\Message\Template;
 use Symfony\AI\Platform\Serializer\MessageBagNormalizer;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
@@ -176,6 +179,23 @@ final class DoctrineDbalMessageStoreTest extends TestCase
         $this->assertSame(self::ids($continued), self::ids($messageStore->load($first->getId())));
         $this->assertSame(self::ids($second), self::ids($messageStore->load($second->getId())));
         $this->assertTrue($first->getId()->equals($messageStore->load($first->getId())->getId()));
+    }
+
+    public function testSavedConversationsKeepTheirTemplatesAndSources()
+    {
+        $messageStore = new DoctrineDbalMessageStore('foo', DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]));
+        $messageStore->setup();
+        $template = Template::string('You are a {role} assistant.');
+        $sources = new SourceCollection([new Source('Symfony', 'https://symfony.com', 'Symfony is a set of reusable PHP components.')]);
+        $answer = Message::ofAssistant('Symfony is a PHP framework.');
+        $answer->getMetadata()->add('sources', $sources);
+        $messages = new MessageBag(Message::forSystem($template), $answer);
+
+        $messageStore->save($messages);
+
+        $loaded = $messageStore->load($messages->getId());
+        $this->assertEquals($template, $loaded->getSystemMessage()?->getContent());
+        $this->assertEquals($sources, $loaded->getMessages()[1]->getMetadata()->get('sources'));
     }
 
     public function testSavingDivergingMessagesConflicts()

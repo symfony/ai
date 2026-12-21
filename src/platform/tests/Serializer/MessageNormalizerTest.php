@@ -62,7 +62,7 @@ final class MessageNormalizerTest extends TestCase
         $message->getMetadata()->add('token_usage', ['prompt_tokens' => 10]);
         $serializer = new Serializer([new ArrayDenormalizer(), new MessageNormalizer()], [new JsonEncoder()]);
 
-        $restored = $serializer->deserialize($serializer->serialize([$message], 'json'), MessageInterface::class.'[]', 'json');
+        $restored = $serializer->deserialize($serializer->serialize([$message], 'json'), MessageInterface::class.'[]', 'json', [MessageNormalizer::TRUSTED_DATA => true]);
 
         $this->assertEquals([$message], $restored);
     }
@@ -125,15 +125,72 @@ final class MessageNormalizerTest extends TestCase
         $this->assertSame(3, $restored->getMetadata()->get('aggregated')->getPromptTokens());
     }
 
-    public function testOtherMetadataObjectsAreHandedToTheSerializer()
+    public function testOtherMetadataObjectsAreHandedToTheSerializerForTrustedData()
     {
         $message = Message::ofAssistant('Berlin');
         $message->getMetadata()->add('cities', [new City('Berlin', 3500000)]);
         $serializer = new Serializer([new MessageNormalizer(), new ObjectNormalizer()], [new JsonEncoder()]);
 
-        $restored = $serializer->deserialize($serializer->serialize($message, 'json'), MessageInterface::class, 'json');
+        $restored = $serializer->deserialize($serializer->serialize($message, 'json'), MessageInterface::class, 'json', [MessageNormalizer::TRUSTED_DATA => true]);
 
         $this->assertEquals([new City('Berlin', 3500000)], $restored->getMetadata()->get('cities'));
+    }
+
+    /**
+     * @param array<string, mixed> $metadata
+     */
+    #[DataProvider('provideMetadataWithOtherObjects')]
+    public function testItRejectsOtherMetadataObjectsWithoutTrustedData(array $metadata)
+    {
+        $serializer = new Serializer([new MessageNormalizer(), new ObjectNormalizer()]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(\sprintf('Cannot denormalize the metadata value of type "%s" without the "trusted_data" context option.', City::class));
+
+        $serializer->denormalize([
+            'id' => Uuid::v7()->toRfc4122(),
+            'type' => AssistantMessage::class,
+            'parts' => [['type' => Text::class, 'text' => 'Berlin']],
+            'metadata' => $metadata,
+        ], MessageInterface::class);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function provideMetadataWithOtherObjects(): iterable
+    {
+        $city = ['@type' => City::class, '@value' => ['name' => 'Berlin']];
+
+        yield 'value' => [['city' => $city]];
+        yield 'in a list' => [['cities' => [$city]]];
+        yield 'in an array kept as array' => [['note' => ['@type' => 'array', '@value' => ['city' => $city]]]];
+        yield 'in a token usage aggregation' => [['token_usage' => ['@type' => TokenUsageAggregation::class, '@value' => [$city]]]];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    #[DataProvider('provideMessagesWithTemplates')]
+    public function testItRejectsTemplatesWithoutTrustedData(array $data)
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot denormalize a template without the "trusted_data" context option.');
+
+        (new MessageNormalizer())->denormalize(['id' => Uuid::v7()->toRfc4122()] + $data, MessageInterface::class);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function provideMessagesWithTemplates(): iterable
+    {
+        $template = ['type' => Template::class, 'template' => 'name', 'templateType' => 'expression'];
+
+        yield 'system' => [['type' => SystemMessage::class, 'content' => 'name', 'parts' => [$template]]];
+        yield 'user' => [['type' => UserMessage::class, 'parts' => [$template]]];
+        yield 'user in a collection' => [['type' => UserMessage::class, 'parts' => [['type' => Collection::class, 'content' => [$template]]]]];
+        yield 'user in the legacy format' => [['type' => UserMessage::class, 'contentAsBase64' => [$template]]];
     }
 
     public function testMetadataArraysShapedLikeATypedObjectStayArrays()

@@ -71,6 +71,11 @@ use Symfony\Component\Uid\Uuid;
  */
 final class MessageNormalizer implements NormalizerInterface, DenormalizerInterface, NormalizerAwareInterface, DenormalizerAwareInterface
 {
+    /**
+     * Restores templates and metadata objects of any class, for data the application wrote, e.g. in a message store.
+     */
+    public const TRUSTED_DATA = 'trusted_data';
+
     private readonly MetadataNormalizer $metadataNormalizer;
 
     public function __construct()
@@ -137,7 +142,10 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
         }
 
         // the legacy format kept user and tool call content in "contentAsBase64"
-        $parts = array_map($this->denormalizePart(...), ($data['parts'] ?? []) ?: ($data['contentAsBase64'] ?? []));
+        $parts = array_map(
+            fn (array $part): ContentInterface => $this->denormalizePart($part, $context),
+            ($data['parts'] ?? []) ?: ($data['contentAsBase64'] ?? []),
+        );
 
         $message = match ($data['type']) {
             SystemMessage::class => new SystemMessage($parts[0] ?? $data['content'] ?? ''),
@@ -200,9 +208,14 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
 
     /**
      * @param array<string, mixed> $part
+     * @param array<string, mixed> $context
      */
-    private function denormalizePart(array $part): ContentInterface
+    private function denormalizePart(array $part, array $context): ContentInterface
     {
+        if (Template::class === $part['type'] && true !== ($context[self::TRUSTED_DATA] ?? false)) {
+            throw new InvalidArgumentException(\sprintf('Cannot denormalize a template without the "%s" context option.', self::TRUSTED_DATA));
+        }
+
         return match ($part['type']) {
             Text::class => new Text($part['text'] ?? $part['content'], $part['signature'] ?? null, $part['phase'] ?? null),
             Thinking::class => new Thinking($part['content'] ?? '', $part['signature'] ?? null),
@@ -212,7 +225,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
             File::class, Document::class, Image::class, Audio::class, Video::class => $part['type']::fromDataUrl($part['data'] ?? $part['content']),
             ImageUrl::class => new ImageUrl($part['url'] ?? $part['content']),
             DocumentUrl::class => new DocumentUrl($part['url'] ?? $part['content']),
-            Collection::class => new Collection(...array_map($this->denormalizePart(...), $part['content'])),
+            Collection::class => new Collection(...array_map(fn (array $item): ContentInterface => $this->denormalizePart($item, $context), $part['content'])),
             ExecutableCode::class => new ExecutableCode($part['code'], $part['language'], $part['id']),
             CodeExecution::class => new CodeExecution($part['succeeded'], $part['output'], $part['id']),
             WebSearch::class => new WebSearch($part['query'], $part['id'], $part['status'], $part['queries'], $part['signature']),

@@ -28,6 +28,7 @@ use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Serializer\MessageBagNormalizer;
+use Symfony\AI\Platform\Serializer\MessageNormalizer;
 use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
 use Symfony\Component\Serializer\Serializer;
@@ -109,13 +110,13 @@ final class DoctrineDbalMessageStore implements ManagedMessageStoreInterface, Me
             return MessageBag::forId($id);
         }
 
-        return $this->serializer->deserialize($row['messages'], MessageBag::class, 'json');
+        return $this->serializer->deserialize($row['messages'], MessageBag::class, 'json', [MessageNormalizer::TRUSTED_DATA => true]);
     }
 
     public function save(MessageBag $messages): void
     {
         $row = $this->fetch($messages->getId());
-        $stored = null === $row ? (new MessageBag())->withId($messages->getId()) : $this->serializer->deserialize($row['messages'], MessageBag::class, 'json');
+        $stored = null === $row ? (new MessageBag())->withId($messages->getId()) : $this->serializer->deserialize($row['messages'], MessageBag::class, 'json', [MessageNormalizer::TRUSTED_DATA => true]);
 
         ConflictDetector::assertContinues($stored, $messages);
 

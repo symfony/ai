@@ -25,7 +25,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 /**
  * (De)normalizes metadata values, keeping the type of objects next to their normalized value.
  *
- * Objects other than the platform's own value objects are handed to the serializer.
+ * Objects other than the platform's own value objects are only handed to the serializer with MessageNormalizer::TRUSTED_DATA.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  *
@@ -126,10 +126,24 @@ final class MetadataNormalizer implements NormalizerAwareInterface, Denormalizer
                 $value[self::VALUE],
             )),
             FinishReason::class => new FinishReason(FinishReasonCase::from($value[self::VALUE]['case']), $value[self::VALUE]['raw']),
-            default => isset($this->denormalizer)
-                ? $this->denormalizer->denormalize($value[self::VALUE], $value[self::TYPE], $format, $context)
-                : throw new InvalidArgumentException(\sprintf('Cannot denormalize the metadata value of type "%s", use a serializer with a denormalizer for it.', $value[self::TYPE])),
+            default => $this->denormalizeObject($value[self::TYPE], $value[self::VALUE], $format, $context),
         };
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function denormalizeObject(string $type, mixed $data, ?string $format, array $context): mixed
+    {
+        if (true !== ($context[MessageNormalizer::TRUSTED_DATA] ?? false)) {
+            throw new InvalidArgumentException(\sprintf('Cannot denormalize the metadata value of type "%s" without the "%s" context option.', $type, MessageNormalizer::TRUSTED_DATA));
+        }
+
+        if (!isset($this->denormalizer)) {
+            throw new InvalidArgumentException(\sprintf('Cannot denormalize the metadata value of type "%s", use a serializer with a denormalizer for it.', $type));
+        }
+
+        return $this->denormalizer->denormalize($data, $type, $format, $context);
     }
 
     /**
