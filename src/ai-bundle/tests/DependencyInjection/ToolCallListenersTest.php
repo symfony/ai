@@ -11,12 +11,17 @@
 
 namespace Symfony\AI\AiBundle\Tests\DependencyInjection;
 
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener;
 use Symfony\AI\AiBundle\AiBundle;
+use Symfony\AI\AiBundle\Exception\InvalidArgumentException;
 use Symfony\AI\AiBundle\Exception\RuntimeException;
 use Symfony\AI\AiBundle\Security\EventListener\IsGrantedToolAttributeListener;
+use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithIsGrantedOnClass;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithIsGrantedOnMethod;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
@@ -25,6 +30,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\EventDispatcher\DependencyInjection\RegisterListenersPass;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * @author Lazizbek Ergashev <lazerg2@gmail.com>
@@ -59,6 +65,58 @@ final class ToolCallListenersTest extends TestCase
             new Tool(new ExecutionReference(ToolWithIsGrantedOnMethod::class, 'simple'), 'simple', 'simple'),
             [],
         ));
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    #[TestWith([ToolWithIsGrantedOnClass::class], 'class')]
+    #[TestWith([ToolWithIsGrantedOnMethod::class], 'method')]
+    public function testIsGrantedToolFailsTheBuildWithoutSecurityCore(string $class)
+    {
+        $this->hideSecurityCore();
+        $container = $this->buildContainer();
+        $container->register($class)->setAutoconfigured(true);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Using #[IsGrantedTool] attribute requires additional dependencies.');
+
+        $container->compile();
+    }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testIsGrantedToolFailsWithoutSecurityCoreForToolsRegisteredWithoutAutoconfiguration()
+    {
+        $this->hideSecurityCore();
+        $container = $this->buildContainer();
+        $container->register(ToolWithIsGrantedOnMethod::class)
+            ->setAutoconfigured(false)
+            ->setPublic(true)
+            ->addTag('ai.tool', ['name' => 'simple', 'description' => 'simple', 'method' => 'simple']);
+        $container->compile();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Using #[IsGrantedTool] attribute requires the SecurityBundle.');
+
+        $container->get('event_dispatcher')->dispatch(new ToolCallArgumentsResolved(
+            $container->get(ToolWithIsGrantedOnMethod::class),
+            new Tool(new ExecutionReference(ToolWithIsGrantedOnMethod::class, 'simple'), 'simple', 'simple'),
+            [],
+        ));
+    }
+
+    private function hideSecurityCore(): void
+    {
+        foreach (spl_autoload_functions() as $autoload) {
+            spl_autoload_unregister($autoload);
+            spl_autoload_register(static function (string $class) use ($autoload): void {
+                if (!str_starts_with($class, 'Symfony\\Component\\Security\\Core\\')) {
+                    $autoload($class);
+                }
+            });
+        }
+
+        $this->assertFalse(interface_exists(AuthorizationCheckerInterface::class));
     }
 
     private function buildContainer(): ContainerBuilder
