@@ -18,7 +18,7 @@ class CurrentTimeResource
     /**
      * @return array{uri: string, mimeType: string, text: string}
      */
-    #[McpResource(uri: 'time://current', name: 'current-time-resource')]
+    #[McpResource(uri: 'time://current', name: 'current-time-resource', mimeType: 'text/plain')]
     public function getCurrentTimeResource(): array
     {
         return [
