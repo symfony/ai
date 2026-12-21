@@ -531,6 +531,26 @@ class AiBundleTest extends TestCase
         $this->assertSame('my_custom_agent', $tags[0]['name'], 'Agent tag should use config key as name');
     }
 
+    public function testAgentDescriptionAndExamplesAreSetFromConfig()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'my_agent' => [
+                        'model' => 'gpt-4',
+                        'description' => 'Handles support requests.',
+                        'examples' => ['How do I return an item?'],
+                    ],
+                ],
+            ],
+        ]);
+
+        $arguments = $container->getDefinition('ai.agent.my_agent')->getArguments();
+
+        $this->assertSame('Handles support requests.', $arguments[12]);
+        $this->assertSame(['How do I return an item?'], $arguments[13]);
+    }
+
     #[TestWith([true], 'enabled')]
     #[TestWith([false], 'disabled')]
     public function testFaultTolerantAgentSpecificToolbox(bool $enabled)

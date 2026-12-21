@@ -572,4 +572,25 @@ final class AgentTest extends TestCase
 
         $this->assertSame($name, $agent->getName());
     }
+
+    public function testGetDescriptionAndExamplesReturnDefaults()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+
+        $agent = new Agent($platform, 'gpt-4');
+
+        $this->assertNull($agent->getDescription());
+        $this->assertSame([], $agent->getExamples());
+    }
+
+    public function testGetDescriptionAndExamplesReturnProvidedValues()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $examples = ['How do I return an item?', 'Where is my order?'];
+
+        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', null, null, 50, false, null, new ToolResultConverter(), null, 'Handles support requests.', $examples);
+
+        $this->assertSame('Handles support requests.', $agent->getDescription());
+        $this->assertSame($examples, $agent->getExamples());
+    }
 }

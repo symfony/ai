@@ -103,6 +103,19 @@ final class SpeechAgent implements AgentInterface
         return $this->agent->getName();
     }
 
+    public function getDescription(): ?string
+    {
+        return $this->agent->getDescription();
+    }
+
+    /**
+     * @return string[]
+     */
+    public function getExamples(): array
+    {
+        return $this->agent->getExamples();
+    }
+
     /**
      * @param array<string, mixed> $options
      */

@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add the `description` and `examples` options to agents
  * [BC BREAK] Change the default `completions_path` and `embeddings_path` of the `generic` platform from
    `/v1/chat/completions` and `/v1/embeddings` to `/chat/completions` and `/embeddings`
  * Register `ai.platform.structured_output.violation_formatter`, aliased to `ViolationFormatterInterface`, so the message that asks a model to fix its invalid structured output can be reworded or translated
