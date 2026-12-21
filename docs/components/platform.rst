@@ -1768,10 +1768,14 @@ Populating Existing Object Instances
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Instead of a class name, ``response_format`` also accepts an existing object
-instance. The model populates the instance's missing fields while preserving the
-values already set, and the very same instance is returned. This is useful for
-enriching database records, completing incomplete records, or collecting data
-progressively across multiple invocations using the same object.
+instance. The answer of the model is written to the instance, and the very same
+instance is returned. This is useful for enriching database records, completing
+incomplete records, or collecting data progressively across multiple invocations
+using the same object.
+
+The generated schema requires every property, so the model answers all of them and
+its values replace the ones already set. A property excluded with the Serializer's
+``#[Ignore]`` attribute is left out of the schema and keeps its value.
 
 Provide the object both as a ``template_vars`` entry (to give the model context
 about the already known values) and as the ``response_format`` (to populate it).
@@ -1802,7 +1806,7 @@ so the object's properties can be rendered into the prompt template::
         'response_format' => $city,
     ]);
 
-    // The same instance is returned with its missing fields filled in
+    // The same instance is returned, populated with the answer
     assert($city === $result->asObject());
 
 To limit which properties are exposed to the model (for example to avoid leaking
