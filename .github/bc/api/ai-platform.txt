@@ -222,12 +222,21 @@ Symfony\AI\Platform\Event\ResultEvent::getProvider(): public function getProvide
 Symfony\AI\Platform\Event\ResultEvent::setDeferredResult(): public function setDeferredResult(Symfony\AI\Platform\Result\DeferredResult $deferredResult): void
 Symfony\AI\Platform\Event\ResultEvent::setModel(): public function setModel(Symfony\AI\Platform\Model $model): void
 Symfony\AI\Platform\Event\ResultEvent::setOptions(): public function setOptions(array $options): void
-Symfony\AI\Platform\Exception\AuthenticationException: class extends Symfony\AI\Platform\Exception\RuntimeException
-Symfony\AI\Platform\Exception\BadRequestException: class extends Symfony\AI\Platform\Exception\RuntimeException
+Symfony\AI\Platform\Exception\AuthenticationException: class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
+Symfony\AI\Platform\Exception\AuthenticationException::getErrorCode(): public function getErrorCode(): string
+Symfony\AI\Platform\Exception\AuthenticationException::isRetryable(): public function isRetryable(): bool
+Symfony\AI\Platform\Exception\BadRequestException: class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
 Symfony\AI\Platform\Exception\BadRequestException::__construct(): public function __construct(string $message = '', int $code = 0, Throwable|null $previous = null, null|string $providerCode = null, null|string $errorType = null)
+Symfony\AI\Platform\Exception\BadRequestException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Platform\Exception\BadRequestException::getErrorType(): public function getErrorType(): null|string
 Symfony\AI\Platform\Exception\BadRequestException::getProviderCode(): public function getProviderCode(): null|string
-Symfony\AI\Platform\Exception\ContentFilterException: class extends Symfony\AI\Platform\Exception\InvalidArgumentException
+Symfony\AI\Platform\Exception\BadRequestException::isRetryable(): public function isRetryable(): bool
+Symfony\AI\Platform\Exception\ContentFilterException: class extends Symfony\AI\Platform\Exception\InvalidArgumentException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
+Symfony\AI\Platform\Exception\ContentFilterException::getErrorCode(): public function getErrorCode(): string
+Symfony\AI\Platform\Exception\ContentFilterException::isRetryable(): public function isRetryable(): bool
+Symfony\AI\Platform\Exception\ErrorCodeAwareInterface: interface
+Symfony\AI\Platform\Exception\ErrorCodeAwareInterface::getErrorCode(): public function getErrorCode(): string
+Symfony\AI\Platform\Exception\ErrorCodeAwareInterface::isRetryable(): public function isRetryable(): bool
 Symfony\AI\Platform\Exception\ExceedContextSizeException: class extends Symfony\AI\Platform\Exception\InvalidArgumentException implements Symfony\AI\Platform\Exception\ExceptionInterface
 Symfony\AI\Platform\Exception\ExceptionInterface: interface extends Throwable
 Symfony\AI\Platform\Exception\IOException: class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\ExceptionInterface
@@ -243,21 +252,29 @@ Symfony\AI\Platform\Exception\JobTimeoutException::getHandle(): public function 
 Symfony\AI\Platform\Exception\LogicException: final class extends LogicException implements Symfony\AI\Platform\Exception\ExceptionInterface
 Symfony\AI\Platform\Exception\MalformedToolCallException: class extends Symfony\AI\Platform\Exception\RuntimeException
 Symfony\AI\Platform\Exception\MaxOutputTokensException: class extends Symfony\AI\Platform\Exception\RuntimeException
-Symfony\AI\Platform\Exception\MissingModelSupportException: final class extends Symfony\AI\Platform\Exception\RuntimeException
+Symfony\AI\Platform\Exception\MissingModelSupportException: final class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
 Symfony\AI\Platform\Exception\MissingModelSupportException::forAudioInput(): public static function forAudioInput(Symfony\AI\Platform\Model $model): self
 Symfony\AI\Platform\Exception\MissingModelSupportException::forDecision(): public static function forDecision(Symfony\AI\Platform\Model $model): self
 Symfony\AI\Platform\Exception\MissingModelSupportException::forImageInput(): public static function forImageInput(Symfony\AI\Platform\Model $model): self
 Symfony\AI\Platform\Exception\MissingModelSupportException::forStructuredOutput(): public static function forStructuredOutput(Symfony\AI\Platform\Model $model): self
 Symfony\AI\Platform\Exception\MissingModelSupportException::forToolCalling(): public static function forToolCalling(Symfony\AI\Platform\Model $model): self
-Symfony\AI\Platform\Exception\ModelNotFoundException: class extends InvalidArgumentException implements Symfony\AI\Platform\Exception\ExceptionInterface
-Symfony\AI\Platform\Exception\RateLimitExceededException: final class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\RetryableExceptionInterface
+Symfony\AI\Platform\Exception\MissingModelSupportException::getErrorCode(): public function getErrorCode(): string
+Symfony\AI\Platform\Exception\MissingModelSupportException::isRetryable(): public function isRetryable(): bool
+Symfony\AI\Platform\Exception\ModelNotFoundException: class extends InvalidArgumentException implements Symfony\AI\Platform\Exception\ExceptionInterface, Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
+Symfony\AI\Platform\Exception\ModelNotFoundException::getErrorCode(): public function getErrorCode(): string
+Symfony\AI\Platform\Exception\ModelNotFoundException::isRetryable(): public function isRetryable(): bool
+Symfony\AI\Platform\Exception\RateLimitExceededException: final class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface, Symfony\AI\Platform\Exception\RetryableExceptionInterface
 Symfony\AI\Platform\Exception\RateLimitExceededException::__construct(): public function __construct(int|null $retryAfter = null, null|string $errorMessage = null)
+Symfony\AI\Platform\Exception\RateLimitExceededException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Platform\Exception\RateLimitExceededException::getRetryAfter(): public function getRetryAfter(): int|null
+Symfony\AI\Platform\Exception\RateLimitExceededException::isRetryable(): public function isRetryable(): bool
 Symfony\AI\Platform\Exception\RetryableExceptionInterface: interface extends Symfony\AI\Platform\Exception\ExceptionInterface
 Symfony\AI\Platform\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\Platform\Exception\ExceptionInterface
-Symfony\AI\Platform\Exception\ServerException: class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\RetryableExceptionInterface
+Symfony\AI\Platform\Exception\ServerException: class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface, Symfony\AI\Platform\Exception\RetryableExceptionInterface
 Symfony\AI\Platform\Exception\ServerException::__construct(): public function __construct(int|null $statusCode = null, null|string $errorMessage = null)
+Symfony\AI\Platform\Exception\ServerException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Platform\Exception\ServerException::getStatusCode(): public function getStatusCode(): int|null
+Symfony\AI\Platform\Exception\ServerException::isRetryable(): public function isRetryable(): bool
 Symfony\AI\Platform\Exception\UnexpectedResultTypeException: class extends Symfony\AI\Platform\Exception\RuntimeException
 Symfony\AI\Platform\Exception\UnexpectedResultTypeException::__construct(): public function __construct(string $expectedType, string $actualType)
 Symfony\AI\Platform\Exception\ValidationException: final class extends Symfony\AI\Platform\Exception\RuntimeException
