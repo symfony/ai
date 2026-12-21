@@ -4,7 +4,7 @@ CHANGELOG
 1.0
 ---
 
- * Add `ExecutionEvent` with `ExecutionInterface::getEventsSince()` to poll the progress of an execution with a cursor, `ExecutionInterface::getErrorCode()`, and the codes on `MaxIterationsExceededException`, `ToolNotFoundException` and `ToolExecutionException`
+ * [BC BREAK] Add `ExecutionEvent` with `ExecutionInterface::getEventsSince()` to poll the progress of an execution with a cursor, `ExecutionInterface::getErrorCode()`, and the codes on `MaxIterationsExceededException`, `ToolNotFoundException` and `ToolExecutionException`
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the default denormalizer of `ToolCallArgumentResolver`
  * Allow the `#[AsTool]` attribute on public methods, making the tool call the method it is placed on
  * [BC BREAK] Accept a `Symfony\AI\Platform\Model` instance as model of `Agent`, `Input`, `Output` and as `model` option of `ModelOverrideInputProcessor`, widening the return type of their `getModel()` methods to `string|Model`

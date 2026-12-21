@@ -11,11 +11,7 @@
 
 namespace Symfony\AI\Agent\Execution;
 
-<<<<<<< HEAD
 use Symfony\AI\Agent\Exception\CancellationException;
-use Symfony\AI\Agent\Exception\InvalidArgumentException;
-=======
->>>>>>> 4f1222484 ([Agent] Keep record() off the ExecutionInterface)
 use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;

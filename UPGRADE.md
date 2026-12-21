@@ -54,6 +54,21 @@ Agent
    +public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
    ```
 
+ * `ExecutionInterface` has two new methods, `getErrorCode()` and `getEventsSince()`. Custom implementations must add
+   them. Return `null` and an empty list when the execution has no error code and records no events:
+
+   ```diff
+   +public function getErrorCode(): ?string
+   +{
+   +    return null;
+   +}
+   +
+   +public function getEventsSince(int $sequence = 0): array
+   +{
+   +    return [];
+   +}
+   ```
+
  * The agent no longer changes the `MessageBag` it is called with. The system prompt, memory and the messages of
    the tool loop stay out of it, so add the answer to your own bag:
 
