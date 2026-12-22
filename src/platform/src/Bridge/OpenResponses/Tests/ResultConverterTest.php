@@ -579,10 +579,19 @@ final class ResultConverterTest extends TestCase
             ],
             'encrypted_content' => 'gAAAAA-encrypted-rs2',
         ];
+        $reasoningItem2 = [
+            'type' => 'reasoning',
+            'id' => 'rs_3',
+            'content' => [
+                ['text' => 'The complete detail of thinking it through again with no type.'],
+            ],
+            'encrypted_content' => 'gAAAAA-encrypted-rs3',
+        ];
         $httpResponse->method('toArray')->willReturn([
             'output' => [
                 $reasoningItem0,
                 $reasoningItem1,
+                $reasoningItem2,
                 [
                     'type' => 'message',
                     'id' => 'msg_1',
@@ -610,6 +619,11 @@ final class ResultConverterTest extends TestCase
         $this->assertSame('reasoning_text', $parts[1]->getType());
         $this->assertSame('The complete detail of thinking it through again.', $parts[1]->getContent());
         $this->assertSame($reasoningItem1, json_decode($parts[1]->getSignature(), true));
+
+        $this->assertInstanceOf(ThinkingResult::class, $parts[2]);
+        $this->assertNull($parts[2]->getType());
+        $this->assertSame('The complete detail of thinking it through again with no type.', $parts[2]->getContent());
+        $this->assertSame($reasoningItem2, json_decode($parts[2]->getSignature(), true));
     }
 
     public function testConvertReasoningWithEncryptedContentButNoSummaryKeepsSignature()
