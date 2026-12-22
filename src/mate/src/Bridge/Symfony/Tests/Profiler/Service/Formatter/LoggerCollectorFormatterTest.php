@@ -199,8 +199,8 @@ final class LoggerCollectorFormatterTest extends TestCase
         }
 
         $log = $result['logs'][0];
-        $this->assertStringStartsWith('Request: "GET https://api.example.com/v1/users?access_token=', $log['message']);
-        $this->assertStringStartsWith('https://api.example.com/v1/users?api_key=', $log['context']['url']);
+        $this->assertSame('Request: "GET https://api.example.com/v1/users?***REDACTED***"', $log['message']);
+        $this->assertSame('https://api.example.com/v1/users?***REDACTED***', $log['context']['url']);
         $this->assertStringContainsString('localhost:6379', $log['context']['dsn']);
         $this->assertSame('visible', $log['context']['note']);
     }

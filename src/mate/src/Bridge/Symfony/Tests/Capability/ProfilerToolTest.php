@@ -708,7 +708,7 @@ final class ProfilerToolTest extends TestCase
         $tool->triage('/never-requested');
     }
 
-    public function testProfileUrlsAreGivenWithoutTheirQueryString()
+    public function testProfileUrlsAreGivenWithoutTheirSecrets()
     {
         $dir = sys_get_temp_dir().'/mate-profiler-url-'.bin2hex(random_bytes(8));
         mkdir($dir, 0755, true);

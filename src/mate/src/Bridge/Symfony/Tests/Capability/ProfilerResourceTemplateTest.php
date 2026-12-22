@@ -83,7 +83,7 @@ final class ProfilerResourceTemplateTest extends TestCase
         }
     }
 
-    public function testGetProfileResourceGivesTheUrlWithoutItsQueryString()
+    public function testGetProfileResourceGivesTheUrlWithoutItsSecrets()
     {
         $dir = sys_get_temp_dir().'/mate-profiler-resource-'.bin2hex(random_bytes(8));
         mkdir($dir, 0755, true);

@@ -12,6 +12,7 @@
 namespace Symfony\AI\Mate\Bridge\Symfony\Profiler\Service\Formatter;
 
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Service\CollectorFormatterInterface;
+use Symfony\AI\Mate\Encoding\SecretRedactor;
 use Symfony\Component\HttpClient\DataCollector\HttpClientDataCollector;
 use Symfony\Component\HttpKernel\DataCollector\DataCollectorInterface;
 use Symfony\Component\VarDumper\Cloner\Data;
@@ -27,7 +28,6 @@ final class HttpClientCollectorFormatter implements CollectorFormatterInterface
 {
     private const MAX_CALLS = 50;
     private const MAX_ERROR_LENGTH = 300;
-    private const SENSITIVE_NAME_PATTERN = '/token|key|secret|passw|pwd|auth|credential|signature|sig$|session|jwt|bearer|otp|code$/i';
 
     public function getName(): string
     {
@@ -121,7 +121,7 @@ final class HttpClientCollectorFormatter implements CollectorFormatterInterface
         return [
             'client' => $clientName,
             'method' => \is_string($trace['method'] ?? null) ? strtoupper($trace['method']) : '',
-            'url' => $this->sanitizeUrl($this->resolveUrl($trace, $info)),
+            'url' => SecretRedactor::redactUrl($this->resolveUrl($trace, $info)),
             'http_code' => $httpCode,
             'total_time_ms' => (int) round((is_numeric($seconds) ? (float) $seconds : 0.0) * 1000),
             'failed' => 0 === $httpCode || $httpCode >= 400 || null !== $error,
@@ -196,74 +196,8 @@ final class HttpClientCollectorFormatter implements CollectorFormatterInterface
         }
 
         // Error messages quote the requested URL, which can carry the same secrets
-        $error = preg_replace_callback(
-            '#https?://[^\s"\'<>]+#i',
-            fn (array $match): string => $this->sanitizeUrl($match[0]),
-            $error
-        ) ?? '';
+        $error = SecretRedactor::redactUrls($error);
 
         return mb_strimwidth($error, 0, self::MAX_ERROR_LENGTH, '...');
-    }
-
-    private function sanitizeUrl(string $url): string
-    {
-        $parts = parse_url($url);
-        if (false === $parts || !isset($parts['host'])) {
-            return '***';
-        }
-
-        $scheme = isset($parts['scheme']) ? $parts['scheme'].'://' : '//';
-        $port = isset($parts['port']) ? ':'.$parts['port'] : '';
-        $path = $this->maskPathTokens($parts['path'] ?? '');
-        $query = isset($parts['query']) ? $this->maskQuery($parts['query']) : '';
-
-        return $scheme.$parts['host'].$port.$path.('' !== $query ? '?'.$query : '');
-    }
-
-    private function maskQuery(string $query): string
-    {
-        $pairs = [];
-        foreach (explode('&', $query) as $pair) {
-            if ('' === $pair) {
-                continue;
-            }
-
-            if (!str_contains($pair, '=')) {
-                $pairs[] = $pair;
-                continue;
-            }
-
-            [$name, $value] = explode('=', $pair, 2);
-
-            if ('' !== $value && (1 === preg_match(self::SENSITIVE_NAME_PATTERN, urldecode($name)) || $this->looksLikeToken(urldecode($value)))) {
-                $value = '***';
-            }
-
-            $pairs[] = $name.'='.$value;
-        }
-
-        return implode('&', $pairs);
-    }
-
-    private function maskPathTokens(string $path): string
-    {
-        $segments = explode('/', $path);
-        foreach ($segments as $index => $segment) {
-            if ($this->looksLikeToken($segment)) {
-                $segments[$index] = '***';
-            }
-        }
-
-        return implode('/', $segments);
-    }
-
-    private function looksLikeToken(string $value): bool
-    {
-        if (\strlen($value) < 16) {
-            return false;
-        }
-
-        // Lowercase slugs are kept, hex, base64, UUIDs and mixed-case strings are tokens
-        return 1 !== preg_match('/^[a-z][a-z0-9]*(?:[_-][a-z][a-z0-9]*)+$/', $value);
     }
 }

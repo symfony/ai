@@ -97,8 +97,8 @@ final class LogEntryTest extends TestCase
             $this->assertStringNotContainsString($secret, $serialized);
         }
 
-        $this->assertStringStartsWith('Request: "GET https://api.example.com/v1/users?access_token=', $array['message']);
-        $this->assertStringStartsWith('https://api.example.com/v1/users?api_key=', $array['context']['url']);
+        $this->assertSame('Request: "GET https://api.example.com/v1/users?***REDACTED***"', $array['message']);
+        $this->assertSame('https://api.example.com/v1/users?***REDACTED***', $array['context']['url']);
         $this->assertStringContainsString('db:3306/app', $array['extra']['dsn']);
     }
 

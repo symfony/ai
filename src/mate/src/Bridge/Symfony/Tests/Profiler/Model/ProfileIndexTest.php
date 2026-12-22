@@ -66,13 +66,13 @@ final class ProfileIndexTest extends TestCase
         $this->assertSame('test-context', $array['context']);
     }
 
-    public function testToArrayGivesTheUrlWithoutItsQueryString()
+    public function testToArrayGivesTheUrlWithoutItsSecrets()
     {
         $profile = new ProfileIndex(
             'abc123',
             '127.0.0.1',
             'GET',
-            'http://localhost/reset-password?token=reset-secret#top',
+            'http://localhost/reset-password?token=reset-secret&lang=en#top',
             1704448800,
         );
 

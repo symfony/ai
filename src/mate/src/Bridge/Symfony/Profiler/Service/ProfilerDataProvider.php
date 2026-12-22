@@ -300,8 +300,8 @@ final class ProfilerDataProvider
     /**
      * Scrub secrets embedded anywhere in a string value, in three passes: the
      * value of every header-like `Name: value` pair whose name is sensitive,
-     * every absolute URL the string contains, and the query string of every
-     * bare request target. The http_client collector stores a ready-to-run
+     * every absolute URL the string contains, and every bare request target
+     * with a query string. The http_client collector stores a ready-to-run
      * `curlCommand` plus the raw curl transcript under `info.debug`, both of
      * which carry the credentials of the whole exchange - request headers, the
      * request line, a `Location:` redirect target, `Set-Cookie:` - without a key
@@ -322,18 +322,7 @@ final class ProfilerDataProvider
             $value,
         ) ?? $value;
 
-        $value = preg_replace_callback(
-            '~[a-z][a-z0-9+.\-]*://[^\s\'"]+~i',
-            static fn (array $match): string => SecretRedactor::redactUrl($match[0]),
-            $value,
-        ) ?? $value;
-
-        // A request line such as `> GET /v1/me?access_token=... HTTP/1.1` carries
-        // its credentials in a bare target that no scheme introduces. Only a
-        // token that both starts a word and starts with a slash qualifies, so
-        // prose that merely ends in a question mark is left alone, and the path
-        // itself is kept next to the method and the protocol version.
-        return preg_replace('~(?<![^\s\'"])(/[^\s\'"?]*)\?[^\s\'"]*~', '$1?***REDACTED***', $value) ?? $value;
+        return SecretRedactor::redactUrls($value);
     }
 
     /**
