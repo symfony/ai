@@ -206,13 +206,12 @@ final class McpPass implements CompilerPassInterface
 
         $container->setParameter('mcp.servers.unassigned', $unassigned);
 
-        $this->registerIsGrantedToolListener($container, array_keys($servers), $guardedTools);
-
         /** @var array<string, array<string, string>> $appHandlers */
         $appHandlers = $container->hasParameter('mcp.servers.app_handlers') ? $container->getParameter('mcp.servers.app_handlers') : [];
         /** @var array<string, array<string, array{template: string, meta: array<string, mixed>|null}>> $appTemplates */
         $appTemplates = $container->hasParameter('mcp.servers.app_tool_templates') ? $container->getParameter('mcp.servers.app_tool_templates') : [];
 
+        $handlerContainers = [];
         foreach (array_keys($servers) as $server) {
             foreach ($appHandlers[$server] ?? [] as $key => $id) {
                 $serviceReferences[$server][$key] ??= new Reference($id);
@@ -230,9 +229,12 @@ final class McpPass implements CompilerPassInterface
             $serviceLocatorRef = ServiceLocatorTagPass::register($container, $serviceReferences[$server]);
             $builders[$server]->addMethodCall('setContainer', [$serviceLocatorRef]);
             $referenceHandler->setArguments([$serviceLocatorRef]);
+            $handlerContainers[$server] = $serviceLocatorRef;
 
             $this->configureAppReferenceHandler($container, $server, $referenceHandlerId, $appTemplates[$server] ?? []);
         }
+
+        $this->registerIsGrantedToolListener($container, array_keys($servers), $guardedTools, $handlerContainers);
     }
 
     /**
@@ -250,8 +252,9 @@ final class McpPass implements CompilerPassInterface
      *
      * @param list<string>                                              $servers
      * @param array<string, array<string, array{class-string, string}>> $guardedTools
+     * @param array<string, Reference>                                  $handlerContainers the container that resolves the handler ids of each server
      */
-    private function registerIsGrantedToolListener(ContainerBuilder $container, array $servers, array $guardedTools): void
+    private function registerIsGrantedToolListener(ContainerBuilder $container, array $servers, array $guardedTools, array $handlerContainers): void
     {
         $hasSecurity = $container->hasDefinition('controller.is_granted_attribute_listener');
         /** @var array<string, int|null> $serverMaxBodyBytes */
@@ -260,6 +263,7 @@ final class McpPass implements CompilerPassInterface
         $tools = [];
         $maxBodyBytes = [];
         $registries = [];
+        $containers = [];
         foreach ($servers as $server) {
             if (!$container->hasDefinition($controller = 'mcp.server.'.$server.'.controller')) {
                 continue;
@@ -273,6 +277,9 @@ final class McpPass implements CompilerPassInterface
 
             $maxBodyBytes[$controller.'::handle'] = $serverMaxBodyBytes[$server] ?? null;
             $registries[$controller.'::handle'] = new Reference('mcp.server.'.$server.'.registry');
+            if (isset($handlerContainers[$server])) {
+                $containers[$controller.'::handle'] = $handlerContainers[$server];
+            }
 
             if (isset($guardedTools[$server])) {
                 $tools[$controller.'::handle'] = $guardedTools[$server];
@@ -284,7 +291,7 @@ final class McpPass implements CompilerPassInterface
         }
 
         $container->register('mcp.security.is_granted_tool_listener', IsGrantedToolListener::class)
-            ->setArguments([LiteralArguments::escape($tools), LiteralArguments::escape($maxBodyBytes), ServiceLocatorTagPass::register($container, $registries)])
+            ->setArguments([LiteralArguments::escape($tools), LiteralArguments::escape($maxBodyBytes), ServiceLocatorTagPass::register($container, $registries), ServiceLocatorTagPass::register($container, $containers)])
             ->addTag('kernel.event_subscriber');
     }
 

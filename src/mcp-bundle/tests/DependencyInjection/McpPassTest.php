@@ -417,7 +417,8 @@ final class McpPassTest extends TestCase
             ],
         ], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument(0));
         $this->assertSame(['mcp.server.default.controller::handle' => 20971520], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument(1));
-        $this->assertSame(['mcp.server.default.controller::handle' => 'mcp.server.default.registry'], $this->isGrantedToolListenerRegistries($container));
+        $this->assertSame(['mcp.server.default.controller::handle' => 'mcp.server.default.registry'], $this->isGrantedToolListenerLocator($container, 2));
+        $this->assertSame(['mcp.server.default.controller::handle' => (string) $this->callsNamed($container, 'setContainer')[0][1][0]], $this->isGrantedToolListenerLocator($container, 3));
     }
 
     public function testRegistersTheIsGrantedToolListenerForAppTools()
@@ -474,7 +475,7 @@ final class McpPassTest extends TestCase
         (new McpPass())->process($container);
 
         $this->assertSame([], $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument(0));
-        $this->assertSame(['mcp.server.default.controller::handle' => 'mcp.server.default.registry'], $this->isGrantedToolListenerRegistries($container));
+        $this->assertSame(['mcp.server.default.controller::handle' => 'mcp.server.default.registry'], $this->isGrantedToolListenerLocator($container, 2));
     }
 
     public function testDoesNotRegisterTheIsGrantedToolListenerWithoutSecurity()
@@ -545,9 +546,9 @@ final class McpPassTest extends TestCase
     /**
      * @return array<string, string>
      */
-    private function isGrantedToolListenerRegistries(ContainerBuilder $container): array
+    private function isGrantedToolListenerLocator(ContainerBuilder $container, int $index): array
     {
-        $locatorId = (string) $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument(2);
+        $locatorId = (string) $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument($index);
 
         return array_map(
             static fn (ServiceClosureArgument $argument): string => (string) $argument->getValues()[0],

@@ -16,6 +16,7 @@ use Mcp\Server\Capability\Registry;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\McpBundle\Exception\LogicException;
 use Symfony\AI\McpBundle\Security\IsGrantedToolListener;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\HttpFoundation\Request;
@@ -103,6 +104,17 @@ final class IsGrantedToolListenerTest extends TestCase
         yield 'an invokable class' => ['cancel_order', ['ROLE_BILLING', 'ROLE_SUPPORT']];
         yield 'a closure' => ['archive_order', ['ROLE_ARCHIVIST']];
         yield 'a function' => ['export_orders', ['ROLE_ACCOUNTANT']];
+        yield 'a static method' => ['refund_all_orders', ['ROLE_BILLING', 'ROLE_ADMIN']];
+        yield 'a service' => ['cancel_order_service', ['ROLE_BILLING', 'ROLE_SUPPORT']];
+        yield 'a closure service' => ['archive_order_service', ['ROLE_ARCHIVIST']];
+    }
+
+    public function testRefusesAToolWhoseHandlerItCannotRead()
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Cannot read the #[IsGranted] attributes of the handler of the "unreadable" MCP tool.');
+
+        $this->dispatch(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'unreadable']]);
     }
 
     /**
@@ -149,12 +161,19 @@ final class IsGrantedToolListenerTest extends TestCase
         $registry->registerTool($this->tool('cancel_order'), CancelOrder::class);
         $registry->registerTool($this->tool('archive_order'), #[IsGranted('ROLE_ARCHIVIST')] static fn (): null => null);
         $registry->registerTool($this->tool('export_orders'), __NAMESPACE__.'\\export_orders');
+        $registry->registerTool($this->tool('refund_all_orders'), OrderTools::class.'::refundAll');
+        $registry->registerTool($this->tool('cancel_order_service'), 'app.cancel_order');
+        $registry->registerTool($this->tool('archive_order_service'), 'app.archive_order');
+        $registry->registerTool($this->tool('unreadable'), 'app.missing_handler');
         $registry->registerTool($this->tool('ping'), static fn (): string => 'pong');
 
         $listener = new IsGrantedToolListener([self::CONTROLLER => [
             'delete_account' => [AccountTools::class, 'deleteAccount'],
             'list_accounts' => [AccountTools::class, 'listAccounts'],
-        ]], [self::CONTROLLER => $maxBodyBytes], new ServiceLocator([self::CONTROLLER => static fn (): Registry => $registry]));
+        ]], [self::CONTROLLER => $maxBodyBytes], new ServiceLocator([self::CONTROLLER => static fn (): Registry => $registry]), new ServiceLocator([self::CONTROLLER => static fn (): ServiceLocator => new ServiceLocator([
+            'app.cancel_order' => static fn (): CancelOrder => new CancelOrder(),
+            'app.archive_order' => static fn (): \Closure => #[IsGranted('ROLE_ARCHIVIST')] static fn (): null => null,
+        ])]));
         $listener->onKernelController($event);
 
         return $event;
@@ -201,6 +220,11 @@ class OrderTools
 {
     #[IsGranted('ROLE_ADMIN')]
     public function refund(): void
+    {
+    }
+
+    #[IsGranted('ROLE_ADMIN')]
+    public static function refundAll(): void
     {
     }
 }
