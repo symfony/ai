@@ -11,6 +11,8 @@
 
 namespace Symfony\AI\Mate\Skill;
 
+use Symfony\AI\Mate\Exception\InvalidArgumentException;
+
 /**
  * Normalizes the coding agents whose skill folders Mate generates.
  *
@@ -30,53 +32,18 @@ final class SkillTargets
     ) {
     }
 
-    /**
-     * @param array<array-key, mixed> $agents
-     */
-    public static function fromAgents(array $agents): self
+    public static function fromAgents(mixed $agents): self
     {
-        if ([] === $agents) {
-            return new self(true, true);
+        if (
+            !\is_array($agents)
+            || [] === $agents
+            || !array_is_list($agents)
+            || [] !== array_filter($agents, static fn (mixed $agent): bool => !\in_array($agent, self::DEFAULT_AGENTS, true))
+        ) {
+            throw new InvalidArgumentException('The "mate.agents" parameter must be a non-empty list containing only "agents" and "claude".');
         }
 
-        $enabledAgents = false;
-        $enabledClaude = false;
-
-        foreach ($agents as $key => $value) {
-            if (\is_string($key)) {
-                if (false === $value) {
-                    continue;
-                }
-
-                foreach (self::expand($key) as $token) {
-                    if (self::AGENTS === $token) {
-                        $enabledAgents = true;
-                    } elseif (self::CLAUDE === $token) {
-                        $enabledClaude = true;
-                    }
-                }
-
-                continue;
-            }
-
-            if (!\is_string($value)) {
-                continue;
-            }
-
-            foreach (self::expand($value) as $token) {
-                if (self::AGENTS === $token) {
-                    $enabledAgents = true;
-                } elseif (self::CLAUDE === $token) {
-                    $enabledClaude = true;
-                }
-            }
-        }
-
-        if (!$enabledAgents && !$enabledClaude) {
-            return new self(true, true);
-        }
-
-        return new self($enabledAgents, $enabledClaude);
+        return new self(\in_array(self::AGENTS, $agents, true), \in_array(self::CLAUDE, $agents, true));
     }
 
     public function hasAgents(): bool
@@ -129,42 +96,5 @@ final class SkillTargets
         }
 
         return $names;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private static function expand(string $value): array
-    {
-        $tokens = preg_split('/[\s,]+/', strtolower(trim($value)));
-        if (false === $tokens) {
-            return [];
-        }
-
-        $expanded = [];
-        foreach ($tokens as $token) {
-            if ('' === $token) {
-                continue;
-            }
-
-            if (\in_array($token, ['all', 'both'], true)) {
-                $expanded[] = self::AGENTS;
-                $expanded[] = self::CLAUDE;
-
-                continue;
-            }
-
-            if (\in_array($token, [self::CLAUDE, 'claude-code', 'claude_code'], true)) {
-                $expanded[] = self::CLAUDE;
-
-                continue;
-            }
-
-            if (\in_array($token, [self::AGENTS, 'agents-md', 'agents_md', 'codex', 'opencode', 'copilot', 'github-copilot', 'cursor', 'gemini', 'gemini-cli'], true)) {
-                $expanded[] = self::AGENTS;
-            }
-        }
-
-        return $expanded;
     }
 }

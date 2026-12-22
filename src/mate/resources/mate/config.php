@@ -17,7 +17,7 @@ return static function (ContainerConfigurator $container): void {
         ->set('mate.php_version', '##MATE_PHP_VERSION##')
 
         // The coding agents Mate installs skills for: "claude" writes .claude/skills/,
-        // "agents" writes .agents/skills/ for Codex, OpenCode, GitHub Copilot and Cursor.
+        // "agents" writes .agents/skills/ for Codex, OpenCode and GitHub Copilot.
         ->set('mate.agents', '##MATE_AGENTS##')
 
         // Override default parameters here

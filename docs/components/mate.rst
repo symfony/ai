@@ -261,9 +261,9 @@ The core parameters:
     ``mate init``.
 
 ``mate.agents``
-    The coding agents whose skill folders Mate generates. ``claude`` writes
-    ``.claude/skills/`` and ``agents`` writes ``.agents/skills/`` for Codex, OpenCode, GitHub
-    Copilot and Cursor. Written by ``mate init``; defaults to both.
+    A non-empty list of coding agent targets. ``claude`` writes ``.claude/skills/`` and
+    ``agents`` writes ``.agents/skills/`` for Codex, OpenCode and GitHub Copilot.
+    Written by ``mate init``; if omitted, both targets are used.
 
 ``mate.env_file``
     An env file to load, relative to the project root. Default ``null``.

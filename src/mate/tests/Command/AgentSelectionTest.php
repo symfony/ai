@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Mate\Tests\Command;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\AI\Mate\Agent\AgentInstructionsAggregator;
@@ -18,9 +19,11 @@ use Symfony\AI\Mate\Agent\AgentInstructionsMaterializer;
 use Symfony\AI\Mate\App;
 use Symfony\AI\Mate\Command\InitCommand;
 use Symfony\AI\Mate\Container\ContainerFactory;
+use Symfony\AI\Mate\Exception\ContainerCompilationException;
 use Symfony\AI\Mate\Runtime\InvocationPhpVersionProbe;
 use Symfony\AI\Mate\Tests\Skill\SkillFixtureTrait;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\MissingInputException;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -45,15 +48,7 @@ final class AgentSelectionTest extends TestCase
 
     public function testInitAsksForAgentsAndStoresTheAnswerInConfig()
     {
-        $logger = new NullLogger();
-        $aggregator = new AgentInstructionsAggregator($this->tempDir, [], $logger);
-        $materializer = new AgentInstructionsMaterializer($this->tempDir, $aggregator, $logger);
-        $probe = new InvocationPhpVersionProbe(null, static fn (array $command): ?string => null);
-
-        $command = new InitCommand($this->tempDir, $materializer, $probe);
-        $tester = new CommandTester($command);
-
-        // Invocation, then agents.
+        $tester = $this->initTester();
         $tester->setInputs(['vendor/bin/mate', 'claude']);
         $tester->execute([]);
 
@@ -65,20 +60,115 @@ final class AgentSelectionTest extends TestCase
         $this->assertStringContainsString("->set('mate.agents', ['claude'])", $config);
     }
 
-    public function testInitDefaultsToBothAgentTargets()
+    public function testInitAsksAgainAfterInvalidTargets()
     {
-        $logger = new NullLogger();
-        $aggregator = new AgentInstructionsAggregator($this->tempDir, [], $logger);
-        $materializer = new AgentInstructionsMaterializer($this->tempDir, $aggregator, $logger);
-        $probe = new InvocationPhpVersionProbe(null, static fn (array $command): ?string => null);
+        $tester = $this->initTester();
+        $tester->setInputs(['vendor/bin/mate', 'calude', 'claude, cursor', 'claude']);
+        $tester->execute([]);
 
-        $command = new InitCommand($this->tempDir, $materializer, $probe);
-        $tester = new CommandTester($command);
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertSame(3, substr_count($tester->getDisplay(), 'Which coding agents should Mate set up?'));
+        $this->assertStringContainsString('The "mate.agents" parameter', $tester->getDisplay());
+
+        $config = file_get_contents($this->tempDir.'/mate/config.php');
+        $this->assertIsString($config);
+        $this->assertStringContainsString("->set('mate.agents', ['claude'])", $config);
+    }
+
+    public function testInitWithInvalidTargetAndNoFurtherInputDoesNotWriteConfig()
+    {
+        $tester = $this->initTester();
+        $tester->setInputs(['vendor/bin/mate', 'calude']);
+
+        $this->expectException(MissingInputException::class);
+
+        try {
+            $tester->execute([]);
+        } finally {
+            $this->assertFileDoesNotExist($this->tempDir.'/mate/config.php');
+        }
+    }
+
+    public function testInitDefaultsToBothAgentTargetsForBlankAnswer()
+    {
+        $tester = $this->initTester();
+        $tester->setInputs(['vendor/bin/mate', '']);
         $tester->execute([]);
 
         $config = file_get_contents($this->tempDir.'/mate/config.php');
         $this->assertIsString($config);
         $this->assertStringContainsString("->set('mate.agents', ['agents', 'claude'])", $config);
+    }
+
+    public function testNonInteractiveInitDefaultsToBothAgentTargets()
+    {
+        $tester = $this->initTester();
+        $tester->execute([], ['interactive' => false]);
+
+        $this->assertStringNotContainsString('Which coding agents should Mate set up?', $tester->getDisplay());
+
+        $config = file_get_contents($this->tempDir.'/mate/config.php');
+        $this->assertIsString($config);
+        $this->assertStringContainsString("->set('mate.agents', ['agents', 'claude'])", $config);
+    }
+
+    public function testInitKeepsExistingAgentSelection()
+    {
+        $this->scaffoldProject(['claude']);
+        $config = file_get_contents($this->tempDir.'/mate/config.php');
+        $this->assertIsString($config);
+
+        $tester = new CommandTester($this->command('init'));
+        $tester->setInputs(['no']);
+        $tester->execute([]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertStringNotContainsString('Which coding agents should Mate set up?', $tester->getDisplay());
+        $this->assertStringEqualsFile($this->tempDir.'/mate/config.php', $config);
+    }
+
+    public function testDiscoverDefaultsToBothTargetsWhenConfigDoesNotSetThem()
+    {
+        $this->scaffoldProject();
+
+        $tester = new CommandTester($this->discoverCommand());
+        $tester->execute([]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertFileExists($this->tempDir.'/.agents/skills/mate-demo/SKILL.md');
+        $this->assertFileExists($this->tempDir.'/.claude/skills/mate-demo/SKILL.md');
+    }
+
+    #[DataProvider('invalidAgentSelections')]
+    public function testDiscoverRejectsInvalidConfiguredAgentTargets(mixed $agents)
+    {
+        $this->scaffoldProject(['agents']);
+        $this->writeConfig($agents);
+
+        $this->expectException(ContainerCompilationException::class);
+        $this->expectExceptionMessage('The "mate.agents" parameter must be a non-empty list containing only "agents" and "claude".');
+
+        try {
+            (new CommandTester($this->discoverCommand()))->execute([]);
+        } finally {
+            $this->assertDirectoryDoesNotExist($this->tempDir.'/.agents');
+            $this->assertDirectoryDoesNotExist($this->tempDir.'/.claude');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidAgentSelections(): iterable
+    {
+        yield 'typo' => [['calude']];
+        yield 'valid and invalid' => [['agents', 'calude']];
+        yield 'alias' => [['codex']];
+        yield 'associative array' => [['claude' => true]];
+        yield 'comma-separated entry' => [['agents,claude']];
+        yield 'empty list' => [[]];
+        yield 'plain string' => ['claude'];
+        yield 'null' => [null];
     }
 
     public function testDiscoverInstallsSkillsOnlyForClaudeWhenOnlyClaudeIsConfigured()
@@ -135,9 +225,9 @@ final class AgentSelectionTest extends TestCase
     }
 
     /**
-     * @param list<string> $agents
+     * @param array<array-key, mixed>|null $agents
      */
-    private function scaffoldProject(array $agents): void
+    private function scaffoldProject(?array $agents = null): void
     {
         file_put_contents($this->tempDir.'/composer.json', json_encode([
             'name' => 'test/project',
@@ -145,7 +235,7 @@ final class AgentSelectionTest extends TestCase
                 'ai-mate' => [
                     'extension' => false,
                     'scan-dirs' => ['mate/src'],
-                    'includes' => ['mate/config.php'],
+                    'includes' => null === $agents ? [] : ['mate/config.php'],
                     'skills' => ['skills'],
                 ],
             ],
@@ -154,14 +244,13 @@ final class AgentSelectionTest extends TestCase
         mkdir($this->tempDir.'/mate', 0755, true);
         mkdir($this->tempDir.'/vendor/composer', 0755, true);
         file_put_contents($this->tempDir.'/vendor/composer/installed.json', json_encode(['packages' => []], \JSON_THROW_ON_ERROR));
-        $this->writeConfig($agents);
+        if (null !== $agents) {
+            $this->writeConfig($agents);
+        }
         $this->createSkill($this->tempDir.'/skills', 'demo', 'Inspect the runtime when the tests fail.');
     }
 
-    /**
-     * @param list<string> $agents
-     */
-    private function writeConfig(array $agents): void
+    private function writeConfig(mixed $agents): void
     {
         $agentsExport = var_export($agents, true);
         file_put_contents($this->tempDir.'/mate/config.php', <<<PHP
@@ -176,6 +265,16 @@ final class AgentSelectionTest extends TestCase
                 ;
             };
             PHP);
+    }
+
+    private function initTester(): CommandTester
+    {
+        $logger = new NullLogger();
+        $aggregator = new AgentInstructionsAggregator($this->tempDir, [], $logger);
+        $materializer = new AgentInstructionsMaterializer($this->tempDir, $aggregator, $logger);
+        $probe = new InvocationPhpVersionProbe(null, static fn (array $command): ?string => null);
+
+        return new CommandTester(new InitCommand($this->tempDir, $materializer, $probe));
     }
 
     private function command(string $name): Command

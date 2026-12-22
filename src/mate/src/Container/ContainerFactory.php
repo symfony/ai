@@ -15,6 +15,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\AI\Mate\Discovery\ComposerExtensionDiscovery;
 use Symfony\AI\Mate\Discovery\ReflectionDiscoverer;
 use Symfony\AI\Mate\Exception\ContainerCompilationException;
+use Symfony\AI\Mate\Skill\SkillTargets;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -279,6 +280,7 @@ final class ContainerFactory
     {
         try {
             $container->compile(true);
+            SkillTargets::fromAgents($container->getParameter('mate.agents'));
         } catch (\Throwable $e) {
             $hint = [] === $includes
                 ? ''

@@ -14,6 +14,7 @@ namespace Symfony\AI\Mate\Command;
 use HelgeSverre\Toon\Toon;
 use Symfony\AI\Mate\Agent\AgentInstructionsMaterializer;
 use Symfony\AI\Mate\Exception\FileWriteException;
+use Symfony\AI\Mate\Exception\InvalidArgumentException;
 use Symfony\AI\Mate\Runtime\InvocationPhpVersionProbe;
 use Symfony\AI\Mate\Service\FilePermissions;
 use Symfony\AI\Mate\Skill\SkillTargets;
@@ -251,12 +252,23 @@ class InitCommand extends Command
 
     private function determineAgents(SymfonyStyle $io): void
     {
-        $answer = $io->ask(
-            'Which coding agents should Mate set up? Comma-separated: "claude" for Claude Code (.claude/skills/), "agents" for AGENTS.md agents such as Codex, OpenCode, GitHub Copilot and Cursor (.agents/skills/)',
-            implode(',', SkillTargets::DEFAULT_AGENTS),
-        );
+        $prompt = 'Which coding agents should Mate set up? Comma-separated: "claude" for Claude Code (.claude/skills/), "agents" for Codex, OpenCode and GitHub Copilot (.agents/skills/)';
+        $answer = $io->ask($prompt, implode(', ', SkillTargets::DEFAULT_AGENTS));
 
-        $this->agents = SkillTargets::fromAgents(\is_string($answer) ? [$answer] : [])->names();
+        while (true) {
+            $agents = \is_string($answer) ? array_map('trim', explode(',', $answer)) : SkillTargets::DEFAULT_AGENTS;
+
+            try {
+                $this->agents = SkillTargets::fromAgents($agents)->names();
+
+                return;
+            } catch (InvalidArgumentException $exception) {
+                $io->warning($exception->getMessage());
+            }
+
+            // A closed input stream after an invalid answer must not accept the default.
+            $answer = $io->ask($prompt.'. Leave blank to select both');
+        }
     }
 
     /**
