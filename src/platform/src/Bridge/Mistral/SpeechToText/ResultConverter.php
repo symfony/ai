@@ -12,9 +12,12 @@
 namespace Symfony\AI\Platform\Bridge\Mistral\SpeechToText;
 
 use Symfony\AI\Platform\Bridge\Mistral\SpeechToText;
+use Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Segment;
+use Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Transcript;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
+use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\ResultConverterInterface;
@@ -32,7 +35,7 @@ final class ResultConverter implements ResultConverterInterface
         return $model instanceof SpeechToText;
     }
 
-    public function convert(RawResultInterface $result, array $options = []): TextResult
+    public function convert(RawResultInterface $result, array $options = []): ObjectResult|TextResult
     {
         $httpResponse = $result->getObject();
 
@@ -48,17 +51,38 @@ final class ResultConverter implements ResultConverterInterface
             throw new RuntimeException('Response does not contain transcription text.');
         }
 
-        $textResult = new TextResult($data['text']);
+        $convertedResult = ($options['verbose'] ?? false) ? new ObjectResult($this->createTranscript($data)) : new TextResult($data['text']);
 
         if (isset($data['usage'])) {
-            $textResult->getMetadata()->add('usage', $data['usage']);
+            $convertedResult->getMetadata()->add('usage', $data['usage']);
         }
 
-        return $textResult;
+        return $convertedResult;
     }
 
     public function getTokenUsageExtractor(): ?TokenUsageExtractorInterface
     {
         return null;
+    }
+
+    /**
+     * @param array{
+     *     text: string,
+     *     language?: string|null,
+     *     segments?: list<array{text: string, start?: float|null, end?: float|null, speaker_id?: string|null}>|null,
+     * } $data
+     */
+    private function createTranscript(array $data): Transcript
+    {
+        return new Transcript(
+            $data['text'],
+            $data['language'] ?? null,
+            array_map(static fn (array $segment): Segment => new Segment(
+                $segment['start'] ?? null,
+                $segment['end'] ?? null,
+                $segment['text'],
+                $segment['speaker_id'] ?? null,
+            ), $data['segments'] ?? []),
+        );
     }
 }

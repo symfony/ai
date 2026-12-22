@@ -52,6 +52,16 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
+        if ($options['verbose'] ?? false) {
+            $options['timestamp_granularities'] ??= 'segment';
+        }
+        unset($options['verbose']);
+
+        // Mistral ignores the indexed field names an array would be encoded to
+        if (\is_array($options['timestamp_granularities'] ?? null)) {
+            $options['timestamp_granularities'] = implode(',', $options['timestamp_granularities']);
+        }
+
         $body = array_merge($options, $payload, ['model' => $model->getName()]);
 
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.'/v1/audio/transcriptions', [

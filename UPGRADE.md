@@ -482,6 +482,9 @@ Mate
 Platform
 --------
 
+ * The return type of `Bridge\Mistral\SpeechToText\ResultConverter::convert()` changed from `TextResult` to
+   `ObjectResult|TextResult`. It only returns an `ObjectResult` when the new `verbose` option is set.
+
  * The default `completionsPath` and `embeddingsPath` of the Generic bridge are `/chat/completions` and
    `/embeddings` instead of `/v1/chat/completions` and `/v1/embeddings`. Add the API version to the base URL:
 
