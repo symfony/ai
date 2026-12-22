@@ -20,7 +20,7 @@ require_once dirname(__DIR__).'/bootstrap.php';
 
 $model = env('GIGACHAT_AI_STUDIO_MODEL');
 $platform = Factory::createPlatform(
-    'https://api.aistudio.giga.chat',
+    'https://api.aistudio.giga.chat/v1',
     env('GIGACHAT_AI_STUDIO_API_KEY'),
     http_client(),
     new ModelCatalog([
