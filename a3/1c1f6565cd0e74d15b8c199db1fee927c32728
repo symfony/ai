@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-21T18:14:37Z
+
+The result is identical and the loop is faster, but the typed callback only there to keep the `TypeError` and the large test set add more code than the gain justifies. Could this be simplified, for example by dropping the callback trick? Otherwise this is better closed.
