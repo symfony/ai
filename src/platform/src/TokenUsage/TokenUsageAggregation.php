@@ -127,16 +127,17 @@ final class TokenUsageAggregation implements TokenUsageInterface, MergeableMetad
      */
     public function getModel(): ?string
     {
-        $models = array_unique(array_filter(array_map(
-            static fn (TokenUsageInterface $usage) => $usage->getModel(),
-            $this->tokenUsages,
-        ), static fn (?string $model) => null !== $model));
+        $model = null;
+        foreach ($this->tokenUsages as $usage) {
+            $current = $usage->getModel();
+            if (null !== $current && null !== $model && $current !== $model) {
+                return null;
+            }
 
-        if (1 !== \count($models)) {
-            return null;
+            $model ??= $current;
         }
 
-        return reset($models);
+        return $model;
     }
 
     private function sum(\Closure $mapFunction): ?int

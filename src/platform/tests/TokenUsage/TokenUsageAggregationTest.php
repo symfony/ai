@@ -123,6 +123,13 @@ class TokenUsageAggregationTest extends TestCase
         $this->assertSame('gpt-4o', $aggregation->getModel());
     }
 
+    public function testIgnoresMissingModels()
+    {
+        $aggregation = new TokenUsageAggregation([new TokenUsage(), new TokenUsage(model: 'gpt-4o'), new TokenUsage()]);
+
+        $this->assertSame('gpt-4o', $aggregation->getModel());
+    }
+
     public function testReturnsNullWhenUsagesHaveDifferentModels()
     {
         $usage1 = new TokenUsage(10, 20, null, null, null, null, null, null, null, null, null, 'gpt-4o');
