@@ -81,9 +81,12 @@ final class SkillInstaller
         $config = $this->repository->read();
 
         $discovered = [];
+        $skillNames = [];
         foreach ($skills as $skill) {
             $discovered[$skill->package][$skill->originalName] = $skill;
+            $skillNames[] = $skill->originalName;
         }
+        $skillNames = array_values(array_unique($skillNames));
 
         $vanished = $this->dropVanished($config, $discovered, $dryRun);
         $config = $vanished['config'];
@@ -138,7 +141,7 @@ final class SkillInstaller
 
             $wasInstalled = isset($state['state']) && 'disabled' !== $state['state'];
 
-            $build = $this->buildSkill($skill, $sourceDir, $override, $state, $dryRun);
+            $build = $this->buildSkill($skill, $sourceDir, $override, $state, $dryRun, $skillNames);
             if (null !== $build['notice']) {
                 $notices[] = $build['notice'];
             }
@@ -330,7 +333,8 @@ final class SkillInstaller
     }
 
     /**
-     * @param SkillState $previous
+     * @param SkillState   $previous
+     * @param list<string> $skillNames
      *
      * @return array{
      *     facts: array{state: 'managed'|'override', source: string, source_hash: string|null, hash: string|null, invocation: string, targets: list<string>},
@@ -338,7 +342,7 @@ final class SkillInstaller
      *     changed: bool,
      * }
      */
-    private function buildSkill(DiscoveredSkill $skill, string $sourceDir, bool $override, array $previous, bool $dryRun): array
+    private function buildSkill(DiscoveredSkill $skill, string $sourceDir, bool $override, array $previous, bool $dryRun, array $skillNames): array
     {
         $agentsTarget = $this->rootDir.'/'.self::AGENTS_SKILLS_DIR.'/'.$skill->installedName;
         $claudeTarget = $this->rootDir.'/'.self::CLAUDE_SKILLS_DIR.'/'.$skill->installedName;
@@ -372,7 +376,7 @@ final class SkillInstaller
         $this->filesystem->remove($agentsTarget);
         $this->copyDirectory($sourceDir, $agentsTarget);
         $this->rewriteSkillName($agentsTarget.'/SKILL.md', $skill->installedName);
-        $this->rewriteInvocation($agentsTarget);
+        $this->rewriteInvocation($agentsTarget, $skillNames);
 
         $notice = null;
         if (!$this->linkMirror($claudeTarget, $skill->installedName, $agentsTarget)) {
@@ -443,12 +447,16 @@ final class SkillInstaller
         return $anyRemoved;
     }
 
-    private function rewriteInvocation(string $skillDir): void
+    /**
+     * @param list<string> $skillNames
+     */
+    private function rewriteInvocation(string $skillDir, array $skillNames = []): void
     {
         if (!is_dir($skillDir)) {
             return;
         }
 
+        $referencePattern = $this->skillReferencePattern($skillNames);
         $iterator = new \RecursiveIteratorIterator(
             new \RecursiveDirectoryIterator($skillDir, \FilesystemIterator::SKIP_DOTS),
         );
@@ -464,8 +472,9 @@ final class SkillInstaller
                 throw new RuntimeException(\sprintf('Could not read skill file "%s" to materialize the invocation.', $path));
             }
 
+            $isMarkdown = 'md' === strtolower($file->getExtension());
             $rewritten = preg_replace_callback(
-                $this->invocationPattern('md' === strtolower($file->getExtension())),
+                $this->invocationPattern($isMarkdown),
                 fn (array $match): string => ($match[1] ?? '').$this->invocation,
                 $content,
             );
@@ -474,10 +483,38 @@ final class SkillInstaller
                 throw new RuntimeException(\sprintf('Could not materialize the invocation into skill file "%s".', $path));
             }
 
+            if ($isMarkdown && null !== $referencePattern) {
+                $rewritten = preg_replace_callback(
+                    $referencePattern,
+                    static fn (array $match): string => 'mate-'.$match[0],
+                    $rewritten,
+                );
+
+                if (null === $rewritten) {
+                    throw new RuntimeException(\sprintf('Could not rewrite skill references in "%s".', $path));
+                }
+            }
+
             if ($rewritten !== $content) {
                 $this->filesystem->dumpFile($path, $rewritten);
             }
         }
+    }
+
+    /**
+     * @param list<string> $skillNames
+     */
+    private function skillReferencePattern(array $skillNames): ?string
+    {
+        $skillNames = array_values(array_filter($skillNames, static fn (string $name): bool => '' !== $name));
+        if ([] === $skillNames) {
+            return null;
+        }
+
+        usort($skillNames, static fn (string $a, string $b): int => \strlen($b) <=> \strlen($a));
+        $quoted = array_map(static fn (string $name): string => preg_quote($name, '/'), $skillNames);
+
+        return '/(?<![A-Za-z0-9_-])(?:'.implode('|', $quoted).')(?![A-Za-z0-9_-])/';
     }
 
     /**

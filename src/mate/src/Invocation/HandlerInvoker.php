@@ -29,6 +29,7 @@ final class HandlerInvoker
     public function __construct(
         private ContainerInterface $container,
         ?ArgumentCaster $caster = null,
+        private string $invocation = 'vendor/bin/mate',
     ) {
         $this->caster = $caster ?? new ArgumentCaster();
     }
@@ -59,6 +60,6 @@ final class HandlerInvoker
 
         // Blind construction silently breaks any handler with dependencies; a missing service is
         // a wiring problem and should say so.
-        throw new HandlerNotWiredException(\sprintf('Handler "%s" is not registered as a service. Run "vendor/bin/mate discover" and "composer dump-autoload", then check the class is inside a configured scan directory.', $className));
+        throw new HandlerNotWiredException(\sprintf('Handler "%s" is not registered as a service. Run "%s discover" and "composer dump-autoload", then check the class is inside a configured scan directory.', $className, $this->invocation));
     }
 }
