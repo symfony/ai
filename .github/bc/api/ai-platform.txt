@@ -764,10 +764,13 @@ Symfony\AI\Platform\Result\Stream\AssistantMessageStreamListener::onDelta(): pub
 Symfony\AI\Platform\Result\Stream\AssistantMessageStreamListener::onStart(): public function onStart(Symfony\AI\Platform\Result\Stream\StartEvent $event): void
 Symfony\AI\Platform\Result\Stream\AssistantMessageStreamListener::reset(): public function reset(): void
 Symfony\AI\Platform\Result\Stream\CompleteEvent: final class extends Symfony\AI\Platform\Result\Stream\Event
+Symfony\AI\Platform\Result\Stream\CompleteEvent::append(): public function append(Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface ...$deltas): void
 Symfony\AI\Platform\Result\Stream\DeltaEvent: final class extends Symfony\AI\Platform\Result\Stream\Event
 Symfony\AI\Platform\Result\Stream\DeltaEvent::__construct(): public function __construct(Symfony\AI\Platform\Result\StreamResult $result, Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface $delta)
+Symfony\AI\Platform\Result\Stream\DeltaEvent::append(): public function append(Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface ...$deltas): void
 Symfony\AI\Platform\Result\Stream\DeltaEvent::getDelta(): public function getDelta(): Generator|Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface
 Symfony\AI\Platform\Result\Stream\DeltaEvent::isDeltaSkipped(): public function isDeltaSkipped(): bool
+Symfony\AI\Platform\Result\Stream\DeltaEvent::prepend(): public function prepend(Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface ...$deltas): void
 Symfony\AI\Platform\Result\Stream\DeltaEvent::setDelta(): public function setDelta(Generator|Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface $delta): void
 Symfony\AI\Platform\Result\Stream\DeltaEvent::skipDelta(): public function skipDelta(): void
 Symfony\AI\Platform\Result\Stream\Delta\BinaryDelta: final class implements Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface

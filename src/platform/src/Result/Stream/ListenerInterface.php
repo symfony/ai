@@ -24,12 +24,16 @@ interface ListenerInterface
     /**
      * Dispatched for every delta, before it is yielded to the consumer.
      *
-     * The listener can rewrite or skip the delta through the event.
+     * The listener can rewrite or skip the delta through the event, and emit deltas around it.
      */
     public function onDelta(DeltaEvent $event): void;
 
     /**
      * Dispatched once the stream drained without error.
+     *
+     * The listener can emit trailing deltas through the event. A listener added before it has
+     * completed by then, and one that fails on such a delta in onDelta() fails the completion:
+     * the other listeners still complete and onError() is not dispatched.
      *
      * Terminal, and mutually exclusive with onError().
      */

@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Tests\Result;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Message\Message;
@@ -376,5 +377,462 @@ final class StreamResultTest extends TestCase
         }
 
         $this->assertTrue($listener->sawUsageAtError);
+    }
+
+    public function testAListenerEmitsDeltasAroundTheOneItIsHandling()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('b');
+            yield new TextDelta('d');
+        })());
+
+        $before = self::recordingListener();
+        $after = self::recordingListener();
+
+        $result->addListener($before);
+        $result->addListener(self::surroundingListener('a', 'c'));
+        $result->addListener($after);
+
+        $expected = [new TextDelta('a'), new TextDelta('b'), new TextDelta('c'), new TextDelta('d')];
+
+        $this->assertEquals($expected, iterator_to_array($result->getContent(), false));
+        $this->assertEquals($expected, $after->deltas);
+        $this->assertEquals([new TextDelta('b'), new TextDelta('d')], $before->deltas);
+        $this->assertEquals([new Text('abcd')], $result->getAssistantMessage()->getContent());
+    }
+
+    public function testDeltasEmittedByALaterListenerSitCloserToTheDelta()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('b');
+        })());
+
+        $result->addListener(self::surroundingListener('a', 'c'));
+        $result->addListener(self::surroundingListener('(', ')'));
+
+        $this->assertSame('a(b)c', implode('', array_map(
+            static fn (DeltaInterface $delta): string => $delta instanceof TextDelta ? $delta->getText() : '',
+            iterator_to_array($result->getContent(), false),
+        )));
+    }
+
+    public function testASkippedDeltaStillEmitsTheDeltasAroundIt()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('Hello World');
+        })());
+
+        $result->addListener(new class extends AbstractStreamListener {
+            public function onDelta(DeltaEvent $event): void
+            {
+                $event->skipDelta();
+                $event->append(new TextDelta('Hello '), new TextDelta('World'));
+            }
+        });
+        $after = self::recordingListener();
+        $result->addListener($after);
+
+        $expected = [new TextDelta('Hello '), new TextDelta('World')];
+
+        $this->assertEquals($expected, iterator_to_array($result->getContent(), false));
+        $this->assertEquals($expected, \array_slice($after->deltas, 1));
+    }
+
+    public function testAListenerEmitsTrailingDeltasWhenTheStreamCompletes()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('Hello');
+        })());
+
+        $before = self::recordingListener();
+        $after = self::recordingListener();
+
+        $result->addListener($before);
+        $result->addListener(new class extends AbstractStreamListener {
+            public function onComplete(CompleteEvent $event): void
+            {
+                $event->append(new TextDelta(' World'));
+            }
+        });
+        $result->addListener($after);
+
+        $expected = [new TextDelta('Hello'), new TextDelta(' World')];
+
+        $this->assertEquals($expected, iterator_to_array($result->getContent(), false));
+        $this->assertEquals($expected, $after->deltas);
+        $this->assertSame(2, $after->deltasSeenAtCompletion);
+        $this->assertEquals([new TextDelta('Hello')], $before->deltas);
+        $this->assertEquals([new Text('Hello World')], $result->getAssistantMessage()->getContent());
+    }
+
+    public function testTrailingDeltasOfAStreamNobodyReadAreDrainedIntoTheTurn()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('Hello');
+        })());
+
+        $result->addListener(new class extends AbstractStreamListener {
+            public function onComplete(CompleteEvent $event): void
+            {
+                $event->append(new TextDelta(' World'));
+            }
+        });
+
+        $this->assertEquals([new Text('Hello World')], $result->getAssistantMessage()->getContent());
+    }
+
+    public function testDeltasAppendedByTwoListenersKeepTheirOrder()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('a');
+        })());
+
+        $result->addListener(self::emittingListener([], ['d', 'e'], []));
+        $result->addListener(new class extends AbstractStreamListener {
+            public function onDelta(DeltaEvent $event): void
+            {
+                $delta = $event->getDelta();
+
+                if ($delta instanceof TextDelta && 'a' === $delta->getText()) {
+                    $event->append(new TextDelta('b'), new TextDelta('c'));
+                }
+            }
+        });
+
+        $this->assertSame('abcde', self::text($result->getContent()));
+    }
+
+    public function testAnEmittedDeltaIsSurroundedByTheListenersAfterIt()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('b');
+        })());
+
+        $result->addListener(self::emittingListener(['a'], ['c'], []));
+        $result->addListener(self::emittingListener(['<'], ['>'], []));
+
+        $this->assertSame('<a><b><c>', self::text($result->getContent()));
+    }
+
+    public function testDeltasAreEmittedAroundAReplacingGenerator()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('ignored');
+        })());
+
+        $result->addListener(new class extends AbstractStreamListener {
+            public function onDelta(DeltaEvent $event): void
+            {
+                $event->prepend(new TextDelta('a'));
+                $event->setDelta((static function () {
+                    yield new TextDelta('b');
+                    yield new TextDelta('c');
+                })());
+                $event->append(new TextDelta('d'));
+            }
+        });
+
+        $this->assertSame('abcd', self::text($result->getContent()));
+        $this->assertEquals([new Text('abcd')], $result->getAssistantMessage()->getContent());
+    }
+
+    public function testTrailingDeltasOfAListenerFailingOnCompleteAreDropped()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('Hello');
+        })());
+
+        $result->addListener(new class extends AbstractStreamListener {
+            public function onComplete(CompleteEvent $event): void
+            {
+                $event->append(new TextDelta(' World'));
+
+                throw new RuntimeException('boom');
+            }
+        });
+        $after = self::recordingListener();
+        $result->addListener($after);
+
+        $deltas = [];
+
+        try {
+            foreach ($result->getContent() as $delta) {
+                $deltas[] = $delta;
+            }
+            $this->fail('The failure of the listener was not rethrown.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('boom', $e->getMessage());
+        }
+
+        $this->assertEquals([new TextDelta('Hello')], $deltas);
+        $this->assertTrue($after->completed);
+        $this->assertFalse($after->failed);
+    }
+
+    public function testAListenerFailingOnATrailingDeltaFailsTheCompletion()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('Hello');
+        })());
+
+        $before = self::recordingListener();
+        $after = self::recordingListener();
+
+        $result->addListener($before);
+        $result->addListener(self::emittingListener([], [], [' World', '!']));
+        $result->addListener(new class extends AbstractStreamListener {
+            public function onDelta(DeltaEvent $event): void
+            {
+                $delta = $event->getDelta();
+
+                if ($delta instanceof TextDelta && ' World' === $delta->getText()) {
+                    throw new RuntimeException('boom');
+                }
+            }
+        });
+        $result->addListener($after);
+
+        try {
+            iterator_to_array($result->getContent(), false);
+            $this->fail('The failure of the listener was not rethrown.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('boom', $e->getMessage());
+        }
+
+        $this->assertTrue($before->completed);
+        $this->assertTrue($after->completed);
+        $this->assertFalse($before->failed);
+        $this->assertFalse($after->failed);
+        $this->assertEquals([new Text('Hello')], $result->getAssistantMessage()->getContent());
+    }
+
+    public function testAStreamAbandonedOnATrailingDeltaCompletesWhenReadAgain()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('Hello');
+        })());
+
+        $before = self::recordingListener();
+        $after = self::recordingListener();
+
+        $result->addListener($before);
+        $result->addListener(self::emittingListener([], [], [' World', '!']));
+        $result->addListener($after);
+
+        foreach ($result->getContent() as $delta) {
+            if ($delta instanceof TextDelta && ' World' === $delta->getText()) {
+                break;
+            }
+        }
+
+        $this->assertTrue($before->completed);
+        $this->assertFalse($after->completed);
+
+        $this->assertSame('!', self::text($result->getContent()));
+        $this->assertTrue($after->completed);
+        $this->assertFalse($before->failed);
+        $this->assertFalse($after->failed);
+        $this->assertEquals([new Text('Hello World!')], $result->getAssistantMessage()->getContent());
+    }
+
+    public function testAStreamAbandonedOnATrailingDeltaIsDrainedIntoTheTurn()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('Hello');
+        })());
+
+        $after = self::recordingListener();
+
+        $result->addListener(self::emittingListener([], [], [' World', '!']));
+        $result->addListener($after);
+
+        foreach ($result->getContent() as $delta) {
+            if ($delta instanceof TextDelta && ' World' === $delta->getText()) {
+                break;
+            }
+        }
+
+        $this->assertEquals([new Text('Hello World!')], $result->getAssistantMessage()->getContent());
+        $this->assertTrue($after->completed);
+    }
+
+    public function testAStreamAbandonedOnATrailingDeltaKeepsTheDeltasAroundIt()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('a');
+        })());
+
+        $result->addListener(self::emittingListener([], [], ['b', 'c']));
+        $result->addListener(self::emittingListener(['<'], ['>'], []));
+
+        $read = '';
+        foreach ($result->getContent() as $delta) {
+            $read .= $delta instanceof TextDelta ? $delta->getText() : '';
+
+            if ('<a><b' === $read) {
+                break;
+            }
+        }
+
+        $this->assertSame('><c>', self::text($result->getContent()));
+        $this->assertEquals([new Text('<a><b><c>')], $result->getAssistantMessage()->getContent());
+    }
+
+    public function testAStreamAbandonedOnATrailingDeltaKeepsTheMetadataOfCompletedListeners()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('Hello');
+        })());
+
+        $result->addListener(new class extends AbstractStreamListener {
+            public function onComplete(CompleteEvent $event): void
+            {
+                $event->getMetadata()->add('completed', true);
+            }
+        });
+        $result->addListener(self::emittingListener([], [], [' World', '!']));
+
+        foreach ($result->getContent() as $delta) {
+            if ($delta instanceof TextDelta && ' World' === $delta->getText()) {
+                break;
+            }
+        }
+
+        $this->assertSame('!', self::text($result->getContent()));
+        $this->assertTrue($result->getMetadata()->get('completed'));
+    }
+
+    public function testAStreamAbandonedOnATrailingDeltaStillRethrowsTheFailureOfACompletedListener()
+    {
+        $result = new StreamResult((static function () {
+            yield new TextDelta('Hello');
+        })());
+
+        $result->addListener(new class extends AbstractStreamListener {
+            public function onComplete(CompleteEvent $event): void
+            {
+                throw new RuntimeException('boom');
+            }
+        });
+        $result->addListener(self::emittingListener([], [], [' World', '!']));
+
+        foreach ($result->getContent() as $delta) {
+            if ($delta instanceof TextDelta && ' World' === $delta->getText()) {
+                break;
+            }
+        }
+
+        $deltas = [];
+
+        try {
+            foreach ($result->getContent() as $delta) {
+                $deltas[] = $delta;
+            }
+            $this->fail('The failure of the listener was not rethrown.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('boom', $e->getMessage());
+        }
+
+        $this->assertEquals([new TextDelta('!')], $deltas);
+    }
+
+    /**
+     * @param \Generator<DeltaInterface> $stream
+     */
+    private static function text(\Generator $stream): string
+    {
+        return implode('', array_map(
+            static fn (DeltaInterface $delta): string => $delta instanceof TextDelta ? $delta->getText() : '',
+            iterator_to_array($stream, false),
+        ));
+    }
+
+    /**
+     * @param list<string> $prepend
+     * @param list<string> $append
+     * @param list<string> $trailing
+     */
+    private static function emittingListener(array $prepend, array $append, array $trailing): AbstractStreamListener
+    {
+        return new class($prepend, $append, $trailing) extends AbstractStreamListener {
+            /**
+             * @param list<string> $prepend
+             * @param list<string> $append
+             * @param list<string> $trailing
+             */
+            public function __construct(
+                private readonly array $prepend,
+                private readonly array $append,
+                private readonly array $trailing,
+            ) {
+            }
+
+            public function onDelta(DeltaEvent $event): void
+            {
+                $event->prepend(...array_map(static fn (string $text): TextDelta => new TextDelta($text), $this->prepend));
+                $event->append(...array_map(static fn (string $text): TextDelta => new TextDelta($text), $this->append));
+            }
+
+            public function onComplete(CompleteEvent $event): void
+            {
+                $event->append(...array_map(static fn (string $text): TextDelta => new TextDelta($text), $this->trailing));
+            }
+        };
+    }
+
+    /**
+     * @return AbstractStreamListener&object{deltas: list<DeltaInterface|\Generator<DeltaInterface>>, deltasSeenAtCompletion: ?int, completed: bool, failed: bool}
+     */
+    private static function recordingListener(): AbstractStreamListener
+    {
+        return new class extends AbstractStreamListener {
+            /**
+             * @var list<DeltaInterface|\Generator<DeltaInterface>>
+             */
+            public array $deltas = [];
+
+            public ?int $deltasSeenAtCompletion = null;
+
+            public bool $completed = false;
+
+            public bool $failed = false;
+
+            public function onDelta(DeltaEvent $event): void
+            {
+                $this->deltas[] = $event->getDelta();
+            }
+
+            public function onComplete(CompleteEvent $event): void
+            {
+                $this->deltasSeenAtCompletion = \count($this->deltas);
+                $this->completed = true;
+            }
+
+            public function onError(ErrorEvent $event): void
+            {
+                $this->failed = true;
+            }
+        };
+    }
+
+    private static function surroundingListener(string $before, string $after): AbstractStreamListener
+    {
+        return new class($before, $after) extends AbstractStreamListener {
+            public function __construct(
+                private readonly string $before,
+                private readonly string $after,
+            ) {
+            }
+
+            public function onDelta(DeltaEvent $event): void
+            {
+                $delta = $event->getDelta();
+
+                if ($delta instanceof TextDelta && 'b' === $delta->getText()) {
+                    $event->prepend(new TextDelta($this->before));
+                    $event->append(new TextDelta($this->after));
+                }
+            }
+        };
     }
 }
