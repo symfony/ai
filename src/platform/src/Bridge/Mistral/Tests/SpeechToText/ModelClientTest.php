@@ -92,6 +92,14 @@ final class ModelClientTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testVerboseRequestsSegmentTimestamps()
+    {
+        $body = $this->requestBody(['file' => 'audio-data'], ['verbose' => true]);
+
+        $this->assertStringContainsString("name=\"timestamp_granularities\"\r\n\r\nsegment\r\n", $body);
+        $this->assertStringNotContainsString('name="verbose"', $body);
+    }
+
     public function testStringPayloadThrowsException()
     {
         $client = new ModelClient(new MockHttpClient(), 'test-key');
@@ -100,5 +108,25 @@ final class ModelClientTest extends TestCase
         $this->expectExceptionMessage('Payload must be an array, but a string was given');
 
         $client->request(new SpeechToText('voxtral-mini-latest'), 'string payload');
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $options
+     */
+    private function requestBody(array $payload, array $options): string
+    {
+        $body = '';
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $requestOptions) use (&$body): MockResponse {
+            while ('' !== $chunk = $requestOptions['body'](16372)) {
+                $body .= $chunk;
+            }
+
+            return new MockResponse('{"text": "Hello world"}');
+        });
+
+        (new ModelClient($httpClient, 'test-key'))->request(new SpeechToText('voxtral-mini-transcribe-3'), $payload, $options);
+
+        return $body;
     }
 }

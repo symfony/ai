@@ -1578,10 +1578,34 @@ ElevenLabs Scribe accepts provider-specific options that are forwarded to the
     echo $result->asObject()->asSubRipText(); // the SRT subtitles
     echo $result->asObject()->getAdditionalFormat('srt'); // the SRT subtitles
 
+Mistral's Voxtral models transcribe through the dedicated ``/v1/audio/transcriptions`` endpoint when
+the model is passed as :class:`Symfony\\AI\\Platform\\Bridge\\Mistral\\SpeechToText`. Set the ``verbose``
+option to get a :class:`Symfony\\AI\\Platform\\Bridge\\Mistral\\SpeechToText\\Result\\Transcript` with
+timestamped segments instead of a plain text result, and add ``diarize`` to tell the speakers apart::
+
+    use Symfony\AI\Platform\Bridge\Mistral\SpeechToText;
+
+    $result = $platform->invoke(
+        model: new SpeechToText('voxtral-mini-transcribe-3'),
+        input: Audio::fromFile('/path/podcast.mp3'),
+        options: [
+            'verbose' => true,
+            'diarize' => true,
+        ],
+    );
+
+    foreach ($result->asObject()->getSegments() as $segment) {
+        echo $segment->getSpeakerId().': '.$segment->getText();
+    }
+
+Mistral only reports the language of the audio, available through ``getLanguage()``, when the
+``return_language`` option is set. It can't be combined with ``language``.
+
 Code Examples
 ~~~~~~~~~~~~~
 
 * `ElevenLabs Speech-to-Text with SRT`_
+* `Mistral Speech-to-Text with speakers`_
 
 Document OCR
 ------------
@@ -2686,6 +2710,7 @@ Code Examples
 .. _`Ollama Text-to-Speech`: https://github.com/symfony/ai/blob/main/examples/ollama/text-to-speech.php
 .. _`Text-to-Speech with Mistral`: https://github.com/symfony/ai/blob/main/examples/mistral/text-to-speech.php
 .. _`ElevenLabs Speech-to-Text with SRT`: https://github.com/symfony/ai/blob/main/examples/elevenlabs/speech-to-text-srt.php
+.. _`Mistral Speech-to-Text with speakers`: https://github.com/symfony/ai/blob/main/examples/mistral/audio-transcript-verbose.php
 .. _`PDF Input with GPT`: https://github.com/symfony/ai/blob/main/examples/openai/pdf-input-binary.php
 .. _`PDF Input with Claude`: https://github.com/symfony/ai/blob/main/examples/anthropic/pdf-input-binary.php
 .. _`OCR with Mistral (URL)`: https://github.com/symfony/ai/blob/main/examples/mistral/ocr-url.php

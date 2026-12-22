@@ -11,7 +11,9 @@ Mistral Documentation
  * [OCR](https://docs.mistral.ai/api/endpoint/ocr)
  * [Moderation](https://docs.mistral.ai/studio/safety-moderation)
  * [Moderation endpoints](https://docs.mistral.ai/api/endpoint/classifiers)
- * [Speech to Text (Voxtral)](https://docs.mistral.ai/api/endpoint/audio_transcriptions)
+ * [Speech to Text (Voxtral)](https://docs.mistral.ai/studio/audio/speech-to-text/transcribe-files)
+ * [Speaker diarization](https://docs.mistral.ai/studio/audio/speech-to-text/diarize-speakers)
+ * [Transcriptions endpoint](https://docs.mistral.ai/api/endpoint/audio/transcriptions)
  * [Text to Speech (Voxtral)](https://docs.mistral.ai/studio/audio/text-to-speech/overview)
  * [Speech endpoint](https://docs.mistral.ai/api/endpoint/audio/speech)
 

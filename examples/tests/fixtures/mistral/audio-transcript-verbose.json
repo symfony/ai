@@ -1,0 +1,72 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.mistral.ai/v1/audio/transcriptions",
+                "signature": "698a8b784f25a9f1ec92068f41ee6766",
+                "signature_v2": "8803c89b00baf4e04b886311b64a37bf",
+                "headers": {
+                    "content-type": [
+                        "multipart/form-data"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": {
+                    "diarize": true,
+                    "timestamp_granularities": "segment",
+                    "model": "voxtral-mini-transcribe-3",
+                    "file": "[resource audio.mp3, 51019 bytes]"
+                }
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "x-max-retry-attempts-reached": [
+                        "false"
+                    ],
+                    "x-ratelimit-limit-audio-seconds-minute": [
+                        "14400"
+                    ],
+                    "x-ratelimit-remaining-audio-seconds-minute": [
+                        "14351"
+                    ],
+                    "x-ratelimit-audio-seconds-query-cost": [
+                        "2"
+                    ],
+                    "x-ratelimit-limit-req-minute": [
+                        "720"
+                    ],
+                    "x-ratelimit-remaining-req-minute": [
+                        "718"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "access-control-allow-origin": [
+                        "*"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=15552000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\"model\":\"voxtral-mini-transcribe-3\",\"text\":\"Wishing you a Merry Christmas and a Happy New Year.\",\"language\":null,\"segments\":[{\"type\":\"transcription_segment\",\"text\":\"Wishing you a Merry Christmas and a Happy New Year.\",\"start\":0.0,\"end\":2.5,\"speaker_id\":\"speaker_1\"}],\"usage\":{\"prompt_audio_seconds\":2,\"prompt_tokens\":5,\"total_tokens\":402,\"completion_tokens\":22,\"prompt_tokens_details\":{\"cached_tokens\":1,\"audio_tokens\":375},\"service_tier\":\"standard\"},\"finish_reason\":null}"
+            }
+        }
+    ]
+}
