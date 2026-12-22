@@ -43,7 +43,7 @@ class MateHelper
      *   ]);
      *
      *   $container->parameters()
-     *    ->set('mate.cache_dir', '%mate.root_dir%/var/cache/mate')
+     *    ->set('mate.cache_dir', sys_get_temp_dir().'/mate')
      *   // ...
      * }
      * ```

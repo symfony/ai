@@ -30,7 +30,7 @@ return static function (ContainerConfigurator $container): void {
         ->set('mate.env_file', '.env')
 
         // Override default parameters here
-        // ->set('mate.cache_dir', '%mate.root_dir%/var/cache/mate')
+        // ->set('mate.cache_dir', sys_get_temp_dir().'/mate')
     ;
 
     $container->services()

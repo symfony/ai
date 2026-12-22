@@ -455,9 +455,6 @@ Mate
     }
    ```
 
- * The default `mate.cache_dir` is `var/cache/mate` in the project root, instead of a directory below
-   `sys_get_temp_dir()`. To use another directory, set `mate.cache_dir` in `mate/config.php`.
-
 Platform
 --------
 
