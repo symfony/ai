@@ -37,6 +37,7 @@ use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\Test\MockPlatformFactory;
+use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -440,11 +441,11 @@ final class FailoverPlatformTest extends TestCase
         $converter->expects($this->never())->method('convert');
 
         $firstPlatform = $this->createStub(PlatformInterface::class);
-        $firstPlatform->method('invoke')->willReturn(new DeferredResult($converter, $rawResult = new InMemoryRawResult()));
+        $firstPlatform->method('invoke')->willReturn(new DeferredResult($converter, new InMemoryRawResult(['id' => 'first'])));
 
         $failoverPlatform = new FailoverPlatform([$firstPlatform, $secondPlatform], self::createRateLimiterFactory());
 
-        $this->assertSame($rawResult, $failoverPlatform->invoke('foo', 'foo')->getRawResult());
+        $this->assertSame(['id' => 'first'], $failoverPlatform->invoke('foo', 'foo')->getRawResult()->getData());
     }
 
     public function testFailuresOnInvokeAndOnReadReachTheLastPlatform()
@@ -559,19 +560,83 @@ final class FailoverPlatformTest extends TestCase
         $result->getResult();
     }
 
-    public function testMetadataOfTheFirstPlatformIsAvailableBeforeTheResultIsRead()
+    public function testTokenUsageOfAStreamIsCountedOnce()
     {
-        $deferredResult = new DeferredResult(new PlainConverter(new TextResult('foo')), new InMemoryRawResult());
-        $deferredResult->getMetadata()->add('cached', true);
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter(new StreamResult((static function (): \Generator {
+                yield new TextDelta('answer');
+                yield new TokenUsage(promptTokens: 5, completionTokens: 2, totalTokens: 7);
+            })())),
+            new InMemoryRawResult(),
+        ));
+
+        $result = (new FailoverPlatform([$platform], self::createRateLimiterFactory()))->invoke('foo', 'foo', ['stream' => true]);
+
+        $this->assertSame('answer', implode('', iterator_to_array($result->asTextStream(), false)));
+        $this->assertSame(7, $result->getMetadata()->get('token_usage')->getTotalTokens());
+    }
+
+    public function testTokenUsageSetBeforeTheResultIsReadIsCountedOnce()
+    {
+        // the way CachePlatform returns a cached result
+        $deferredResult = new DeferredResult(new PlainConverter(new TextResult('answer')), new InMemoryRawResult());
+        $deferredResult->getMetadata()->set(['cached' => true, 'token_usage' => new TokenUsage(totalTokens: 7)]);
 
         $platform = $this->createStub(PlatformInterface::class);
         $platform->method('invoke')->willReturn($deferredResult);
 
         $result = (new FailoverPlatform([$platform], self::createRateLimiterFactory()))->invoke('foo', 'foo');
 
+        $this->assertSame('answer', $result->asText());
         $this->assertTrue($result->getMetadata()->get('cached'));
-        $this->assertSame('foo', $result->asText());
-        $this->assertTrue($result->getMetadata()->get('cached'));
+        $this->assertSame(7, $result->getMetadata()->get('token_usage')->getTotalTokens());
+    }
+
+    public function testRawResultIsTheOneOfThePlatformThatAnswered()
+    {
+        $secondPlatform = $this->createStub(PlatformInterface::class);
+        $secondPlatform->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter(new TextResult('second answer')),
+            new InMemoryRawResult(['id' => 'second'], [], $object = new \stdClass()),
+        ));
+
+        $failoverPlatform = new FailoverPlatform([
+            $this->createPlatformFailingOnRead(new RateLimitExceededException()),
+            $secondPlatform,
+        ], self::createRateLimiterFactory());
+
+        $result = $failoverPlatform->invoke('foo', 'foo');
+        $rawResult = $result->getRawResult();
+        $result->getResult();
+
+        $this->assertSame(['id' => 'second'], $rawResult->getData());
+        $this->assertSame($object, $rawResult->getObject());
+        $this->assertSame($rawResult, $result->getRawResult());
+    }
+
+    public function testReadingAgainWithTheSameConverterThrowsTheSameFailure()
+    {
+        $failoverPlatform = new FailoverPlatform([
+            $this->createPlatformFailingOnRead(new ServerException(503)),
+            $this->createPlatformFailingOnRead(new RateLimitExceededException()),
+        ], self::createRateLimiterFactory());
+
+        $result = $failoverPlatform->invoke('foo', 'foo');
+        $sameConverter = new DeferredResult($result->getResultConverter(), $result->getRawResult());
+
+        $failures = [];
+        foreach ([$result, $sameConverter] as $deferredResult) {
+            try {
+                $deferredResult->getResult();
+            } catch (RuntimeException $exception) {
+                $failures[] = $exception;
+            }
+        }
+
+        $this->assertCount(2, $failures);
+        $this->assertSame('All platforms failed.', $failures[0]->getMessage());
+        $this->assertSame($failures[0], $failures[1]);
     }
 
     private function createPlatformFailingOnRead(\Throwable $failure): PlatformInterface

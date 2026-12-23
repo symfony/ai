@@ -52,12 +52,9 @@ final class FailoverPlatform implements PlatformInterface
     public function invoke(string|Model $model, object|array|string $input, array $options = []): DeferredResult
     {
         $attempts = $this->do(static fn (PlatformInterface $platform): DeferredResult => $platform->invoke($model, $input, $options));
-        $firstResult = $attempts->current();
+        $rawResult = new FailoverRawResult($attempts->current()->getRawResult());
 
-        $result = new DeferredResult(new FailoverResultConverter($attempts), $firstResult->getRawResult(), $options);
-        $result->getMetadata()->merge($firstResult->getMetadata());
-
-        return $result;
+        return new DeferredResult(new FailoverResultConverter($attempts, $rawResult), $rawResult, $options);
     }
 
     public function getModelCatalog(): ModelCatalogInterface
