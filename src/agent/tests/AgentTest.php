@@ -114,6 +114,7 @@ final class AgentTest extends TestCase
         $this->assertSame($model, $agent->getModel());
         $this->assertSame($result, $execution->getResult());
         $this->assertSame([$model], $requestedModels);
+        $this->assertSame([$model], $execution->getModels());
     }
 
     public function testCallWithModelInstanceOptionReachesPlatformAndOutput()
@@ -138,9 +139,12 @@ final class AgentTest extends TestCase
         };
 
         $agent = new Agent($platform, 'gpt-4o-mini', [new ModelOverrideInputProcessor()], [$outputProcessor]);
-        $agent->call($messages, ['model' => $model])->getResult();
+        $execution = $agent->call($messages, ['model' => $model]);
+        $execution->getResult();
 
         $this->assertSame($model, $outputProcessor->output?->getModel());
+        $this->assertSame([$model], $execution->getModels());
+        $this->assertSame('gpt-4o-mini', $agent->getModel());
     }
 
     public function testCallNormalizesStringInputIntoUserMessage()
@@ -552,13 +556,6 @@ final class AgentTest extends TestCase
         $this->expectException(PlatformInvalidArgumentException::class);
 
         $execution->getMessages();
-    }
-
-    public function testGetModelReturnsTheModel()
-    {
-        $agent = new Agent($this->createMock(PlatformInterface::class), 'gpt-4o');
-
-        $this->assertSame('gpt-4o', $agent->getModel());
     }
 
     public function testGetNameReturnsDefaultName()

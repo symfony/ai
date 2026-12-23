@@ -106,7 +106,13 @@ final class TraceableAgent implements AgentInterface, ResetInterface
 
     public function getModel(): string|Model|null
     {
-        return $this->agent->getModel();
+        if (!\is_callable([$this->agent, 'getModel'])) {
+            return null;
+        }
+
+        $model = $this->agent->getModel();
+
+        return \is_string($model) || $model instanceof Model ? $model : null;
     }
 
     public function getName(): string

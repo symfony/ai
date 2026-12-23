@@ -10,7 +10,6 @@ Symfony\AI\Agent\AgentAwareTrait: trait
 Symfony\AI\Agent\AgentAwareTrait::setAgent(): public function setAgent(Symfony\AI\Agent\AgentInterface $agent): void
 Symfony\AI\Agent\AgentInterface: interface
 Symfony\AI\Agent\AgentInterface::call(): public function call(Symfony\AI\Platform\Message\MessageBag|Symfony\AI\Platform\Message\UserMessage|string $input, array $options = []): Symfony\AI\Agent\Execution\ExecutionInterface
-Symfony\AI\Agent\AgentInterface::getModel(): public function getModel(): Symfony\AI\Platform\Model|null|string
 Symfony\AI\Agent\AgentInterface::getName(): public function getName(): string
 Symfony\AI\Agent\Attribute\AsInputProcessor: final class
 Symfony\AI\Agent\Attribute\AsInputProcessor::$agent: public readonly null|string
@@ -49,6 +48,7 @@ Symfony\AI\Agent\Execution\Execution::getId(): public function getId(): Symfony\
 Symfony\AI\Agent\Execution\Execution::getIterator(): public function getIterator(): Generator
 Symfony\AI\Agent\Execution\Execution::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\Execution\Execution::getMetadata(): public function getMetadata(): Symfony\AI\Platform\Metadata\Metadata
+Symfony\AI\Agent\Execution\Execution::getModels(): public function getModels(): array
 Symfony\AI\Agent\Execution\Execution::getPendingToolCalls(): public function getPendingToolCalls(): array
 Symfony\AI\Agent\Execution\Execution::getRawResult(): public function getRawResult(): Symfony\AI\Platform\Result\RawResultInterface|null
 Symfony\AI\Agent\Execution\Execution::getResult(): public function getResult(): Symfony\AI\Platform\Result\ResultInterface
@@ -75,6 +75,7 @@ Symfony\AI\Agent\Execution\ExecutionInterface::cancel(): public function cancel(
 Symfony\AI\Agent\Execution\ExecutionInterface::getError(): public function getError(): null|string
 Symfony\AI\Agent\Execution\ExecutionInterface::getId(): public function getId(): Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface
 Symfony\AI\Agent\Execution\ExecutionInterface::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
+Symfony\AI\Agent\Execution\ExecutionInterface::getModels(): public function getModels(): array
 Symfony\AI\Agent\Execution\ExecutionInterface::getPendingToolCalls(): public function getPendingToolCalls(): array
 Symfony\AI\Agent\Execution\ExecutionInterface::getResult(): public function getResult(): Symfony\AI\Platform\Result\ResultInterface
 Symfony\AI\Agent\Execution\ExecutionInterface::getStatus(): public function getStatus(): Symfony\AI\Agent\Execution\ExecutionStatus
@@ -177,7 +178,6 @@ Symfony\AI\Agent\MockAgent::getCall(): public function getCall(int $index): arra
 Symfony\AI\Agent\MockAgent::getCallCount(): public function getCallCount(): int
 Symfony\AI\Agent\MockAgent::getCalls(): public function getCalls(): array
 Symfony\AI\Agent\MockAgent::getLastCall(): public function getLastCall(): array
-Symfony\AI\Agent\MockAgent::getModel(): public function getModel(): Symfony\AI\Platform\Model|null|string
 Symfony\AI\Agent\MockAgent::getName(): public function getName(): string
 Symfony\AI\Agent\MockAgent::getResponses(): public function getResponses(): array
 Symfony\AI\Agent\MockAgent::reset(): public function reset(): self
@@ -198,7 +198,6 @@ Symfony\AI\Agent\MultiAgent\Handoff\Decision::hasAgent(): public function hasAge
 Symfony\AI\Agent\MultiAgent\MultiAgent: final class implements Symfony\AI\Agent\AgentInterface
 Symfony\AI\Agent\MultiAgent\MultiAgent::__construct(): public function __construct(Symfony\AI\Agent\AgentInterface $orchestrator, array $handoffs, Symfony\AI\Agent\AgentInterface $fallback, string $name = 'multi-agent', Psr\Log\LoggerInterface $logger = new \Psr\Log\NullLogger())
 Symfony\AI\Agent\MultiAgent\MultiAgent::call(): public function call(Symfony\AI\Platform\Message\MessageBag|Symfony\AI\Platform\Message\UserMessage|string $input, array $options = []): Symfony\AI\Agent\Execution\ExecutionInterface
-Symfony\AI\Agent\MultiAgent\MultiAgent::getModel(): public function getModel(): Symfony\AI\Platform\Model|null|string
 Symfony\AI\Agent\MultiAgent\MultiAgent::getName(): public function getName(): string
 Symfony\AI\Agent\Output: final class
 Symfony\AI\Agent\Output::__construct(): public function __construct(Symfony\AI\Platform\Model|string $model, Symfony\AI\Platform\Result\ResultInterface $result, Symfony\AI\Platform\Message\MessageBag $messageBag, array $options = [])
@@ -212,7 +211,6 @@ Symfony\AI\Agent\OutputProcessorInterface::processOutput(): public function proc
 Symfony\AI\Agent\SpeechAgent: final class implements Symfony\AI\Agent\AgentInterface
 Symfony\AI\Agent\SpeechAgent::__construct(): public function __construct(Symfony\AI\Agent\AgentInterface $agent, Symfony\AI\Agent\Speech\SpeechConfiguration $configuration, Symfony\AI\Platform\PlatformInterface|null $speechToTextPlatform = null, Symfony\AI\Platform\PlatformInterface|null $textToSpeechPlatform = null)
 Symfony\AI\Agent\SpeechAgent::call(): public function call(Symfony\AI\Platform\Message\MessageBag|Symfony\AI\Platform\Message\UserMessage|string $input, array $options = []): Symfony\AI\Agent\Execution\ExecutionInterface
-Symfony\AI\Agent\SpeechAgent::getModel(): public function getModel(): Symfony\AI\Platform\Model|null|string
 Symfony\AI\Agent\SpeechAgent::getName(): public function getName(): string
 Symfony\AI\Agent\Speech\SpeechConfiguration: final class
 Symfony\AI\Agent\Speech\SpeechConfiguration::__construct(): public function __construct(null|string $ttsModel = null, array $ttsOptions = [], null|string $sttModel = null, array $sttOptions = [])

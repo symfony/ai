@@ -54,16 +54,14 @@ Agent
    +public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
    ```
 
- * `AgentInterface` has a new `getModel()` method, so the model of an agent can be read through decorators like
-   `TraceableAgent`. Custom implementations of `AgentInterface` must add it. Return the model of the agent you wrap,
-   or `null` when the agent has no model of its own:
+ * `ExecutionInterface` has a new `getModels()` method. Custom implementations must return the model names or
+   `Model` instances reported by model request updates so far in request order, including repeated requests.
+   Reading it must not start or resume the execution:
 
    ```diff
-   +use Symfony\AI\Platform\Model;
-
-   +public function getModel(): string|Model|null
+   +public function getModels(): array
    +{
-   +    return $this->agent->getModel();
+   +    return $this->models;
    +}
    ```
 

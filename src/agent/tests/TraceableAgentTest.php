@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Execution;
@@ -28,6 +29,8 @@ use Symfony\AI\Agent\TraceableAgent;
 use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Component\Clock\MockClock;
@@ -64,10 +67,27 @@ final class TraceableAgentTest extends TestCase
 
     public function testGetModelDelegatesToInnerAgent()
     {
-        $agent = $this->createStub(AgentInterface::class);
-        $agent->method('getModel')->willReturn('gpt-4o');
+        $platform = $this->createStub(PlatformInterface::class);
+        $model = new class('gpt-4o') extends Model {};
 
-        $this->assertSame('gpt-4o', (new TraceableAgent($agent))->getModel());
+        $this->assertSame('gpt-4o', (new TraceableAgent(new Agent($platform, 'gpt-4o')))->getModel());
+        $this->assertSame($model, (new TraceableAgent(new TraceableAgent(new Agent($platform, $model))))->getModel());
+        $this->assertNull((new TraceableAgent(new MockAgent()))->getModel());
+    }
+
+    public function testGetModelsTracksRequestsThroughStopwatchDecorator()
+    {
+        $execution = new Execution(static function (): \Generator {
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, '', 'gpt-4o');
+            yield new Result(new TextResult('General Kenobi'));
+        });
+
+        $agent = new TraceableAgent($this->createAgent($execution), new MonotonicClock(), new Stopwatch());
+        $traceableExecution = $agent->call('Hello there');
+
+        $this->assertSame([], $traceableExecution->getModels());
+        $this->assertSame('General Kenobi', $traceableExecution->asText());
+        $this->assertSame(['gpt-4o'], $traceableExecution->getModels());
     }
 
     public function testExecutionIsReturnedAsIsWithoutStopwatch()

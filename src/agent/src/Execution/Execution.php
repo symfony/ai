@@ -18,6 +18,7 @@ use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Metadata\Metadata;
+use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
@@ -74,6 +75,11 @@ final class Execution implements ExecutionInterface
     private ?Result $resultUpdate = null;
 
     private ?string $error = null;
+
+    /**
+     * @var list<string|Model>
+     */
+    private array $models = [];
 
     private readonly Metadata $metadata;
 
@@ -161,6 +167,11 @@ final class Execution implements ExecutionInterface
     public function getError(): ?string
     {
         return $this->error;
+    }
+
+    public function getModels(): array
+    {
+        return $this->models;
     }
 
     /**
@@ -338,6 +349,13 @@ final class Execution implements ExecutionInterface
                 }
 
                 if ($update instanceof Progress) {
+                    if (Progress::STAGE_MODEL_REQUEST === $update->getStage()) {
+                        $model = $update->getPayload();
+                        if (\is_string($model) || $model instanceof Model) {
+                            $this->models[] = $model;
+                        }
+                    }
+
                     foreach ($this->progressCallbacks as $callback) {
                         $callback($update);
                     }

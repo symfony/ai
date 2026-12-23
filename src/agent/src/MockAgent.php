@@ -23,7 +23,6 @@ use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
-use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\StreamResult;
@@ -267,11 +266,6 @@ final class MockAgent implements AgentInterface
         $this->calls = [];
 
         return $this;
-    }
-
-    public function getModel(): string|Model|null
-    {
-        return null;
     }
 
     public function getName(): string
