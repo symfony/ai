@@ -58,16 +58,14 @@ final class CancellationTest extends TestCase
         $second = $this->createMock(ResponseInterface::class);
         $second->expects($this->once())->method('cancel');
 
+        $responses = new \ArrayObject(['current' => $first]);
         $rawResult = $this->createStub(RawResultInterface::class);
-        $rawResult->method('getObject')->willReturnCallback(static function () use (&$response): object {
-            return $response;
-        });
+        $rawResult->method('getObject')->willReturnCallback(static fn (): ResponseInterface => $responses['current']);
 
-        $response = $first;
         $cancellation = new Cancellation();
         $cancellation->activate($rawResult);
 
-        $response = $second;
+        $responses['current'] = $second;
         $cancellation->request();
     }
 
