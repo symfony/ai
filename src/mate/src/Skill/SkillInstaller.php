@@ -182,10 +182,15 @@ final class SkillInstaller
     public function pruneStrays(bool $dryRun): array
     {
         $expected = [];
+        $linkedDirectories = $this->claudeSkillsDirIsAgentsDir();
         foreach ($this->repository->read() as $config) {
             foreach ($config['skills'] ?? [] as $state) {
                 foreach ($state['targets'] ?? [] as $target) {
                     $expected[$target] = true;
+                    if ($linkedDirectories) {
+                        $expected[self::AGENTS_SKILLS_DIR.'/'.basename($target)] = true;
+                        $expected[self::CLAUDE_SKILLS_DIR.'/'.basename($target)] = true;
+                    }
                 }
             }
         }

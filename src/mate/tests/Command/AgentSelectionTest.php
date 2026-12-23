@@ -199,6 +199,56 @@ final class AgentSelectionTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->tempDir.'/.claude');
     }
 
+    #[DataProvider('linkedSkillLayouts')]
+    public function testDiscoverKeepsSkillsInLinkedFoldersWithASingleTarget(string $agent, string $realDirectory, string $linkedDirectory)
+    {
+        $this->scaffoldProject([$agent]);
+        mkdir($this->tempDir.'/'.$realDirectory.'/skills/mate-stale', 0755, true);
+        mkdir($this->tempDir.'/'.$realDirectory.'/skills/user-skill', 0755, true);
+        mkdir($this->tempDir.'/'.$linkedDirectory, 0755, true);
+        symlink('../'.$realDirectory.'/skills', $this->tempDir.'/'.$linkedDirectory.'/skills');
+
+        $tester = new CommandTester($this->discoverCommand());
+        $tester->execute([]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertFileExists($this->tempDir.'/.agents/skills/mate-demo/SKILL.md');
+        $this->assertFileExists($this->tempDir.'/.claude/skills/mate-demo/SKILL.md');
+        $this->assertDirectoryDoesNotExist($this->tempDir.'/'.$realDirectory.'/skills/mate-stale');
+        $this->assertDirectoryExists($this->tempDir.'/'.$realDirectory.'/skills/user-skill');
+        $this->assertTrue(is_link($this->tempDir.'/'.$linkedDirectory.'/skills'));
+
+        $expectedTargets = ['.'.$agent.'/skills/mate-demo'];
+        $config = include $this->tempDir.'/mate/extensions.php';
+        $this->assertIsArray($config);
+        $this->assertSame($expectedTargets, $config['_custom']['skills']['demo']['targets']);
+
+        $second = new CommandTester($this->discoverCommand());
+        $second->execute([]);
+
+        $this->assertSame(Command::SUCCESS, $second->getStatusCode());
+        $this->assertFileExists($this->tempDir.'/.agents/skills/mate-demo/SKILL.md');
+        $this->assertFileExists($this->tempDir.'/.claude/skills/mate-demo/SKILL.md');
+        $this->assertStringNotContainsString('Removed', $second->getDisplay());
+        $this->assertStringNotContainsString('Installed', $second->getDisplay());
+
+        $validate = new CommandTester($this->command('skills:validate'));
+        $validate->execute([]);
+        $this->assertSame(Command::SUCCESS, $validate->getStatusCode());
+        $this->assertStringContainsString('All 1 skill(s) are valid.', $validate->getDisplay());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function linkedSkillLayouts(): iterable
+    {
+        yield 'agents, Claude links to agents' => ['agents', '.agents', '.claude'];
+        yield 'Claude, Claude links to agents' => ['claude', '.agents', '.claude'];
+        yield 'agents, agents links to Claude' => ['agents', '.claude', '.agents'];
+        yield 'Claude, agents links to Claude' => ['claude', '.claude', '.agents'];
+    }
+
     public function testDiscoverSwitchesSkillTargetsWhenTheConfiguredAgentsChange()
     {
         $this->scaffoldProject(['agents', 'claude']);
