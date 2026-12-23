@@ -11,8 +11,8 @@
 
 namespace Symfony\AI\Agent\Execution;
 
-use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * @author Fabien Potencier <fabien@symfony.com>
@@ -46,13 +46,13 @@ final class Cancellation
 
     public function activate(RawResultInterface $result): void
     {
-        if (!$result instanceof RawHttpResult) {
-            return;
-        }
+        $this->watch(static function () use ($result): void {
+            // Read here, as a platform that falls back to another one replaces the response
+            $response = $result->getObject();
 
-        $response = $result->getObject();
-        $this->watch(static function () use ($response): void {
-            $response->cancel();
+            if ($response instanceof ResponseInterface) {
+                $response->cancel();
+            }
         });
     }
 

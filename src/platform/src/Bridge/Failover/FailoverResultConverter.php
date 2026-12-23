@@ -16,11 +16,11 @@ use Symfony\AI\Platform\Exception\MaxOutputTokensException;
 use Symfony\AI\Platform\Exception\ValidationException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\DeferredResult;
-use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * Reads the result of the platform that was asked, and the one of the next platform when that fails.
@@ -34,11 +34,15 @@ use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
  */
 final class FailoverResultConverter implements ResultConverterInterface
 {
+    private ?\Throwable $failure = null;
+
     /**
-     * @param \Generator<int, DeferredResult, mixed, void> $attempts Moves on to the next platform when the failure of the current one is thrown into it
+     * @param \Generator<int, DeferredResult, mixed, void> $attempts  Moves on to the next platform when the failure of the current one is thrown into it
+     * @param FailoverRawResult                            $rawResult Kept in line with the platform that was asked
      */
     public function __construct(
         private readonly \Generator $attempts,
+        private readonly FailoverRawResult $rawResult,
     ) {
     }
 
@@ -49,6 +53,10 @@ final class FailoverResultConverter implements ResultConverterInterface
 
     public function convert(RawResultInterface $result, array $options = []): ResultInterface
     {
+        if (null !== $this->failure) {
+            throw $this->failure;
+        }
+
         while (true) {
             $deferredResult = $this->attempts->current();
 
@@ -58,11 +66,11 @@ final class FailoverResultConverter implements ResultConverterInterface
                 // The platform did answer, it is up to the caller what to do with that answer
                 throw $exception;
             } catch (\Throwable $exception) {
-                if ($this->isCanceled($deferredResult->getRawResult())) {
+                if ($this->isCanceled()) {
                     throw $exception;
                 }
 
-                $this->attempts->throw($exception);
+                $this->askNextPlatform($exception);
             }
         }
     }
@@ -73,8 +81,21 @@ final class FailoverResultConverter implements ResultConverterInterface
         return null;
     }
 
-    private function isCanceled(RawResultInterface $rawResult): bool
+    private function askNextPlatform(\Throwable $exception): void
     {
-        return $rawResult instanceof RawHttpResult && true === $rawResult->getObject()->getInfo('canceled');
+        try {
+            $deferredResult = $this->attempts->throw($exception);
+        } catch (\Throwable $failure) {
+            throw $this->failure = $failure;
+        }
+
+        $this->rawResult->replace($deferredResult->getRawResult());
+    }
+
+    private function isCanceled(): bool
+    {
+        $response = $this->rawResult->getObject();
+
+        return $response instanceof ResponseInterface && true === $response->getInfo('canceled');
     }
 }
