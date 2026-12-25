@@ -101,6 +101,6 @@ final class Factory
             $defaultOptions['auth_bearer'] = $apiKey;
         }
 
-        return ScopingHttpClient::forBaseUri($httpClient, $endpoint, $defaultOptions);
+        return ScopingHttpClient::forBaseUri($httpClient, rtrim($endpoint, '/').'/', $defaultOptions);
     }
 }

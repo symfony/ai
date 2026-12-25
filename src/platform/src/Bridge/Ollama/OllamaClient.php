@@ -97,7 +97,7 @@ final class OllamaClient implements ModelClientInterface
             $options['options']['num_ctx'] ??= $this->numCtx;
         }
 
-        $response = $this->httpClient->request('POST', '/api/chat', [
+        $response = $this->httpClient->request('POST', 'api/chat', [
             'headers' => ['Content-Type' => 'application/json'],
             'body' => $this->encodeJsonBody(array_merge($options, $payload)),
         ] + $httpOptions);
@@ -114,7 +114,7 @@ final class OllamaClient implements ModelClientInterface
     {
         $options = self::normalizeOllamaOptions($options, self::EMBED_TOP_LEVEL_KEYS);
 
-        return new RawHttpResult($this->httpClient->request('POST', '/api/embed', [
+        return new RawHttpResult($this->httpClient->request('POST', 'api/embed', [
             'json' => array_merge($options, [
                 'model' => $model->getName(),
                 'input' => $payload,
