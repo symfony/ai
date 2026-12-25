@@ -1261,7 +1261,7 @@ jobs needs neither a provider nor a platform::
     * Higgsfield, for every image and video generation
     * Venice, for video generation
     * Replicate, for every prediction
-    * OpenAI and Gemini, for batch requests
+    * OpenAI, Gemini and Mistral, for batch requests
 
 .. _platform-job-runner:
 
@@ -1428,16 +1428,16 @@ nothing and can be submitted again, where one that errored has to be fixed first
 
 The result is fetched from the client rather than from a ``JobRunner`` here, because a canceled or
 expired batch is terminal without having succeeded: the runner reports it as a
-:class:`Symfony\\AI\\Platform\\Exception\\JobFailedException`, where an OpenAI client still hands out
-the requests it did get through. An expired Gemini batch has no results, so ``getResult()`` throws
-that exception too. On top of the interface, the OpenAI and Gemini clients report a batch's
-progress in one request and cancel one that is no longer worth finishing.
+:class:`Symfony\\AI\\Platform\\Exception\\JobFailedException`, where an OpenAI or Mistral client
+still hands out the requests it did get through. An expired Gemini batch has no results, so
+``getResult()`` throws that exception too. On top of the interface, the OpenAI, Gemini and Mistral
+clients report a batch's progress in one request and cancel one that is no longer worth finishing.
 
 .. warning::
 
-    An OpenAI batch handle states the 24 hour window of the batch and one poll per minute, a Gemini
-    one 48 hours. Without a ``maxDuration``, ``JobRunner::wait()`` blocks for that long, so never call
-    it for a batch in a web request.
+    An OpenAI batch handle states the 24 hour window of the batch and one poll per minute, a Mistral
+    one the same 24 hours and two polls per minute, a Gemini one 48 hours. Without a ``maxDuration``,
+    ``JobRunner::wait()`` blocks for that long, so never call it for a batch in a web request.
 
 A successful item holds the ordinary result a synchronous invocation would have produced, except for
 structured output: the schema is sent with every request, but deserializing an answer happens when an
@@ -1455,6 +1455,13 @@ within 48 hours expires. A batch sends its response
 format as ``responseSchema``, as Gemini ignores ``responseJsonSchema`` there, so only the OpenAPI
 subset of JSON Schema is enforced.
 
+.. note::
+
+    Mistral validates every request when the batch is submitted. An invalid one fails the invocation
+    with a :class:`Symfony\\AI\\Platform\\Exception\\BadRequestException` naming its identifier, and no
+    batch is created. Its client reports every item as succeeded or errored, never as canceled or
+    expired.
+
 Code Examples
 ~~~~~~~~~~~~~
 
@@ -1465,6 +1472,7 @@ Code Examples
 * `Asynchronous Text Generation with Replicate`_
 * `Batch Requests with GPT`_
 * `Batch Requests with Gemini`_
+* `Batch Requests with Mistral`_
 
 Audio Processing
 ----------------
@@ -2682,6 +2690,7 @@ Code Examples
 .. _`Asynchronous Text Generation with Replicate`: https://github.com/symfony/ai/blob/main/examples/replicate/chat-llama.php
 .. _`Batch Requests with GPT`: https://github.com/symfony/ai/blob/main/examples/openai/batch.php
 .. _`Batch Requests with Gemini`: https://github.com/symfony/ai/blob/main/examples/gemini/batch.php
+.. _`Batch Requests with Mistral`: https://github.com/symfony/ai/blob/main/examples/mistral/batch.php
 .. _`Audio Output with GPT`: https://github.com/symfony/ai/blob/main/examples/openai/audio-output.php
 .. _`Ollama Text-to-Speech`: https://github.com/symfony/ai/blob/main/examples/ollama/text-to-speech.php
 .. _`Text-to-Speech with Mistral`: https://github.com/symfony/ai/blob/main/examples/mistral/text-to-speech.php

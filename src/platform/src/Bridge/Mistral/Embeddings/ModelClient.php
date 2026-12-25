@@ -12,6 +12,8 @@
 namespace Symfony\AI\Platform\Bridge\Mistral\Embeddings;
 
 use Symfony\AI\Platform\Bridge\Mistral\Embeddings;
+use Symfony\AI\Platform\Bridge\Mistral\Llm\ModelClient as LlmModelClient;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
@@ -49,6 +51,12 @@ final class ModelClient implements ModelClientInterface
         /** @var array<string, mixed> $httpOptions */
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
+
+        if ($options[LlmModelClient::BATCH] ?? false) {
+            throw new InvalidArgumentException('The "batch" option is not supported for embeddings yet, only chat completions can be batched.');
+        }
+
+        unset($options[LlmModelClient::BATCH]);
 
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.'/v1/embeddings', [
             'auth_bearer' => $this->apiKey,
