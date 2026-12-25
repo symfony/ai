@@ -59,6 +59,6 @@ final class HandlerInvoker
 
         // Blind construction silently breaks any handler with dependencies; a missing service is
         // a wiring problem and should say so.
-        throw new HandlerNotWiredException(\sprintf('Handler "%s" is not registered as a service. Run "vendor/bin/mate discover" and "composer dump-autoload", then check the class is inside a configured scan directory.', $className));
+        throw new HandlerNotWiredException(\sprintf('Handler "%s" is not registered as a service. Run "mate discover" and "composer dump-autoload", then check the class is inside a configured scan directory.', $className));
     }
 }
