@@ -135,6 +135,18 @@ final class DeferredResultTest extends TestCase
         $deferredResult->getResult();
     }
 
+    public function testAsToolCallsRequiresExactlyOneMatchingPart()
+    {
+        $call = new ToolCall('id', 'tool');
+        $part = new ToolCallResult([$call]);
+        $result = new MultiPartResult([new TextResult('Hello'), $part]);
+        $this->assertSame([$call], (new DeferredResult(new PlainConverter($result), new InMemoryRawResult()))->asToolCalls());
+
+        $result = new MultiPartResult([$part, $part, $part]);
+        $this->expectException(UnexpectedResultTypeException::class);
+        (new DeferredResult(new PlainConverter($result), new InMemoryRawResult()))->asToolCalls();
+    }
+
     public function testAsTextJoinsMultipleTextParts()
     {
         $result = new MultiPartResult([new TextResult("\n"), new ToolCallResult([new ToolCall('id', 'tool')]), new TextResult('Hello World')]);

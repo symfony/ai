@@ -261,10 +261,21 @@ trait TypedResultTrait
         $result = $this->getResult();
 
         if ($result instanceof MultiPartResult) {
-            $parts = array_filter($result->getContent(), static fn (ResultInterface $part) => $part instanceof $type);
-            if (1 === \count($parts)) {
-                $result = array_first($parts);
+            $match = null;
+            foreach ($result->getContent() as $part) {
+                if (!$part instanceof $type) {
+                    continue;
+                }
+
+                if (null !== $match) {
+                    $match = null;
+                    break;
+                }
+
+                $match = $part;
             }
+
+            $result = $match ?? $result;
         }
 
         if (!$result instanceof $type) {
