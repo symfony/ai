@@ -117,11 +117,21 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
                 $parameterType = $parameterType->getCollectionValueType();
             }
 
-            $parameterType .= $dimensions;
-
-            if ('float' === $parameterType && \is_int($value)) {
-                $value = (float) $value;
+            // JSON may encode a whole number as an integer, including inside a float collection.
+            $itemType = $parameterType instanceof NullableType ? $parameterType->getWrappedType() : $parameterType;
+            if ('float' === (string) $itemType) {
+                if ('' === $dimensions && \is_int($value)) {
+                    $value = (float) $value;
+                } elseif ('' !== $dimensions && \is_array($value)) {
+                    array_walk_recursive($value, static function (mixed &$item): void {
+                        if (\is_int($item)) {
+                            $item = (float) $item;
+                        }
+                    });
+                }
             }
+
+            $parameterType .= $dimensions;
 
             if ($this->denormalizer->supportsDenormalization($value, $parameterType, 'json')) {
                 try {
