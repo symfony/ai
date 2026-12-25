@@ -270,6 +270,36 @@ final class ClaudeModelClientTest extends TestCase
         $this->assertInstanceOf(RawBedrockResult::class, $response);
     }
 
+    public function testResponseFormatPreservesExistingOutputConfig()
+    {
+        $this->bedrockClient->expects($this->once())
+            ->method('invokeModel')
+            ->with($this->callback(function ($arg) {
+                $body = json_decode($arg->getBody(), true);
+
+                $this->assertSame('medium', $body['output_config']['effort']);
+                $this->assertSame('json_schema', $body['output_config']['format']['type']);
+                $this->assertSame(['type' => 'object'], $body['output_config']['format']['schema']);
+                $this->assertArrayNotHasKey('response_format', $body);
+
+                return true;
+            }))
+            ->willReturn($this->createMock(InvokeModelResponse::class));
+
+        $this->modelClient = new ClaudeModelClient($this->bedrockClient, self::VERSION);
+
+        $options = [
+            'output_config' => ['effort' => 'medium'],
+            'response_format' => [
+                'json_schema' => [
+                    'schema' => ['type' => 'object'],
+                ],
+            ],
+        ];
+
+        $this->modelClient->request($this->model, ['message' => 'test'], $options);
+    }
+
     /**
      * @param array<string, mixed> $options
      */
