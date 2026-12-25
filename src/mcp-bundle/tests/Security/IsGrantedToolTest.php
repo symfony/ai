@@ -11,7 +11,10 @@
 
 namespace Symfony\AI\McpBundle\Tests\Security;
 
+use Mcp\Schema\Tool;
 use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Registry\Loader\LoaderInterface;
+use Mcp\Server\Capability\RegistryInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\AI\McpBundle\Attribute\AsMcpApp;
@@ -97,6 +100,16 @@ final class IsGrantedToolTest extends TestCase
         $response = $this->callTool('weather', 'alice');
         $this->assertSame(200, $response->getStatusCode());
         $this->assertStringContainsString('sunny', (string) $response->getContent());
+    }
+
+    public function testAttributeOfAToolRegisteredByALoaderIsChecked()
+    {
+        $this->assertSame(403, $this->callTool('refund_order', 'alice')->getStatusCode());
+        $this->assertSame(401, $this->callTool('refund_order')->getStatusCode());
+
+        $response = $this->callTool('refund_order', 'admin');
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('refunded', (string) $response->getContent());
     }
 
     public function testGrantedToolIsCalled()
@@ -198,7 +211,8 @@ class IsGrantedToolKernel extends Kernel
             ->set(AdminTools::class)->autoconfigure()
             ->set(ReviewerTools::class)->autoconfigure()
             ->set(AdminDashboardApp::class)->autoconfigure()
-            ->set(WeatherApp::class)->autoconfigure();
+            ->set(WeatherApp::class)->autoconfigure()
+            ->set(BillingToolLoader::class)->autoconfigure();
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void
@@ -272,5 +286,22 @@ class WeatherApp
     public function setUnit(): string
     {
         return 'celsius';
+    }
+}
+
+class BillingToolLoader implements LoaderInterface
+{
+    public function load(RegistryInterface $registry): void
+    {
+        $registry->registerTool(new Tool('refund_order', null, ['type' => 'object'], null, null), [BillingTools::class, 'refund']);
+    }
+}
+
+class BillingTools
+{
+    #[IsGranted('ROLE_ADMIN')]
+    public function refund(): string
+    {
+        return 'refunded';
     }
 }
