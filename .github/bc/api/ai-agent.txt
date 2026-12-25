@@ -48,6 +48,7 @@ Symfony\AI\Agent\Execution\Execution::getId(): public function getId(): Symfony\
 Symfony\AI\Agent\Execution\Execution::getIterator(): public function getIterator(): Generator
 Symfony\AI\Agent\Execution\Execution::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\Execution\Execution::getMetadata(): public function getMetadata(): Symfony\AI\Platform\Metadata\Metadata
+Symfony\AI\Agent\Execution\Execution::getModels(): public function getModels(): array
 Symfony\AI\Agent\Execution\Execution::getPendingToolCalls(): public function getPendingToolCalls(): array
 Symfony\AI\Agent\Execution\Execution::getRawResult(): public function getRawResult(): Symfony\AI\Platform\Result\RawResultInterface|null
 Symfony\AI\Agent\Execution\Execution::getResult(): public function getResult(): Symfony\AI\Platform\Result\ResultInterface
@@ -74,6 +75,7 @@ Symfony\AI\Agent\Execution\ExecutionInterface::cancel(): public function cancel(
 Symfony\AI\Agent\Execution\ExecutionInterface::getError(): public function getError(): null|string
 Symfony\AI\Agent\Execution\ExecutionInterface::getId(): public function getId(): Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface
 Symfony\AI\Agent\Execution\ExecutionInterface::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
+Symfony\AI\Agent\Execution\ExecutionInterface::getModels(): public function getModels(): array
 Symfony\AI\Agent\Execution\ExecutionInterface::getPendingToolCalls(): public function getPendingToolCalls(): array
 Symfony\AI\Agent\Execution\ExecutionInterface::getResult(): public function getResult(): Symfony\AI\Platform\Result\ResultInterface
 Symfony\AI\Agent\Execution\ExecutionInterface::getStatus(): public function getStatus(): Symfony\AI\Agent\Execution\ExecutionStatus
@@ -389,5 +391,6 @@ Symfony\AI\Agent\TraceableAgent: final class implements Symfony\AI\Agent\AgentIn
 Symfony\AI\Agent\TraceableAgent::__construct(): public function __construct(Symfony\AI\Agent\AgentInterface $agent, Symfony\Component\Clock\ClockInterface $clock = new \Symfony\Component\Clock\MonotonicClock(), Symfony\Component\Stopwatch\Stopwatch|null $stopwatch = null, Symfony\AI\Platform\CallerStack|null $callerStack = null)
 Symfony\AI\Agent\TraceableAgent::call(): public function call(Symfony\AI\Platform\Message\MessageBag|Symfony\AI\Platform\Message\UserMessage|string $input, array $options = []): Symfony\AI\Agent\Execution\ExecutionInterface
 Symfony\AI\Agent\TraceableAgent::getCalls(): public function getCalls(): array
+Symfony\AI\Agent\TraceableAgent::getModel(): public function getModel(): Symfony\AI\Platform\Model|null|string
 Symfony\AI\Agent\TraceableAgent::getName(): public function getName(): string
 Symfony\AI\Agent\TraceableAgent::reset(): public function reset(): void

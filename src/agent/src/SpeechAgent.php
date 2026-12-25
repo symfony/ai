@@ -49,7 +49,10 @@ final class SpeechAgent implements AgentInterface
             $messages = InputNormalizer::toMessageBag($input);
 
             if ($this->configuration->supportsSpeechToText() && $this->speechToTextPlatform instanceof PlatformInterface) {
-                $messages = $this->transcribe($messages, $options, $cancellation);
+                $messages = yield from $this->transcribe($messages, $options, $cancellation);
+                if (null === $messages) {
+                    return;
+                }
             }
 
             $result = null;
@@ -84,17 +87,28 @@ final class SpeechAgent implements AgentInterface
             // Reasoning models answer with a multi part result, whose thinking parts must not be spoken
             $text = $result instanceof MultiPartResult ? $result->asText() : $result->getContent();
 
+            $model = $this->configuration->getTextToSpeechModel();
             $speechResult = $this->textToSpeechPlatform->invoke(
-                $this->configuration->getTextToSpeechModel(),
+                $model,
                 $text,
                 $this->configuration->getTextToSpeechOptions(),
             );
             $cancellation->activate($speechResult->getRawResult());
 
-            $speechResult->getMetadata()->add('text', $text);
+            try {
+                yield new Progress(Progress::STAGE_MODEL_REQUEST, 'Invoking text-to-speech model.', $model);
 
-            // the messages keep the answer as text
-            yield new ResultUpdate($speechResult->getResult(), $agentMessages);
+                if ($cancellation->isRequested()) {
+                    return;
+                }
+
+                $speechResult->getMetadata()->add('text', $text);
+
+                // the messages keep the answer as text
+                yield new ResultUpdate($speechResult->getResult(), $agentMessages);
+            } finally {
+                $cancellation->deactivate();
+            }
         }, cancellation: $cancellation);
     }
 
@@ -105,8 +119,10 @@ final class SpeechAgent implements AgentInterface
 
     /**
      * @param array<string, mixed> $options
+     *
+     * @return \Generator<int, Progress, mixed, MessageBag|null>
      */
-    private function transcribe(MessageBag $messages, array $options, Cancellation $cancellation): MessageBag
+    private function transcribe(MessageBag $messages, array $options, Cancellation $cancellation): \Generator
     {
         try {
             $latestUserMessage = $messages->latestAs(Role::User);
@@ -120,8 +136,9 @@ final class SpeechAgent implements AgentInterface
 
         $audio = $latestUserMessage->getAudioContent();
 
+        $model = $this->configuration->getSpeechToTextModel();
         $result = $this->speechToTextPlatform->invoke(
-            $this->configuration->getSpeechToTextModel(),
+            $model,
             $audio,
             [
                 ...$this->configuration->getSpeechToTextOptions(),
@@ -130,8 +147,18 @@ final class SpeechAgent implements AgentInterface
         );
         $cancellation->activate($result->getRawResult());
 
-        $text = new Text($result->asText());
+        try {
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, 'Invoking speech-to-text model.', $model);
 
-        return $messages->replace($latestUserMessage->getId(), Message::ofUser($text));
+            if ($cancellation->isRequested()) {
+                return null;
+            }
+
+            $text = new Text($result->asText());
+        } finally {
+            $cancellation->deactivate();
+        }
+
+        return $cancellation->isRequested() ? null : $messages->replace($latestUserMessage->getId(), Message::ofUser($text));
     }
 }

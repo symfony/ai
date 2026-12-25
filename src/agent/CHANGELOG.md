@@ -4,6 +4,8 @@ CHANGELOG
 1.0
 ---
 
+ * [BC BREAK] Add `ExecutionInterface::getModels()` to report the models requested during an execution, including speech-to-text and text-to-speech requests
+ * Add `TraceableAgent::getModel()` to expose the configured model of its inner agent when available
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the default denormalizer of `ToolCallArgumentResolver`
  * [BC BREAK] `ValidateToolCallArgumentsListener` validates scalar and array tool parameters against their `#[JsonSchemaConstraint]` attribute instead of `#[Schema]`
  * Allow the `#[AsTool]` attribute on public methods, making the tool call the method it is placed on

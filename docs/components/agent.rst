@@ -344,6 +344,14 @@ failed execution::
 
 ``getId()`` returns a UUID that identifies this run. The conversation is identified by the id of its ``MessageBag``.
 
+``getModels()`` returns the model names or ``Model`` instances reported by model-request updates, in request order,
+including repeated requests, model overrides, multi-agent handoffs and speech-to-text and text-to-speech calls. Like
+``getStatus()``, it does not drive the execution: the list is empty before the first request and can be read from
+a progress callback as the execution runs.
+
+To read the configured model before calling a concrete ``Agent``, use ``getModel()``. A ``TraceableAgent`` forwards
+this method when its inner agent supports it and otherwise returns ``null``.
+
 Tools
 -----
 

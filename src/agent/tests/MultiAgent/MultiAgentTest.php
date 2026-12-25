@@ -444,13 +444,14 @@ class MultiAgentTest extends TestCase
         $orchestrator = $this->createMock(AgentInterface::class);
         $orchestrator->method('getName')->willReturn('orchestrator');
         $orchestrator->method('call')->willReturn(new Execution(static function () use ($orchestratorResult): \Generator {
-            yield new Progress('model_request', 'Invoking orchestrator model.');
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, 'Invoking orchestrator model.', 'router-model');
             yield new ResultUpdate($orchestratorResult);
         }));
 
         $technicalAgent = $this->createMock(AgentInterface::class);
         $technicalAgent->method('getName')->willReturn('technical');
         $technicalAgent->method('call')->willReturn(new Execution(static function (): \Generator {
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, '', 'answer-model');
             yield new Progress('tool_call', 'Executing tool.');
             yield new Progress('delta', 'Streaming answer.');
             yield new ResultUpdate(new TextResult('Technical response'));
@@ -462,9 +463,11 @@ class MultiAgentTest extends TestCase
         $handoff = new Handoff($technicalAgent, ['technical']);
         $multiAgent = new MultiAgent($orchestrator, [$handoff], $fallback);
 
-        $updates = iterator_to_array($multiAgent->call(new MessageBag(Message::ofUser('Help with code'))));
+        $execution = $multiAgent->call(new MessageBag(Message::ofUser('Help with code')));
+        $updates = iterator_to_array($execution);
 
-        $this->assertCount(5, $updates);
+        $this->assertCount(6, $updates);
+        $this->assertSame(['router-model', 'answer-model'], $execution->getModels());
 
         // 1. Orchestrator progress
         $this->assertInstanceOf(Progress::class, $updates[0]);
@@ -477,17 +480,17 @@ class MultiAgentTest extends TestCase
         $this->assertSame('Routing to agent "technical".', $updates[1]->getMessage());
         $this->assertSame($decision, $updates[1]->getPayload());
 
-        // 3. Technical agent tool call progress
         $this->assertInstanceOf(Progress::class, $updates[2]);
-        $this->assertSame('tool_call', $updates[2]->getStage());
+        $this->assertSame(Progress::STAGE_MODEL_REQUEST, $updates[2]->getStage());
 
-        // 4. Technical agent delta progress
         $this->assertInstanceOf(Progress::class, $updates[3]);
-        $this->assertSame('delta', $updates[3]->getStage());
+        $this->assertSame('tool_call', $updates[3]->getStage());
 
-        // 5. Final result update
-        $this->assertInstanceOf(ResultUpdate::class, $updates[4]);
-        $this->assertSame('Technical response', $updates[4]->getResult()->getContent());
+        $this->assertInstanceOf(Progress::class, $updates[4]);
+        $this->assertSame('delta', $updates[4]->getStage());
+
+        $this->assertInstanceOf(ResultUpdate::class, $updates[5]);
+        $this->assertSame('Technical response', $updates[5]->getResult()->getContent());
     }
 
     public function testCallDropsTheOrchestratorDeltasButForwardsTheAnsweringOnes()

@@ -107,6 +107,7 @@ final class SpeechAgentTest extends TestCase
         $result = $agent->call(new MessageBag(Message::ofUser('Hello text')));
 
         $this->assertSame('response', $result->getContent());
+        $this->assertSame([], $result->getModels());
     }
 
     public function testCallSkipsTranscriptionWhenNoUserMessage()
@@ -215,7 +216,10 @@ final class SpeechAgentTest extends TestCase
         $innerAgent = $this->createMock(AgentInterface::class);
         $innerAgent->expects($this->once())
             ->method('call')
-            ->willReturn($this->execution(new TextResult('LLM response')));
+            ->willReturn(new Execution(static function (): \Generator {
+                yield new Progress(Progress::STAGE_MODEL_REQUEST, '', 'gpt-4o');
+                yield new ResultUpdate(new TextResult('LLM response'));
+            }));
 
         $configuration = new SpeechConfiguration(
             'eleven_multilingual_v2',
@@ -228,11 +232,15 @@ final class SpeechAgentTest extends TestCase
         );
 
         $agent = new SpeechAgent($innerAgent, $configuration, $platform, $platform);
-        $result = $agent->call($messageBag)->getResult();
+        $execution = $agent->call($messageBag);
+        $this->assertSame([], $execution->getModels());
+
+        $result = $execution->getResult();
 
         $this->assertInstanceOf(BinaryResult::class, $result);
         $this->assertSame('audio-binary', $result->getContent());
         $this->assertSame('LLM response', $result->getMetadata()->get('text'));
+        $this->assertSame(['whisper-1', 'gpt-4o', 'eleven_multilingual_v2'], $execution->getModels());
     }
 
     public function testExceptionIsThrownWhenTtsFails()
@@ -336,6 +344,30 @@ final class SpeechAgentTest extends TestCase
         $this->expectExceptionMessage('The agent execution was canceled.');
 
         $fiber->resume();
+    }
+
+    public function testCancelDuringSpeechToTextModelRequestDoesNotCallInnerAgent()
+    {
+        $response = $this->createMock(ResponseInterface::class);
+        $response->expects($this->once())->method('cancel');
+
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())->method('invoke')->willReturn(new DeferredResult(new SuspendingConverter(), new RawHttpResult($response)));
+
+        $innerAgent = $this->createMock(AgentInterface::class);
+        $innerAgent->expects($this->never())->method('call');
+
+        $agent = new SpeechAgent($innerAgent, new SpeechConfiguration(null, [], 'whisper-1'), $platform);
+        $execution = $agent->call(new MessageBag(Message::ofUser(Audio::fromFile(\dirname(__DIR__).'/../../fixtures/audio.mp3'))));
+
+        $execution->onProgress(static function (Progress $progress) use ($execution): void {
+            if (Progress::STAGE_MODEL_REQUEST === $progress->getStage()) {
+                $execution->cancel();
+            }
+        });
+
+        iterator_to_array($execution);
+        $this->assertSame(['whisper-1'], $execution->getModels());
     }
 
     public function testCallForwardsProgressUpdatesFromInnerAgent()

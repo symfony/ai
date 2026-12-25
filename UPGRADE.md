@@ -54,6 +54,17 @@ Agent
    +public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
    ```
 
+ * `ExecutionInterface` has a new `getModels()` method. Custom implementations must return the model names or
+   `Model` instances reported by model request updates so far in request order, including repeated requests.
+   Reading it must not start or resume the execution:
+
+   ```diff
+   +public function getModels(): array
+   +{
+   +    return $this->models;
+   +}
+   ```
+
  * The agent no longer changes the `MessageBag` it is called with. The system prompt, memory and the messages of
    the tool loop stay out of it, so add the answer to your own bag:
 
