@@ -566,6 +566,42 @@ final class ResultConverterTest extends TestCase
         $this->assertSame('', $items[0]->getToolCalls()[0]->getId());
     }
 
+    public function testConvertToolCallWithoutArguments()
+    {
+        $httpResponse = $this->createStub(ResponseInterface::class);
+        $httpResponse->method('getStatusCode')->willReturn(200);
+        // "args" is optional in a functionCall part.
+        $httpResponse->method('toArray')->willReturn([
+            'candidates' => [
+                ['content' => ['parts' => [['functionCall' => ['id' => 'call_1', 'name' => 'get_time']]]]],
+            ],
+        ]);
+
+        $result = (new ResultConverter())->convert(new RawHttpResult($httpResponse));
+
+        $this->assertInstanceOf(ToolCallResult::class, $result);
+        $this->assertSame('get_time', $result->getContent()[0]->getName());
+        $this->assertSame([], $result->getContent()[0]->getArguments());
+    }
+
+    public function testStreamToolCallWithoutArguments()
+    {
+        $httpResponse = $this->createStub(ResponseInterface::class);
+        $httpResponse->method('getStatusCode')->willReturn(200);
+
+        $rawResult = $this->createStub(RawResultInterface::class);
+        $rawResult->method('getObject')->willReturn($httpResponse);
+        $rawResult->method('getDataStream')->willReturn((static function (): \Generator {
+            yield ['candidates' => [['content' => ['parts' => [['functionCall' => ['id' => 'call_1', 'name' => 'get_time']]]]]]];
+        })());
+
+        $items = iterator_to_array((new ResultConverter())->convert($rawResult, ['stream' => true])->getContent());
+
+        $this->assertInstanceOf(ToolCallComplete::class, $items[1]);
+        $this->assertSame('get_time', $items[1]->getToolCalls()[0]->getName());
+        $this->assertSame([], $items[1]->getToolCalls()[0]->getArguments());
+    }
+
     public function testStreamSkipsCandidatesWithoutContentParts()
     {
         $converter = new ResultConverter();
