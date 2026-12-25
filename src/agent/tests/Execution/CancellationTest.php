@@ -19,6 +19,7 @@ use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
+use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -48,6 +49,24 @@ final class CancellationTest extends TestCase
         $cancellation = new Cancellation();
         $cancellation->request();
         $cancellation->activate(new RawHttpResult($response));
+    }
+
+    public function testRequestCancelsTheResponseTheRawResultHoldsByThen()
+    {
+        $first = $this->createMock(ResponseInterface::class);
+        $first->expects($this->never())->method('cancel');
+        $second = $this->createMock(ResponseInterface::class);
+        $second->expects($this->once())->method('cancel');
+
+        $responses = new \ArrayObject(['current' => $first]);
+        $rawResult = $this->createStub(RawResultInterface::class);
+        $rawResult->method('getObject')->willReturnCallback(static fn (): ResponseInterface => $responses['current']);
+
+        $cancellation = new Cancellation();
+        $cancellation->activate($rawResult);
+
+        $responses['current'] = $second;
+        $cancellation->request();
     }
 
     public function testActivateIgnoresNonHttpRawResults()

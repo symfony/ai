@@ -649,6 +649,19 @@ final class DeferredResultTest extends TestCase
         $this->assertSame(3500000, $city->population);
     }
 
+    public function testStreamOfAnotherDeferredResultCountsItsTokenUsageOnce()
+    {
+        $inner = new DeferredResult(new PlainConverter(new StreamResult((static function (): \Generator {
+            yield new TextDelta('Hello');
+            yield new TokenUsage(totalTokens: 7);
+        })())), new InMemoryRawResult());
+
+        $outer = new DeferredResult(new PlainConverter($inner->getResult()), new InMemoryRawResult());
+
+        $this->assertCount(1, iterator_to_array($outer->asStream(), false));
+        $this->assertSame(7, $outer->getMetadata()->get('token_usage')->getTotalTokens());
+    }
+
     /**
      * Workaround for low deps because mocking the ResponseInterface leads to an exception with
      * mock creation "Type Traversable|object|array|string|null contains both object and a class type"
