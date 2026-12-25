@@ -74,6 +74,36 @@ Changelog rules are checked automatically on every pull request:
 
 * [Submitting a Patch][2]
 
+Before You Open a Pull Request
+------------------------------
+
+Someone has to maintain every merged change, so each pull request needs a
+reason. In the `Use case` row of the pull request template, describe what you
+were doing when you needed the change. If you found a bug by reading the code,
+say so and add a test that shows the failure.
+
+Before you propose a new feature, open an issue. Agreeing on the scope in an
+issue takes less time than reworking a pull request.
+
+When you change a bridge, run its examples against the real provider API. Use
+`-vvv` and paste the relevant output into the pull request, with your API keys
+redacted. Update example cassettes only with `examples/runner --record`.
+
+If no maintainer can run the examples of that provider, the pull request waits
+until someone with credentials has run them.
+
+If you are new to the project, keep at most three pull requests open at a
+time. Every pull request needs review time, and a long queue slows down
+everybody.
+
+You can use AI coding assistants. Point your assistant to
+[`AGENTS.md`][agents] for the conventions of this repository, and name the
+tool and the model you used in the `AI-assisted` row.
+
+An assistant can write code and answers to review comments for you, but you
+decide what goes in. Read what it wrote and make sure you agree with it before
+you push or post it.
+
 Running the Tests
 -----------------
 
