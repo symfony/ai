@@ -11,6 +11,8 @@
 
 namespace Symfony\AI\Mate\Bridge\Symfony\Profiler\Model;
 
+use Symfony\AI\Mate\Encoding\SecretRedactor;
+
 /**
  * @author Johannes Wachter <johannes@sulu.io>
  *
@@ -98,7 +100,7 @@ class ProfileIndex
             'token' => $this->token,
             'ip' => $this->ip,
             'method' => $this->method,
-            'url' => $this->url,
+            'url' => SecretRedactor::redactUrl($this->url),
             'time' => $this->time,
             'time_formatted' => date(\DateTimeInterface::ATOM, $this->time),
             'status_code' => $this->statusCode,

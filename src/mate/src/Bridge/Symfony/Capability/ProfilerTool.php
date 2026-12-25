@@ -17,6 +17,7 @@ use Symfony\AI\Mate\Bridge\Symfony\Profiler\Exception\ProfileNotFoundException;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Model\ProfileIndex;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Service\ProfilerDataProvider;
 use Symfony\AI\Mate\Encoding\ResponseEncoder;
+use Symfony\AI\Mate\Encoding\SecretRedactor;
 use Symfony\AI\Mate\Exception\InvalidArgumentException;
 use Symfony\AI\Mate\Exception\RuntimeException;
 
@@ -145,7 +146,7 @@ final class ProfilerTool
             'token' => $profile->getToken(),
             'ip' => $profile->getIp(),
             'method' => $profile->getMethod(),
-            'url' => $profile->getUrl(),
+            'url' => SecretRedactor::redactUrl($profile->getUrl()),
             'time' => $profile->getTime(),
             'time_formatted' => date(\DateTimeInterface::ATOM, $profile->getTime()),
             'status_code' => $profile->getStatusCode(),
@@ -243,7 +244,7 @@ final class ProfilerTool
         $triage = [
             'token' => $profile->getToken(),
             'method' => $profile->getMethod(),
-            'url' => $profile->getUrl(),
+            'url' => SecretRedactor::redactUrl($profile->getUrl()),
             'status_code' => $profile->getStatusCode(),
             'resource_uri' => \sprintf('symfony-profiler://profile/%s', $profile->getToken()),
         ];

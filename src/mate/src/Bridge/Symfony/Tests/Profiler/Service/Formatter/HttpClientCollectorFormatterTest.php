@@ -158,21 +158,21 @@ final class HttpClientCollectorFormatterTest extends TestCase
         $result = $this->formatter->format($collector);
 
         $this->assertSame(
-            'https://api.example.com:8443/v1/items?page=2&api_key=***&access_token=***&q=twig&sig=***&flag',
+            'https://api.example.com:8443/v1/items?***REDACTED***',
             $result['calls'][0]['url']
         );
     }
 
-    public function testFormatMasksTokenLookingValuesAndPathSegments()
+    public function testFormatMasksTokenLookingPathSegments()
     {
         $collector = $this->collect([
-            ['GET', 'https://api.example.com/reset/0123456789abcdef0123456789abcdef/confirm?ref=Zm9vYmFyYmF6cXV4MTIzNDU2&lang=en&slug=my-descriptive-slug-value', new MockResponse('', ['http_code' => 200])],
+            ['GET', 'https://api.example.com/reset/0123456789abcdef0123456789abcdef/my-descriptive-slug-value?lang=en', new MockResponse('', ['http_code' => 200])],
         ]);
 
         $result = $this->formatter->format($collector);
 
         $this->assertSame(
-            'https://api.example.com/reset/***/confirm?ref=***&lang=en&slug=my-descriptive-slug-value',
+            'https://api.example.com/reset/***REDACTED***/my-descriptive-slug-value?***REDACTED***',
             $result['calls'][0]['url']
         );
     }
@@ -185,7 +185,7 @@ final class HttpClientCollectorFormatterTest extends TestCase
 
         $result = $this->formatter->format($collector);
 
-        $this->assertSame('Idle timeout reached for "https://api.example.com/x?token=***".', $result['calls'][0]['error']);
+        $this->assertSame('Idle timeout reached for "https://api.example.com/x?***REDACTED***".', $result['calls'][0]['error']);
     }
 
     public function testFormatNeverExposesHeadersOrBodies()
@@ -252,7 +252,7 @@ final class HttpClientCollectorFormatterTest extends TestCase
         $this->assertSame(3, $summary['request_count']);
         $this->assertSame(2150, $summary['total_time_ms']);
         $this->assertSame(1, $summary['failed_count']);
-        $this->assertSame(['url' => 'https://api.example.com/slow?token=***', 'total_time_ms' => 2000], $summary['slowest']);
+        $this->assertSame(['url' => 'https://api.example.com/slow?***REDACTED***', 'total_time_ms' => 2000], $summary['slowest']);
     }
 
     public function testGetSummaryCountsTransportErrorsAsFailed()
