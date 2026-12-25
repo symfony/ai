@@ -218,7 +218,6 @@ final class RawProcessResult implements RawResultInterface
 
             $toolCall = match ($type) {
                 'item.started', 'item.completed' => $this->extractLegacyToolCall($event),
-                'event_msg' => $this->extractEventMessageToolCall($event),
                 default => null,
             };
             if (null === $toolCall) {
@@ -227,7 +226,7 @@ final class RawProcessResult implements RawResultInterface
 
             $key = '' !== $toolCall['id'] ? $toolCall['id'] : \sprintf('%s-%d', $toolCall['name'], $index);
 
-            if ('item.started' === $type || ('event_msg' === $type && ($event['payload']['type'] ?? null) === 'mcp_tool_call_start')) {
+            if ('item.started' === $type) {
                 $started[$key] = $toolCall;
                 continue;
             }
@@ -276,40 +275,6 @@ final class RawProcessResult implements RawResultInterface
             'output' => \is_array($item['result'] ?? null) ? $this->extractText($item['result']['content'] ?? null) : null,
             'error' => \is_array($item['error'] ?? null) ? $this->extractString($item['error'], ['message']) : null,
             'status' => $this->extractString($item, ['status']),
-        ];
-    }
-
-    /**
-     * @param array<string, mixed> $event
-     *
-     * @return array{id: string, name: string, arguments: array<string, mixed>}|null
-     */
-    private function extractEventMessageToolCall(array $event): ?array
-    {
-        $payload = $event['payload'] ?? null;
-        if (!\is_array($payload)) {
-            return null;
-        }
-
-        $payloadType = $payload['type'] ?? null;
-        if (!\is_string($payloadType) || !\in_array($payloadType, ['mcp_tool_call_start', 'mcp_tool_call_end'], true)) {
-            return null;
-        }
-
-        $invocation = $payload['invocation'] ?? null;
-        if (!\is_array($invocation)) {
-            return null;
-        }
-
-        $name = $this->extractString($invocation, ['tool']);
-        if (null === $name) {
-            return null;
-        }
-
-        return [
-            'id' => $this->extractString($payload, ['call_id']) ?? '',
-            'name' => $name,
-            'arguments' => $this->extractToolCallArguments($invocation),
         ];
     }
 
