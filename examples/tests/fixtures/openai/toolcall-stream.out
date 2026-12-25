@@ -8,7 +8,7 @@ A unicorn is a legendary horse-like creature, usually depicted with a single spi
 | Completion tokens       | 631        |
 | Thinking tokens         | 411        |
 | Tool tokens             | n/a        |
-| Cached tokens           | n/a        |
+| Cached tokens           | 0          |
 | Cache creation tokens   | 16142      |
 | Cache read tokens       | n/a        |
 | Remaining tokens minute | n/a        |
