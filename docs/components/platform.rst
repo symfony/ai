@@ -715,6 +715,53 @@ matters when the assistant message is sent back on a later turn.
     Gemini and VertexAI bridges wrap each chunk's candidates in a ``ChoiceDelta`` that carries one
     ``ToolCallComplete`` per function call, without ``ToolCallStart``.
 
+Stream Listeners
+~~~~~~~~~~~~~~~~
+
+A :class:`Symfony\\AI\\Platform\\Result\\Stream\\ListenerInterface` follows a stream while it is
+read. It can replace or skip a delta, and emit deltas of its own: around the delta it is
+handling, or at the end of the stream::
+
+    use Symfony\AI\Platform\Result\Stream\AbstractStreamListener;
+    use Symfony\AI\Platform\Result\Stream\CompleteEvent;
+    use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+    use Symfony\AI\Platform\Result\Stream\DeltaEvent;
+
+    final class QuotingListener extends AbstractStreamListener
+    {
+        private bool $opened = false;
+
+        public function onDelta(DeltaEvent $event): void
+        {
+            if (!$this->opened && $event->getDelta() instanceof TextDelta) {
+                $this->opened = true;
+                $event->prepend(new TextDelta('"'));
+            }
+        }
+
+        public function onComplete(CompleteEvent $event): void
+        {
+            if ($this->opened) {
+                $event->append(new TextDelta('"'));
+            }
+        }
+    }
+
+    $result = $platform->invoke($model, $messages, ['stream' => true]);
+    $result->getResult()->addListener(new QuotingListener());
+
+Listeners run in the order they were added. The deltas a listener emits are passed to the
+listeners that were added after it and to the consumer of the stream, but not to the
+listeners added before it, and not to the emitting listener itself. Add a listener that
+changes the stream before the ones that only read it.
+
+.. note::
+
+    The listeners that the platform adds itself, like the ones that collect the token usage
+    or feed the profiler, come before the listeners added with ``addListener()``. They
+    complete before a later listener emits its trailing deltas, so the profiler shows the
+    text without them. The consumer of the stream and ``getAssistantMessage()`` get all of it.
+
 Finish Reason
 ~~~~~~~~~~~~~
 
