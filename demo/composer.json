@@ -139,7 +139,7 @@
             "cache:clear": "symfony-cmd",
             "assets:install %PUBLIC_DIR%": "symfony-cmd",
             "importmap:install": "symfony-cmd",
-            "-r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\"": "php-script"
+            "-r \"is_file('vendor/symfony/ai-mate/bin/mate.php') && require 'vendor/symfony/ai-mate/bin/mate.php';\" -- discover --composer --ignore-missing-file": "php-script"
         }
     }
 }

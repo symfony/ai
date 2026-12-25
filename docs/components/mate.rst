@@ -97,7 +97,7 @@ afterwards, see :doc:`mate/integration`.
 Keeping Mate Up to Date
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-With Symfony Flex, the ``symfony/ai-mate`` recipe adds ``vendor/bin/mate discover --composer --ignore-missing-file``
+With Symfony Flex, the ``symfony/ai-mate`` recipe adds a script that runs ``mate discover --composer --ignore-missing-file``
 to ``auto-scripts``. Symfony applications run ``auto-scripts`` after every ``composer install`` and
 ``composer update``. New extensions, their instructions and their skills arrive without a manual step.
 
@@ -109,14 +109,14 @@ failure as a warning with a successful exit. If an extension is missing, run ``v
 to see the error.
 
 Without Flex, or in a project that does not run ``auto-scripts``, add the commands to your ``composer.json``.
-The check for ``vendor/bin/mate`` keeps ``composer install --no-dev`` working when Mate is a dev dependency:
+The check for ``bin/mate.php`` keeps ``composer install --no-dev`` working when Mate is a dev dependency:
 
 .. code-block:: diff
 
      {
          "scripts": {
-    +        "post-install-cmd": ["@php -r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\""],
-    +        "post-update-cmd": ["@php -r \"is_file('vendor/bin/mate') && passthru(escapeshellarg(PHP_BINARY).' vendor/bin/mate discover --composer --ignore-missing-file');\""]
+    +        "post-install-cmd": ["@php -r \"is_file('vendor/symfony/ai-mate/bin/mate.php') && require 'vendor/symfony/ai-mate/bin/mate.php';\" -- discover --composer --ignore-missing-file"],
+    +        "post-update-cmd": ["@php -r \"is_file('vendor/symfony/ai-mate/bin/mate.php') && require 'vendor/symfony/ai-mate/bin/mate.php';\" -- discover --composer --ignore-missing-file"]
          }
      }
 
