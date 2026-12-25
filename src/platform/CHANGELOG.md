@@ -4,6 +4,8 @@ CHANGELOG
 1.0
 ---
 
+ * Add `ToolCallMessage::isError()` and `setIsError()`, preserving the status through message serialization
+ * Include `isError` in `MessageBagCacheKeyGenerator` cache keys even when `false`, causing a one-time cache miss for existing conversations with tool calls
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the JSON Schema `Factory` and the structured output `Serializer`
  * [BC BREAK] Remove the `#[Schema]` attribute in favor of `#[JsonSchemaConstraint]` of `symfony/json-schema`, `#[JsonSchemaProvider]` and `#[JsonSchemaFile]`
  * Add the `#[JsonSchemaProvider]` attribute to merge the fragment of a `SchemaProviderInterface` into the schema of a parameter or property
