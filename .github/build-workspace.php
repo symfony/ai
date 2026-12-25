@@ -27,7 +27,7 @@ use Symfony\Component\Finder\Finder;
 $root = dirname(__DIR__);
 
 $finder = (new Finder())
-    ->in([$root.'/src/*/', $root.'/src/*/src/Bridge/*/', $root.'/src/mate/composer-plugin/'])
+    ->in([$root.'/src/*/', $root.'/src/*/src/Bridge/*/'])
     ->depth(0)
     ->name('composer.json')
 ;
@@ -94,7 +94,6 @@ ksort($autoloadDev);
 $rootJson['repositories'] = [
     ['type' => 'path', 'url' => 'src/*/', 'options' => ['symlink' => true]],
     ['type' => 'path', 'url' => 'src/*/src/Bridge/*/', 'options' => ['symlink' => true]],
-    ['type' => 'path', 'url' => 'src/mate/composer-plugin/', 'options' => ['symlink' => true]],
 ];
 $rootJson['require-dev'] = $requireDev;
 $rootJson['autoload-dev'] = ['psr-4' => array_map(
@@ -109,7 +108,6 @@ unset($rootJson['prefer-stable']);
 $rootJson['config']['allow-plugins'] = [
     'codewithkyrian/platform-package-installer' => true,
     'php-http/discovery' => true,
-    'symfony/ai-mate-composer-plugin' => true,
 ];
 
 file_put_contents(

@@ -49,7 +49,7 @@ function findPackages(string $root): array
     $composerFiles = array_merge(
         glob($root.'/src/*/composer.json'),
         glob($root.'/src/*/src/Bridge/*/composer.json'),
-        [$root.'/src/mate/composer-plugin/composer.json', $root.'/demo/composer.json', $root.'/examples/composer.json'],
+        [$root.'/demo/composer.json', $root.'/examples/composer.json'],
     );
 
     $packages = [];
