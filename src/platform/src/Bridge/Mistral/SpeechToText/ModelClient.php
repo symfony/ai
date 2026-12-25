@@ -17,6 +17,9 @@ use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\RawHttpResult;
+use Symfony\Component\Mime\MimeTypes;
+use Symfony\Component\Mime\Part\DataPart;
+use Symfony\Component\Mime\Part\Multipart\FormDataPart;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -52,12 +55,94 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
-        $body = array_merge($options, $payload, ['model' => $model->getName()]);
+        $formData = $this->createFormData(array_merge($options, $payload, ['model' => $model->getName()]));
 
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.'/v1/audio/transcriptions', [
             'auth_bearer' => $this->apiKey,
-            'headers' => ['Content-Type' => 'multipart/form-data'],
-            'body' => $body,
+            'headers' => $formData->getPreparedHeaders()->toArray(),
+            'body' => $this->createBody($formData),
         ] + $httpOptions));
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    private function createFormData(array $values): FormDataPart
+    {
+        $fields = [];
+
+        foreach ($values as $name => $value) {
+            if (null === $value) {
+                continue;
+            }
+
+            if (\is_resource($value)) {
+                $fields[] = [$name => $this->createFilePart($value)];
+            } elseif (\is_array($value) && array_is_list($value)) {
+                // Mistral reads a list from one form field per item
+                foreach ($value as $item) {
+                    $fields[] = [$name => $this->stringify($name, $item)];
+                }
+            } else {
+                $fields[] = [$name => $this->stringify($name, $value)];
+            }
+        }
+
+        return new FormDataPart($fields);
+    }
+
+    /**
+     * A generator can only be read once, which would keep a failed request from being retried.
+     *
+     * @return \IteratorAggregate<int, string>
+     */
+    private function createBody(FormDataPart $formData): \IteratorAggregate
+    {
+        return new class($formData) implements \IteratorAggregate {
+            public function __construct(
+                private readonly FormDataPart $formData,
+            ) {
+            }
+
+            public function getIterator(): \Generator
+            {
+                yield from $this->formData->bodyToIterable();
+            }
+        };
+    }
+
+    /**
+     * @param resource $file
+     */
+    private function createFilePart($file): DataPart
+    {
+        $path = stream_get_meta_data($file)['uri'] ?? '';
+        $contentType = is_file($path) ? MimeTypes::getDefault()->guessMimeType($path) : null;
+
+        return new DataPart($file, '' !== $path ? basename($path) : 'audio', $contentType ?? 'application/octet-stream');
+    }
+
+    /**
+     * @return string|array<array-key, mixed>
+     */
+    private function stringify(string $name, mixed $value): string|array
+    {
+        if (\is_array($value)) {
+            return array_map(fn (mixed $item): string|array => $this->stringify($name, $item), $value);
+        }
+
+        if (\is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+
+        if ($value instanceof \BackedEnum) {
+            return (string) $value->value;
+        }
+
+        if (\is_scalar($value) || $value instanceof \Stringable) {
+            return (string) $value;
+        }
+
+        throw new InvalidArgumentException(\sprintf('The speech-to-text option "%s" must be a scalar or an array of scalars, got "%s".', $name, get_debug_type($value)));
     }
 }
