@@ -20,9 +20,15 @@ use Symfony\AI\Platform\Result\Stream\CompleteEvent;
 use Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingSignature;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingStart;
+use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
+use Symfony\AI\Platform\Result\Stream\Delta\ToolCallStart;
 use Symfony\AI\Platform\Result\Stream\DeltaEvent;
 use Symfony\AI\Platform\Result\Stream\ErrorEvent;
 use Symfony\AI\Platform\Result\StreamResult;
+use Symfony\AI\Platform\Result\ToolCall;
 
 final class StreamResultTest extends TestCase
 {
@@ -376,5 +382,98 @@ final class StreamResultTest extends TestCase
         }
 
         $this->assertTrue($listener->sawUsageAtError);
+    }
+
+    public function testAThinkingBlockStartedByADeltaIsOpenedAndClosedBeforeTheText()
+    {
+        $result = new StreamResult((static function () {
+            yield new ThinkingDelta('Ponder');
+            yield new ThinkingDelta('ing.');
+            yield new TextDelta('The answer is 42.');
+        })());
+
+        $this->assertEquals([
+            new ThinkingStart(),
+            new ThinkingDelta('Ponder'),
+            new ThinkingDelta('ing.'),
+            new ThinkingComplete('Pondering.'),
+            new TextDelta('The answer is 42.'),
+        ], iterator_to_array($result->getContent(), false));
+    }
+
+    public function testAThinkingBlockLeftOpenIsClosedBeforeAToolCall()
+    {
+        $toolCall = new ToolCall('call_1', 'get_weather');
+        $result = new StreamResult((static function () use ($toolCall) {
+            yield new ThinkingDelta('Checking the weather.');
+            yield new ToolCallStart('call_1', 'get_weather');
+            yield new ToolCallComplete([$toolCall]);
+        })());
+
+        $this->assertEquals([
+            new ThinkingStart(),
+            new ThinkingDelta('Checking the weather.'),
+            new ThinkingComplete('Checking the weather.'),
+            new ToolCallStart('call_1', 'get_weather'),
+            new ToolCallComplete([$toolCall]),
+        ], iterator_to_array($result->getContent(), false));
+    }
+
+    public function testAThinkingBlockLeftOpenIsClosedAtTheEndOfTheStream()
+    {
+        $result = new StreamResult((static function () {
+            yield new ThinkingDelta('Pondering.');
+        })());
+
+        $this->assertEquals([
+            new ThinkingStart(),
+            new ThinkingDelta('Pondering.'),
+            new ThinkingComplete('Pondering.'),
+        ], iterator_to_array($result->getContent(), false));
+        $this->assertEquals([new Thinking('Pondering.')], $result->getAssistantMessage()->getContent());
+    }
+
+    public function testACompletedThinkingBlockWithoutStartIsOpenedFirst()
+    {
+        $result = new StreamResult((static function () {
+            yield new ThinkingComplete('Pondering.', 'sig-abc');
+        })());
+
+        $this->assertEquals(
+            [new ThinkingStart(), new ThinkingComplete('Pondering.', 'sig-abc')],
+            iterator_to_array($result->getContent(), false),
+        );
+    }
+
+    public function testAFramedThinkingBlockIsLeftAsItIs()
+    {
+        $deltas = [
+            new ThinkingStart(),
+            new ThinkingDelta('Pondering.'),
+            new ThinkingSignature('sig-abc'),
+            new ThinkingComplete('Pondering.', 'sig-abc'),
+            new TextDelta('The answer is 42.'),
+        ];
+        $result = new StreamResult((static function () use ($deltas) {
+            yield from $deltas;
+        })());
+
+        $this->assertEquals($deltas, iterator_to_array($result->getContent(), false));
+    }
+
+    public function testASignatureOfAnOpenBlockIsKeptWhenTheBlockIsClosed()
+    {
+        $result = new StreamResult((static function () {
+            yield new ThinkingDelta('Pondering.');
+            yield new ThinkingSignature('sig-abc');
+            yield new TextDelta('The answer is 42.');
+        })());
+
+        iterator_to_array($result->getContent(), false);
+
+        $this->assertEquals(
+            [new Thinking('Pondering.', 'sig-abc'), new Text('The answer is 42.')],
+            $result->getAssistantMessage()->getContent(),
+        );
     }
 }

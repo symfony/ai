@@ -33,6 +33,7 @@ use Symfony\AI\Platform\Result\Stream\Delta\MetadataDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingStart;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
@@ -133,20 +134,21 @@ final class MiniMaxResultConverterTest extends TestCase
         ]);
 
         $this->assertEquals([
+            new ThinkingStart(),
             new ThinkingDelta('The sea '),
             new ThinkingDelta('is blue.'),
             new ThinkingComplete('The sea is blue.'),
             new TextDelta('Blue'),
             new TextDelta('.'),
         ], \array_slice($chunks, 0, -1));
-        $this->assertInstanceOf(MetadataDelta::class, $chunks[5]);
+        $this->assertInstanceOf(MetadataDelta::class, $chunks[6]);
     }
 
     public function testItCompletesTheThinkingOfAStreamWithoutText()
     {
         $chunks = $this->streamDeltas([['reasoning_content' => 'The sea']]);
 
-        $this->assertEquals([new ThinkingDelta('The sea'), new ThinkingComplete('The sea')], \array_slice($chunks, 0, -1));
+        $this->assertEquals([new ThinkingStart(), new ThinkingDelta('The sea'), new ThinkingComplete('The sea')], \array_slice($chunks, 0, -1));
     }
 
     public function testItStreamsTheTokenUsage()
