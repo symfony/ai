@@ -64,8 +64,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.scaleway.ai/v1/responses",
-                "signature": "4c6372ca55bc45f7de3bf6251ddf16c4",
-                "signature_v2": "89452aa3083e6a62a58171e7a9899972",
+                "signature": "e682a08996c31ab4a61b3d6833c82a9a",
+                "signature_v2": "d003b97bc6e7d3b9eb4b4b5ef92bdc28",
                 "headers": {
                     "content-type": [
                         "application/json"
@@ -74,7 +74,7 @@
                         "[redacted]"
                     ]
                 },
-                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"clock\",\"description\":\"Provides the current date and time.\"}],\"model\":\"gpt-oss-120b\",\"input\":[{\"role\":\"user\",\"content\":\"What date and time is it right now?\"},{\"arguments\":\"{}\",\"call_id\":\"call_a79aebd6fe9c861c\",\"name\":\"clock\",\"type\":\"function_call\"},{\"type\":\"function_call_output\",\"call_id\":\"call_a79aebd6fe9c861c\",\"output\":\"Current date is 2026-09-13 (YYYY-MM-DD) and the time is 20:48:31 (HH:MM:SS).\"}]}"
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"clock\",\"description\":\"Provides the current date and time.\"}],\"model\":\"gpt-oss-120b\",\"input\":[{\"role\":\"user\",\"content\":\"What date and time is it right now?\"},{\"id\":\"rs_938a52b412868e1a\",\"summary\":[],\"type\":\"reasoning\",\"content\":[{\"text\":\"User asks for current date and time. Use the tool.\",\"type\":\"reasoning_text\"}],\"encrypted_content\":null,\"status\":null},{\"arguments\":\"{}\",\"call_id\":\"call_a79aebd6fe9c861c\",\"name\":\"clock\",\"type\":\"function_call\"},{\"type\":\"function_call_output\",\"call_id\":\"call_a79aebd6fe9c861c\",\"output\":\"Current date is 2026-09-13 (YYYY-MM-DD) and the time is 20:48:31 (HH:MM:SS).\"}]}"
             },
             "response": {
                 "status": 200,

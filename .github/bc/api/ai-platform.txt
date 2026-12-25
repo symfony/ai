@@ -800,16 +800,20 @@ Symfony\AI\Platform\Result\Stream\Delta\TextDelta::__toString(): public function
 Symfony\AI\Platform\Result\Stream\Delta\TextDelta::getPhase(): public function getPhase(): null|string
 Symfony\AI\Platform\Result\Stream\Delta\TextDelta::getText(): public function getText(): string
 Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete: final class implements Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface
-Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete::__construct(): public function __construct(string $thinking, null|string $signature = null)
+Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete::__construct(): public function __construct(string $thinking, null|string $signature = null, null|string $type = null)
 Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete::getSignature(): public function getSignature(): null|string
 Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete::getThinking(): public function getThinking(): string
+Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete::getType(): public function getType(): null|string
 Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta: final class implements Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface
-Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta::__construct(): public function __construct(string $thinking)
+Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta::__construct(): public function __construct(string $thinking, null|string $type = null)
 Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta::getThinking(): public function getThinking(): string
+Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta::getType(): public function getType(): null|string
 Symfony\AI\Platform\Result\Stream\Delta\ThinkingSignature: final class implements Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface
 Symfony\AI\Platform\Result\Stream\Delta\ThinkingSignature::__construct(): public function __construct(string $signature)
 Symfony\AI\Platform\Result\Stream\Delta\ThinkingSignature::getSignature(): public function getSignature(): string
 Symfony\AI\Platform\Result\Stream\Delta\ThinkingStart: final class implements Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface
+Symfony\AI\Platform\Result\Stream\Delta\ThinkingStart::__construct(): public function __construct(null|string $type = null)
+Symfony\AI\Platform\Result\Stream\Delta\ThinkingStart::getType(): public function getType(): null|string
 Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete: final class implements Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface
 Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete::__construct(): public function __construct(array $toolCalls)
 Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete::getToolCalls(): public function getToolCalls(): array
@@ -851,9 +855,10 @@ Symfony\AI\Platform\Result\TextResult::getContent(): public function getContent(
 Symfony\AI\Platform\Result\TextResult::getPhase(): public function getPhase(): null|string
 Symfony\AI\Platform\Result\TextResult::getSignature(): public function getSignature(): null|string
 Symfony\AI\Platform\Result\ThinkingResult: final class extends Symfony\AI\Platform\Result\BaseResult
-Symfony\AI\Platform\Result\ThinkingResult::__construct(): public function __construct(null|string $content = null, null|string $signature = null)
+Symfony\AI\Platform\Result\ThinkingResult::__construct(): public function __construct(null|string $content = null, null|string $signature = null, null|string $type = null)
 Symfony\AI\Platform\Result\ThinkingResult::getContent(): public function getContent(): null|string
 Symfony\AI\Platform\Result\ThinkingResult::getSignature(): public function getSignature(): null|string
+Symfony\AI\Platform\Result\ThinkingResult::getType(): public function getType(): null|string
 Symfony\AI\Platform\Result\ToolCall: final class implements Symfony\AI\Platform\Message\Content\ContentInterface
 Symfony\AI\Platform\Result\ToolCall::__construct(): public function __construct(string $id, string $name, array $arguments = [], null|string $signature = null)
 Symfony\AI\Platform\Result\ToolCall::getArguments(): public function getArguments(): array
