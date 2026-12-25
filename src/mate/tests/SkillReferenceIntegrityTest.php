@@ -156,6 +156,30 @@ final class SkillReferenceIntegrityTest extends TestCase
     }
 
     /**
+     * `skills:install` prefixes the installed name, so an agent only finds a skill under that one.
+     */
+    #[DataProvider('skillFileProvider')]
+    public function testReferencedSkillsUseTheirInstalledName(string $dir, string $file)
+    {
+        $content = preg_replace('/^name: .*$/m', '', (string) file_get_contents($file), 1);
+        $violations = [];
+
+        foreach ($this->skillSlugs() as $slug) {
+            if (1 === preg_match('/(?<![a-z0-9-])'.preg_quote($slug, '/').'(?![a-z0-9-])/', (string) $content)) {
+                $violations[] = $slug;
+            }
+        }
+
+        // The prefix hides a mistyped name from the bare token check in testReferencedToolsExist().
+        preg_match_all('/(?<![a-z0-9-])mate-([a-z0-9-]+)/', (string) $content, $references);
+        foreach (array_diff($references[1], $this->skillSlugs()) as $unknown) {
+            $violations[] = 'mate-'.$unknown;
+        }
+
+        $this->assertSame([], $violations, \sprintf('Skill "%s" references skills that do not exist or lack the "mate-" prefix they are installed with.', basename($dir)));
+    }
+
+    /**
      * @return iterable<string, array{0: string, 1: string}>
      */
     public static function skillFileProvider(): iterable
