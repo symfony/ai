@@ -49,6 +49,7 @@ final class TokenUsageExtractorTest extends TestCase
         $this->assertSame(10, $tokenUsage->getPromptTokens());
         $this->assertSame(10, $tokenUsage->getCompletionTokens());
         $this->assertNull($tokenUsage->getCachedTokens());
+        $this->assertSame(20, $tokenUsage->getTotalTokens());
         $this->assertSame('foo', $tokenUsage->getModel());
     }
 
