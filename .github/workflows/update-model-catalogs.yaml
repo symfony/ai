@@ -6,10 +6,17 @@ on:
         - cron: '0 6 * * 1'
     workflow_dispatch:
         inputs:
-            allow_large_prune:
-                description: 'Allow removing more than 25% of OpenRouter models after reviewing the dry-run'
-                type: boolean
-                default: false
+            large_prune:
+                description: 'When more than 25% of the OpenRouter models would be removed'
+                type: choice
+                default: draft
+                options:
+                    # Skip OpenRouter in the normal pull request and propose it in a draft pull request
+                    - draft
+                    # Skip OpenRouter and open the normal pull request only
+                    - skip
+                    # Remove them in the normal pull request, after reviewing the dry-run
+                    - allow
 
 # Least privilege by default; the job below opts into exactly what it needs.
 permissions: {}
@@ -48,13 +55,28 @@ jobs:
               run: composer install -d src/platform --no-interaction --no-progress --prefer-dist
 
             - name: Update catalogs from upstream metadata
+              id: update
               env:
-                  ALLOW_LARGE_PRUNE: ${{ inputs.allow_large_prune }}
+                  # Scheduled runs have no inputs and default to "draft".
+                  LARGE_PRUNE: ${{ inputs.large_prune || 'draft' }}
               run: |
-                  if [ "$ALLOW_LARGE_PRUNE" = "true" ]; then
-                      php src/platform/dev/update-model-catalogs.php --allow-large-prune
-                  else
-                      php src/platform/dev/update-model-catalogs.php
+                  args=()
+                  if [ "$LARGE_PRUNE" = "allow" ]; then
+                      args+=(--allow-large-prune)
+                  fi
+
+                  # Exit code 2: only the OpenRouter large prune guard tripped. Every other catalog is
+                  # written; OpenRouter is skipped here and, unless "skip" is chosen, proposed in a
+                  # separate draft pull request.
+                  status=0
+                  php src/platform/dev/update-model-catalogs.php "${args[@]}" || status=$?
+                  if [ "$status" -eq 2 ]; then
+                      echo "openrouter_skipped=true" >> "$GITHUB_OUTPUT"
+                      if [ "$LARGE_PRUNE" = "draft" ]; then
+                          echo "openrouter_draft=true" >> "$GITHUB_OUTPUT"
+                      fi
+                  elif [ "$status" -ne 0 ]; then
+                      exit "$status"
                   fi
 
             - name: Fix code style
@@ -73,6 +95,49 @@ jobs:
                     src/platform/src/Bridge/OpenRouter/Tests/ModelCatalogTest.php \
                     src/platform/src/Bridge/HuggingFace/Tests/ModelCatalogTest.php
 
+            - name: Write pull request body
+              env:
+                  OPENROUTER_SKIPPED: ${{ steps.update.outputs.openrouter_skipped }}
+                  OPENROUTER_DRAFT: ${{ steps.update.outputs.openrouter_draft }}
+              run: |
+                  {
+                      cat <<'BODY'
+                  | Q             | A
+                  | ------------- | ---
+                  | Bug fix?      | no
+                  | New feature?  | yes
+                  | Docs?         | no
+                  | Issues        | -
+                  | License       | MIT
+
+                  Automated refresh of the bridge `ModelCatalog` static lists from upstream metadata
+                  (models.dev for per-provider bridges, the OpenRouter API for OpenRouter, the Hugging Face
+                  Hub API for HuggingFace).
+
+                  New models are added. Only OpenRouter prunes missing models, with a guard against
+                  incomplete feeds. models.dev catalogs retain hand-curated entries omitted by the feed;
+                  the HuggingFace list is rewritten.
+                  Review the diff before merging, and adjust capabilities or model classes where
+                  the heuristics need a human.
+                  BODY
+                      if [ "$OPENROUTER_DRAFT" = "true" ]; then
+                          cat <<'BODY'
+
+                  > [!NOTE]
+                  > OpenRouter is not part of this pull request: its update would remove more than 25% of
+                  > its models, so it is proposed separately in a draft pull request from the
+                  > `automation/update-model-catalogs-openrouter` branch, to be decided there.
+                  BODY
+                      elif [ "$OPENROUTER_SKIPPED" = "true" ]; then
+                          cat <<'BODY'
+
+                  > [!NOTE]
+                  > OpenRouter is not part of this pull request: its update would remove more than 25% of
+                  > its models, and this run was started with `large_prune: skip`.
+                  BODY
+                      fi
+                  } > "$RUNNER_TEMP/pr-body.md"
+
             - name: Create pull request
               uses: peter-evans/create-pull-request@v8
               with:
@@ -82,21 +147,62 @@ jobs:
                   branch: automation/update-model-catalogs
                   delete-branch: true
                   title: '[Platform] Update model catalogs'
-                  body: |
-                      | Q             | A
-                      | ------------- | ---
-                      | Bug fix?      | no
-                      | New feature?  | yes
-                      | Docs?         | no
-                      | Issues        | -
-                      | License       | MIT
+                  body-path: ${{ runner.temp }}/pr-body.md
 
-                      Automated refresh of the bridge `ModelCatalog` static lists from upstream metadata
-                      (models.dev for per-provider bridges, the OpenRouter API for OpenRouter, the Hugging Face
-                      Hub API for HuggingFace).
+            - name: Update the skipped OpenRouter catalog with the large prune
+              id: openrouter
+              if: steps.update.outputs.openrouter_draft == 'true'
+              run: |
+                  git reset --hard "$GITHUB_SHA"
+                  git clean -fd
+                  php src/platform/dev/update-model-catalogs.php --allow-large-prune OpenRouter | tee "$RUNNER_TEMP/openrouter.log"
+                  vendor/bin/php-cs-fixer fix src/platform/src/Bridge/OpenRouter
+                  src/platform/vendor/bin/phpunit -c src/platform src/platform/src/Bridge/OpenRouter/Tests/ModelCatalogTest.php
+                  {
+                      echo 'summary<<EOF'
+                      grep -o 'OpenRouter: [0-9]* models ([0-9]* new, [0-9]* removed)' "$RUNNER_TEMP/openrouter.log" || true
+                      echo 'EOF'
+                  } >> "$GITHUB_OUTPUT"
 
-                      New models are added. Only OpenRouter prunes missing models, with a guard against
-                      incomplete feeds. models.dev catalogs retain hand-curated entries omitted by the feed;
-                      the HuggingFace list is rewritten.
-                      Review the diff before merging, and adjust capabilities or model classes where
-                      the heuristics need a human.
+            - name: Write OpenRouter pull request body
+              if: steps.update.outputs.openrouter_draft == 'true'
+              env:
+                  SUMMARY: ${{ steps.openrouter.outputs.summary }}
+              run: |
+                  cat > "$RUNNER_TEMP/openrouter-pr-body.md" <<BODY
+                  | Q             | A
+                  | ------------- | ---
+                  | Bug fix?      | no
+                  | New feature?  | yes
+                  | Docs?         | no
+                  | Issues        | -
+                  | License       | MIT
+
+                  > [!WARNING]
+                  > The OpenRouter API no longer lists more than 25% of the models of the OpenRouter
+                  > \`ModelCatalog\` (${SUMMARY:-see the diff}). The catalog update skipped OpenRouter
+                  > because of that, and proposes its update here, apart from the other catalogs.
+
+                  This draft decides whether the removals are real:
+
+                   * **The models are gone** from OpenRouter: mark this pull request as ready for review
+                     and merge it.
+                   * **The feed was incomplete**: close this pull request; the next weekly run tries again.
+
+                  Compare the removed IDs with https://openrouter.ai/models before deciding. The other
+                  catalogs are updated in the \`automation/update-model-catalogs\` pull request, which
+                  does not depend on this one.
+                  BODY
+
+            - name: Create draft pull request for OpenRouter
+              if: steps.update.outputs.openrouter_draft == 'true'
+              uses: peter-evans/create-pull-request@v8
+              with:
+                  commit-message: '[Platform][OpenRouter] Update the model catalog with the large prune'
+                  author: 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
+                  committer: 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
+                  branch: automation/update-model-catalogs-openrouter
+                  delete-branch: true
+                  draft: always-true
+                  title: '[Platform][OpenRouter] Update model catalog (large prune)'
+                  body-path: ${{ runner.temp }}/openrouter-pr-body.md
