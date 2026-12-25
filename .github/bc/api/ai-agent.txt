@@ -141,11 +141,14 @@ Symfony\AI\Agent\Memory\StaticMemoryProvider::__construct(): public function __c
 Symfony\AI\Agent\Memory\StaticMemoryProvider::load(): public function load(Symfony\AI\Agent\Input $input): array
 Symfony\AI\Agent\MessageStore\ConflictDetector: final class
 Symfony\AI\Agent\MessageStore\ConflictDetector::assertContinues(): public static function assertContinues(Symfony\AI\Platform\Message\MessageBag $stored, Symfony\AI\Platform\Message\MessageBag $messages): void
+Symfony\AI\Agent\MessageStore\ConflictDetector::continues(): public static function continues(Symfony\AI\Platform\Message\MessageBag $stored, Symfony\AI\Platform\Message\MessageBag $messages): bool
 Symfony\AI\Agent\MessageStore\ConflictDetector::version(): public static function version(Symfony\AI\Platform\Message\MessageBag $messages): string
-Symfony\AI\Agent\MessageStore\InMemoryMessageStore: final class implements Symfony\AI\Agent\MessageStore\MessageStoreInterface, Symfony\Contracts\Service\ResetInterface
+Symfony\AI\Agent\MessageStore\InMemoryMessageStore: final class implements Symfony\AI\Agent\MessageStore\MessageStoreInterface, Symfony\AI\Agent\MessageStore\ReplaceableMessageStoreInterface, Symfony\Contracts\Service\ResetInterface
 Symfony\AI\Agent\MessageStore\InMemoryMessageStore::delete(): public function delete(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): void
 Symfony\AI\Agent\MessageStore\InMemoryMessageStore::load(): public function load(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): Symfony\AI\Platform\Message\MessageBag
+Symfony\AI\Agent\MessageStore\InMemoryMessageStore::replace(): public function replace(Symfony\AI\Platform\Message\MessageBag $expected, Symfony\AI\Platform\Message\MessageBag $replacement): void
 Symfony\AI\Agent\MessageStore\InMemoryMessageStore::reset(): public function reset(): void
+Symfony\AI\Agent\MessageStore\InMemoryMessageStore::resume(): public function resume(Symfony\AI\Platform\Message\MessageBag $input): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\MessageStore\InMemoryMessageStore::save(): public function save(Symfony\AI\Platform\Message\MessageBag $messages): void
 Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface: interface
 Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface::drop(): public function drop(): void
@@ -154,13 +157,18 @@ Symfony\AI\Agent\MessageStore\MessageStoreInterface: interface
 Symfony\AI\Agent\MessageStore\MessageStoreInterface::delete(): public function delete(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): void
 Symfony\AI\Agent\MessageStore\MessageStoreInterface::load(): public function load(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\MessageStore\MessageStoreInterface::save(): public function save(Symfony\AI\Platform\Message\MessageBag $messages): void
-Symfony\AI\Agent\MessageStore\TraceableMessageStore: final class implements Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface, Symfony\AI\Agent\MessageStore\MessageStoreInterface, Symfony\Contracts\Service\ResetInterface
+Symfony\AI\Agent\MessageStore\ReplaceableMessageStoreInterface: interface
+Symfony\AI\Agent\MessageStore\ReplaceableMessageStoreInterface::replace(): public function replace(Symfony\AI\Platform\Message\MessageBag $expected, Symfony\AI\Platform\Message\MessageBag $replacement): void
+Symfony\AI\Agent\MessageStore\ReplaceableMessageStoreInterface::resume(): public function resume(Symfony\AI\Platform\Message\MessageBag $input): Symfony\AI\Platform\Message\MessageBag
+Symfony\AI\Agent\MessageStore\TraceableMessageStore: final class implements Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface, Symfony\AI\Agent\MessageStore\MessageStoreInterface, Symfony\AI\Agent\MessageStore\ReplaceableMessageStoreInterface, Symfony\Contracts\Service\ResetInterface
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::__construct(): public function __construct(Symfony\AI\Agent\MessageStore\MessageStoreInterface $messageStore, Symfony\Component\Clock\ClockInterface $clock)
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::delete(): public function delete(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): void
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::drop(): public function drop(): void
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::getCalls(): public function getCalls(): array
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::load(): public function load(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): Symfony\AI\Platform\Message\MessageBag
+Symfony\AI\Agent\MessageStore\TraceableMessageStore::replace(): public function replace(Symfony\AI\Platform\Message\MessageBag $expected, Symfony\AI\Platform\Message\MessageBag $replacement): void
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::reset(): public function reset(): void
+Symfony\AI\Agent\MessageStore\TraceableMessageStore::resume(): public function resume(Symfony\AI\Platform\Message\MessageBag $input): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::save(): public function save(Symfony\AI\Platform\Message\MessageBag $messages): void
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::setup(): public function setup(array $options = []): void
 Symfony\AI\Agent\MockAgent: final class implements Symfony\AI\Agent\AgentInterface
@@ -275,10 +283,13 @@ Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::getDefinition(): public functi
 Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::getResult(): public function getResult(): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::getTool(): public function getTool(): object
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted: final class
-Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::__construct(): public function __construct(array $toolResults)
+Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::__construct(): public function __construct(array $toolResults, Symfony\AI\Platform\Message\MessageBag $messages = new \Symfony\AI\Platform\Message\MessageBag(), string $agentName = 'agent')
+Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getAgentName(): public function getAgentName(): string
+Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getResult(): public function getResult(): Symfony\AI\Platform\Result\ResultInterface
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getToolResults(): public function getToolResults(): array
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::hasResult(): public function hasResult(): bool
+Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::setMessages(): public function setMessages(Symfony\AI\Platform\Message\MessageBag $messages): void
 Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::setResult(): public function setResult(Symfony\AI\Platform\Result\ResultInterface $result): void
 Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface: interface extends Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface

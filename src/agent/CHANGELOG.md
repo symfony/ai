@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Allow `ToolCallsExecuted` listeners to update the conversation between tool rounds and `ReplaceableMessageStoreInterface` stores to resume it after replacement
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the default denormalizer of `ToolCallArgumentResolver`
  * [BC BREAK] `ValidateToolCallArgumentsListener` validates scalar and array tool parameters against their `#[JsonSchemaConstraint]` attribute instead of `#[Schema]`
  * Allow the `#[AsTool]` attribute on public methods, making the tool call the method it is placed on
