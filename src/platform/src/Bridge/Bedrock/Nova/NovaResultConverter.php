@@ -43,7 +43,7 @@ class NovaResultConverter implements ResultConverterInterface
             throw new RuntimeException('Response does not contain any content.');
         }
 
-        if (!isset($data['output']['message']['content'][0]['text'])) {
+        if (!isset($data['output']['message']['content']) || !\is_array($data['output']['message']['content'])) {
             throw new RuntimeException('Response content does not contain any text.');
         }
 
@@ -55,6 +55,10 @@ class NovaResultConverter implements ResultConverterInterface
         }
         if ([] !== $toolCalls) {
             return $this->withFinishReason(new ToolCallResult($toolCalls), FinishReasonMapper::map($data['stopReason'] ?? null));
+        }
+
+        if (!isset($data['output']['message']['content'][0]['text'])) {
+            throw new RuntimeException('Response content does not contain any text.');
         }
 
         return $this->withFinishReason(new TextResult($data['output']['message']['content'][0]['text']), FinishReasonMapper::map($data['stopReason'] ?? null));
