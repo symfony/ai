@@ -11,14 +11,17 @@
 
 namespace Symfony\AI\Store\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\CombinedStore;
 use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
+use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\InMemory\Store as InMemoryStore;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
@@ -26,6 +29,79 @@ use Symfony\AI\Store\StoreInterface;
 
 final class CombinedStoreTest extends TestCase
 {
+    /**
+     * @param list<int|string> $keys
+     */
+    #[DataProvider('provideResultKeys')]
+    public function testRrfUsesResultOrderInsteadOfKeys(bool $vectorResults, array $keys)
+    {
+        $documents = [
+            new VectorDocument('doc-a', new Vector([1.0, 0.0]), new Metadata(['source' => 'a']), 0.9),
+            new VectorDocument('doc-b', new Vector([0.0, 1.0]), new Metadata(['source' => 'b']), 0.8),
+        ];
+        $results = (static function () use ($documents, $keys): \Generator {
+            foreach ($documents as $position => $document) {
+                yield $keys[$position] => $document;
+            }
+        })();
+
+        $vectorStore = $this->createStub(StoreInterface::class);
+        $vectorStore->method('query')->willReturn($vectorResults ? $results : []);
+
+        $textStore = $this->createStub(StoreInterface::class);
+        $textStore->method('query')->willReturn($vectorResults ? [] : $results);
+
+        $store = new CombinedStore($vectorStore, $textStore);
+        $results = iterator_to_array($store->query(new HybridQuery(new Vector([1.0, 0.0]), 'test query')));
+
+        $this->assertCount(2, $results);
+        foreach ($documents as $position => $document) {
+            $this->assertSame($document->getId(), $results[$position]->getId());
+            $this->assertEqualsWithDelta(1.0 / (61 + $position), $results[$position]->getScore(), 1e-12);
+            $this->assertSame($document->getVector(), $results[$position]->getVector());
+            $this->assertSame($document->getMetadata(), $results[$position]->getMetadata());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{bool, list<int|string>}>
+     */
+    public static function provideResultKeys(): iterable
+    {
+        foreach ([true, false] as $vectorResults) {
+            foreach (['list' => [0, 1], 'sparse' => [7, 42], 'negative' => [-3, 11], 'string' => ['doc-a', 'doc-b'], 'repeated' => [0, 0]] as $name => $keys) {
+                yield ($vectorResults ? 'vector ' : 'text ').$name => [$vectorResults, $keys];
+            }
+        }
+    }
+
+    public function testRrfRanksFilteredInMemoryResults()
+    {
+        $docA = new VectorDocument('doc-a', new Vector([1.0, 0.0]), new Metadata([Metadata::KEY_TEXT => 'needle A']));
+        $docB = new VectorDocument('doc-b', new Vector([0.0, 1.0]), new Metadata([Metadata::KEY_TEXT => 'needle B']));
+        $docC = new VectorDocument('doc-c', new Vector([0.9, 0.1]));
+
+        $vectorStore = new InMemoryStore();
+        $vectorStore->add([$docA, $docC, $docB]);
+
+        $textStore = new InMemoryStore();
+        $textStore->add([
+            new VectorDocument('other-0', new Vector([1.0, 0.0])),
+            $docB,
+            new VectorDocument('other-2', new Vector([1.0, 0.0])),
+            new VectorDocument('other-3', new Vector([1.0, 0.0])),
+            $docA,
+        ]);
+
+        $store = new CombinedStore($vectorStore, $textStore);
+        $results = iterator_to_array($store->query(new HybridQuery(new Vector([1.0, 0.0]), 'needle')));
+
+        $this->assertSame(['doc-a', 'doc-b', 'doc-c'], array_map(static fn (VectorDocumentInterface $document): int|string => $document->getId(), $results));
+        $this->assertEqualsWithDelta(1.0 / 61 + 1.0 / 62, $results[0]->getScore(), 1e-12);
+        $this->assertEqualsWithDelta(1.0 / 63 + 1.0 / 61, $results[1]->getScore(), 1e-12);
+        $this->assertEqualsWithDelta(1.0 / 62, $results[2]->getScore(), 1e-12);
+    }
+
     public function testRrfScoringWithKnownRanks()
     {
         $docA = new VectorDocument('doc-a', new Vector([0.1, 0.2]), new Metadata([Metadata::KEY_TEXT => 'Document A']));
