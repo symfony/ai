@@ -22,6 +22,7 @@ use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
 use Symfony\AI\Platform\Result\Stream\DeltaEvent;
 use Symfony\AI\Platform\Result\Stream\ErrorEvent;
+use Symfony\AI\Platform\Result\Stream\ListenerInterface;
 use Symfony\AI\Platform\Result\StreamResult;
 
 final class StreamResultTest extends TestCase
@@ -304,6 +305,34 @@ final class StreamResultTest extends TestCase
         $this->assertSame($exception, $caught);
         $this->assertSame($exception, $listener->error);
         $this->assertFalse($listener->completed);
+    }
+
+    public function testFailingErrorListenerDoesNotHideTheStreamErrorOrSkipOtherListeners()
+    {
+        $exception = new \RuntimeException('Stream interrupted.');
+        $result = new StreamResult((static function () use ($exception): \Generator {
+            yield new TextDelta('partial');
+
+            throw $exception;
+        })());
+
+        $first = $this->createStub(ListenerInterface::class);
+        $first->method('onError')->willThrowException(new \RuntimeException('Listener failed.'));
+        $result->addListener($first);
+
+        $next = $this->createMock(ListenerInterface::class);
+        $next->expects($this->once())->method('onError');
+        $result->addListener($next);
+
+        $caught = null;
+        try {
+            iterator_to_array($result->getContent());
+        } catch (\RuntimeException $e) {
+            $caught = $e;
+        }
+
+        $this->assertSame($exception, $caught);
+        $this->assertSame([], iterator_to_array($result->getContent()));
     }
 
     public function testAListenerThatFailsToCompleteDoesNotKeepTheOthersFromCompleting()
