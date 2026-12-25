@@ -14,7 +14,7 @@ namespace Symfony\AI\Platform\Exception;
 /**
  * @author Oscar Esteve <oscarsdt@gmail.com>
  */
-class BadRequestException extends RuntimeException
+class BadRequestException extends RuntimeException implements ErrorCodeAwareInterface
 {
     public function __construct(
         string $message = '',
@@ -40,5 +40,15 @@ class BadRequestException extends RuntimeException
     public function getErrorType(): ?string
     {
         return $this->errorType;
+    }
+
+    public function getErrorCode(): string
+    {
+        return 'bad_request';
+    }
+
+    public function isRetryable(): bool
+    {
+        return false;
     }
 }

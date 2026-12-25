@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * [BC BREAK] Add `ExecutionEvent` with `ExecutionInterface::getEventsSince()` to poll the progress of an execution with a cursor, `ExecutionInterface::getErrorCode()`, and the codes on `MaxIterationsExceededException`, `ToolNotFoundException` and `ToolExecutionException`
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the default denormalizer of `ToolCallArgumentResolver`
  * [BC BREAK] `ValidateToolCallArgumentsListener` validates scalar and array tool parameters against their `#[JsonSchemaConstraint]` attribute instead of `#[Schema]`
  * Allow the `#[AsTool]` attribute on public methods, making the tool call the method it is placed on
