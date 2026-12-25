@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Mate\Tests\Command;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Mate\Command\ClearCacheCommand;
 use Symfony\Component\Console\Command\Command;
@@ -80,6 +81,54 @@ final class ClearCacheCommandTest extends TestCase
         $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
         $output = $tester->getDisplay();
         $this->assertStringContainsString('Cache directory is already empty.', $output);
+    }
+
+    public function testExecuteRemovesSymlinksButNotTheirTargets()
+    {
+        mkdir($this->tempDir.'/cache/sessions', 0755, true);
+        mkdir($this->tempDir.'/outside/directory', 0755, true);
+        mkdir($this->tempDir.'/outside/empty', 0755, true);
+        file_put_contents($this->tempDir.'/outside/file.txt', 'content');
+        file_put_contents($this->tempDir.'/outside/directory/file.txt', 'content');
+        symlink($this->tempDir.'/outside/file.txt', $this->tempDir.'/cache/file-link');
+        symlink($this->tempDir.'/outside/file.txt', $this->tempDir.'/cache/sessions/file-link');
+        symlink($this->tempDir.'/outside/directory', $this->tempDir.'/cache/directory-link');
+        symlink($this->tempDir.'/outside/empty', $this->tempDir.'/cache/empty-directory-link');
+        symlink($this->tempDir.'/outside/missing', $this->tempDir.'/cache/dangling-link');
+        symlink($this->tempDir.'/outside/missing', $this->tempDir.'/cache/sessions/dangling-link');
+
+        $tester = new CommandTester(new ClearCacheCommand($this->tempDir.'/cache'));
+        $tester->execute([]);
+
+        $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+        $this->assertFileExists($this->tempDir.'/outside/file.txt');
+        $this->assertFileExists($this->tempDir.'/outside/directory/file.txt');
+        $this->assertDirectoryExists($this->tempDir.'/outside/empty');
+        $this->assertSame(['.', '..'], scandir($this->tempDir.'/cache'));
+    }
+
+    #[DataProvider('provideSymlinkedCacheDirectories')]
+    public function testExecuteRefusesSymlinkedCacheDirectory(string $cacheDir)
+    {
+        mkdir($this->tempDir.'/outside', 0755, true);
+        file_put_contents($this->tempDir.'/outside/file.txt', 'content');
+        symlink($this->tempDir.'/outside', $this->tempDir.'/cache');
+
+        $tester = new CommandTester(new ClearCacheCommand($this->tempDir.$cacheDir));
+        $tester->execute([]);
+
+        $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+        $this->assertStringContainsString('because it is a symbolic link', preg_replace('/\s+/', ' ', $tester->getDisplay()));
+        $this->assertFileExists($this->tempDir.'/outside/file.txt');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideSymlinkedCacheDirectories(): iterable
+    {
+        yield 'without trailing slash' => ['/cache'];
+        yield 'with trailing slash' => ['/cache/'];
     }
 
     private function removeDirectory(string $dir): void

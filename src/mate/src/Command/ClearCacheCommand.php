@@ -51,12 +51,25 @@ class ClearCacheCommand extends Command
         $io->text(\sprintf('Cache directory: <info>%s</info>', $this->cacheDir));
         $io->newLine();
 
-        $cacheDir = $this->cacheDir;
+        // A trailing slash makes is_link() resolve the link
+        $cacheDir = rtrim($this->cacheDir, '/\\');
+
+        if (is_link($cacheDir)) {
+            $io->error(\sprintf('Refusing to clear the cache directory "%s" because it is a symbolic link.', $this->cacheDir));
+
+            return Command::FAILURE;
+        }
 
         if (!is_dir($cacheDir)) {
             $io->note('Cache directory does not exist. Nothing to clear.');
 
             return Command::SUCCESS;
+        }
+
+        if (\function_exists('posix_geteuid') && fileowner($cacheDir) !== posix_geteuid()) {
+            $io->error(\sprintf('Refusing to clear the cache directory "%s" because it is not owned by the current user.', $this->cacheDir));
+
+            return Command::FAILURE;
         }
 
         $finder = new Finder();
@@ -67,21 +80,30 @@ class ClearCacheCommand extends Command
         $fileList = [];
 
         foreach ($finder as $file) {
+            // Finder 5.4 also gives the dangling links, which are removed below
+            if (!$file->isFile()) {
+                continue;
+            }
+
             $size = $file->getSize();
             $totalSize += $size;
             $fileList[] = [
                 basename($file->getFilename()),
                 $this->formatBytes($size),
             ];
-            unlink($file->getRealPath());
+            unlink($file->getPathname());
             ++$count;
         }
 
-        // Clean up empty subdirectories
-        $dirFinder = new Finder();
-        $dirFinder->directories()->in($cacheDir);
-        foreach (array_reverse(iterator_to_array($dirFinder)) as $dir) {
-            @rmdir($dir->getRealPath());
+        // Clean up the links to directories, the dangling links and the empty subdirectories
+        $entryFinder = new Finder();
+        $entryFinder->in($cacheDir);
+        foreach (array_reverse(iterator_to_array($entryFinder)) as $entry) {
+            if ($entry->isLink()) {
+                unlink($entry->getPathname());
+            } elseif ($entry->isDir()) {
+                @rmdir($entry->getPathname());
+            }
         }
 
         if ($count > 0) {
