@@ -16,6 +16,7 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Platform\Tool\ToolEffectHints;
 use Symfony\Component\DomCrawler\Crawler as DomCrawler;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
@@ -24,7 +25,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('scraper', 'Loads the visible text and title of a website by URL.')]
+#[AsTool('scraper', 'Loads the visible text and title of a website by URL.', effectHints: new ToolEffectHints(true))]
 final class Scraper implements HasSourcesInterface
 {
     use HasSourcesTrait;

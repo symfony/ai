@@ -15,13 +15,14 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Platform\Tool\ToolEffectHints;
 use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('brave_search', 'Tool that searches the web using Brave Search')]
+#[AsTool('brave_search', 'Tool that searches the web using Brave Search', effectHints: new ToolEffectHints(true))]
 final class Brave implements HasSourcesInterface
 {
     use HasSourcesTrait;

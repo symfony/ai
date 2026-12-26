@@ -208,6 +208,19 @@ final class MapboxTest extends TestCase
         }
     }
 
+    public function testToolsAreReadOnly()
+    {
+        $readOnly = [];
+        foreach ((new ReflectionToolFactory())->getTool(Mapbox::class) as $tool) {
+            $readOnly[$tool->getName()] = $tool->isReadOnly();
+        }
+
+        $this->assertSame([
+            'geocode' => true,
+            'reverse_geocode' => true,
+        ], $readOnly);
+    }
+
     private function assertExceptionChainDoesNotContain(string $needle, ?\Throwable $exception): void
     {
         for (; null !== $exception; $exception = $exception->getPrevious()) {

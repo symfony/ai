@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Clock\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Clock\Clock;
+use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\Component\Clock\MockClock;
 
 class ClockTest extends TestCase
@@ -33,5 +34,13 @@ class ClockTest extends TestCase
         $output = $clock();
 
         $this->assertSame('Current date is 2024-06-01 (YYYY-MM-DD) and the time is 08:00:00 (HH:MM:SS).', $output);
+    }
+
+    public function testToolIsReadOnly()
+    {
+        $tools = iterator_to_array((new ReflectionToolFactory())->getTool(Clock::class), false);
+
+        $this->assertCount(1, $tools);
+        $this->assertTrue($tools[0]->isReadOnly());
     }
 }

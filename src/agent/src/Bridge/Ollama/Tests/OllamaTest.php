@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Ollama\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Ollama\Ollama;
+use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -143,5 +144,18 @@ final class OllamaTest extends TestCase
         $sources = $ollama->getSourceCollection()->all();
         $this->assertCount(1, $sources);
         $this->assertSame('', $sources[0]->getReference());
+    }
+
+    public function testToolsAreReadOnly()
+    {
+        $readOnly = [];
+        foreach ((new ReflectionToolFactory())->getTool(Ollama::class) as $tool) {
+            $readOnly[$tool->getName()] = $tool->isReadOnly();
+        }
+
+        $this->assertSame([
+            'web_search' => true,
+            'fetch_webpage' => true,
+        ], $readOnly);
     }
 }

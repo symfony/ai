@@ -106,6 +106,14 @@ final class SerpApiTest extends TestCase
         yield 'transport error' => [static fn (string $method, string $url) => throw new TransportException(\sprintf('Could not resolve host for "%s".', $url))];
     }
 
+    public function testToolIsReadOnly()
+    {
+        $tools = iterator_to_array((new ReflectionToolFactory())->getTool(SerpApi::class), false);
+
+        $this->assertCount(1, $tools);
+        $this->assertTrue($tools[0]->isReadOnly());
+    }
+
     private function assertExceptionChainDoesNotContain(string $needle, ?\Throwable $exception): void
     {
         for (; null !== $exception; $exception = $exception->getPrevious()) {

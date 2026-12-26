@@ -20,6 +20,7 @@ use Symfony\AI\Agent\Bridge\Filesystem\PathValidator;
 use Symfony\AI\Agent\Bridge\Filesystem\Tests\Fixtures\StatTrackingStreamWrapper;
 use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\Toolbox;
+use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Component\Filesystem\Filesystem as SymfonyFilesystem;
 
@@ -923,6 +924,27 @@ class FilesystemTest extends TestCase
         $result = $this->executeToolCall('filesystem_read', ['path' => $this->tempPath.'/sample.txt'], $filesystem);
 
         $this->assertSame('The base path of the filesystem does not exist.', $result);
+    }
+
+    public function testOnlyReadingToolsAreReadOnly()
+    {
+        $readOnly = [];
+        foreach ((new ReflectionToolFactory())->getTool(Filesystem::class) as $tool) {
+            $readOnly[$tool->getName()] = $tool->isReadOnly();
+        }
+
+        $this->assertSame([
+            'filesystem_read' => true,
+            'filesystem_write' => false,
+            'filesystem_append' => false,
+            'filesystem_copy' => false,
+            'filesystem_move' => false,
+            'filesystem_delete' => false,
+            'filesystem_mkdir' => false,
+            'filesystem_exists' => true,
+            'filesystem_info' => true,
+            'filesystem_list' => true,
+        ], $readOnly);
     }
 
     /**

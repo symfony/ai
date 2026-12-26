@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\OpenMeteo\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\OpenMeteo\OpenMeteo;
+use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -66,5 +67,18 @@ final class OpenMeteoTest extends TestCase
         ];
 
         $this->assertSame($expected, $actual);
+    }
+
+    public function testToolsAreReadOnly()
+    {
+        $readOnly = [];
+        foreach ((new ReflectionToolFactory())->getTool(OpenMeteo::class) as $tool) {
+            $readOnly[$tool->getName()] = $tool->isReadOnly();
+        }
+
+        $this->assertSame([
+            'weather_current' => true,
+            'weather_forecast' => true,
+        ], $readOnly);
     }
 }

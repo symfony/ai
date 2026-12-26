@@ -18,6 +18,7 @@ use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\Toolbox;
+use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -136,6 +137,14 @@ final class SimilaritySearchTest extends TestCase
             $execution->getReturn(),
         );
         $this->assertSame([['doc-cats'], ['doc-dogs']], $references);
+    }
+
+    public function testToolIsReadOnly()
+    {
+        $tools = iterator_to_array((new ReflectionToolFactory())->getTool(SimilaritySearch::class), false);
+
+        $this->assertCount(1, $tools);
+        $this->assertTrue($tools[0]->isReadOnly());
     }
 
     private function convert(VectorDocumentInterface ...$documents): ?string

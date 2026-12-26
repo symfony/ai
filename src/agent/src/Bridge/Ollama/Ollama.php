@@ -16,12 +16,13 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Platform\Tool\ToolEffectHints;
 use Symfony\Component\HttpClient\ScopingHttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
-#[AsTool('web_search', description: 'perform a web search using Ollama', method: 'webSearch')]
-#[AsTool('fetch_webpage', description: 'fetch the content of a webpage using Ollama', method: 'fetchWebPage')]
+#[AsTool('web_search', description: 'perform a web search using Ollama', method: 'webSearch', effectHints: new ToolEffectHints(true))]
+#[AsTool('fetch_webpage', description: 'fetch the content of a webpage using Ollama', method: 'fetchWebPage', effectHints: new ToolEffectHints(true))]
 final class Ollama implements HasSourcesInterface
 {
     use HasSourcesTrait;
