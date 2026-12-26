@@ -11,7 +11,6 @@
 
 namespace Symfony\AI\Agent\Execution;
 
-use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
@@ -35,7 +34,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final class ToolCallRunner
 {
     public function __construct(
-        private readonly ?ToolExecutorInterface $toolExecutor,
+        private readonly ToolExecutorInterface $toolExecutor,
         private readonly ToolResultConverter $resultConverter = new ToolResultConverter(),
         private readonly bool $includeSources = false,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
@@ -116,10 +115,6 @@ final class ToolCallRunner
     {
         if ([] === $toolCalls) {
             return [];
-        }
-
-        if (null === $this->toolExecutor) {
-            throw new InvalidArgumentException('Executing a tool call requires a toolbox.');
         }
 
         $toolResults = yield from $this->toolExecutor->execute($toolCalls);
