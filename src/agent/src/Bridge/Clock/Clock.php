@@ -15,13 +15,14 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Platform\Tool\ToolEffectHints;
 use Symfony\Component\Clock\Clock as SymfonyClock;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('clock', description: 'Provides the current date and time.')]
+#[AsTool('clock', description: 'Provides the current date and time.', effectHints: new ToolEffectHints(true))]
 final class Clock implements HasSourcesInterface
 {
     use HasSourcesTrait;

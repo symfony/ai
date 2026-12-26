@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Wikipedia\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia;
+use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -103,5 +104,18 @@ final class WikipediaTest extends TestCase
         $expected = 'No article with title "Blah blah blah" was found on Wikipedia.';
 
         $this->assertSame($expected, $actual);
+    }
+
+    public function testToolsAreReadOnly()
+    {
+        $readOnly = [];
+        foreach ((new ReflectionToolFactory())->getTool(Wikipedia::class) as $tool) {
+            $readOnly[$tool->getName()] = $tool->isReadOnly();
+        }
+
+        $this->assertSame([
+            'wikipedia_search' => true,
+            'wikipedia_article' => true,
+        ], $readOnly);
     }
 }

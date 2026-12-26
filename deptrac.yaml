@@ -411,8 +411,10 @@ deptrac:
       - PlatformComponent
     ClockTool:
       - AgentComponent
+      - PlatformComponent
     FilesystemTool:
       - AgentComponent
+      - PlatformComponent
     FirecrawlTool:
       - AgentComponent
       - PlatformComponent
@@ -424,22 +426,29 @@ deptrac:
       - PlatformComponent
     OllamaTool:
       - AgentComponent
+      - PlatformComponent
     OpenMeteoTool:
       - AgentComponent
       - PlatformComponent
     ScraperTool:
       - AgentComponent
+      - PlatformComponent
     SerpApiTool:
       - AgentComponent
+      - PlatformComponent
     SimilaritySearchTool:
       - AgentComponent
       - StoreComponent
+      - PlatformComponent
     TavilyTool:
       - AgentComponent
+      - PlatformComponent
     WikipediaTool:
       - AgentComponent
+      - PlatformComponent
     YoutubeTool:
       - AgentComponent
+      - PlatformComponent
     CacheMessageStore:
       - AgentComponent
       - PlatformComponent

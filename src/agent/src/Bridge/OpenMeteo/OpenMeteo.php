@@ -12,14 +12,15 @@
 namespace Symfony\AI\Agent\Bridge\OpenMeteo;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
+use Symfony\AI\Platform\Tool\ToolEffectHints;
 use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool(name: 'weather_current', description: 'get current weather for a location', method: 'current')]
-#[AsTool(name: 'weather_forecast', description: 'get weather forecast for a location', method: 'forecast')]
+#[AsTool(name: 'weather_current', description: 'get current weather for a location', method: 'current', effectHints: new ToolEffectHints(true))]
+#[AsTool(name: 'weather_forecast', description: 'get weather forecast for a location', method: 'forecast', effectHints: new ToolEffectHints(true))]
 final class OpenMeteo
 {
     private const WMO_CODES = [

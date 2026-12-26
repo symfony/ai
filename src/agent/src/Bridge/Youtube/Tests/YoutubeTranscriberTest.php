@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Bridge\Youtube\Tests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Youtube\YoutubeTranscriber;
+use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -83,5 +84,13 @@ final class YoutubeTranscriberTest extends TestCase
             '<transcript>'.implode('', $segments).'</transcript>',
             "\n".implode("\n", $lines),
         ];
+    }
+
+    public function testToolIsReadOnly()
+    {
+        $tools = iterator_to_array((new ReflectionToolFactory())->getTool(YoutubeTranscriber::class), false);
+
+        $this->assertCount(1, $tools);
+        $this->assertTrue($tools[0]->isReadOnly());
     }
 }

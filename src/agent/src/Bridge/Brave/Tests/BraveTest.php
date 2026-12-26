@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Brave\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Brave\Brave;
+use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -85,5 +86,13 @@ final class BraveTest extends TestCase
         $this->assertSame('Test Title', $results[0]['title']);
         $this->assertSame('', $results[0]['description']);
         $this->assertSame('https://example.com', $results[0]['url']);
+    }
+
+    public function testToolIsReadOnly()
+    {
+        $tools = iterator_to_array((new ReflectionToolFactory())->getTool(Brave::class), false);
+
+        $this->assertCount(1, $tools);
+        $this->assertTrue($tools[0]->isReadOnly());
     }
 }
