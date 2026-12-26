@@ -21,7 +21,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('youtube_transcript', 'Fetches the transcript of a YouTube video', effects: Effect::ReadOnly)]
+#[AsTool('youtube_transcript', 'Fetches the transcript of a YouTube video', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class YoutubeTranscriber
 {
     public function __construct(

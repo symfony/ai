@@ -22,6 +22,7 @@ use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\Filesystem\Filesystem as SymfonyFilesystem;
 
 class FilesystemTest extends TestCase
@@ -926,25 +927,25 @@ class FilesystemTest extends TestCase
         $this->assertSame('The base path of the filesystem does not exist.', $result);
     }
 
-    public function testOnlyReadingToolsAreReadOnly()
+    public function testEffects()
     {
-        $readOnly = [];
+        $effects = [];
         foreach ((new ReflectionToolFactory())->getTool(Filesystem::class) as $tool) {
-            $readOnly[$tool->getName()] = $tool->isReadOnly();
+            $effects[$tool->getName()] = $tool->getEffects();
         }
 
         $this->assertSame([
-            'filesystem_read' => true,
-            'filesystem_write' => false,
-            'filesystem_append' => false,
-            'filesystem_copy' => false,
-            'filesystem_move' => false,
-            'filesystem_delete' => false,
-            'filesystem_mkdir' => false,
-            'filesystem_exists' => true,
-            'filesystem_info' => true,
-            'filesystem_list' => true,
-        ], $readOnly);
+            'filesystem_read' => [Effect::ReadOnly],
+            'filesystem_write' => [Effect::Destructive],
+            'filesystem_append' => [],
+            'filesystem_copy' => [Effect::Destructive],
+            'filesystem_move' => [Effect::Destructive],
+            'filesystem_delete' => [Effect::Destructive],
+            'filesystem_mkdir' => [],
+            'filesystem_exists' => [Effect::ReadOnly],
+            'filesystem_info' => [Effect::ReadOnly],
+            'filesystem_list' => [Effect::ReadOnly],
+        ], $effects);
     }
 
     /**

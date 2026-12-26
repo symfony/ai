@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Bridge\Tavily\Tests;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Tavily\Tavily;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -132,16 +133,16 @@ final class TavilyTest extends TestCase
         $this->assertEmpty($sources);
     }
 
-    public function testToolsAreReadOnly()
+    public function testEffects()
     {
-        $readOnly = [];
+        $effects = [];
         foreach ((new ReflectionToolFactory())->getTool(Tavily::class) as $tool) {
-            $readOnly[$tool->getName()] = $tool->isReadOnly();
+            $effects[$tool->getName()] = $tool->getEffects();
         }
 
         $this->assertSame([
-            'tavily_search' => true,
-            'tavily_extract' => true,
-        ], $readOnly);
+            'tavily_search' => [Effect::ReadOnly, Effect::OpenWorld],
+            'tavily_extract' => [Effect::ReadOnly, Effect::OpenWorld],
+        ], $effects);
     }
 }

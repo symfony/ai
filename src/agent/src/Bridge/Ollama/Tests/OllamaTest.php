@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Bridge\Ollama\Tests;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Ollama\Ollama;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -146,16 +147,16 @@ final class OllamaTest extends TestCase
         $this->assertSame('', $sources[0]->getReference());
     }
 
-    public function testToolsAreReadOnly()
+    public function testEffects()
     {
-        $readOnly = [];
+        $effects = [];
         foreach ((new ReflectionToolFactory())->getTool(Ollama::class) as $tool) {
-            $readOnly[$tool->getName()] = $tool->isReadOnly();
+            $effects[$tool->getName()] = $tool->getEffects();
         }
 
         $this->assertSame([
-            'web_search' => true,
-            'fetch_webpage' => true,
-        ], $readOnly);
+            'web_search' => [Effect::ReadOnly, Effect::OpenWorld],
+            'fetch_webpage' => [Effect::ReadOnly, Effect::OpenWorld],
+        ], $effects);
     }
 }

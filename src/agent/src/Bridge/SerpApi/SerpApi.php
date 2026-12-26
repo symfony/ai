@@ -24,7 +24,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool(name: 'serpapi', description: 'search for information on the internet', effects: Effect::ReadOnly)]
+#[AsTool(name: 'serpapi', description: 'search for information on the internet', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class SerpApi implements HasSourcesInterface
 {
     use HasSourcesTrait;

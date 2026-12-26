@@ -23,8 +23,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('tavily_search', description: 'search for information on the internet', method: 'search', effects: Effect::ReadOnly)]
-#[AsTool('tavily_extract', description: 'fetch content from websites', method: 'extract', effects: Effect::ReadOnly)]
+#[AsTool('tavily_search', description: 'search for information on the internet', method: 'search', effects: [Effect::ReadOnly, Effect::OpenWorld])]
+#[AsTool('tavily_extract', description: 'fetch content from websites', method: 'extract', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class Tavily implements HasSourcesInterface
 {
     use HasSourcesTrait;

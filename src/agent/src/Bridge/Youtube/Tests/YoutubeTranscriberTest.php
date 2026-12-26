@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Youtube\YoutubeTranscriber;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -86,11 +87,11 @@ final class YoutubeTranscriberTest extends TestCase
         ];
     }
 
-    public function testToolIsReadOnly()
+    public function testEffects()
     {
         $tools = iterator_to_array((new ReflectionToolFactory())->getTool(YoutubeTranscriber::class), false);
 
         $this->assertCount(1, $tools);
-        $this->assertTrue($tools[0]->isReadOnly());
+        $this->assertSame([Effect::ReadOnly, Effect::OpenWorld], $tools[0]->getEffects());
     }
 }

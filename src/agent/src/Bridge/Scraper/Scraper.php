@@ -25,7 +25,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('scraper', 'Loads the visible text and title of a website by URL.', effects: Effect::ReadOnly)]
+#[AsTool('scraper', 'Loads the visible text and title of a website by URL.', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class Scraper implements HasSourcesInterface
 {
     use HasSourcesTrait;

@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Bridge\Wikipedia\Tests;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -106,16 +107,16 @@ final class WikipediaTest extends TestCase
         $this->assertSame($expected, $actual);
     }
 
-    public function testToolsAreReadOnly()
+    public function testEffects()
     {
-        $readOnly = [];
+        $effects = [];
         foreach ((new ReflectionToolFactory())->getTool(Wikipedia::class) as $tool) {
-            $readOnly[$tool->getName()] = $tool->isReadOnly();
+            $effects[$tool->getName()] = $tool->getEffects();
         }
 
         $this->assertSame([
-            'wikipedia_search' => true,
-            'wikipedia_article' => true,
-        ], $readOnly);
+            'wikipedia_search' => [Effect::ReadOnly, Effect::OpenWorld],
+            'wikipedia_article' => [Effect::ReadOnly, Effect::OpenWorld],
+        ], $effects);
     }
 }
