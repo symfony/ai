@@ -12,7 +12,6 @@
 namespace Symfony\AI\Agent\Tests\Execution;
 
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Execution\ToolCallRunner;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\UpdateInterface;
@@ -66,10 +65,13 @@ final class ToolCallRunnerTest extends TestCase
 
     public function testFulfilledToolCallIsAnsweredWithItsContentInsteadOfBeingExecuted()
     {
-        [$messages, , $toolResults] = $this->runRound(new ToolCallRunner(null), [
+        $executed = [];
+
+        [$messages, , $toolResults] = $this->runRound($this->round($executed), [
             (new ToolCall('id1', 'tool1'))->suspend()->fulfill('Reserved mooring B4.'),
         ]);
 
+        $this->assertSame([], $executed);
         $this->assertSame([], $toolResults);
         $this->assertSame(['id1' => 'Reserved mooring B4.'], $this->answers($messages));
     }
@@ -115,21 +117,6 @@ final class ToolCallRunnerTest extends TestCase
         [, $sources] = $this->runRound(new ToolCallRunner(new SequentialToolExecutor($toolbox)), [new ToolCall('id1', 'tool1')]);
 
         $this->assertSame([$source], $sources->all());
-    }
-
-    public function testExecutingWithoutToolboxIsRejected()
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Executing a tool call requires a toolbox.');
-
-        $this->runRound(new ToolCallRunner(null), [(new ToolCall('id1', 'tool1'))->suspend()->approve()]);
-    }
-
-    public function testRejectedToolCallIsAnsweredWithoutToolbox()
-    {
-        [$messages] = $this->runRound(new ToolCallRunner(null), [(new ToolCall('id1', 'tool1'))->reject('Keep it.')]);
-
-        $this->assertSame(['id1' => 'Keep it.'], $this->answers($messages));
     }
 
     /**

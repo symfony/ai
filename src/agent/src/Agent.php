@@ -17,6 +17,7 @@ use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Execution\Runner;
+use Symfony\AI\Agent\Execution\ToolCallRunner;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\StoredConversation;
@@ -66,12 +67,11 @@ final class Agent implements AgentInterface
 
         $this->runner = new Runner(
             $platform,
+            null === $toolExecutor ? null : new ToolCallRunner($toolExecutor, $toolResultConverter, $includeSources, $eventDispatcher),
             $toolbox,
-            $toolExecutor,
             $maxToolCalls,
             $includeSources,
             $eventDispatcher,
-            $toolResultConverter,
             $name,
         );
     }

@@ -11,10 +11,12 @@
 
 namespace Symfony\AI\Agent\Tests\Execution;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
 use Symfony\AI\Agent\Execution\Runner;
+use Symfony\AI\Agent\Execution\ToolCallRunner;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\Execution\UpdateInterface;
@@ -27,6 +29,7 @@ use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
+use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\FinishReason\FinishReason;
 use Symfony\AI\Platform\FinishReason\FinishReasonCase;
 use Symfony\AI\Platform\Message\AssistantMessage;
@@ -1344,7 +1347,11 @@ final class RunnerTest extends TestCase
 
     public function testFulfilledToolCallIsAnsweredWithItsContentBeforeTheModelIsInvoked()
     {
-        $result = $this->drive(new Runner($this->platform(new TextResult('Mooring B4 at Sauzon is yours.'))), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->fulfill('Reserved mooring B4.')));
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->expects($this->never())->method('execute');
+
+        $result = $this->drive($this->createRunner($this->platform(new TextResult('Mooring B4 at Sauzon is yours.')), $toolbox), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->fulfill('Reserved mooring B4.')));
 
         $this->assertSame('Mooring B4 at Sauzon is yours.', $result->getContent());
 
@@ -1423,12 +1430,44 @@ final class RunnerTest extends TestCase
         $this->drive($this->createRunner($this->platform(), $toolbox), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->approve()), ['tools' => ['tool1']]);
     }
 
-    public function testApprovedToolCallWithoutToolboxIsRejected()
+    #[DataProvider('decidedToolCalls')]
+    public function testResumingWithoutToolCallRunnerIsRejectedBeforeAnyToolCallIsStarted(ToolCall $toolCall)
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Executing a tool call requires a toolbox.');
+        $started = [];
+        $onStart = static function (array $toolCalls) use (&$started): void {
+            $started = $toolCalls;
+        };
 
-        $this->drive(new Runner($this->platform()), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->approve()));
+        try {
+            iterator_to_array((new Runner($this->platform()))->run('gpt-4', $this->decided($toolCall), [], null, null, $onStart), false);
+            $this->fail('Resuming without a tool call runner should throw.');
+        } catch (InvalidArgumentException $exception) {
+            $this->assertSame('Resuming tool calls requires a toolbox.', $exception->getMessage());
+        }
+
+        $this->assertSame([], $started);
+    }
+
+    /**
+     * @return iterable<string, array{ToolCall}>
+     */
+    public static function decidedToolCalls(): iterable
+    {
+        $suspended = (new ToolCall('id2', 'tool2'))->suspend();
+
+        yield 'approved' => [$suspended->approve()];
+        yield 'rejected' => [$suspended->reject()];
+        yield 'fulfilled' => [$suspended->fulfill('Reserved mooring B4.')];
+    }
+
+    public function testToolCallsAreTheResultWithoutToolCallRunner()
+    {
+        $toolCallResult = new ToolCallResult([new ToolCall('id1', 'tool1')]);
+
+        $result = $this->drive(new Runner($this->platform($toolCallResult)), new MessageBag(Message::ofUser('Hello')));
+
+        $this->assertSame($toolCallResult, $result);
+        $this->assertCount(1, $this->invokedMessages);
     }
 
     public function testListenerRewritesTheContentTheModelGets()
@@ -1696,8 +1735,8 @@ final class RunnerTest extends TestCase
     ): Runner {
         return new Runner(
             $platform,
+            new ToolCallRunner(new SequentialToolExecutor($toolbox), new ToolResultConverter(), $includeSources, $eventDispatcher),
             $toolbox,
-            new SequentialToolExecutor($toolbox),
             $maxToolCalls,
             $includeSources,
             $eventDispatcher,

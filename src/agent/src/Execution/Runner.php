@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Execution;
 
+use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
@@ -19,8 +20,6 @@ use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
-use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
-use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Content\Commentary;
 use Symfony\AI\Platform\Message\Content\Text;
@@ -63,12 +62,11 @@ final class Runner
 {
     public function __construct(
         private readonly PlatformInterface $platform,
+        private readonly ?ToolCallRunner $toolCallRunner = null,
         private readonly ?ToolboxInterface $toolbox = null,
-        private readonly ?ToolExecutorInterface $toolExecutor = null,
         private readonly ?int $maxToolCalls = 50,
         private readonly bool $includeSources = false,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
-        private readonly ToolResultConverter $resultConverter = new ToolResultConverter(),
         private readonly ?string $agentName = null,
     ) {
     }
@@ -89,12 +87,11 @@ final class Runner
         // rounds and sources of the current turn that an earlier, suspended execution already ran count as well
         $iterations = $this->toolRoundsOfTurn($messages);
         $sources = $this->includeSources ? $this->sourcesOfTurn($messages) : new SourceCollection();
-        $runner = new ToolCallRunner($this->toolExecutor, $this->resultConverter, $this->includeSources, $this->eventDispatcher);
         $suspended = false;
         $assistantMessage = null;
 
         // a listener can answer the resumed round, like any other round, instead of invoking the model again
-        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($runner, $messages, $allowedTools, $sources, $onToolRound, $onStart);
+        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($messages, $allowedTools, $sources, $onToolRound, $onStart);
         $answered = null !== $result;
         if ([] !== $suspendedToolCalls) {
             $result = yield from $this->suspend($suspendedToolCalls);
@@ -132,7 +129,7 @@ final class Runner
             }
 
             $toolCallResult = $this->extractToolCallResult($result);
-            if (null === $toolCallResult || null === $this->toolExecutor) {
+            if (null === $toolCallResult || null === $this->toolCallRunner) {
                 break;
             }
 
@@ -151,7 +148,7 @@ final class Runner
             $toolCalls = $requested->getToolCalls();
 
             $messages = $messages->with($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all())->withToolCalls(...$toolCalls));
-            [$messages, $sources, $toolResults] = yield from $runner->run($messages, $sources, $toolCalls);
+            [$messages, $sources, $toolResults] = yield from $this->toolCallRunner->run($messages, $sources, $toolCalls);
 
             if (null !== $onToolRound) {
                 $onToolRound($messages);
@@ -214,7 +211,7 @@ final class Runner
      *
      * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolCall>, ResultInterface|null}> with the tool calls that stay suspended and the result a listener set
      */
-    private function resume(ToolCallRunner $runner, MessageBag $messages, ?array $allowedTools, SourceCollection $sources, ?\Closure $onToolRound, ?\Closure $onStart): \Generator
+    private function resume(MessageBag $messages, ?array $allowedTools, SourceCollection $sources, ?\Closure $onToolRound, ?\Closure $onStart): \Generator
     {
         $waiting = $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished);
         $decided = $messages->getToolCalls(ToolCallStatus::Ready);
@@ -222,6 +219,10 @@ final class Runner
 
         if ([] === $decided) {
             return [$messages, $sources, $waiting, null];
+        }
+
+        if (null === $this->toolCallRunner) {
+            throw new InvalidArgumentException('Resuming tool calls requires a toolbox.');
         }
 
         $this->denyRestrictedToolCalls($approved, $allowedTools);
@@ -240,7 +241,7 @@ final class Runner
             }
         }
 
-        [$messages, $sources, $toolResults] = yield from $runner->run($messages, $sources, $decided);
+        [$messages, $sources, $toolResults] = yield from $this->toolCallRunner->run($messages, $sources, $decided);
 
         if (null !== $onToolRound) {
             $onToolRound($messages);
