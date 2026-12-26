@@ -12,9 +12,9 @@
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Platform\Tool\ToolEffectHints;
+use Symfony\AI\Platform\Tool\Effect;
 
-#[AsTool('tool_with_metadata', 'A tool carrying metadata', metadata: ['needs_confirmation' => true, 'category' => 'admin'], effectHints: new ToolEffectHints(true, false, true, false))]
+#[AsTool('tool_with_metadata', 'A tool carrying metadata', metadata: ['needs_confirmation' => true, 'category' => 'admin'], effects: Effect::ReadOnly)]
 final class ToolWithMetadata
 {
     public function __invoke(): string

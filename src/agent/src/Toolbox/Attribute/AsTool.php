@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\Agent\Toolbox\Attribute;
 
-use Symfony\AI\Platform\Tool\ToolEffectHints;
+use Symfony\AI\Platform\Tool\Effect;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -20,15 +20,22 @@ use Symfony\AI\Platform\Tool\ToolEffectHints;
 final class AsTool
 {
     /**
+     * @var list<Effect>
+     */
+    public readonly array $effects;
+
+    /**
      * @param array<string, mixed> $metadata Arbitrary custom data attached to the tool, carried to
      *                                       {@see \Symfony\AI\Platform\Tool\Tool::getMetadata()}
+     * @param Effect|list<Effect>  $effects
      */
     public function __construct(
         public readonly string $name,
         public readonly string $description,
         public readonly string $method = '__invoke',
         public readonly array $metadata = [],
-        public readonly ToolEffectHints $effectHints = new ToolEffectHints(),
+        Effect|array $effects = [],
     ) {
+        $this->effects = $effects instanceof Effect ? [$effects] : $effects;
     }
 }

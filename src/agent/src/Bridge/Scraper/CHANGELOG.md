@@ -4,7 +4,7 @@ CHANGELOG
 1.0
 ---
 
- * Declare the tool as read-only with `ToolEffectHints`
+ * Declare the tool as read-only with `Effect::ReadOnly`
  * Make the HTTP client of `Scraper` optional, defaulting to a client that cannot reach private networks and stops a request after 30 seconds
  * Add the `$maxReadSize` argument to `Scraper`, rejecting pages larger than 10 MiB by default
 

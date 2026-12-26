@@ -16,7 +16,7 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
-use Symfony\AI\Platform\Tool\ToolEffectHints;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -24,7 +24,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool(name: 'serpapi', description: 'search for information on the internet', effectHints: new ToolEffectHints(true))]
+#[AsTool(name: 'serpapi', description: 'search for information on the internet', effects: Effect::ReadOnly)]
 final class SerpApi implements HasSourcesInterface
 {
     use HasSourcesTrait;

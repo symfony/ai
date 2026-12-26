@@ -16,7 +16,7 @@ use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
 
 /**
  * Suspends the calls of the given tools until they get approved. Without tools, it suspends the calls of every tool
- * that is not read-only, including tools without effect hints.
+ * that is not read-only, including tools that declare no effects.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */

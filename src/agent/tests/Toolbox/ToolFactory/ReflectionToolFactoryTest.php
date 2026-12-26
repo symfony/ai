@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolNoParams;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithMetadata;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\AI\Platform\Tool\Tool;
 
 final class ReflectionToolFactoryTest extends TestCase
@@ -23,23 +24,17 @@ final class ReflectionToolFactoryTest extends TestCase
     {
         $tool = $this->firstTool(ToolWithMetadata::class);
 
-        $this->assertSame(['needs_confirmation' => true, 'category' => 'admin', 'readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false], $tool->getMetadata());
+        $this->assertSame(['needs_confirmation' => true, 'category' => 'admin'], $tool->getMetadata());
         $this->assertTrue($tool->getMetadataValue('needs_confirmation'));
         $this->assertSame('admin', $tool->getMetadataValue('category'));
-        $this->assertTrue($tool->isReadOnly());
-        $this->assertFalse($tool->isDestructive());
-        $this->assertTrue($tool->isIdempotent());
-        $this->assertFalse($tool->isOpenWorld());
+        $this->assertSame([Effect::ReadOnly], $tool->getEffects());
     }
 
     public function testMetadataDefaultsToEmpty()
     {
         $tool = $this->firstTool(ToolNoParams::class);
 
-        $this->assertFalse($tool->isReadOnly());
-        $this->assertTrue($tool->isDestructive());
-        $this->assertFalse($tool->isIdempotent());
-        $this->assertTrue($tool->isOpenWorld());
+        $this->assertSame([], $tool->getEffects());
         $this->assertSame([], $tool->getMetadata());
         $this->assertNull($tool->getMetadataValue('needs_confirmation'));
         $this->assertTrue($tool->getMetadataValue('needs_confirmation', true));

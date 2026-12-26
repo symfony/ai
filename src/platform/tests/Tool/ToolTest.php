@@ -11,10 +11,12 @@
 
 namespace Symfony\AI\Platform\Tests\Tool;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
-use Symfony\AI\Platform\Tool\ToolEffectHints;
 
 final class ToolTest extends TestCase
 {
@@ -88,60 +90,43 @@ final class ToolTest extends TestCase
         $this->assertSame('fallback', $tool->getMetadataValue('hitl', 'fallback'));
     }
 
-    public function testEffectHintsDefaultToConservativeValues()
+    public function testDeclaresNoEffectsByDefault()
     {
         $tool = new Tool(new ExecutionReference('MyClass'), 'tool', 'description');
 
+        $this->assertSame([], $tool->getEffects());
         $this->assertFalse($tool->isReadOnly());
-        $this->assertTrue($tool->isDestructive());
-        $this->assertFalse($tool->isIdempotent());
-        $this->assertTrue($tool->isOpenWorld());
     }
 
-    public function testExplicitEffectHints()
+    /**
+     * @param list<Effect> $effects
+     */
+    #[TestWith([[Effect::ReadOnly], true])]
+    #[TestWith([[Effect::ReadOnly, Effect::Idempotent, Effect::OpenWorld], true])]
+    #[TestWith([[Effect::OpenWorld], false])]
+    #[TestWith([[Effect::Destructive, Effect::Idempotent], false])]
+    public function testReturnsEffects(array $effects, bool $readOnly)
     {
-        $tool = new Tool(new ExecutionReference('MyClass'), 'tool', 'description',
-            null, [], new ToolEffectHints(true, false, true, false));
+        $tool = new Tool(new ExecutionReference('MyClass'), 'tool', 'description', null, [], $effects);
 
+        $this->assertSame($effects, $tool->getEffects());
+        $this->assertSame($readOnly, $tool->isReadOnly());
+        $this->assertSame([], $tool->getMetadata());
+    }
+
+    public function testAcceptsASingleEffect()
+    {
+        $tool = new Tool(new ExecutionReference('MyClass'), 'tool', 'description', null, [], Effect::ReadOnly);
+
+        $this->assertSame([Effect::ReadOnly], $tool->getEffects());
         $this->assertTrue($tool->isReadOnly());
-        $this->assertFalse($tool->isDestructive());
-        $this->assertTrue($tool->isIdempotent());
-        $this->assertFalse($tool->isOpenWorld());
-        $this->assertSame(['readOnlyHint' => true, 'destructiveHint' => false, 'idempotentHint' => true, 'openWorldHint' => false], $tool->getMetadata());
     }
 
-    public function testMissingHintsRemainUnset()
+    public function testCannotBeReadOnlyAndDestructive()
     {
-        $tool = new Tool(new ExecutionReference('MyClass'), 'tool', 'description');
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The tool "tool" cannot be read-only and destructive.');
 
-        $this->assertNull($tool->getEffectHints()->readOnlyHint);
-        $this->assertNull($tool->getEffectHints()->destructiveHint);
-        $this->assertNull($tool->getEffectHints()->idempotentHint);
-        $this->assertNull($tool->getEffectHints()->openWorldHint);
-        $this->assertSame([], $tool->getEffectHints()->toArray());
-    }
-
-    public function testReadOnlyToolsCannotBeDestructive()
-    {
-        $tool = new Tool(new ExecutionReference('MyClass'), 'tool', 'description',
-            null, [], new ToolEffectHints(true, true, false));
-
-        $this->assertFalse($tool->isDestructive());
-        $this->assertTrue($tool->isIdempotent());
-        $this->assertTrue($tool->getEffectHints()->destructiveHint);
-        $this->assertFalse($tool->getEffectHints()->idempotentHint);
-    }
-
-    public function testExplicitHintsOverrideMetadataWithoutDuplicatingState()
-    {
-        $tool = new Tool(new ExecutionReference('MyClass'), 'tool', 'description',
-            null, ['readOnlyHint' => false, 'openWorldHint' => false, 'custom' => 'value'],
-            new ToolEffectHints(true));
-
-        $this->assertTrue($tool->isReadOnly());
-        $this->assertFalse($tool->isOpenWorld());
-        $this->assertTrue($tool->getMetadataValue('readOnlyHint'));
-        $this->assertSame('value', $tool->getMetadataValue('custom'));
-        $this->assertSame(['readOnlyHint' => true, 'openWorldHint' => false], $tool->getEffectHints()->toArray());
+        new Tool(new ExecutionReference('MyClass'), 'tool', 'description', null, [], [Effect::Destructive, Effect::ReadOnly]);
     }
 }

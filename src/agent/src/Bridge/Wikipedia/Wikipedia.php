@@ -15,14 +15,14 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
-use Symfony\AI\Platform\Tool\ToolEffectHints;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('wikipedia_search', description: 'Searches Wikipedia for a given query', method: 'search', effectHints: new ToolEffectHints(true))]
-#[AsTool('wikipedia_article', description: 'Retrieves a Wikipedia article by its title', method: 'article', effectHints: new ToolEffectHints(true))]
+#[AsTool('wikipedia_search', description: 'Searches Wikipedia for a given query', method: 'search', effects: Effect::ReadOnly)]
+#[AsTool('wikipedia_article', description: 'Retrieves a Wikipedia article by its title', method: 'article', effects: Effect::ReadOnly)]
 final class Wikipedia implements HasSourcesInterface
 {
     use HasSourcesTrait;

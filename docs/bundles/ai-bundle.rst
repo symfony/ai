@@ -1332,8 +1332,8 @@ Some tools change data or send messages, and you may want a person to confirm ea
                 # false (default): no tool needs approval
                 require_approval: true
 
-With ``true``, a tool runs without approval only if it sets ``readOnlyHint: true`` in its
-:ref:`effect hints <agent-tool-effect-hints>`. A tool without effect hints needs approval as well. The option
+With ``true``, a tool runs without approval only if it declares
+:ref:`Effect::ReadOnly <agent-tool-effects>`. A tool that declares no effects needs approval as well. The option
 requires tools on the agent and only applies to the calls of this agent. If a listed name matches no tool of the
 agent, the bundle logs a warning in the first tool calling round of the agent. The calls of a misspelled tool run
 without approval.

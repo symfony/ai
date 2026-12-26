@@ -14,14 +14,14 @@ namespace Symfony\AI\Agent\Bridge\Youtube;
 use MrMySQL\YoutubeTranscript\TranscriptListFetcher;
 use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Platform\Tool\ToolEffectHints;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\Psr18Client;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('youtube_transcript', 'Fetches the transcript of a YouTube video', effectHints: new ToolEffectHints(true))]
+#[AsTool('youtube_transcript', 'Fetches the transcript of a YouTube video', effects: Effect::ReadOnly)]
 final class YoutubeTranscriber
 {
     public function __construct(

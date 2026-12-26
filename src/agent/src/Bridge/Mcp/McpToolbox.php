@@ -20,6 +20,7 @@ use Psr\Log\NullLogger;
 use Symfony\AI\Agent\Bridge\Mcp\Exception\ToolErrorException;
 use Symfony\AI\Agent\Toolbox\AbstractToolbox;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Component\Clock\ClockInterface;
@@ -97,6 +98,7 @@ final class McpToolbox extends AbstractToolbox implements ResetInterface
                 $remote->description ?? '',
                 $inputSchema,
                 $this->annotationsToMetadata($remote->annotations),
+                $this->annotationsToEffects($remote->annotations),
             );
         }
 
@@ -234,6 +236,32 @@ final class McpToolbox extends AbstractToolbox implements ResetInterface
         unset($hints['title']);
 
         return $hints;
+    }
+
+    /**
+     * The MCP spec defaults missing `destructiveHint` and `openWorldHint` annotations to true.
+     *
+     * @return list<Effect>
+     */
+    private function annotationsToEffects(?ToolAnnotations $annotations): array
+    {
+        $effects = [];
+
+        if (true === $annotations?->readOnlyHint) {
+            $effects[] = Effect::ReadOnly;
+        } elseif (false !== $annotations?->destructiveHint) {
+            $effects[] = Effect::Destructive;
+        }
+
+        if (true === $annotations?->idempotentHint) {
+            $effects[] = Effect::Idempotent;
+        }
+
+        if (false !== $annotations?->openWorldHint) {
+            $effects[] = Effect::OpenWorld;
+        }
+
+        return $effects;
     }
 
     /**

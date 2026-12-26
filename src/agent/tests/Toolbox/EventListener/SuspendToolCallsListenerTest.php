@@ -18,9 +18,9 @@ use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
-use Symfony\AI\Platform\Tool\ToolEffectHints;
 
 final class SuspendToolCallsListenerTest extends TestCase
 {
@@ -90,8 +90,8 @@ final class SuspendToolCallsListenerTest extends TestCase
 
     private function event(?string $agentName = null): ToolCallsRequested
     {
-        $readOnly = new Tool(new ExecutionReference('Files', 'read'), 'read_file', 'Reads a file', null, [], new ToolEffectHints(true));
-        $destructive = new Tool(new ExecutionReference('Files', 'delete'), 'delete_file', 'Deletes a file', null, [], new ToolEffectHints(false, true));
+        $readOnly = new Tool(new ExecutionReference('Files', 'read'), 'read_file', 'Reads a file', null, [], [Effect::ReadOnly]);
+        $destructive = new Tool(new ExecutionReference('Files', 'delete'), 'delete_file', 'Deletes a file', null, [], [Effect::Destructive]);
 
         return new ToolCallsRequested(
             [new ToolCall('id1', 'read_file'), new ToolCall('id2', 'delete_file'), new ToolCall('id3', 'unknown')],

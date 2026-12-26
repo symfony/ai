@@ -1077,30 +1077,25 @@ Symfony\AI\Platform\TokenUsage\TokenUsageInterface::getRemainingTokensMonth(): p
 Symfony\AI\Platform\TokenUsage\TokenUsageInterface::getThinkingTokens(): public function getThinkingTokens(): int|null
 Symfony\AI\Platform\TokenUsage\TokenUsageInterface::getToolTokens(): public function getToolTokens(): int|null
 Symfony\AI\Platform\TokenUsage\TokenUsageInterface::getTotalTokens(): public function getTotalTokens(): int|null
+Symfony\AI\Platform\Tool\Effect: enum
+Symfony\AI\Platform\Tool\Effect::Destructive: case
+Symfony\AI\Platform\Tool\Effect::Idempotent: case
+Symfony\AI\Platform\Tool\Effect::OpenWorld: case
+Symfony\AI\Platform\Tool\Effect::ReadOnly: case
 Symfony\AI\Platform\Tool\ExecutionReference: final class
 Symfony\AI\Platform\Tool\ExecutionReference::__construct(): public function __construct(string $class, string $method = '__invoke')
 Symfony\AI\Platform\Tool\ExecutionReference::getClass(): public function getClass(): string
 Symfony\AI\Platform\Tool\ExecutionReference::getMethod(): public function getMethod(): string
 Symfony\AI\Platform\Tool\Tool: final class
-Symfony\AI\Platform\Tool\Tool::__construct(): public function __construct(Symfony\AI\Platform\Tool\ExecutionReference $reference, string $name, string $description, array|null $parameters = null, array $metadata = [], Symfony\AI\Platform\Tool\ToolEffectHints $effectHints = new \Symfony\AI\Platform\Tool\ToolEffectHints())
+Symfony\AI\Platform\Tool\Tool::__construct(): public function __construct(Symfony\AI\Platform\Tool\ExecutionReference $reference, string $name, string $description, array|null $parameters = null, array $metadata = [], Symfony\AI\Platform\Tool\Effect|array $effects = [])
 Symfony\AI\Platform\Tool\Tool::getDescription(): public function getDescription(): string
-Symfony\AI\Platform\Tool\Tool::getEffectHints(): public function getEffectHints(): Symfony\AI\Platform\Tool\ToolEffectHints
+Symfony\AI\Platform\Tool\Tool::getEffects(): public function getEffects(): array
 Symfony\AI\Platform\Tool\Tool::getMetadata(): public function getMetadata(): array
 Symfony\AI\Platform\Tool\Tool::getMetadataValue(): public function getMetadataValue(string $key, mixed $default = null): mixed
 Symfony\AI\Platform\Tool\Tool::getName(): public function getName(): string
 Symfony\AI\Platform\Tool\Tool::getParameters(): public function getParameters(): array|null
 Symfony\AI\Platform\Tool\Tool::getReference(): public function getReference(): Symfony\AI\Platform\Tool\ExecutionReference
-Symfony\AI\Platform\Tool\Tool::isDestructive(): public function isDestructive(): bool
-Symfony\AI\Platform\Tool\Tool::isIdempotent(): public function isIdempotent(): bool
-Symfony\AI\Platform\Tool\Tool::isOpenWorld(): public function isOpenWorld(): bool
 Symfony\AI\Platform\Tool\Tool::isReadOnly(): public function isReadOnly(): bool
-Symfony\AI\Platform\Tool\ToolEffectHints: final class
-Symfony\AI\Platform\Tool\ToolEffectHints::$destructiveHint: public readonly bool|null
-Symfony\AI\Platform\Tool\ToolEffectHints::$idempotentHint: public readonly bool|null
-Symfony\AI\Platform\Tool\ToolEffectHints::$openWorldHint: public readonly bool|null
-Symfony\AI\Platform\Tool\ToolEffectHints::$readOnlyHint: public readonly bool|null
-Symfony\AI\Platform\Tool\ToolEffectHints::__construct(): public function __construct(bool|null $readOnlyHint = null, bool|null $destructiveHint = null, bool|null $idempotentHint = null, bool|null $openWorldHint = null)
-Symfony\AI\Platform\Tool\ToolEffectHints::toArray(): public function toArray(): array
 Symfony\AI\Platform\TraceablePlatform: final class implements Symfony\AI\Platform\PlatformInterface, Symfony\Contracts\Service\ResetInterface
 Symfony\AI\Platform\TraceablePlatform::__construct(): public function __construct(Symfony\AI\Platform\PlatformInterface $platform, Symfony\Component\Stopwatch\Stopwatch|null $stopwatch = null, Symfony\AI\Platform\CallerStack|null $callerStack = null)
 Symfony\AI\Platform\TraceablePlatform::getCalls(): public function getCalls(): array
