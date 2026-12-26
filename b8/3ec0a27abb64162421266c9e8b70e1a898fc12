@@ -1,0 +1,36 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-26T01:05:35Z
+
+Used this together with #3198 in an app, to mark the results of web search & Wikipedia as external content before the model reads them. The event itself fits, I didn't need to change its API.
+
+With #3198 the loop moves from the `Runner` to `ToolCallRound`, so I had to adapt it there:
+
+* `ToolCallRound` gets the event dispatcher as third, optional argument, and the `Runner` passes it on
+* the event is dispatched after the execution of the tools, and the messages are created afterwards with `$converted->getContent($toolResult)`, still in the order the model requested them
+* no event if no tool was executed, e.g. when all calls of a round are suspended or rejected
+
+```php
+$toolResults = yield from $this->execute($executable);
+
+$contents = array_map(fn (ToolResult $toolResult): string => $this->resultConverter->convert($toolResult) ?? '', array_values($toolResults));
+$converted = new ToolResultsConverted(array_values($toolResults), $contents);
+if ([] !== $toolResults) {
+    $this->eventDispatcher?->dispatch($converted);
+}
+```
+
+What's missing in my version: rejected & fulfilled calls don't go through the event, as the description suggests. They have no `ToolResult`, but that's what the contents are looked up by. So either a) we create a `ToolResult` for them as well, or b) the event works with the `ToolCall` instead. I didn't need it, since only admins answer there, but for frontend tools it matters. I'd lean towards a), since the API stays the same.
+
+I'd merge #3198 first and rebase this one on top.
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-26T18:48:24Z
+
+Thanks @WebMamba, good points - went through them against what got merged with #3198:
+
+* Repeated approval: solved, as long as the agent has a message store. An approved call gets marked with `start()` and saved before the tool runs, so a second agent call gets a `ConflictException` or finds it started, and doesn't run it again. Only the Cache & Cloudflare stores can't write conditionally, so there's still a small window for two requests at the same time => should be in the docs.
+* Checking a decision: that's still open. For approved calls `ToolCallRequested` is dispatched again, so a listener can deny them, but nothing checks who fulfills what. I like the idea of an event in `resume()` before the round - rather a follow up tho. Would `reject()` be enough for you there, or do you need more for the signed ids?
+* Order: that's the case here now, `STAGE_TOOL_RESULT` comes after `ToolResultsConverted` and carries the rewritten content. Only the sources stay as they are.
+* Details on `suspend()`: makes sense, also as follow up :+1:
