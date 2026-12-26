@@ -1,0 +1,98 @@
+---------------------------------------------------------------------------
+
+by WebMamba at 2026-12-21T11:23:04Z
+
+Thanks, this covers what we need for AG-UI's interrupts and frontend tools. fulfill() is exactly a frontend tool's result, and a suspended call that stays unanswered until the next call means we no longer need a placeholder answer.
+
+One thing I'd like to add while this touches the round: an update when a tool call gets its answer, whatever its state.
+
+Today a consumer of the updates sees each call start (Progress::STAGE_TOOL_CALL), but never sees it end. The results are only returned to the Runner. So a client can show a tool call but not its result: AG-UI's TOOL_CALL_RESULT has nothing to come from. This PR announces rejected and fulfilled calls with STAGE_TOOL_CALL_ANSWERED, but executed calls, the common case, still have no update.
+
+I'd make it one stage, yielded by ToolCallRound for every call it answers. The payload would be the ToolCallMessage, which holds the call in its state and the content the model reads:
+
+```php
+/**
+ * A tool call got its answer, executed, rejected or fulfilled; the payload is the
+ * {@see \Symfony\AI\Platform\Message\ToolCallMessage} the model reads.
+ */
+public const STAGE_TOOL_RESULT = 'tool_result';
+// ToolCallRound::run()
+foreach ($toolCalls as $toolCall) {
+    $message = match (true) {
+        $toolCall->isRejected(), $toolCall->isFulfilled() => Message::ofToolCall($toolCall, $toolCall->getDefaultContent()),
+        null !== ($toolResult = $toolResults[spl_object_id($toolCall)] ?? null) => Message::ofToolCall($toolCall, $this->resultConverter->convert($toolResult) ?? ''),
+        default => null, // still suspended
+    };
+
+    if (null === $message) {
+        continue;
+    }
+
+    $messages = $messages->with($message);
+    yield new Progress(Progress::STAGE_TOOL_RESULT, \sprintf('Answered the tool call "%s".', $toolCall->getName()), $message);
+    // sources merged as before
+}
+```
+
+Why there and not in the executors:
+
+What is announced is exactly what the model reads, after the ToolResultConverter.
+Executed, rejected and fulfilled calls are announced the same way, so it would replace STAGE_TOOL_CALL_ANSWERED instead of adding a second stage.
+Custom executors don't have to yield anything. Today we decorate the executor to announce results, which makes the FiberToolExecutor sequential, since the decorator calls it one call at a time. A listener that replaces the executor drops the announcement.
+
+The trade-off: with the FiberToolExecutor, the results of a round come out together at its end, not as each fiber finishes. That seems fine to me for now. The executors could also yield it later if someone needs it sooner.
+
+Happy to open it as a follow-up PR on top of this one if you'd rather keep this one focused.
+
+---------------------------------------------------------------------------
+
+by acencyril at 2026-12-25T23:04:32Z
+
+Yes, it covers what Tool Guard needs, thanks! I tested the branch with a small script: a refund tool held above 500 and refused above 5000, using ToolCallsRequested and an in-memory message store.
+
+What works for us:
+- the held call waits, the other call of the round runs, and the approved one runs exactly once, even if the same conversation is sent again
+- on resume, ToolCallRequested fires again with the approved state, so a hard limit still applies to an approved call. That is the part I cared about most.
+
+Two things I noticed:
+1. approve($arguments) leaves no trace of the original arguments. I approved "refund A1, 800" as "refund Z9, 4000": my listener only sees an approved call with the new values, so it can't tell the approver changed them. Keeping the model's arguments readable on the ToolCall would be enough.
+2. ToolCallsRequested knows the agent name, ToolCallRequested doesn't. A rule per agent needs it in both.
+
+On the scope: Tool Guard only needs the core hook, but I would keep the listener and require_approval too. Most apps just want "ask before this tool", without another bundle.
+
+---------------------------------------------------------------------------
+
+by acencyril at 2026-12-25T23:08:57Z
+
+Correction to my "exactly once": it doesn't hold if the worker dies, or the tool throws, before the result is stored. Details in #3157.
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-26T01:05:34Z
+
+Used this in an app now: agent jobs run in a Messenger worker, writing tool calls wait for an admin, and the run continues in another process - with the Doctrine DBAL message store on Postgres. So far only tested with a scripted model, but approve with edited arguments, reject and `fulfill()` all work :+1:
+
+I didn't have to change anything in `src/`, only left out the demo commit. We use `ToolCallsRequested` with our own listener instead of `require_approval`, since we also reject impossible calls right away, without asking anybody.
+
+Some feedback:
+
+* the tools of our own bridges (Clock, SerpApi, Tavily, Wikipedia) don't have the read-only hint, so "everything that is not read-only" suspends even `clock`. I had to keep a list of names in the app => we should add `readOnlyHint: true` there, could be a separate PR
+* taking decisions one by one needs some code in user land: load, `withToolCall()`, save, check `getSuspendedToolCalls()`, and only continue after the last one. I also added a lock & a status check around it, so a double click doesn't continue the run twice. Worth a section in the docs
+* +1 for keeping the original arguments in `approve($arguments)` - we let admins edit the text before approving, and afterwards the conversation only has the edited one
+* cutting a conversation, to branch or replay it, must not leave tool calls without an answer. `getPendingToolCalls()` helps to detect that, but dropping the round is up to the app. Fine for me, rather a follow up
+
+On the open question: the hook alone was enough for us.
+
+Needs a rebase, only changelogs and two message store tests conflict.
+
+---------------------------------------------------------------------------
+
+by acencyril at 2026-12-26T16:20:54Z
+
+Great to see it running in a real app, and thanks for the +1 on the original arguments.
+
+Your Messenger setup is where the crash case from #3157 matters most. The lock and status check stop a double click, but not this: the worker dies after the tool ran and before its result is saved, then Messenger redelivers the message. The stored call is still "approved", so resuming runs it again. I reproduced the resume part with an in-memory store, not with Messenger. Did you see it, or do you handle it in the app? A "running" state saved before the tool starts would cover it.
+
+On readOnlyHint: I opened #3261. It was not only those four, none of the 13 tool bridges had it.
+
+Fine for me to ship the hook as is, and do the rest in follow-ups.
