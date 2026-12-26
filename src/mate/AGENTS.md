@@ -94,7 +94,7 @@ tools as given and makes no read-only check.
 
 ## Agent Instructions Materialization
 
-Running `bin/mate discover` generates `mate/AGENT_INSTRUCTIONS.md` with extension-specific instructions and maintains a managed block in `AGENTS.md` with a summary of installed extensions. AI agents should read these files to learn about the available `mate` tools rather than relying on hardcoded tool lists.
+Running `bin/mate init` or `bin/mate discover` maintains a managed block in `AGENTS.md` (invocation, provenance, discovery commands, installed extensions), and the `@AGENTS.md` import in an existing `CLAUDE.md`. Tool guidance lives in the skills each extension ships. There is no separate instructions file, and the `extra.ai-mate.instructions` key is deprecated and ignored. Every tool must be covered by a skill (`SkillReferenceIntegrityTest` enforces it).
 
 ## Configuration
 

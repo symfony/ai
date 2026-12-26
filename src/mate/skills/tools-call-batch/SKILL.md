@@ -24,6 +24,13 @@ Do not reach for it for a single tool call (`tools:call` is simpler) or when lat
 sequence depend on the result of an earlier one (e.g. reading a profiler token you don't have yet):
 those cannot be expressed as one JSON array up front and must stay separate `tools:call` calls.
 
+## Finding resources
+
+Resources work like tools: `##MATE_INVOCATION## resources:list` shows the resources and resource templates with their
+URI, `resources:inspect <name-or-uri>` shows one with its URI parameters, and `resources:read <uri>` reads it. Both
+listing commands accept `--filter`, `--extension` and `--format`. A URI from the list goes into a `{"resource": "<uri>"}`
+entry below.
+
 ## Usage
 
 ```bash

@@ -53,7 +53,7 @@ details. The command then creates:
 * ``mate/extensions.php``, the list of extensions that ``mate discover`` fills
 * ``mate/.env`` and ``mate/.gitignore``
 * ``mate/src/`` for your own tools
-* ``mate/AGENT_INSTRUCTIONS.md`` and a managed block in ``AGENTS.md``
+* a managed block in ``AGENTS.md``
 
 It also adds this to your ``composer.json``:
 
@@ -99,7 +99,7 @@ Keeping Mate Up to Date
 
 With Symfony Flex, the ``symfony/ai-mate`` recipe adds ``vendor/bin/mate discover --composer --ignore-missing-file``
 to ``auto-scripts``. Symfony applications run ``auto-scripts`` after every ``composer install`` and
-``composer update``. New extensions, their instructions and their skills arrive without a manual step.
+``composer update``. New extensions and their skills arrive without a manual step.
 
 The ``--ignore-missing-file`` option makes the command do nothing until ``mate/extensions.php``
 exists, so it stays quiet before ``mate init``.
@@ -377,9 +377,9 @@ Security
 Mate runs locally, with the permissions of the user who starts it. Two things deserve attention:
 
 **Extensions are code.** Every installed package with an ``extra.ai-mate`` section is discovered
-and enabled by default. Its tools run on your machine, and its instructions and skills are read by
-your agent. Review ``mate/extensions.php`` after installing packages, and commit it together with
-the generated skill folders so that changes show up in code review.
+and enabled by default. Its tools run on your machine, and its skills are read by your agent.
+Review ``mate/extensions.php`` after installing packages, and commit it together with the
+generated skill folders so that changes show up in code review.
 
 **Tool output is data.** Logs, profiles and container metadata contain text that end users and
 third-party packages control. Both extensions mark such output as untrusted and redact known
