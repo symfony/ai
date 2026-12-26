@@ -291,6 +291,19 @@ The query uses the ``vector`` parameter itself, so give your parameters other na
 ``where`` option is added to the DQL as it is: pass user input with ``params``, never put it in
 the condition.
 
+By default, the store also builds the text of each result, which you get with
+``$document->getMetadata()->getText()``. If the text is built from associations, Doctrine loads
+them for every result. If you need only the entities, for example for a list of similar articles,
+set the ``includeText`` option to ``false``::
+
+    $documents = $store->query(new VectorQuery($article->getEmbedding()), [
+        'limit' => 6,
+        // true by default
+        'includeText' => false,
+    ]);
+
+Keep the text if you rerank the results, because a reranker compares the texts.
+
 To join other entities, use ``VECTOR_DISTANCE`` in your own DQL. This query finds the articles
 of active authors that are most similar to ``$article``. On SQLite, sqlite-vec fails on a ``NULL``
 vector, so the query skips articles without embedding::

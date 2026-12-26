@@ -141,7 +141,9 @@ final class OrmStore implements StoreInterface
      *     where?: string,
      *     params?: array<string, mixed>,
      *     paramTypes?: array<string, ParameterType|ArrayParameterType|string|int>,
-     * } $options "where" is a DQL condition on the entity as "e", with "params" bound by name; the "vector" parameter is reserved
+     *     includeText?: bool,
+     * } $options "where" is a DQL condition on the entity as "e", with "params" bound by name; the "vector" parameter is reserved;
+     *            "includeText" set to false skips building the text of the hits
      *
      * @return list<EntityVectorDocument>
      */
@@ -182,6 +184,7 @@ final class OrmStore implements StoreInterface
 
         $metadata = $this->classMetadata();
         $identifierField = $metadata->getSingleIdentifierFieldName();
+        $includeText = $options['includeText'] ?? true;
 
         $documents = [];
         foreach ($rows as $row) {
@@ -200,7 +203,7 @@ final class OrmStore implements StoreInterface
                 entity: $entity,
                 id: $this->identifierAsString($metadata->getIdentifierValues($entity)[$identifierField]),
                 vector: $vector,
-                metadata: new Metadata([Metadata::KEY_TEXT => $this->mapping()->getContent($entity)]),
+                metadata: new Metadata($includeText ? [Metadata::KEY_TEXT => $this->mapping()->getContent($entity)] : []),
                 score: $score,
             );
         }
