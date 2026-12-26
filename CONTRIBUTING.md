@@ -98,7 +98,9 @@ everybody.
 
 You can use AI coding assistants. Point your assistant to
 [`AGENTS.md`][agents] for the conventions of this repository, and name the
-tool and the model you used in the `AI-assisted` row.
+tool and the model you used in the `AI-assisted` row. Ask it to follow the
+[`pr-review`][pr-review] skill to review your changes before you open a pull
+request, and to review the pull requests of others.
 
 An assistant can write code and answers to review comments for you, but you
 decide what goes in. Read what it wrote and make sure you agree with it before
@@ -270,4 +272,5 @@ pull request are the ones in that document.
 [demo]: demo/
 [docs]: docs/
 [agents]: AGENTS.md
+[pr-review]: .agents/skills/pr-review/SKILL.md
 [security]: SECURITY.md
