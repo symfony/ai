@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Tool;
 
 use Symfony\AI\Platform\Contract\JsonSchema\Factory;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 
 /**
  * @phpstan-import-type JsonSchema from Factory
@@ -21,23 +22,30 @@ use Symfony\AI\Platform\Contract\JsonSchema\Factory;
 final class Tool
 {
     /**
-     * @var array<string, mixed>
+     * @var list<Effect>
      */
-    private readonly array $metadata;
+    private readonly array $effects;
 
     /**
      * @param JsonSchema|null      $parameters
      * @param array<string, mixed> $metadata   Arbitrary custom data attached to the tool
+     * @param Effect|list<Effect>  $effects
      */
     public function __construct(
         private readonly ExecutionReference $reference,
         private readonly string $name,
         private readonly string $description,
         private readonly ?array $parameters = null,
-        array $metadata = [],
-        ToolEffectHints $effectHints = new ToolEffectHints(),
+        private readonly array $metadata = [],
+        Effect|array $effects = [],
     ) {
-        $this->metadata = array_replace($metadata, $effectHints->toArray());
+        $effects = $effects instanceof Effect ? [$effects] : $effects;
+
+        if (\in_array(Effect::ReadOnly, $effects, true) && \in_array(Effect::Destructive, $effects, true)) {
+            throw new InvalidArgumentException(\sprintf('The tool "%s" cannot be read-only and destructive.', $name));
+        }
+
+        $this->effects = $effects;
     }
 
     public function getReference(): ExecutionReference
@@ -63,34 +71,17 @@ final class Tool
         return $this->parameters;
     }
 
-    public function getEffectHints(): ToolEffectHints
+    /**
+     * @return list<Effect>
+     */
+    public function getEffects(): array
     {
-        return new ToolEffectHints(
-            readOnlyHint: \is_bool($this->metadata['readOnlyHint'] ?? null) ? $this->metadata['readOnlyHint'] : null,
-            destructiveHint: \is_bool($this->metadata['destructiveHint'] ?? null) ? $this->metadata['destructiveHint'] : null,
-            idempotentHint: \is_bool($this->metadata['idempotentHint'] ?? null) ? $this->metadata['idempotentHint'] : null,
-            openWorldHint: \is_bool($this->metadata['openWorldHint'] ?? null) ? $this->metadata['openWorldHint'] : null,
-        );
+        return $this->effects;
     }
 
     public function isReadOnly(): bool
     {
-        return $this->getEffectHints()->readOnlyHint ?? false;
-    }
-
-    public function isDestructive(): bool
-    {
-        return !$this->isReadOnly() && ($this->getEffectHints()->destructiveHint ?? true);
-    }
-
-    public function isIdempotent(): bool
-    {
-        return $this->isReadOnly() || ($this->getEffectHints()->idempotentHint ?? false);
-    }
-
-    public function isOpenWorld(): bool
-    {
-        return $this->getEffectHints()->openWorldHint ?? true;
+        return \in_array(Effect::ReadOnly, $this->effects, true);
     }
 
     /**

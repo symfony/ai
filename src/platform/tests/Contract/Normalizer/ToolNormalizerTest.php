@@ -20,9 +20,9 @@ use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolObjectFloat;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolOptionalParam;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolRequiredParams;
 use Symfony\AI\Platform\Contract\Normalizer\ToolNormalizer;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
-use Symfony\AI\Platform\Tool\ToolEffectHints;
 
 class ToolNormalizerTest extends TestCase
 {
@@ -35,10 +35,10 @@ class ToolNormalizerTest extends TestCase
         $this->assertSame($expected, (new ToolNormalizer())->normalize($tool));
     }
 
-    public function testEffectHintsStayOutsideTheModelSchema()
+    public function testEffectsStayOutsideTheModelSchema()
     {
         $tool = new Tool(new ExecutionReference(ToolNoParams::class), 'tool', 'description',
-            null, [], new ToolEffectHints(true, false, true, false));
+            null, [], [Effect::ReadOnly]);
 
         $this->assertSame(
             '{"type":"function","function":{"name":"tool","description":"description","parameters":{"type":"object","properties":{}}}}',

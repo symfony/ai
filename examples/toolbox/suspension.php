@@ -29,13 +29,10 @@ $filesystem = new SymfonyFilesystem();
 $filesystem->dumpFile($workspace.'/notes.txt', 'Some notes.');
 $filesystem->dumpFile($workspace.'/todo.txt', 'Buy milk.');
 
-// the filesystem tools carry no effect hints, so the read-only ones are listed explicitly
-$readOnlyTools = ['filesystem_list', 'filesystem_read', 'filesystem_exists', 'filesystem_info'];
-
 $eventDispatcher = new EventDispatcher();
-$eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event) use ($readOnlyTools): void {
+$eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event): void {
     foreach ($event->getToolCalls() as $toolCall) {
-        if (true === $event->getDefinition($toolCall)?->isReadOnly() || in_array($toolCall->getName(), $readOnlyTools, true)) {
+        if (true === $event->getDefinition($toolCall)?->isReadOnly()) {
             continue;
         }
 

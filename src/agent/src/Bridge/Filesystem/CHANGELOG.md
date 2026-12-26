@@ -4,7 +4,7 @@ CHANGELOG
 1.0
 ---
 
- * Declare the reading tools as read-only with `ToolEffectHints`
+ * Declare the reading tools as read-only with `Effect::ReadOnly`
 
 0.4
 ---

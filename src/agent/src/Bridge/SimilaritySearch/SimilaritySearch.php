@@ -14,13 +14,13 @@ namespace Symfony\AI\Agent\Bridge\SimilaritySearch;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
-use Symfony\AI\Platform\Tool\ToolEffectHints;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\AI\Store\RetrieverInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('similarity_search', description: 'Searches for documents similar to a query or sentence.', effectHints: new ToolEffectHints(true))]
+#[AsTool('similarity_search', description: 'Searches for documents similar to a query or sentence.', effects: Effect::ReadOnly)]
 final class SimilaritySearch implements HasSourcesInterface
 {
     use HasSourcesTrait;

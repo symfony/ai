@@ -72,7 +72,7 @@ final class ReflectionToolFactory implements ToolFactoryInterface
                     $asTool->description,
                     $this->factory->buildParameters($className, $methodName),
                     $asTool->metadata,
-                    $asTool->effectHints,
+                    $asTool->effects,
                 );
             } catch (\ReflectionException $e) {
                 throw ToolConfigurationException::invalidMethod($className, $methodName, $e);

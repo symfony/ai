@@ -15,7 +15,7 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
-use Symfony\AI\Platform\Tool\ToolEffectHints;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -23,8 +23,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('tavily_search', description: 'search for information on the internet', method: 'search', effectHints: new ToolEffectHints(true))]
-#[AsTool('tavily_extract', description: 'fetch content from websites', method: 'extract', effectHints: new ToolEffectHints(true))]
+#[AsTool('tavily_search', description: 'search for information on the internet', method: 'search', effects: Effect::ReadOnly)]
+#[AsTool('tavily_extract', description: 'fetch content from websites', method: 'extract', effects: Effect::ReadOnly)]
 final class Tavily implements HasSourcesInterface
 {
     use HasSourcesTrait;

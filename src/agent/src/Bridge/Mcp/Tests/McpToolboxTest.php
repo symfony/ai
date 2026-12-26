@@ -16,6 +16,7 @@ use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\Tool as McpTool;
 use Mcp\Schema\ToolAnnotations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -31,6 +32,7 @@ use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -97,11 +99,6 @@ final class McpToolboxTest extends TestCase
         $tool = (new McpToolbox($toolset))->getTools()[0];
         $metadata = $tool->getMetadata();
 
-        $this->assertFalse($tool->isReadOnly());
-        $this->assertTrue($tool->isDestructive());
-        $this->assertFalse($tool->isIdempotent());
-        $this->assertFalse($tool->isOpenWorld());
-
         $this->assertSame([
             'readOnlyHint' => false,
             'destructiveHint' => true,
@@ -124,13 +121,44 @@ final class McpToolboxTest extends TestCase
 
         $tool = (new McpToolbox($toolset))->getTools()[0];
 
-        $this->assertTrue($tool->isReadOnly());
-        $this->assertFalse($tool->isDestructive());
-        $this->assertTrue($tool->isIdempotent());
-        $this->assertNull($tool->getEffectHints()->destructiveHint);
-        $this->assertNull($tool->getEffectHints()->idempotentHint);
-        $this->assertTrue($tool->isOpenWorld());
+        $this->assertSame([Effect::ReadOnly, Effect::OpenWorld], $tool->getEffects());
         $this->assertSame(['readOnlyHint' => true], $tool->getMetadata());
+    }
+
+    /**
+     * @param list<Effect> $effects
+     */
+    #[DataProvider('provideAnnotations')]
+    public function testAnnotationsBecomeTheEffectsOfTheTool(?ToolAnnotations $annotations, array $effects)
+    {
+        $toolset = new StaticToolset(tools: [
+            new McpTool(
+                name: 'search',
+                title: null,
+                inputSchema: ['type' => 'object', 'properties' => new \stdClass(), 'required' => []],
+                description: null,
+                annotations: $annotations,
+            ),
+        ]);
+
+        $this->assertSame($effects, (new McpToolbox($toolset))->getTools()[0]->getEffects());
+    }
+
+    /**
+     * @return iterable<string, array{?ToolAnnotations, list<Effect>}>
+     */
+    public static function provideAnnotations(): iterable
+    {
+        yield 'no annotations' => [null, [Effect::Destructive, Effect::OpenWorld]];
+        yield 'no hints' => [new ToolAnnotations(), [Effect::Destructive, Effect::OpenWorld]];
+        yield 'read-only' => [new ToolAnnotations(readOnlyHint: true), [Effect::ReadOnly, Effect::OpenWorld]];
+        yield 'read-only wins over destructive' => [new ToolAnnotations(readOnlyHint: true, destructiveHint: true), [Effect::ReadOnly, Effect::OpenWorld]];
+        yield 'not read-only' => [new ToolAnnotations(readOnlyHint: false), [Effect::Destructive, Effect::OpenWorld]];
+        yield 'destructive' => [new ToolAnnotations(destructiveHint: true), [Effect::Destructive, Effect::OpenWorld]];
+        yield 'not destructive' => [new ToolAnnotations(readOnlyHint: false, destructiveHint: false), [Effect::OpenWorld]];
+        yield 'idempotent' => [new ToolAnnotations(idempotentHint: true), [Effect::Destructive, Effect::Idempotent, Effect::OpenWorld]];
+        yield 'not open world' => [new ToolAnnotations(readOnlyHint: true, openWorldHint: false), [Effect::ReadOnly]];
+        yield 'not destructive, not open world' => [new ToolAnnotations(destructiveHint: false, openWorldHint: false), []];
     }
 
     public function testNoAnnotationsMeansNoMetadata()
@@ -140,10 +168,6 @@ final class McpToolboxTest extends TestCase
         $tool = $toolbox->getTools()[0];
 
         $this->assertSame([], $tool->getMetadata());
-        $this->assertFalse($tool->isReadOnly());
-        $this->assertTrue($tool->isDestructive());
-        $this->assertFalse($tool->isIdempotent());
-        $this->assertTrue($tool->isOpenWorld());
     }
 
     public function testAnnotationsTitleIsNotMetadataSinceItIsDeprecatedInFavorOfToolTitle()

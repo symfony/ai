@@ -469,48 +469,55 @@ You can also put the attribute on the public methods directly, then the ``method
         }
     }
 
-.. _agent-tool-effect-hints:
+.. _agent-tool-effects:
 
-Tool Effect Hints
-~~~~~~~~~~~~~~~~~
+Tool Effects
+~~~~~~~~~~~~
 
-Declare a tool's expected side effects with an optional ``ToolEffectHints`` value object::
+Declare the effects a tool has on its environment with the optional ``effects`` argument, either one
+effect or a list::
 
     use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-    use Symfony\AI\Platform\Tool\ToolEffectHints;
+    use Symfony\AI\Platform\Tool\Effect;
 
-    #[AsTool(
-        'search_products',
-        'Search the product catalog',
-        effectHints: new ToolEffectHints(readOnlyHint: true, openWorldHint: false),
-    )]
+    #[AsTool('search_products', 'Search the product catalog', effects: Effect::ReadOnly)]
     final class ProductSearch
     {
         // ...
     }
 
-The hints are available on the resulting tool definition:
+    #[AsTool('delete_product', 'Delete a product', effects: [Effect::Destructive, Effect::Idempotent])]
+    final class ProductRemover
+    {
+        // ...
+    }
 
-* ``readOnlyHint`` / ``Tool::isReadOnly()``: whether the tool leaves its environment
-  unchanged (default: ``false``).
-* ``destructiveHint`` / ``Tool::isDestructive()``: whether updates may be destructive
-  (default: ``true``).
-* ``idempotentHint`` / ``Tool::isIdempotent()``: whether repeating a call with the same
-  arguments has no additional effect (default: ``false``).
-* ``openWorldHint`` / ``Tool::isOpenWorld()``: whether the tool may interact with
-  external entities (default: ``true``).
+The enum :class:`Symfony\\AI\\Platform\\Tool\\Effect` has these cases:
 
-For read-only tools, ``isDestructive()`` returns ``false`` and ``isIdempotent()`` returns
-``true``, regardless of those two raw hints.
-These are declarations, not guarantees; Symfony AI does not enforce them. A listener
-or custom tool executor can use them to decide whether a call needs confirmation.
-``Tool::getEffectHints()`` exposes the raw nullable fields, preserving the difference
-between an omitted hint and an explicit value. The boolean methods above apply defaults.
-Metadata is the canonical storage: explicit non-null ``effectHints`` override matching
-metadata keys, and ``getEffectHints()`` derives its value object from that metadata.
-The hints stay outside the model's parameter schema.
-``MemoryToolFactory::addTool()`` accepts the same ``effectHints`` argument, and MCP tools
-populate metadata from the server's annotations. Only trust annotations from servers you trust.
+* ``Effect::ReadOnly``: the tool changes nothing.
+* ``Effect::Destructive``: the tool can change or delete what exists.
+* ``Effect::Idempotent``: calling the tool again with the same arguments changes nothing more.
+* ``Effect::OpenWorld``: the tool works with external systems, for example a web search.
+
+You can combine the effects, except ``ReadOnly`` and ``Destructive``. Creating the definition of a tool with both throws
+an ``InvalidArgumentException``.
+
+A ``ReadOnly`` tool is idempotent as well, without declaring it. So a call can be repeated if the tool declares
+``ReadOnly`` or ``Idempotent``.
+
+Declare neither ``ReadOnly`` nor ``Destructive`` for a tool that only adds something. A tool that does not declare its
+effects at all looks the same, so a missing ``Destructive`` does not mean that a tool is safe. To decide whether a call
+needs approval, use ``Tool::isReadOnly()``.
+
+``Tool::getEffects()`` returns the declared effects. ``Tool::isReadOnly()`` returns ``true`` only if the tool declares
+``Effect::ReadOnly``.
+
+The effects are a declaration, not a guarantee. Symfony AI does not check them, and does not send them to the model. A
+listener can use them to decide whether a call needs approval, see :ref:`agent-suspending-tool-calls`.
+
+``MemoryToolFactory::addTool()`` accepts the same ``effects`` argument. For MCP tools, the effects come from the
+annotations of the server: a tool that is not read-only counts as destructive, and every tool as open-world, unless
+the server says otherwise. Only trust the annotations of servers you trust.
 
 Tool Metadata
 ~~~~~~~~~~~~~
@@ -1133,7 +1140,7 @@ round. Its listeners can change the state of the calls:
 
     $eventDispatcher->addListener(ToolCallsRequested::class, function (ToolCallsRequested $event): void {
         foreach ($event->getToolCalls() as $toolCall) {
-            // a tool without effect hints is suspended as well
+            // a tool that declares no effects is suspended as well
             if (true !== $event->getDefinition($toolCall)?->isReadOnly()) {
                 $event->suspend($toolCall, 'Needs approval.');
             }
