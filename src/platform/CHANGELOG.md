@@ -14,6 +14,12 @@ CHANGELOG
  * Add `Result\DeferredResult::getOptions()`
  * Add `getProviderCode()` and `getErrorType()` to `BadRequestException`, read from the error body by `HttpStatusErrorHandlingTrait`, so a provider error that is worth a retry (e.g. Groq's `tool_use_failed`) can be told apart without parsing the message
  * Add `Capability::OUTPUT_VIDEO`
+ * Add `Result\ToolCallState` and the state of a `Result\ToolCall`, with `suspend()`, `approve()`, `reject()` and `fulfill()` returning a copy in the new state, kept by `Serializer\MessageNormalizer`; a tool call without an id cannot be suspended
+ * Add `ToolCall::getRequestedArguments()`, keeping the arguments of the model when `approve()` replaces them
+ * Add `ToolCall::start()`, `isStarted()` and `getStartToken()`, marking an approved tool call before it gets executed; a started call can only be rejected or fulfilled
+ * Add `Message\ToolCallRound` and `Message\ToolCallStatus`, telling where each tool call of an assistant message stands with its answers, and `MessageBag::getToolCallRound()` and `getToolCalls()` to find the tool calls a stored conversation waits for
+ * Add `MessageBag::withToolCall()`, replacing a tool call by its id, and `AssistantMessage::withToolCalls()`, replacing the tool calls by their position
+ * Add `MessageBag::withAnsweredToolCalls()` answering tool calls a later message left behind with a text telling their state
  * Add the status code and the request URL, without its query and credentials, to the message of the exceptions `HttpStatusErrorHandlingTrait` throws
  * Throw a `BadRequestException` on HTTP 422 in `HttpStatusErrorHandlingTrait` and read the `detail` of FastAPI error bodies, which Mistral sends for validation errors
  * Accept strings and `Stringable` objects in the constructor of `Message\Content\Collection`, wrapped into `Text`

@@ -3,16 +3,12 @@
 
 {% block step_added %}
     {% import _self as movies %}
-    {% if 'tool' == step.type %}
-        <turbo-stream action="append" target="movie-steps-{{ conversation }}"><template>{{ movies.step(step) }}</template></turbo-stream>
-    {% else %}
-        <turbo-stream action="replace" target="movie-status-{{ conversation }}"><template>{{ movies.status(conversation, step.text) }}</template></turbo-stream>
-    {% endif %}
+    <turbo-stream action="append" target="movie-steps-{{ conversation }}"><template>{{ movies.step(step, conversation, index) }}</template></turbo-stream>
 {% endblock %}
 
 {% block step_updated %}
     {% import _self as movies %}
-    <turbo-stream action="replace" target="movie-status-{{ conversation }}"><template>{{ movies.status(conversation, step.text) }}</template></turbo-stream>
+    <turbo-stream action="replace" target="movie-step-{{ conversation }}-{{ index }}"><template>{{ movies.step(step, conversation, index) }}</template></turbo-stream>
 {% endblock %}
 
 {% block answer_updated %}
@@ -27,29 +23,36 @@
 
 {% block finished %}
     {% import _self as movies %}
-    <turbo-stream action="replace" target="reply-{{ conversation }}"><template>{{ movies.answer(message, movie_suggestions(message.metadata.get('movies', []))) }}</template></turbo-stream>
+    {% if waiting is not empty %}
+        <turbo-stream action="replace" target="reply-{{ conversation }}"><template>{{ movies.approval(message, waiting) }}</template></turbo-stream>
+    {% else %}
+        <turbo-stream action="replace" target="reply-{{ conversation }}"><template>{{ movies.answer(message, movie_suggestions(message.metadata.get('movies', []))) }}</template></turbo-stream>
+    {% endif %}
 {% endblock %}
 
-{% macro answering(conversation) %}
+{% block watchlist_updated %}
+    {% import _self as macros %}
+    <turbo-stream action="replace" target="movie-watchlist-{{ conversation }}"><template>{{ macros.watchlist(conversation, movies) }}</template></turbo-stream>
+{% endblock %}
+
+{# Starts with the steps before the user decided on the suspended tool calls, when the agent resumes #}
+{% macro answering(conversation, steps = []) %}
     {% import '_message.html.twig' as msg %}
     {% import _self as movies %}
     <div id="reply-{{ conversation }}" class="message message-bot">
         <span class="bot avatar">{{ ux_icon('bot') }}</span>
         <div class="research">
-            <ol id="movie-steps-{{ conversation }}" class="research-steps"></ol>
+            <ol id="movie-steps-{{ conversation }}" class="research-steps">
+                {% for step in steps %}{{ movies.step(step, conversation, loop.index0) }}{% endfor %}
+            </ol>
             <div id="movie-answer-{{ conversation }}" class="movie-answer">
-                {{ movies.status(conversation) }}
+                <div class="bot-message loading">
+                    <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <i>Browsing the collection ...</i>
+                </div>
             </div>
         </div>
         {{ msg.waiting(conversation) }}
-    </div>
-{% endmacro %}
-
-{# The commentary of the agent replaces the placeholder, until the answer replaces both #}
-{% macro status(conversation, commentary = '') %}
-    <div id="movie-status-{{ conversation }}" class="bot-message loading">
-        <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
-        <i>{{ '' != commentary ? commentary : 'Browsing the collection ...' }}</i>
     </div>
 {% endmacro %}
 
@@ -79,13 +82,65 @@
     </div>
 {% endmacro %}
 
-{% macro step(step) %}
-    <li class="research-step research-step-{{ step.type }}{{ 'tool' == step.type ? ' movie-tool-call' }}">
+{# The agent waits for the user to approve or reject the tool calls of the watchlist, see "require_approval" #}
+{% macro approval(message, waiting) %}
+    {% import _self as movies %}
+    {% set steps = message.metadata.get('steps', []) %}
+    <div id="message-{{ message.id }}" class="message message-bot movie-approval">
+        <span class="bot avatar">{{ ux_icon('bot') }}</span>
+        <div class="research">
+            {% if steps is not empty %}
+                <ol class="research-steps">
+                    {% for step in steps %}{{ movies.step(step) }}{% endfor %}
+                </ol>
+            {% endif %}
+            <div class="bot-message">
+                {% set suspended = waiting|filter(toolCall => toolCall.suspended) %}
+                {% if suspended is not empty %}
+                    <p>May I add {{ suspended|length > 1 ? 'these movies' : 'this movie' }} to your watchlist?</p>
+                {% else %}
+                    <p>Adding to your watchlist got interrupted, please check it and dismiss the call.</p>
+                {% endif %}
+                <ul class="movie-approval-calls list-unstyled">
+                    {% for toolCall in waiting %}
+                        {% set movie = movie(toolCall.arguments.id ?? 0) %}
+                        <li class="movie-approval-call">
+                            <code>{{ toolCall.name }}(id: {{ toolCall.arguments.id ?? '?' }})</code>
+                            <strong>{{ movie ? movie.title : 'Unknown movie' }}</strong>
+                            {% if toolCall.suspended %}
+                                <button type="button" class="movie-approve" {{ live_action('approve', { toolCall: toolCall.id }) }}>Approve</button>
+                                <button type="button" class="movie-reject" {{ live_action('reject', { toolCall: toolCall.id }) }}>Reject</button>
+                            {% else %}
+                                <span class="movie-interrupted">interrupted</span>
+                                <button type="button" class="movie-reject" {{ live_action('reject', { toolCall: toolCall.id }) }}>Dismiss</button>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro watchlist(conversation, movies) %}
+    <div id="movie-watchlist-{{ conversation }}" class="movie-watchlist">
+        {% if movies is not empty %}
+            <span class="movie-watchlist-label">{{ ux_icon('movie') }}Watchlist</span>
+            {% for movie in movies %}
+                <button type="button" class="movie-name" {{ live_action('showDetails', { slug: movie.slug }) }}>{{ movie.title }}</button>
+            {% endfor %}
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro step(step, conversation = null, index = null) %}
+    <li{% if index is not null %} id="movie-step-{{ conversation }}-{{ index }}"{% endif %} class="research-step research-step-{{ step.type }}{{ 'tool' == step.type ? ' movie-tool-call' }}{{ step.rejected ?? false ? ' movie-tool-call-rejected' }}">
         {% if 'tool' == step.type %}
             {{ ux_icon('movie') }}
             <code>{{ step.name }}({% for name, value in step.arguments %}{{ name }}: {{ value|json_encode(constant('JSON_UNESCAPED_UNICODE')) }}{{ not loop.last ? ', ' }}{% endfor %})</code>
+            {% if step.rejected ?? false %}<span>rejected</span>{% endif %}
         {% else %}
-            <span>{{ step.text }}</span>
+            <div class="movie-commentary">{{ step.text|markdown_to_html }}</div>
         {% endif %}
     </li>
 {% endmacro %}

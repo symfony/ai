@@ -6,6 +6,17 @@ CHANGELOG
 
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the default denormalizer of `ToolCallArgumentResolver`
  * [BC BREAK] `ValidateToolCallArgumentsListener` validates scalar and array tool parameters against their `#[JsonSchemaConstraint]` attribute instead of `#[Schema]`
+ * Add `Toolbox\Event\ToolCallsRequested`, dispatched before the tool calls of a model round are executed, whose listeners can suspend or reject tool calls; a suspended call ends the execution waiting for input
+ * Dispatch `Toolbox\Event\ToolCallsExecuted` for the rounds suspending and resuming tool calls too, add its `getPendingToolCalls()`, and refuse `setResult()` while calls are suspended
+ * Fail the call of a `Toolbox\Tool\Subagent` whose agent suspended tool calls with a `ToolErrorException`
+ * Add `Toolbox\EventListener\SuspendToolCallsListener` suspending the calls of the given tools, or of every tool that is not read-only, and `ToolCallsRequested::getAgentName()` and `getDefinitions()`
+ * Execute the approved and answer the rejected and fulfilled tool calls a conversation ends with before invoking the model, taking a decision over from a given conversation only for a call that is suspended in the stored one
+ * Mark approved tool calls as started and save them before executing them, so a call whose result got lost, e.g. by a crash, waits to be rejected or fulfilled instead of being executed again
+ * [BC BREAK] Make `MessageStore\ConflictDetector` cover the state of the tool calls: changing a stored tool call other than by approving, rejecting or fulfilling a suspended one conflicts, and `version()` returns a hash instead of the id of the last message once tool calls carry a state
+ * [BC BREAK] Answer the tool calls a conversation left unanswered before a later message, instead of sending them to the platform unanswered
+ * [BC BREAK] Count the tool calling rounds since the last user message towards `maxToolCalls`, including rounds of an earlier, suspended execution
+ * Add `Progress::STAGE_SUSPENSION` and `Progress::STAGE_TOOL_RESULT`, reported when tool calls were suspended and when a tool call got its answer, executed, rejected or fulfilled, with the `ToolCallMessage` the model reads
+ * Throw a `LogicException` naming the suspended tool calls when reading the answer of an execution that waits for a decision
  * Allow the `#[AsTool]` attribute on public methods, making the tool call the method it is placed on
  * [BC BREAK] Accept a `Symfony\AI\Platform\Model` instance as model of `Agent`, `Input`, `Output` and as `model` option of `ModelOverrideInputProcessor`, widening the return type of their `getModel()` methods to `string|Model`
  * Add an optional reason to `ExecutionInterface::cancel()` and `Exception\CancellationException` carrying it, thrown by `getResult()` of a canceled execution

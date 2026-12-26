@@ -64,7 +64,7 @@ final class ReplyHandler
             $messages = $responder->respond(new Turn($messages, $reply->options, fn (string $block, array $context) => $this->publish($reply, $reply->chat.'/_reply.html.twig', $block, $context)));
             $this->messageStore->save($messages);
 
-            $this->publish($reply, $reply->chat.'/_reply.html.twig', 'finished', ['message' => $messages->latestAs(Role::Assistant), 'question' => $messages->latestAs(Role::User)]);
+            $this->publish($reply, $reply->chat.'/_reply.html.twig', 'finished', ['message' => $messages->latestAs(Role::Assistant), 'question' => $messages->latestAs(Role::User), 'waiting' => Conversations::getWaitingToolCalls($messages)]);
         } catch (\Throwable $exception) {
             $this->fail($reply, $id, $exception);
         }

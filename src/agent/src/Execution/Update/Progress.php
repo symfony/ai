@@ -37,10 +37,22 @@ final class Progress implements UpdateInterface
     public const STAGE_TOOL_CALL = 'tool_call';
 
     /**
+     * A tool call got its answer, executed, rejected or fulfilled; the payload is the
+     * {@see \Symfony\AI\Platform\Message\ToolCallMessage} the model reads.
+     */
+    public const STAGE_TOOL_RESULT = 'tool_result';
+
+    /**
      * A {@see \Symfony\AI\Agent\MultiAgent\MultiAgent} routed the input to another agent; the payload is its
      * {@see \Symfony\AI\Agent\MultiAgent\Handoff\Decision}.
      */
     public const STAGE_HANDOFF = 'handoff';
+
+    /**
+     * Tool calls were suspended and the execution waits for their resolution; the payload is the list of
+     * suspended {@see \Symfony\AI\Platform\Result\ToolCall}.
+     */
+    public const STAGE_SUSPENSION = 'suspension';
 
     /**
      * @param non-empty-string $stage   machine-readable stage, one of the STAGE_* constants for a stage this

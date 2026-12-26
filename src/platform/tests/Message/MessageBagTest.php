@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Tests\Message;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\AssistantMessage;
@@ -22,9 +23,12 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Message\SystemMessage;
+use Symfony\AI\Platform\Message\ToolCallMessage;
+use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Metadata\MetadataAwareTrait;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\Component\Uid\AbstractUid;
 use Symfony\Component\Uid\TimeBasedUidInterface;
 use Symfony\Component\Uid\Uuid;
@@ -604,6 +608,163 @@ final class MessageBagTest extends TestCase
 
         $this->assertFalse($messageBag->isLastMessageFrom(Role::User));
         $this->assertTrue($messageBag->isLastMessageFrom(Role::Assistant));
+    }
+
+    public function testWithToolCallReplacesTheToolCallInItsAssistantMessage()
+    {
+        $toolCall = (new ToolCall('id1', 'tool1'))->suspend();
+        $assistantMessage = new AssistantMessage($toolCall);
+        $messages = new MessageBag(Message::ofUser('Delete notes.txt'), $assistantMessage);
+
+        $approved = $messages->withToolCall($toolCall->approve());
+
+        $this->assertTrue($approved->getId()->equals($messages->getId()));
+        $this->assertTrue($approved->getMessages()[1]->getId()->equals($assistantMessage->getId()));
+        $this->assertInstanceOf(AssistantMessage::class, $approved->getMessages()[1]);
+        $this->assertSame(ToolCallState::Approved, $approved->getMessages()[1]->getToolCalls()[0]->getState());
+        $this->assertTrue($assistantMessage->getToolCalls()[0]->isSuspended());
+    }
+
+    public function testWithToolCallRejectsAnUnknownToolCall()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No assistant message has a tool call with id "id1".');
+
+        (new MessageBag(Message::ofUser('Hello')))->withToolCall(new ToolCall('id1', 'tool1'));
+    }
+
+    public function testWithToolCallRejectsAnAmbiguousId()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The assistant message has 2 tool calls with id "", replace them with AssistantMessage::withToolCalls() instead.');
+
+        (new MessageBag(Message::ofUser('Hello'), new AssistantMessage(new ToolCall('', 'clock'), new ToolCall('', 'delete'))))->withToolCall((new ToolCall('', 'delete'))->reject());
+    }
+
+    public function testToolCallsAreTheCallsOfTheRoundTheConversationEndsWith()
+    {
+        $answered = new ToolCall('id1', 'tool1');
+        $suspended = (new ToolCall('id2', 'tool2'))->suspend();
+        $approved = (new ToolCall('id3', 'tool3'))->suspend()->approve();
+
+        $messages = new MessageBag(Message::ofUser('Hello'), $assistantMessage = new AssistantMessage($answered, $suspended, $approved), Message::ofToolCall($answered, 'Done'));
+
+        $this->assertSame($assistantMessage, $messages->getToolCallRound()?->getAssistantMessage());
+        $this->assertSame([$answered, $suspended, $approved], $messages->getToolCalls());
+        $this->assertSame([$answered], $messages->getToolCalls(ToolCallStatus::Answered));
+        $this->assertSame([$suspended, $approved], $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Ready));
+    }
+
+    public function testConversationWithoutToolCallsAtTheEndHasNoRound()
+    {
+        $this->assertNull((new MessageBag(Message::ofUser('Hello')))->getToolCallRound());
+        $this->assertNull((new MessageBag(Message::ofUser('Hello'), Message::ofAssistant('Hi')))->getToolCallRound());
+        $this->assertNull((new MessageBag(Message::ofUser('Hello'), new AssistantMessage(new ToolCall('id1', 'tool1')), Message::ofUser('Never mind')))->getToolCallRound());
+        $this->assertSame([], (new MessageBag(Message::ofUser('Hello')))->getToolCalls());
+    }
+
+    public function testToolCallsLeftBehindByALaterMessageAreAnsweredByTheirState()
+    {
+        $calls = [
+            new ToolCall('id1', 'tool1'),
+            (new ToolCall('id2', 'tool1'))->suspend(),
+            (new ToolCall('id3', 'tool1'))->suspend()->approve(),
+            (new ToolCall('id4', 'tool1'))->reject('Keep it.'),
+            new ToolCall('id5', 'tool1'),
+        ];
+        $messages = new MessageBag(
+            Message::ofUser('Delete the files'),
+            new AssistantMessage(...$calls),
+            Message::ofToolCall($calls[4], 'Deleted'),
+            Message::ofUser('Never mind'),
+        );
+        $messages->getMetadata()->add('key', 'value');
+
+        $answered = $messages->withAnsweredToolCalls();
+
+        $this->assertTrue($answered->getId()->equals($messages->getId()));
+        $this->assertSame('value', $answered->getMetadata()->get('key'));
+
+        $answers = [];
+        foreach (\array_slice($answered->getMessages(), 2, 5) as $message) {
+            $this->assertInstanceOf(ToolCallMessage::class, $message);
+            $answers[$message->getToolCall()->getId()] = $message->asText();
+        }
+
+        $this->assertSame([
+            'id5' => 'Deleted',
+            'id1' => 'The tool call was not answered.',
+            'id2' => 'The tool call was suspended and neither approved nor rejected.',
+            'id3' => 'The tool call was approved, but not executed.',
+            'id4' => 'Keep it.',
+        ], $answers);
+        $this->assertInstanceOf(UserMessage::class, $answered->getMessages()[7]);
+    }
+
+    public function testToolCallIdReusedInALaterRoundIsAnsweredAsWell()
+    {
+        $clock = new ToolCall('0', 'clock');
+        $delete = (new ToolCall('0', 'delete'))->suspend();
+        $messages = new MessageBag(
+            Message::ofUser('What time is it?'),
+            new AssistantMessage($clock),
+            Message::ofToolCall($clock, '10:00'),
+            new AssistantMessage($delete),
+            Message::ofUser('Never mind'),
+        );
+
+        $answered = $messages->withAnsweredToolCalls()->getMessages();
+
+        $this->assertCount(6, $answered);
+        $this->assertInstanceOf(ToolCallMessage::class, $answered[4]);
+        $this->assertSame('delete', $answered[4]->getToolCall()->getName());
+    }
+
+    public function testBagWithoutToolCallsLeftBehindStaysUntouched()
+    {
+        $toolCall = new ToolCall('id1', 'tool1');
+        $answered = new MessageBag(Message::ofUser('Hello'), new AssistantMessage($toolCall), Message::ofToolCall($toolCall, 'Done'), Message::ofUser('Thanks'));
+        $pending = new MessageBag(Message::ofUser('Hello'), new AssistantMessage($toolCall->suspend()));
+
+        $this->assertSame($answered, $answered->withAnsweredToolCalls());
+        $this->assertSame($pending, $pending->withAnsweredToolCalls());
+    }
+
+    /**
+     * @return iterable<string, array{ToolCall, string}>
+     */
+    public static function provideLeftBehindToolCalls(): iterable
+    {
+        $toolCall = new ToolCall('id1', 'tool1');
+
+        yield 'requested' => [$toolCall, 'The tool call was not answered.'];
+        yield 'suspended' => [$toolCall->suspend('Needs approval.'), 'The tool call was suspended and neither approved nor rejected.'];
+        yield 'approved' => [$toolCall->suspend()->approve(), 'The tool call was approved, but not executed.'];
+        yield 'started' => [$toolCall->suspend()->approve()->start(), 'The tool call was started, but its result is unknown.'];
+        yield 'rejected without reason' => [$toolCall->reject(), 'The tool call was rejected.'];
+        yield 'rejected' => [$toolCall->reject('Not allowed.'), 'Not allowed.'];
+        yield 'fulfilled' => [$toolCall->suspend()->fulfill('Reserved mooring B4.'), 'Reserved mooring B4.'];
+    }
+
+    #[DataProvider('provideLeftBehindToolCalls')]
+    public function testLeftBehindToolCallIsAnsweredByItsState(ToolCall $toolCall, string $answer)
+    {
+        $messages = (new MessageBag(Message::ofUser('Hello'), new AssistantMessage($toolCall), Message::ofUser('Never mind')))->withAnsweredToolCalls();
+
+        $this->assertInstanceOf(ToolCallMessage::class, $messages->getMessages()[2]);
+        $this->assertSame($answer, $messages->getMessages()[2]->asText());
+    }
+
+    public function testToolCallsWithoutIdAreAnsweredOneAtATime()
+    {
+        $clock = new ToolCall('', 'clock');
+        $delete = (new ToolCall('', 'delete'))->reject('Not allowed.');
+
+        $messages = (new MessageBag(Message::ofUser('Hello'), new AssistantMessage($clock, $delete), Message::ofToolCall($clock, '12:00'), Message::ofUser('Never mind')))->withAnsweredToolCalls();
+
+        $this->assertCount(5, $messages);
+        $this->assertInstanceOf(ToolCallMessage::class, $messages->getMessages()[3]);
+        $this->assertSame('Not allowed.', $messages->getMessages()[3]->asText());
     }
 
     private function createCustomUserMessage(): MessageInterface

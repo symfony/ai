@@ -17,6 +17,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
+use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\Update\Progress;
@@ -38,6 +39,8 @@ use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
@@ -121,6 +124,74 @@ class MultiAgentTest extends TestCase
         $result = $multiAgent->call($messages)->getResult();
 
         $this->assertSame($expectedResult, $result);
+    }
+
+    public function testSuspendedToolCallsOfTheSelectedAgentFailClearly()
+    {
+        $orchestratorResult = $this->createStub(ResultInterface::class);
+        $orchestratorResult->method('getContent')->willReturn(new Decision('technical', 'This is a technical question'));
+
+        $orchestrator = $this->createStub(AgentInterface::class);
+        $orchestrator->method('getName')->willReturn('orchestrator');
+        $orchestrator->method('call')->willReturn($this->execution($orchestratorResult));
+
+        $technicalAgent = $this->createStub(AgentInterface::class);
+        $technicalAgent->method('getName')->willReturn('technical');
+        $technicalAgent->method('call')->willReturn($this->execution(new ToolCallResult([(new ToolCall('id1', 'delete_file'))->suspend()])));
+
+        $multiAgent = new MultiAgent($orchestrator, [new Handoff($technicalAgent, ['technical'])], new MockAgent([], 'fallback'));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The multi agent "multi-agent" cannot suspend or resume the tool calls of "delete_file", call the agent that suspended them directly instead.');
+
+        $multiAgent->call(new MessageBag(Message::ofUser('Delete the logs')))->getResult();
+    }
+
+    /**
+     * @return iterable<string, array{ToolCall}>
+     */
+    public static function provideDecidedToolCalls(): iterable
+    {
+        $toolCall = new ToolCall('id1', 'delete_file');
+
+        yield 'suspended' => [$toolCall->suspend()];
+        yield 'approved' => [$toolCall->suspend()->approve()];
+        yield 'rejected' => [$toolCall->reject()];
+    }
+
+    #[DataProvider('provideDecidedToolCalls')]
+    public function testConversationWithDecidedToolCallsIsNotRoutedAgain(ToolCall $decided)
+    {
+        $orchestrator = $this->createMock(AgentInterface::class);
+        $orchestrator->expects($this->never())->method('call');
+
+        $multiAgent = new MultiAgent($orchestrator, [new Handoff(new MockAgent([], 'technical'), ['technical'])], new MockAgent([], 'fallback'));
+        $messages = new MessageBag(Message::ofUser('Delete the logs'), new AssistantMessage($decided));
+
+        $this->expectException(LogicException::class);
+
+        $multiAgent->call($messages)->getResult();
+    }
+
+    public function testRequestedToolCallsOfTheSelectedAgentPassThrough()
+    {
+        $orchestratorResult = $this->createStub(ResultInterface::class);
+        $orchestratorResult->method('getContent')->willReturn(new Decision('technical', 'This is a technical question'));
+
+        $orchestrator = $this->createStub(AgentInterface::class);
+        $orchestrator->method('getName')->willReturn('orchestrator');
+        $orchestrator->method('call')->willReturn($this->execution($orchestratorResult));
+
+        $technicalAgent = $this->createStub(AgentInterface::class);
+        $technicalAgent->method('getName')->willReturn('technical');
+        $technicalAgent->method('call')->willReturn($this->execution(new ToolCallResult([new ToolCall('id1', 'clock')])));
+
+        $multiAgent = new MultiAgent($orchestrator, [new Handoff($technicalAgent, ['technical'])], new MockAgent([], 'fallback'));
+        $execution = $multiAgent->call(new MessageBag(Message::ofUser('What time is it?'), new AssistantMessage(new ToolCall('id0', 'clock'))));
+
+        $this->assertInstanceOf(ToolCallResult::class, $execution->getResult());
+        $this->assertTrue($execution->isSuspended());
+        $this->assertSame('clock', $execution->getPendingToolCalls()[0]->getName());
     }
 
     public function testGetMessagesAppendsTheAnswerOfTheSelectedAgentToTheInput()

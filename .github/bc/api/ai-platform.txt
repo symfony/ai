@@ -310,6 +310,7 @@ Symfony\AI\Platform\Message\AssistantMessage::getThinking(): public function get
 Symfony\AI\Platform\Message\AssistantMessage::getToolCalls(): public function getToolCalls(): array
 Symfony\AI\Platform\Message\AssistantMessage::hasThinking(): public function hasThinking(): bool
 Symfony\AI\Platform\Message\AssistantMessage::hasToolCalls(): public function hasToolCalls(): bool
+Symfony\AI\Platform\Message\AssistantMessage::withToolCalls(): public function withToolCalls(Symfony\AI\Platform\Result\ToolCall ...$toolCalls): self
 Symfony\AI\Platform\Message\Content\Audio: final class extends Symfony\AI\Platform\Message\Content\File
 Symfony\AI\Platform\Message\Content\CodeExecution: final class implements Symfony\AI\Platform\Message\Content\ContentInterface
 Symfony\AI\Platform\Message\Content\CodeExecution::__construct(): public function __construct(bool $succeeded, null|string $output = null, null|string $id = null)
@@ -429,16 +430,20 @@ Symfony\AI\Platform\Message\MessageBag::getId(): public function getId(): Symfon
 Symfony\AI\Platform\Message\MessageBag::getIterator(): public function getIterator(): ArrayIterator
 Symfony\AI\Platform\Message\MessageBag::getMessages(): public function getMessages(): array
 Symfony\AI\Platform\Message\MessageBag::getSystemMessage(): public function getSystemMessage(string $separator = \PHP_EOL . \PHP_EOL): Symfony\AI\Platform\Message\SystemMessage|null
+Symfony\AI\Platform\Message\MessageBag::getToolCallRound(): public function getToolCallRound(): Symfony\AI\Platform\Message\ToolCallRound|null
+Symfony\AI\Platform\Message\MessageBag::getToolCalls(): public function getToolCalls(Symfony\AI\Platform\Message\ToolCallStatus ...$statuses): array
 Symfony\AI\Platform\Message\MessageBag::getUserMessage(): public function getUserMessage(): Symfony\AI\Platform\Message\UserMessage|null
 Symfony\AI\Platform\Message\MessageBag::isLastMessageFrom(): public function isLastMessageFrom(Symfony\AI\Platform\Message\Role $role): bool
 Symfony\AI\Platform\Message\MessageBag::latestAs(): public function latestAs(Symfony\AI\Platform\Message\Role $role): Symfony\AI\Platform\Message\MessageInterface
 Symfony\AI\Platform\Message\MessageBag::merge(): public function merge(self $messageBag): self
 Symfony\AI\Platform\Message\MessageBag::replace(): public function replace(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $uuid, Symfony\AI\Platform\Message\MessageInterface $newMessage): self
 Symfony\AI\Platform\Message\MessageBag::with(): public function with(Symfony\AI\Platform\Message\MessageInterface $message): self
+Symfony\AI\Platform\Message\MessageBag::withAnsweredToolCalls(): public function withAnsweredToolCalls(): self
 Symfony\AI\Platform\Message\MessageBag::withId(): public function withId(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): static
 Symfony\AI\Platform\Message\MessageBag::withoutSystemMessage(): public function withoutSystemMessage(): self
 Symfony\AI\Platform\Message\MessageBag::withoutToolMessages(): public function withoutToolMessages(): self
 Symfony\AI\Platform\Message\MessageBag::withSystemMessage(): public function withSystemMessage(Symfony\AI\Platform\Message\SystemMessage $message): self
+Symfony\AI\Platform\Message\MessageBag::withToolCall(): public function withToolCall(Symfony\AI\Platform\Result\ToolCall $toolCall): self
 Symfony\AI\Platform\Message\MessageInterface: interface
 Symfony\AI\Platform\Message\MessageInterface::getContent(): public function getContent(): Symfony\AI\Platform\Message\Template|array|null|string
 Symfony\AI\Platform\Message\MessageInterface::getId(): public function getId(): Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface
@@ -482,6 +487,17 @@ Symfony\AI\Platform\Message\ToolCallMessage::asText(): public function asText():
 Symfony\AI\Platform\Message\ToolCallMessage::getContent(): public function getContent(): array
 Symfony\AI\Platform\Message\ToolCallMessage::getRole(): public function getRole(): Symfony\AI\Platform\Message\Role
 Symfony\AI\Platform\Message\ToolCallMessage::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
+Symfony\AI\Platform\Message\ToolCallRound: final class
+Symfony\AI\Platform\Message\ToolCallRound::__construct(): public function __construct(Symfony\AI\Platform\Message\AssistantMessage $message, Symfony\AI\Platform\Message\ToolCallMessage ...$answers)
+Symfony\AI\Platform\Message\ToolCallRound::getAssistantMessage(): public function getAssistantMessage(): Symfony\AI\Platform\Message\AssistantMessage
+Symfony\AI\Platform\Message\ToolCallRound::getStatus(): public function getStatus(int $position): Symfony\AI\Platform\Message\ToolCallStatus
+Symfony\AI\Platform\Message\ToolCallRound::getToolCalls(): public function getToolCalls(Symfony\AI\Platform\Message\ToolCallStatus ...$statuses): array
+Symfony\AI\Platform\Message\ToolCallStatus: enum
+Symfony\AI\Platform\Message\ToolCallStatus::Answered: case
+Symfony\AI\Platform\Message\ToolCallStatus::AwaitingDecision: case
+Symfony\AI\Platform\Message\ToolCallStatus::Open: case
+Symfony\AI\Platform\Message\ToolCallStatus::Ready: case
+Symfony\AI\Platform\Message\ToolCallStatus::Unfinished: case
 Symfony\AI\Platform\Message\UserMessage: final class implements Symfony\AI\Platform\Message\MessageInterface uses Symfony\AI\Platform\Message\IdentifierAwareTrait, Symfony\AI\Platform\Metadata\MetadataAwareTrait
 Symfony\AI\Platform\Message\UserMessage::__construct(): public function __construct(Symfony\AI\Platform\Message\Content\ContentInterface ...$content)
 Symfony\AI\Platform\Message\UserMessage::asText(): public function asText(): null|string
@@ -855,14 +871,35 @@ Symfony\AI\Platform\Result\ThinkingResult::__construct(): public function __cons
 Symfony\AI\Platform\Result\ThinkingResult::getContent(): public function getContent(): null|string
 Symfony\AI\Platform\Result\ThinkingResult::getSignature(): public function getSignature(): null|string
 Symfony\AI\Platform\Result\ToolCall: final class implements Symfony\AI\Platform\Message\Content\ContentInterface
-Symfony\AI\Platform\Result\ToolCall::__construct(): public function __construct(string $id, string $name, array $arguments = [], null|string $signature = null)
+Symfony\AI\Platform\Result\ToolCall::__construct(): public function __construct(string $id, string $name, array $arguments = [], null|string $signature = null, Symfony\AI\Platform\Result\ToolCallState $state = \Symfony\AI\Platform\Result\ToolCallState::Requested, null|string $reason = null, null|string $content = null, array|null $requestedArguments = null, null|string $startToken = null)
+Symfony\AI\Platform\Result\ToolCall::approve(): public function approve(array|null $arguments = null): self
+Symfony\AI\Platform\Result\ToolCall::fulfill(): public function fulfill(string $content): self
 Symfony\AI\Platform\Result\ToolCall::getArguments(): public function getArguments(): array
+Symfony\AI\Platform\Result\ToolCall::getContent(): public function getContent(): null|string
 Symfony\AI\Platform\Result\ToolCall::getId(): public function getId(): string
 Symfony\AI\Platform\Result\ToolCall::getName(): public function getName(): string
+Symfony\AI\Platform\Result\ToolCall::getReason(): public function getReason(): null|string
+Symfony\AI\Platform\Result\ToolCall::getRequestedArguments(): public function getRequestedArguments(): array
 Symfony\AI\Platform\Result\ToolCall::getSignature(): public function getSignature(): null|string
+Symfony\AI\Platform\Result\ToolCall::getStartToken(): public function getStartToken(): null|string
+Symfony\AI\Platform\Result\ToolCall::getState(): public function getState(): Symfony\AI\Platform\Result\ToolCallState
+Symfony\AI\Platform\Result\ToolCall::isApproved(): public function isApproved(): bool
+Symfony\AI\Platform\Result\ToolCall::isFulfilled(): public function isFulfilled(): bool
+Symfony\AI\Platform\Result\ToolCall::isRejected(): public function isRejected(): bool
+Symfony\AI\Platform\Result\ToolCall::isStarted(): public function isStarted(): bool
+Symfony\AI\Platform\Result\ToolCall::isSuspended(): public function isSuspended(): bool
+Symfony\AI\Platform\Result\ToolCall::reject(): public function reject(null|string $reason = null): self
+Symfony\AI\Platform\Result\ToolCall::start(): public function start(): self
+Symfony\AI\Platform\Result\ToolCall::suspend(): public function suspend(null|string $reason = null): self
 Symfony\AI\Platform\Result\ToolCallResult: final class extends Symfony\AI\Platform\Result\BaseResult
 Symfony\AI\Platform\Result\ToolCallResult::__construct(): public function __construct(array $toolCalls)
 Symfony\AI\Platform\Result\ToolCallResult::getContent(): public function getContent(): array
+Symfony\AI\Platform\Result\ToolCallState: enum
+Symfony\AI\Platform\Result\ToolCallState::Approved: case
+Symfony\AI\Platform\Result\ToolCallState::Fulfilled: case
+Symfony\AI\Platform\Result\ToolCallState::Rejected: case
+Symfony\AI\Platform\Result\ToolCallState::Requested: case
+Symfony\AI\Platform\Result\ToolCallState::Suspended: case
 Symfony\AI\Platform\Result\VectorResult: final class extends Symfony\AI\Platform\Result\BaseResult
 Symfony\AI\Platform\Result\VectorResult::__construct(): public function __construct(array $vectors = [])
 Symfony\AI\Platform\Result\VectorResult::getContent(): public function getContent(): array

@@ -39,6 +39,8 @@ use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
+use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class SpeechAgentTest extends TestCase
@@ -200,6 +202,21 @@ final class SpeechAgentTest extends TestCase
         $result = $agent->call(new MessageBag(Message::ofUser('Say hello')))->getResult();
 
         $this->assertInstanceOf(TextResult::class, $result);
+    }
+
+    public function testSuspendedToolCallsAreNotSpoken()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->never())->method('invoke');
+
+        $innerAgent = $this->createStub(AgentInterface::class);
+        $innerAgent->method('call')->willReturn($this->execution(new ToolCallResult([(new ToolCall('id1', 'delete'))->suspend()])));
+
+        $execution = (new SpeechAgent($innerAgent, new SpeechConfiguration('tts-1'), $platform, $platform))->call(new MessageBag(Message::ofUser('Delete my notes')));
+
+        $this->assertInstanceOf(ToolCallResult::class, $execution->getResult());
+        $this->assertTrue($execution->isSuspended());
+        $this->assertSame('delete', $execution->getPendingToolCalls()[0]->getName());
     }
 
     public function testCallHandlesBothSttAndTts()

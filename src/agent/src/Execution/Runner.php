@@ -15,6 +15,7 @@ use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
@@ -26,6 +27,9 @@ use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\ToolCallMessage;
+use Symfony\AI\Platform\Message\ToolCallStatus;
+use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Metadata\Metadata;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlatformInterface;
@@ -65,25 +69,39 @@ final class Runner
         private readonly bool $includeSources = false,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
         private readonly ToolResultConverter $resultConverter = new ToolResultConverter(),
+        private readonly ?string $agentName = null,
     ) {
     }
 
     /**
-     * @param non-empty-string|Model            $model
-     * @param array<string, mixed>              $options
-     * @param (\Closure(MessageBag): void)|null $onToolRound receives the messages after each completed tool round
+     * @param non-empty-string|Model                $model
+     * @param array<string, mixed>                  $options
+     * @param (\Closure(MessageBag): void)|null     $onToolRound receives the messages after each completed tool round
+     * @param (\Closure(list<ToolCall>): void)|null $onStart     receives the approved tool calls once started, before they get executed
      *
      * @return \Generator<int, UpdateInterface, mixed, void>
      */
-    public function run(string|Model $model, MessageBag $messages, array $options, ?Cancellation $cancellation = null, ?\Closure $onToolRound = null): \Generator
+    public function run(string|Model $model, MessageBag $messages, array $options, ?Cancellation $cancellation = null, ?\Closure $onToolRound = null, ?\Closure $onStart = null): \Generator
     {
         [$options, $allowedTools] = $this->exposeTools($options);
 
-        $sources = new SourceCollection();
         $metadata = new Metadata();
-        $iterations = 0;
+        // rounds and sources of the current turn that an earlier, suspended execution already ran count as well
+        $iterations = $this->toolRoundsOfTurn($messages);
+        $sources = $this->includeSources ? $this->sourcesOfTurn($messages) : new SourceCollection();
+        $runner = new ToolCallRunner($this->toolExecutor, $this->resultConverter, $this->includeSources);
+        $suspended = false;
+        $assistantMessage = null;
 
-        while (true) {
+        // a listener can answer the resumed round, like any other round, instead of invoking the model again
+        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($runner, $messages, $allowedTools, $sources, $onToolRound, $onStart);
+        $answered = null !== $result;
+        if ([] !== $suspendedToolCalls) {
+            $result = yield from $this->suspend($suspendedToolCalls);
+            $suspended = true;
+        }
+
+        while (!$suspended && !$answered) {
             $deferredResult = $this->platform->invoke($model, $messages, $options);
             $cancellation?->activate($deferredResult->getRawResult());
 
@@ -127,24 +145,28 @@ final class Runner
 
             $toolCalls = array_values($toolCallResult->getContent());
             $this->denyRestrictedToolCalls($toolCalls, $allowedTools);
-            $toolResults = yield from $this->toolExecutor->execute($toolCalls);
 
-            $messages = $messages->with($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all()));
-            foreach ($toolResults as $i => $toolResult) {
-                // a tool returning nothing still has to answer its call
-                $messages = $messages->with(Message::ofToolCall($toolCalls[$i], $this->resultConverter->convert($toolResult) ?? ''));
+            $requested = new ToolCallsRequested($toolCalls, $this->definitions(), $messages, $this->agentName);
+            $this->eventDispatcher?->dispatch($requested);
+            $toolCalls = $requested->getToolCalls();
 
-                if (null !== $toolResult->getSources()) {
-                    $sources = $sources->merge($toolResult->getSources());
-                }
-            }
+            $messages = $messages->with($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all())->withToolCalls(...$toolCalls));
+            [$messages, $sources, $toolResults] = yield from $runner->run($messages, $sources, $toolCalls);
 
             if (null !== $onToolRound) {
                 $onToolRound($messages);
             }
 
-            $event = new ToolCallsExecuted($toolResults);
+            $suspendedToolCalls = array_values(array_filter($toolCalls, static fn (ToolCall $toolCall): bool => $toolCall->isSuspended()));
+            $event = new ToolCallsExecuted($toolResults, $suspendedToolCalls);
             $this->eventDispatcher?->dispatch($event);
+
+            if ([] !== $suspendedToolCalls) {
+                $result = yield from $this->suspend($suspendedToolCalls);
+                $suspended = true;
+
+                break;
+            }
 
             if ($event->hasResult()) {
                 $result = $event->getResult();
@@ -154,6 +176,8 @@ final class Runner
             }
         }
 
+        \assert($result instanceof ResultInterface);
+
         $roundMetadata = $result->getMetadata()->all();
         if ($this->includeSources) {
             $roundMetadata['sources'] = $sources;
@@ -161,6 +185,10 @@ final class Runner
         $answer = fn (?ResultInterface $replacement = null): MessageBag => $messages->with(null === $replacement
             ? $this->toAssistantMessage($result, $assistantMessage, $roundMetadata)
             : $this->toAssistantMessage($replacement, null, $roundMetadata));
+
+        if ($suspended) {
+            $answer = static fn (?ResultInterface $replacement = null): MessageBag => $messages;
+        }
 
         // Merged in order, so mergeable values like the token usage add up and the final result's own values win
         $metadata->merge($result->getMetadata());
@@ -171,6 +199,121 @@ final class Runner
         }
 
         yield new ResultUpdate($result, $answer);
+    }
+
+    /**
+     * Continues the tool calls a suspended execution left at the end of the conversation: starts and executes the
+     * approved ones and answers the rejected and fulfilled ones.
+     *
+     * A started call without an answer may or may not have run before, so it waits like a suspended one, to be
+     * rejected or fulfilled.
+     *
+     * @param list<string>|null                     $allowedTools
+     * @param (\Closure(MessageBag): void)|null     $onToolRound
+     * @param (\Closure(list<ToolCall>): void)|null $onStart
+     *
+     * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolCall>, ResultInterface|null}> with the tool calls that stay suspended and the result a listener set
+     */
+    private function resume(ToolCallRunner $runner, MessageBag $messages, ?array $allowedTools, SourceCollection $sources, ?\Closure $onToolRound, ?\Closure $onStart): \Generator
+    {
+        $waiting = $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished);
+        $decided = $messages->getToolCalls(ToolCallStatus::Ready);
+        $approved = array_values(array_filter($decided, static fn (ToolCall $toolCall): bool => $toolCall->isApproved()));
+
+        if ([] === $decided) {
+            return [$messages, $sources, $waiting, null];
+        }
+
+        $this->denyRestrictedToolCalls($approved, $allowedTools);
+
+        if ([] !== $approved) {
+            $started = [];
+            foreach ($decided as $i => $toolCall) {
+                if (\in_array($toolCall, $approved, true)) {
+                    $decided[$i] = $started[] = $toolCall->start();
+                    $messages = $messages->withToolCall($decided[$i]);
+                }
+            }
+
+            if (null !== $onStart) {
+                $onStart($started);
+            }
+        }
+
+        [$messages, $sources, $toolResults] = yield from $runner->run($messages, $sources, $decided);
+
+        if (null !== $onToolRound) {
+            $onToolRound($messages);
+        }
+
+        $event = new ToolCallsExecuted($toolResults, $waiting);
+        $this->eventDispatcher?->dispatch($event);
+
+        return [$messages, $sources, $waiting, $event->hasResult() ? $event->getResult() : null];
+    }
+
+    /**
+     * The suspended tool calls are the result, the assistant message asking for them is already part of the messages.
+     *
+     * @param non-empty-list<ToolCall> $toolCalls
+     *
+     * @return \Generator<int, UpdateInterface, mixed, ToolCallResult>
+     */
+    private function suspend(array $toolCalls): \Generator
+    {
+        yield new Progress(Progress::STAGE_SUSPENSION, 'Waiting for the suspended tool calls to be approved, rejected or fulfilled.', $toolCalls);
+
+        return new ToolCallResult($toolCalls);
+    }
+
+    private function toolRoundsOfTurn(MessageBag $messages): int
+    {
+        $rounds = 0;
+        foreach (array_reverse($messages->getMessages()) as $message) {
+            if ($message instanceof UserMessage) {
+                break;
+            }
+
+            if ($message instanceof AssistantMessage && $message->hasToolCalls()) {
+                ++$rounds;
+            }
+        }
+
+        return $rounds;
+    }
+
+    private function sourcesOfTurn(MessageBag $messages): SourceCollection
+    {
+        $sources = new SourceCollection();
+        foreach (array_reverse($messages->getMessages()) as $message) {
+            if ($message instanceof UserMessage) {
+                break;
+            }
+
+            $answerSources = $message instanceof ToolCallMessage ? $message->getMetadata()->get('sources') : null;
+            if ($answerSources instanceof SourceCollection) {
+                $sources = $answerSources->merge($sources);
+            }
+        }
+
+        return $sources;
+    }
+
+    /**
+     * @return array<string, Tool> keyed by tool name
+     */
+    private function definitions(): array
+    {
+        if (!$this->toolbox instanceof ToolboxInterface) {
+            return [];
+        }
+
+        $definitions = [];
+        foreach ($this->toolbox->getTools() as $tool) {
+            $definitions[$tool->getName()] = $tool;
+        }
+
+        return $definitions;
     }
 
     /**

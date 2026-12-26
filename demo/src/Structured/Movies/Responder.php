@@ -19,6 +19,8 @@ use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\Role;
+use Symfony\AI\Platform\Message\ToolCallMessage;
+use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Result\Stream\Delta\CommentaryDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\CommentaryStart;
 use Symfony\AI\Platform\Result\Stream\Delta\PartialObjectDelta;
@@ -27,9 +29,10 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Answers with the commentary, the tool calls and the partially streamed {@see MovieAnswer}.
+ * Answers with the commentary, the tool calls and the partially streamed {@see MovieAnswer}, or waits for the user to
+ * approve the movies the agent adds to the {@see Watchlist}.
  *
- * @phpstan-type Step array{type: 'commentary', text: string}|array{type: 'tool', name: string, arguments: array<string, mixed>}
+ * @phpstan-type Step array{type: 'commentary', text: string}|array{type: 'tool', name: string, arguments: array<string, mixed>, rejected?: true}
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
@@ -40,13 +43,21 @@ final class Responder implements ResponderInterface
         #[Autowire(service: 'ai.agent.movies')]
         private readonly AgentInterface $agent,
         private readonly Suggestions $suggestions,
+        private readonly Watchlist $watchlist,
     ) {
     }
 
     public function respond(Turn $turn): MessageBag
     {
+        $this->watchlist->open($turn->messages->getId());
+
         /** @var list<Step> $steps */
         $steps = [];
+
+        // resumes after the user decided on the tool calls, with the steps before them
+        if ([] !== $turn->messages->getToolCalls(ToolCallStatus::Ready, ToolCallStatus::Unfinished)) {
+            $steps = $turn->messages->latestAs(Role::Assistant)->getMetadata()->get('steps', []);
+        }
 
         $execution = $this->agent->call($turn->messages, ['stream' => true, 'response_format' => MovieAnswer::class]);
 
@@ -59,18 +70,27 @@ final class Responder implements ResponderInterface
 
             if ($payload instanceof CommentaryStart) {
                 $steps[] = ['type' => 'commentary', 'text' => ''];
-                $turn->publish('step_added', ['step' => array_last($steps)]);
+                $turn->publish('step_added', ['step' => array_last($steps), 'index' => array_key_last($steps)]);
             }
 
             $last = array_key_last($steps);
             if ($payload instanceof CommentaryDelta && null !== $last && 'commentary' === $steps[$last]['type']) {
                 $steps[$last]['text'] .= $payload->getCommentary();
-                $turn->publish('step_updated', ['step' => $steps[$last]]);
+                $turn->publish('step_updated', ['step' => $steps[$last], 'index' => $last]);
             }
 
-            if ($payload instanceof ToolCall) {
-                $steps[] = ['type' => 'tool', 'name' => $payload->getName(), 'arguments' => $payload->getArguments()];
-                $turn->publish('step_added', ['step' => array_last($steps)]);
+            // an executed call starts as a step, a rejected one only shows up with its answer
+            $rejected = $payload instanceof ToolCallMessage && $payload->getToolCall()->isRejected() ? $payload->getToolCall() : null;
+            if ($payload instanceof ToolCall || null !== $rejected) {
+                $toolCall = $rejected ?? $payload;
+
+                $step = ['type' => 'tool', 'name' => $toolCall->getName(), 'arguments' => $toolCall->getArguments()];
+                if (null !== $rejected) {
+                    $step['rejected'] = true;
+                }
+
+                $steps[] = $step;
+                $turn->publish('step_added', ['step' => $step, 'index' => array_key_last($steps)]);
             }
 
             if ($payload instanceof PartialObjectDelta) {
@@ -82,6 +102,17 @@ final class Responder implements ResponderInterface
                     'suggestions' => $this->suggestions->resolve($partial->movies),
                 ]);
             }
+        }
+
+        if ($execution->isSuspended()) {
+            $messages = $execution->getMessages();
+            $messages->latestAs(Role::Assistant)->getMetadata()->add('steps', $steps);
+
+            return $messages;
+        }
+
+        if ([] !== array_filter($steps, static fn (array $step): bool => 'tool' === $step['type'] && 'add_to_watchlist' === $step['name'] && !isset($step['rejected']))) {
+            $turn->publish('watchlist_updated', ['movies' => $this->watchlist->getMovies($turn->messages->getId())]);
         }
 
         $result = $execution->asObject(MovieAnswer::class);

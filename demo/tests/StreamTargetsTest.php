@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Message\Message;
+use Symfony\AI\Platform\Result\ToolCall;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
@@ -41,6 +42,7 @@ final class StreamTargetsTest extends TestCase
         $twig->addFunction(new TwigFunction('path', static fn (string $name, array $parameters = []): string => '/'.$name));
         $twig->addFilter(new TwigFilter('markdown_to_html', static fn (string $markdown): string => $markdown));
         $twig->addFunction(new TwigFunction('movie_suggestions', static fn (iterable $suggestions): array => []));
+        $twig->addFunction(new TwigFunction('movie', static fn (int|string $id): ?object => null));
 
         $page = $twig->createTemplate(\sprintf("{%% import '%s' as bot %%}{{ bot.%s(conversation) }}", $template, $placeholder));
         $current = $page->render(['conversation' => 'current']);
@@ -71,11 +73,12 @@ final class StreamTargetsTest extends TestCase
         $question = Message::ofUser('Hello');
 
         yield 'Movies' => ['movies/_reply.html.twig', 'answering', [
-            ['step_added', ['step' => $commentary]],
-            ['step_added', ['step' => ['type' => 'tool', 'name' => 'movie_search', 'arguments' => ['query' => 'dreams']]]],
-            ['step_updated', ['step' => $commentary]],
+            ['step_added', ['step' => $commentary, 'index' => 0]],
+            ['step_added', ['step' => ['type' => 'tool', 'name' => 'movie_search', 'arguments' => ['query' => 'dreams']], 'index' => 1]],
+            ['step_updated', ['step' => $commentary, 'index' => 0]],
             ['answer_updated', ['answer' => 'Do', 'suggestions' => []]],
-            ['finished', ['message' => $message, 'question' => $question]],
+            ['finished', ['message' => $message, 'question' => $question, 'waiting' => []]],
+            ['finished', ['message' => Message::ofAssistant($suspended = (new ToolCall('call_1', 'add_to_watchlist', ['id' => 1]))->suspend()), 'question' => $question, 'waiting' => [$suspended]]],
         ]];
 
         yield 'Knowledge' => ['knowledge/_reply.html.twig', 'researching', [
@@ -83,22 +86,22 @@ final class StreamTargetsTest extends TestCase
             ['step_added', ['step' => ['type' => 'tool', 'text' => 'Searching', 'source' => 'youtube'], 'index' => 1]],
             ['step_updated', ['step' => $commentary, 'index' => 0]],
             ['answer_updated', ['answer' => 'Do']],
-            ['finished', ['message' => $message, 'question' => $question]],
+            ['finished', ['message' => $message, 'question' => $question, 'waiting' => []]],
         ]];
 
         yield 'MCP' => ['mcp/_reply.html.twig', 'answering', [
             ['tool_called', ['tool' => 'weather_get_weather']],
             ['answer_updated', ['answer' => 'Do']],
-            ['finished', ['message' => $message, 'question' => $question]],
+            ['finished', ['message' => $message, 'question' => $question, 'waiting' => []]],
         ]];
 
         yield 'Speech' => ['speech/_reply.html.twig', 'answering', [
             ['status_updated', ['status' => 'Answering']],
-            ['finished', ['message' => $message, 'question' => $question]],
+            ['finished', ['message' => $message, 'question' => $question, 'waiting' => []]],
         ]];
 
         yield 'Image editing' => ['image_edit/_reply.html.twig', 'editing', [
-            ['finished', ['message' => $message, 'question' => $question]],
+            ['finished', ['message' => $message, 'question' => $question, 'waiting' => []]],
         ]];
     }
 }
