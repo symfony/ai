@@ -3,6 +3,8 @@ Symfony\AI\Platform\Bridge\Ollama\Contract\MessageBagNormalizer: final class ext
 Symfony\AI\Platform\Bridge\Ollama\Contract\MessageBagNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
 Symfony\AI\Platform\Bridge\Ollama\Contract\OllamaContract: final class extends Symfony\AI\Platform\Contract
 Symfony\AI\Platform\Bridge\Ollama\Contract\OllamaContract::create(): public static function create(array $normalizers = []): Symfony\AI\Platform\Contract
+Symfony\AI\Platform\Bridge\Ollama\Contract\ToolCallMessageNormalizer: final class extends Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer
+Symfony\AI\Platform\Bridge\Ollama\Contract\ToolCallMessageNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
 Symfony\AI\Platform\Bridge\Ollama\Contract\ToolCallNormalizer: final class extends Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer
 Symfony\AI\Platform\Bridge\Ollama\Contract\ToolCallNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
 Symfony\AI\Platform\Bridge\Ollama\Contract\UserMessageNormalizer: final class extends Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer

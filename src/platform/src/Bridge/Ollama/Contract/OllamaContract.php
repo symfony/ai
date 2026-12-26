@@ -28,6 +28,7 @@ final class OllamaContract extends Contract
     {
         return parent::create([
             new MessageBagNormalizer(),
+            new ToolCallMessageNormalizer(),
             new ToolCallNormalizer(),
             new UserMessageNormalizer(),
             new InputNormalizer(),

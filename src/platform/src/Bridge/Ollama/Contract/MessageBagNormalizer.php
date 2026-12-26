@@ -24,7 +24,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 
 /**
- * The bridge sends no tool call ids, so Ollama links the answers to their calls by order, but a resumed round stores the later answers last.
+ * Some models in Ollama link answers to their calls by order only, but a resumed round stores the later answers last.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */

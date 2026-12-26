@@ -45,7 +45,7 @@ final class ToolCallNormalizerTest extends TestCase
     }
 
     /**
-     * @param array{type: 'function', function: array{name: string, arguments: mixed}} $expectedOutput
+     * @param array{id: string, type: 'function', function: array{name: string, arguments: mixed}} $expectedOutput
      */
     #[DataProvider('normalizeDataProvider')]
     public function testNormalize(ToolCall $toolCall, array $expectedOutput)
@@ -56,13 +56,14 @@ final class ToolCallNormalizerTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{ToolCall, array{type: 'function', function: array{name: string, arguments: mixed}}}>
+     * @return iterable<string, array{ToolCall, array{id: string, type: 'function', function: array{name: string, arguments: mixed}}}>
      */
     public static function normalizeDataProvider(): iterable
     {
         yield 'tool call with arguments' => [
             new ToolCall('id1', 'function1', ['param' => 'value']),
             [
+                'id' => 'id1',
                 'type' => 'function',
                 'function' => [
                     'name' => 'function1',
@@ -74,6 +75,7 @@ final class ToolCallNormalizerTest extends TestCase
         yield 'tool call with empty arguments' => [
             new ToolCall('id1', 'function1', []),
             [
+                'id' => 'id1',
                 'type' => 'function',
                 'function' => [
                     'name' => 'function1',
