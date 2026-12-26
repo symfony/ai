@@ -43,7 +43,7 @@ final class ToolCallRunner
     }
 
     /**
-     * @param list<ToolCall> $toolCalls
+     * @param array<int, ToolCall> $toolCalls keyed by their position in the assistant message
      *
      * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolResult>}> with the answers appended
      */
@@ -54,7 +54,7 @@ final class ToolCallRunner
 
         // answered in the order the model requested them
         $answered = [];
-        foreach ($toolCalls as $toolCall) {
+        foreach ($toolCalls as $position => $toolCall) {
             $toolResult = match ($toolCall->getState()) {
                 ToolCallState::Rejected => new ToolResult($toolCall, $toolCall->getReason() ?? 'The tool call was rejected.'),
                 ToolCallState::Fulfilled => new ToolResult($toolCall, $toolCall->getContent()),
@@ -62,14 +62,14 @@ final class ToolCallRunner
             };
 
             if (null !== $toolResult) {
-                $answered[] = $toolResult;
+                $answered[$position] = $toolResult;
             }
         }
 
-        $converted = $this->convert($answered);
-        foreach ($answered as $toolResult) {
+        $converted = $this->convert(array_values($answered));
+        foreach ($answered as $position => $toolResult) {
             $toolCall = $toolResult->getToolCall();
-            $answer = Message::ofToolCall($toolCall, $converted->getContent($toolResult));
+            $answer = Message::ofToolCall($toolCall, $converted->getContent($toolResult))->withPosition($position);
 
             if (null !== $toolResult->getSources()) {
                 $sources = $sources->merge($toolResult->getSources());

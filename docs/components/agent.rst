@@ -1211,7 +1211,9 @@ only the calls with these statuses:
 ``Unfinished``
     The call was started, but its answer is missing, see `Handling Interrupted Tool Calls`_.
 ``Answered``
-    A tool call message answers the call.
+    A tool call message answers the call. The agent links each answer to the position of its call, so providers that
+    reuse ids, like Ollama, or send none, like Gemini before 3.0, get every call answered once. An answer without a
+    position, for example from an older stored conversation, belongs to the first unanswered call with its id.
 
 ``getToolCallRound()`` returns the round itself, with the status of each call. Look up the call among the calls
 awaiting a decision. A suspended call that got answered when the user moved on keeps its state, and the message store

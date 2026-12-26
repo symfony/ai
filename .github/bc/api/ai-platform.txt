@@ -485,8 +485,10 @@ Symfony\AI\Platform\Message\ToolCallMessage: final class implements Symfony\AI\P
 Symfony\AI\Platform\Message\ToolCallMessage::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Platform\Message\Content\ContentInterface ...$content)
 Symfony\AI\Platform\Message\ToolCallMessage::asText(): public function asText(): null|string
 Symfony\AI\Platform\Message\ToolCallMessage::getContent(): public function getContent(): array
+Symfony\AI\Platform\Message\ToolCallMessage::getPosition(): public function getPosition(): int|null
 Symfony\AI\Platform\Message\ToolCallMessage::getRole(): public function getRole(): Symfony\AI\Platform\Message\Role
 Symfony\AI\Platform\Message\ToolCallMessage::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
+Symfony\AI\Platform\Message\ToolCallMessage::withPosition(): public function withPosition(int $position): self
 Symfony\AI\Platform\Message\ToolCallRound: final class
 Symfony\AI\Platform\Message\ToolCallRound::__construct(): public function __construct(Symfony\AI\Platform\Message\AssistantMessage $message, Symfony\AI\Platform\Message\ToolCallMessage ...$answers)
 Symfony\AI\Platform\Message\ToolCallRound::getAssistantMessage(): public function getAssistantMessage(): Symfony\AI\Platform\Message\AssistantMessage

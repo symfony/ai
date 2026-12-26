@@ -1360,14 +1360,15 @@ final class RunnerTest extends TestCase
         $toolbox = $this->createStub(ToolboxInterface::class);
         $toolbox->method('getTools')->willReturn([]);
         $toolbox->method('execute')->willReturnCallback(function (ToolCall $toolCall) use (&$startedCalls): ToolResult {
-            $this->assertCount(1, $startedCalls);
-            $this->assertSame($startedCalls[0]->getStartToken(), $toolCall->getStartToken());
+            $this->assertCount(2, $startedCalls);
+            $this->assertFalse($startedCalls[0]->isStarted());
+            $this->assertSame($startedCalls[1]->getStartToken(), $toolCall->getStartToken());
 
             return new ToolResult($toolCall, 'Deleted');
         });
 
-        $onStart = static function (array $toolCalls) use (&$startedCalls): void {
-            $startedCalls = $toolCalls;
+        $onStart = static function (AssistantMessage $message) use (&$startedCalls): void {
+            $startedCalls = $message->getToolCalls();
         };
 
         $messages = $this->decided((new ToolCall('id2', 'tool2'))->suspend()->approve());
@@ -1379,6 +1380,50 @@ final class RunnerTest extends TestCase
         $roundMessage = $resultUpdate->getMessages()?->getMessages()[1];
         $this->assertInstanceOf(AssistantMessage::class, $roundMessage);
         $this->assertTrue($roundMessage->getToolCalls()[1]->isStarted());
+    }
+
+    public function testApprovedToolCallBeforeAnAnsweredOneWithTheSameIdIsExecuted()
+    {
+        $delete = (new ToolCall('x', 'delete'))->suspend()->approve();
+        $clock = new ToolCall('x', 'clock');
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->expects($this->once())->method('execute')->willReturnCallback(function (ToolCall $toolCall): ToolResult {
+            $this->assertSame('delete', $toolCall->getName());
+
+            return new ToolResult($toolCall, 'Deleted');
+        });
+
+        $messages = new MessageBag(
+            Message::ofUser('What time is it? And delete notes.txt'),
+            new AssistantMessage($delete, $clock),
+            Message::ofToolCall($clock, '12:00')->withPosition(1),
+        );
+        $this->drive($this->createRunner($this->platform(new TextResult('Done')), $toolbox), $messages);
+
+        $answers = \array_slice($this->lastInvokedMessages()->getMessages(), 2);
+        $this->assertSame(['clock 1: 12:00', 'delete 0: Deleted'], array_map(static function (MessageInterface $answer): string {
+            \assert($answer instanceof ToolCallMessage);
+
+            return $answer->getToolCall()->getName().' '.$answer->getPosition().': '.$answer->asText();
+        }, $answers));
+    }
+
+    public function testAnswersOfAModelRoundCarryThePositionOfTheirToolCall()
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, $toolCall->getName()));
+
+        $platform = $this->platform(new ToolCallResult([new ToolCall('0', 'clock'), new ToolCall('0', 'weather')]), new TextResult('Done'));
+        $this->drive($this->createRunner($platform, $toolbox), new MessageBag(Message::ofUser('Hello')));
+
+        $answers = \array_slice($this->lastInvokedMessages()->getMessages(), 2);
+        $this->assertSame([0, 1], array_map(static function (MessageInterface $answer): ?int {
+            \assert($answer instanceof ToolCallMessage);
+
+            return $answer->getPosition();
+        }, $answers));
     }
 
     public function testStartedToolCallWithoutAnswerIsNotExecutedAgainAndWaits()

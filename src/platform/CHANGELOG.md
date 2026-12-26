@@ -17,6 +17,7 @@ CHANGELOG
  * Add `Result\ToolCallState` and the state of a `Result\ToolCall`, with `suspend()`, `approve()`, `reject()` and `fulfill()` returning a copy in the new state, kept by `Serializer\MessageNormalizer`; a tool call without an id cannot be suspended
  * Add `ToolCall::getRequestedArguments()`, keeping the arguments of the model when `approve()` replaces them
  * Add `ToolCall::start()`, `isStarted()` and `getStartToken()`, marking an approved tool call before it gets executed; a started call can only be rejected or fulfilled
+ * Add `ToolCallMessage::getPosition()` and `withPosition()`, linking an answer to the position of its tool call in the assistant message, kept by `Serializer\MessageNormalizer`; `Message\ToolCallRound` pairs an answer with a position by it instead of the id
  * Add `Message\ToolCallRound` and `Message\ToolCallStatus`, telling where each tool call of an assistant message stands with its answers, and `MessageBag::getToolCallRound()` and `getToolCalls()` to find the tool calls a stored conversation waits for
  * Add `MessageBag::withToolCall()`, replacing a tool call by its id, and `AssistantMessage::withToolCalls()`, replacing the tool calls by their position
  * Add `MessageBag::withAnsweredToolCalls()` answering tool calls a later message left behind with a text telling their state

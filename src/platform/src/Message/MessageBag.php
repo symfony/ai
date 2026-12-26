@@ -188,8 +188,10 @@ class MessageBag implements \Countable, \IteratorAggregate
 
             if (null !== $assistantMessage) {
                 $round = new ToolCallRound($assistantMessage, ...$answers);
-                foreach ($round->getToolCalls(ToolCallStatus::Open, ToolCallStatus::AwaitingDecision, ToolCallStatus::Ready, ToolCallStatus::Unfinished) as $toolCall) {
-                    $messages[] = Message::ofToolCall($toolCall, self::leftBehindAnswer($toolCall));
+                foreach (array_values($assistantMessage->getToolCalls()) as $position => $toolCall) {
+                    if (ToolCallStatus::Answered !== $round->getStatus($position)) {
+                        $messages[] = Message::ofToolCall($toolCall, self::leftBehindAnswer($toolCall))->withPosition($position);
+                    }
                 }
             }
 

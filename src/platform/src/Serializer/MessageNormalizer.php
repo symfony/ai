@@ -65,6 +65,7 @@ use Symfony\Component\Uid\Uuid;
  *     content: string,
  *     parts: list<NormalizedPart>,
  *     toolCall: array<string, mixed>|null,
+ *     position?: int|null,
  *     metadata: array<string, mixed>,
  *     addedAt: int,
  *     ...<string, mixed>
@@ -123,6 +124,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
             'content' => $content,
             'parts' => $parts,
             'toolCall' => $data instanceof ToolCallMessage ? $this->normalizePart($data->getToolCall()) : null,
+            ...($data instanceof ToolCallMessage ? ['position' => $data->getPosition()] : []),
             'metadata' => \in_array('metadata', $ignored, true) ? [] : $this->metadataNormalizer->normalize($data->getMetadata()->all(), $format, $context),
             'addedAt' => $data->getId()->getDateTime()->getTimestamp(),
         ], array_flip($ignored));
@@ -277,7 +279,9 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
     private function denormalizeToolCallMessage(array $data, array $parts): ToolCallMessage
     {
         if (isset($data['toolCall'])) {
-            return new ToolCallMessage($this->denormalizeToolCall($data['toolCall']), ...$parts);
+            $message = new ToolCallMessage($this->denormalizeToolCall($data['toolCall']), ...$parts);
+
+            return isset($data['position']) ? $message->withPosition($data['position']) : $message;
         }
 
         return new ToolCallMessage(

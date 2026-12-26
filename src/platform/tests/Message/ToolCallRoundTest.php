@@ -79,6 +79,37 @@ final class ToolCallRoundTest extends TestCase
         $this->assertSame(ToolCallStatus::Ready, $round->getStatus(1));
     }
 
+    public function testAnswerWithPositionAnswersTheToolCallAtThatPosition()
+    {
+        $delete = (new ToolCall('x', 'delete'))->suspend()->approve();
+        $clock = new ToolCall('x', 'clock');
+
+        $round = new ToolCallRound(new AssistantMessage($delete, $clock), Message::ofToolCall($clock, '12:00')->withPosition(1));
+
+        $this->assertSame(ToolCallStatus::Ready, $round->getStatus(0));
+        $this->assertSame(ToolCallStatus::Answered, $round->getStatus(1));
+    }
+
+    public function testAnswerWithPositionOfAnotherIdIsPairedByItsId()
+    {
+        $weather = new ToolCall('id1', 'weather');
+        $clock = new ToolCall('id2', 'clock');
+
+        $round = new ToolCallRound(new AssistantMessage($weather, $clock), Message::ofToolCall($clock, '12:00')->withPosition(0));
+
+        $this->assertSame(ToolCallStatus::Open, $round->getStatus(0));
+        $this->assertSame(ToolCallStatus::Answered, $round->getStatus(1));
+    }
+
+    public function testAnswerWithUnknownPositionIsPairedByItsId()
+    {
+        $clock = new ToolCall('id1', 'clock');
+
+        $round = new ToolCallRound(new AssistantMessage($clock), Message::ofToolCall($clock, '12:00')->withPosition(3));
+
+        $this->assertSame(ToolCallStatus::Answered, $round->getStatus(0));
+    }
+
     public function testAnswerOfAnotherToolCallIsIgnored()
     {
         $round = new ToolCallRound(new AssistantMessage(new ToolCall('id1', 'tool1')), Message::ofToolCall(new ToolCall('id2', 'tool2'), 'Done.'));

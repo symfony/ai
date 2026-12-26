@@ -18,7 +18,8 @@ use Symfony\AI\Platform\Result\ToolCallState;
 /**
  * The tool calls of an assistant message, each with its status from the tool call messages answering them.
  *
- * An answer belongs to the first unanswered tool call with its id, so a reused id answers one call at a time.
+ * An answer with a position belongs to the tool call at that position, if the ids match. Any other answer belongs to
+ * the first unanswered tool call with its id, so a reused id answers one call at a time.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
@@ -33,9 +34,21 @@ final class ToolCallRound
         private readonly AssistantMessage $message,
         ToolCallMessage ...$answers,
     ) {
+        $toolCalls = array_values($message->getToolCalls());
         $answered = [];
+        $unlinked = [];
         foreach ($answers as $answer) {
-            foreach ($message->getToolCalls() as $position => $toolCall) {
+            $position = $answer->getPosition();
+            $toolCall = null !== $position ? $toolCalls[$position] ?? null : null;
+            if (null !== $toolCall && !isset($answered[$position]) && $toolCall->getId() === $answer->getToolCall()->getId()) {
+                $answered[$position] = true;
+            } else {
+                $unlinked[] = $answer;
+            }
+        }
+
+        foreach ($unlinked as $answer) {
+            foreach ($toolCalls as $position => $toolCall) {
                 if (!isset($answered[$position]) && $toolCall->getId() === $answer->getToolCall()->getId()) {
                     $answered[$position] = true;
 

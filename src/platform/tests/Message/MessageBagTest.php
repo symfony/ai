@@ -718,6 +718,7 @@ final class MessageBagTest extends TestCase
         $this->assertCount(6, $answered);
         $this->assertInstanceOf(ToolCallMessage::class, $answered[4]);
         $this->assertSame('delete', $answered[4]->getToolCall()->getName());
+        $this->assertSame(0, $answered[4]->getPosition());
     }
 
     public function testBagWithoutToolCallsLeftBehindStaysUntouched()

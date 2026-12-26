@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Tests\Message;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\ToolCallMessage;
@@ -33,6 +34,28 @@ final class ToolCallMessageTest extends TestCase
         $this->assertSame($toolCall, $obj->getToolCall());
         $this->assertEquals([new Text('bar')], $obj->getContent());
         $this->assertSame('bar', $obj->asText());
+    }
+
+    public function testPositionIsSetOnACopyWithTheSameIdAndMetadata()
+    {
+        $message = new ToolCallMessage(new ToolCall('id1', 'clock'), new Text('12:00'));
+        $message->getMetadata()->add('sources', ['clock']);
+
+        $positioned = $message->withPosition(2);
+
+        $this->assertNull($message->getPosition());
+        $this->assertSame(2, $positioned->getPosition());
+        $this->assertTrue($message->getId()->equals($positioned->getId()));
+        $this->assertSame(['sources' => ['clock']], $positioned->getMetadata()->all());
+        $this->assertSame('12:00', $positioned->asText());
+    }
+
+    public function testNegativePositionIsRejected()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The position of a tool call cannot be negative, -1 given.');
+
+        (new ToolCallMessage(new ToolCall('id1', 'clock')))->withPosition(-1);
     }
 
     public function testTextOnlyContentFlattensToText()

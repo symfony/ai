@@ -74,10 +74,10 @@ final class Runner
     }
 
     /**
-     * @param non-empty-string|Model                $model
-     * @param array<string, mixed>                  $options
-     * @param (\Closure(MessageBag): void)|null     $onToolRound receives the messages after each completed tool round
-     * @param (\Closure(list<ToolCall>): void)|null $onStart     receives the approved tool calls once started, before they get executed
+     * @param non-empty-string|Model                  $model
+     * @param array<string, mixed>                    $options
+     * @param (\Closure(MessageBag): void)|null       $onToolRound receives the messages after each completed tool round
+     * @param (\Closure(AssistantMessage): void)|null $onStart     receives the assistant message with the approved tool calls started, before they get executed
      *
      * @return \Generator<int, UpdateInterface, mixed, void>
      */
@@ -208,16 +208,22 @@ final class Runner
      * A started call without an answer may or may not have run before, so it waits like a suspended one, to be
      * rejected or fulfilled.
      *
-     * @param list<string>|null                     $allowedTools
-     * @param (\Closure(MessageBag): void)|null     $onToolRound
-     * @param (\Closure(list<ToolCall>): void)|null $onStart
+     * @param list<string>|null                       $allowedTools
+     * @param (\Closure(MessageBag): void)|null       $onToolRound
+     * @param (\Closure(AssistantMessage): void)|null $onStart
      *
      * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolCall>, ResultInterface|null}> with the tool calls that stay suspended and the result a listener set
      */
     private function resume(ToolCallRunner $runner, MessageBag $messages, ?array $allowedTools, SourceCollection $sources, ?\Closure $onToolRound, ?\Closure $onStart): \Generator
     {
-        $waiting = $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished);
-        $decided = $messages->getToolCalls(ToolCallStatus::Ready);
+        $round = $messages->getToolCallRound();
+        if (null === $round) {
+            return [$messages, $sources, [], null];
+        }
+
+        $waiting = $round->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished);
+        $toolCalls = array_values($round->getAssistantMessage()->getToolCalls());
+        $decided = array_filter($toolCalls, static fn (int $position): bool => ToolCallStatus::Ready === $round->getStatus($position), \ARRAY_FILTER_USE_KEY);
         $approved = array_values(array_filter($decided, static fn (ToolCall $toolCall): bool => $toolCall->isApproved()));
 
         if ([] === $decided) {
@@ -227,16 +233,17 @@ final class Runner
         $this->denyRestrictedToolCalls($approved, $allowedTools);
 
         if ([] !== $approved) {
-            $started = [];
-            foreach ($decided as $i => $toolCall) {
-                if (\in_array($toolCall, $approved, true)) {
-                    $decided[$i] = $started[] = $toolCall->start();
-                    $messages = $messages->withToolCall($decided[$i]);
+            foreach ($decided as $position => $toolCall) {
+                if ($toolCall->isApproved()) {
+                    $decided[$position] = $toolCalls[$position] = $toolCall->start();
                 }
             }
 
+            $assistantMessage = $round->getAssistantMessage()->withToolCalls(...$toolCalls);
+            $messages = $messages->replace($assistantMessage->getId(), $assistantMessage);
+
             if (null !== $onStart) {
-                $onStart($started);
+                $onStart($assistantMessage);
             }
         }
 

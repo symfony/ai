@@ -25,6 +25,7 @@ use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Exception\ExceptionInterface;
+use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Model;
@@ -145,11 +146,8 @@ final class Agent implements AgentInterface
                     $store->save($input->merge(new MessageBag(...\array_slice($round->getMessages(), \count($messages)))));
                 };
                 // saved before the tools run, so the start token conflicts for any other agent call resuming the same calls
-                $onStart = static function (array $toolCalls) use ($store, &$input): void {
-                    foreach ($toolCalls as $toolCall) {
-                        $input = $input->withToolCall($toolCall);
-                    }
-
+                $onStart = static function (AssistantMessage $message) use ($store, &$input): void {
+                    $input = $input->replace($message->getId(), $message);
                     $store->save($input);
                 };
             }

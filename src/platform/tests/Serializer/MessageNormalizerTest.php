@@ -116,6 +116,7 @@ final class MessageNormalizerTest extends TestCase
             new LocalShellCall(['ls', '-la'], 'call_3', 'lsh_1', 'completed'),
         )];
         yield 'tool call' => [new ToolCallMessage($toolCall, new Text('Sunny'))];
+        yield 'tool call with position' => [(new ToolCallMessage($toolCall, new Text('Sunny')))->withPosition(1)];
         yield 'multimodal tool call' => [new ToolCallMessage($toolCall, new Text('Chart'), Image::fromDataUrl('data:image/png;base64,aW1hZ2U='))];
     }
 

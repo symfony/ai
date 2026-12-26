@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Message;
 
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Content\ContentInterface;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Metadata\MetadataAwareTrait;
@@ -30,6 +31,8 @@ final class ToolCallMessage implements MessageInterface
      */
     private readonly array $content;
 
+    private ?int $position = null;
+
     public function __construct(
         private readonly ToolCall $toolCall,
         ContentInterface ...$content,
@@ -46,6 +49,31 @@ final class ToolCallMessage implements MessageInterface
     public function getToolCall(): ToolCall
     {
         return $this->toolCall;
+    }
+
+    /**
+     * The position of the answered tool call in the assistant message this answer follows, null if only its id links them.
+     */
+    public function getPosition(): ?int
+    {
+        return $this->position;
+    }
+
+    /**
+     * @throws InvalidArgumentException if the position is negative
+     */
+    public function withPosition(int $position): self
+    {
+        if ($position < 0) {
+            throw new InvalidArgumentException(\sprintf('The position of a tool call cannot be negative, %d given.', $position));
+        }
+
+        $message = new self($this->toolCall, ...$this->content);
+        $message->id = $this->id;
+        $message->position = $position;
+        $message->getMetadata()->set($this->getMetadata()->all());
+
+        return $message;
     }
 
     /**
