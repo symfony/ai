@@ -33,9 +33,15 @@ Each skill is installed under a ``mate-`` prefixed directory name, for example
 ``mate-demo-skill``. The prefix avoids clashes with skills from other sources. The ``name`` in the
 installed ``SKILL.md`` is rewritten to match. Skills land in two locations:
 
-* ``.agents/skills/`` is the source of truth. Codex, OpenCode and GitHub Copilot read it directly.
-* ``.claude/skills/`` mirrors it through relative symlinks, because Claude Code only reads its own
-  directory. Where symlinks are unavailable, the mirror is a copy.
+* ``.agents/skills/`` is read by Codex, OpenCode and GitHub Copilot.
+* ``.claude/skills/`` is read by Claude Code. When both targets are selected, it mirrors
+  ``.agents/skills/`` through relative symlinks or copies where symlinks are unavailable.
+
+Which folders are generated is controlled by ``mate.agents`` in ``mate/config.php``. ``mate init``
+asks which coding agents to set up and writes the list: ``claude`` manages ``.claude/skills/`` and
+``agents`` manages ``.agents/skills/``. A blank answer, non-interactive setup, or an existing
+configuration without ``mate.agents`` uses both targets. In a Claude-only project no ``.agents/``
+directory is created, and without ``claude`` no ``.claude/skills/`` mirror is written.
 
 Both folders are generated output. ``skills:install`` rebuilds them from source on every run and
 removes skills that are gone or disabled. Do not edit them by hand. Your changes are overwritten

@@ -30,8 +30,9 @@ A managed block in an existing ``CLAUDE.md`` or ``.claude/CLAUDE.md``
     later) reads ``AGENTS.md`` on its own while no ``CLAUDE.md`` exists. Once one exists, Claude
     Code ignores ``AGENTS.md``, so the import keeps the instructions visible.
 
-On top of that, ``mate discover`` installs the Agent Skills of every enabled extension into
-``.agents/skills/`` and mirrors them into ``.claude/skills/``. See :doc:`skills`.
+On top of that, ``mate discover`` installs the Agent Skills of every enabled extension into the
+folders configured by ``mate.agents``: ``.agents/skills/`` for AGENTS.md agents and/or
+``.claude/skills/`` for Claude Code. See :doc:`skills`.
 
 Run ``vendor/bin/mate discover`` whenever you add or remove an extension. With the ``symfony/ai-mate``
 Flex recipe or the Composer scripts from :doc:`../mate`, this happens automatically after

@@ -16,6 +16,10 @@ return static function (ContainerConfigurator $container): void {
         // and extensions may behave differently. Set to null to disable the check.
         ->set('mate.php_version', '##MATE_PHP_VERSION##')
 
+        // The coding agents Mate installs skills for: "claude" writes .claude/skills/,
+        // "agents" writes .agents/skills/ for Codex, OpenCode and GitHub Copilot.
+        ->set('mate.agents', '##MATE_AGENTS##')
+
         // Override default parameters here
         // ->set('mate.cache_dir', sys_get_temp_dir().'/mate')
         // ->set('mate.env_file', '.env') // Loads the project's own .env and .env.local

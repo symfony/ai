@@ -61,7 +61,7 @@ Symfony\AI\Mate\Command\DiscoverCommand::execute(): protected function execute(S
 Symfony\AI\Mate\Command\DiscoverCommand::getDefaultDescription(): public static function getDefaultDescription(): string
 Symfony\AI\Mate\Command\DiscoverCommand::getDefaultName(): public static function getDefaultName(): string
 Symfony\AI\Mate\Command\InitCommand: class extends Symfony\Component\Console\Command\Command
-Symfony\AI\Mate\Command\InitCommand::__construct(): public function __construct(string $rootDir, Symfony\AI\Mate\Agent\AgentInstructionsMaterializer $instructionsMaterializer, Symfony\AI\Mate\Runtime\InvocationPhpVersionProbe $phpVersionProbe, string $invocation = self::BINARY, null|string $pinnedPhpVersion = null)
+Symfony\AI\Mate\Command\InitCommand::__construct(): public function __construct(string $rootDir, Symfony\AI\Mate\Agent\AgentInstructionsMaterializer $instructionsMaterializer, Symfony\AI\Mate\Runtime\InvocationPhpVersionProbe $phpVersionProbe, string $invocation = self::BINARY, null|string $pinnedPhpVersion = null, array $agents = \Symfony\AI\Mate\Skill\SkillTargets::DEFAULT_AGENTS)
 Symfony\AI\Mate\Command\InitCommand::execute(): protected function execute(Symfony\Component\Console\Input\InputInterface $input, Symfony\Component\Console\Output\OutputInterface $output): int
 Symfony\AI\Mate\Command\InitCommand::getDefaultDescription(): public static function getDefaultDescription(): string
 Symfony\AI\Mate\Command\InitCommand::getDefaultName(): public static function getDefaultName(): string
@@ -281,12 +281,12 @@ Symfony\AI\Mate\Skill\SkillInstaller: final class
 Symfony\AI\Mate\Skill\SkillInstaller::AGENTS_SKILLS_DIR: public const
 Symfony\AI\Mate\Skill\SkillInstaller::CLAUDE_SKILLS_DIR: public const
 Symfony\AI\Mate\Skill\SkillInstaller::OVERRIDE_SKILLS_DIR: public const
-Symfony\AI\Mate\Skill\SkillInstaller::__construct(): public function __construct(string $rootDir, Symfony\AI\Mate\Skill\SkillStateRepository $repository, Symfony\AI\Mate\Skill\SkillFrontmatter $frontmatter, Symfony\AI\Mate\Skill\SkillContentHasher $hasher, Symfony\AI\Mate\Skill\LinkerInterface $linker, Symfony\Component\Filesystem\Filesystem $filesystem, Psr\Log\LoggerInterface $logger, string $invocation = self::BARE_BINARY)
+Symfony\AI\Mate\Skill\SkillInstaller::__construct(): public function __construct(string $rootDir, Symfony\AI\Mate\Skill\SkillStateRepository $repository, Symfony\AI\Mate\Skill\SkillFrontmatter $frontmatter, Symfony\AI\Mate\Skill\SkillContentHasher $hasher, Symfony\AI\Mate\Skill\LinkerInterface $linker, Symfony\Component\Filesystem\Filesystem $filesystem, Psr\Log\LoggerInterface $logger, string $invocation = self::BARE_BINARY, array $agents = \Symfony\AI\Mate\Skill\SkillTargets::DEFAULT_AGENTS)
 Symfony\AI\Mate\Skill\SkillInstaller::install(): public function install(array $skills, bool $dryRun = false): Symfony\AI\Mate\Skill\Model\SkillInstallResult
 Symfony\AI\Mate\Skill\SkillInstaller::mirrorState(): public function mirrorState(string $installedName): string
 Symfony\AI\Mate\Skill\SkillInstaller::pruneStrays(): public function pruneStrays(bool $dryRun): array
 Symfony\AI\Mate\Skill\SkillManager: final class
-Symfony\AI\Mate\Skill\SkillManager::__construct(): public function __construct(string $rootDir, Symfony\AI\Mate\Discovery\ComposerExtensionDiscovery $extensionDiscovery, Symfony\AI\Mate\Skill\SkillDiscovery $skillDiscovery, Symfony\AI\Mate\Skill\SkillStateRepository $repository, Symfony\AI\Mate\Skill\SkillInstaller $installer, Symfony\AI\Mate\Skill\SkillContentHasher $hasher, Symfony\AI\Mate\Skill\SkillFrontmatter $frontmatter, Symfony\Component\Filesystem\Filesystem $filesystem, string $invocation = 'vendor/bin/mate')
+Symfony\AI\Mate\Skill\SkillManager::__construct(): public function __construct(string $rootDir, Symfony\AI\Mate\Discovery\ComposerExtensionDiscovery $extensionDiscovery, Symfony\AI\Mate\Skill\SkillDiscovery $skillDiscovery, Symfony\AI\Mate\Skill\SkillStateRepository $repository, Symfony\AI\Mate\Skill\SkillInstaller $installer, Symfony\AI\Mate\Skill\SkillContentHasher $hasher, Symfony\AI\Mate\Skill\SkillFrontmatter $frontmatter, Symfony\Component\Filesystem\Filesystem $filesystem, string $invocation = 'vendor/bin/mate', array $agents = \Symfony\AI\Mate\Skill\SkillTargets::DEFAULT_AGENTS)
 Symfony\AI\Mate\Skill\SkillManager::createOverrideCopy(): public function createOverrideCopy(string $package, string $name, bool $force): string
 Symfony\AI\Mate\Skill\SkillManager::discover(): public function discover(): array
 Symfony\AI\Mate\Skill\SkillManager::hasOverrideCopy(): public function hasOverrideCopy(string $name): bool

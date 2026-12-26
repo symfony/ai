@@ -14,8 +14,10 @@ namespace Symfony\AI\Mate\Command;
 use HelgeSverre\Toon\Toon;
 use Symfony\AI\Mate\Agent\AgentInstructionsMaterializer;
 use Symfony\AI\Mate\Exception\FileWriteException;
+use Symfony\AI\Mate\Exception\InvalidArgumentException;
 use Symfony\AI\Mate\Runtime\InvocationPhpVersionProbe;
 use Symfony\AI\Mate\Service\FilePermissions;
+use Symfony\AI\Mate\Skill\SkillTargets;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -53,17 +55,27 @@ class InitCommand extends Command
      */
     private ?string $phpVersion;
 
+    /**
+     * @var list<string>
+     */
+    private array $agents;
+
+    /**
+     * @param list<string> $agents
+     */
     public function __construct(
         private string $rootDir,
         private AgentInstructionsMaterializer $instructionsMaterializer,
         private InvocationPhpVersionProbe $phpVersionProbe,
         string $invocation = self::BINARY,
         ?string $pinnedPhpVersion = null,
+        array $agents = SkillTargets::DEFAULT_AGENTS,
     ) {
         // Seeded from the project's own parameters, so a run that keeps mate/config.php writes the
         // command and version that file configures rather than the template defaults.
         $this->invocation = $invocation;
         $this->phpVersion = $pinnedPhpVersion;
+        $this->agents = SkillTargets::fromAgents($agents)->names();
 
         parent::__construct(self::getDefaultName());
     }
@@ -93,6 +105,7 @@ class InitCommand extends Command
         // with the file, leaving AGENTS.md promising a command the project does not configure.
         if (!file_exists($this->rootDir.'/mate/config.php')) {
             $this->determineInvocation($io);
+            $this->determineAgents($io);
         }
 
         $mateDir = $this->rootDir.'/mate';
@@ -117,6 +130,7 @@ class InitCommand extends Command
             } elseif ($io->confirm(\sprintf('<question>%s already exists. Replace it with the template, discarding its current content?</question>', $fullPath), false)) {
                 if ('mate/config.php' === $file) {
                     $this->determineInvocation($io);
+                    $this->determineAgents($io);
                 }
 
                 unlink($fullPath);
@@ -236,6 +250,27 @@ class InitCommand extends Command
         ));
     }
 
+    private function determineAgents(SymfonyStyle $io): void
+    {
+        $prompt = 'Which coding agents should Mate set up? Comma-separated: "claude" for Claude Code (.claude/skills/), "agents" for Codex, OpenCode and GitHub Copilot (.agents/skills/)';
+        $answer = $io->ask($prompt, implode(', ', SkillTargets::DEFAULT_AGENTS));
+
+        while (true) {
+            $agents = \is_string($answer) ? array_map('trim', explode(',', $answer)) : SkillTargets::DEFAULT_AGENTS;
+
+            try {
+                $this->agents = SkillTargets::fromAgents($agents)->names();
+
+                return;
+            } catch (InvalidArgumentException $exception) {
+                $io->warning($exception->getMessage());
+            }
+
+            // A closed input stream after an invalid answer must not accept the default.
+            $answer = $io->ask($prompt.'. Leave blank to select both');
+        }
+    }
+
     /**
      * Asks how the coding agent should invoke Mate, defaulting to a container prefix when the
      * project looks containerized. Running Mate on the host of a containerized application
@@ -285,14 +320,21 @@ class InitCommand extends Command
         $version = null === $this->phpVersion ? 'null' : "'".$this->phpVersion."'";
 
         $contents = str_replace(
-            ['##MATE_INVOCATION##', "'##MATE_PHP_VERSION##'"],
-            [$this->invocation, $version],
+            ['##MATE_INVOCATION##', "'##MATE_PHP_VERSION##'", "'##MATE_AGENTS##'"],
+            [$this->invocation, $version, $this->exportAgents()],
             $contents,
         );
 
         if (false === @file_put_contents($destination, $contents)) {
             throw new FileWriteException(\sprintf('Failed to write "%s".', $destination));
         }
+    }
+
+    private function exportAgents(): string
+    {
+        $agents = array_map(static fn (string $agent): string => var_export($agent, true), $this->agents);
+
+        return '['.implode(', ', $agents).']';
     }
 
     /**

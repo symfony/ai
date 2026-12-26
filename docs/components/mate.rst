@@ -237,6 +237,7 @@ there, and register your own services::
         $container->parameters()
             ->set('mate.invocation', 'vendor/bin/mate')
             ->set('mate.php_version', '8.3')
+            ->set('mate.agents', ['agents', 'claude'])
             ->set('ai_mate_monolog.log_dir', '%mate.root_dir%/var/log')
         ;
 
@@ -258,6 +259,11 @@ The core parameters:
 ``mate.php_version``
     The PHP version Mate must run under, or ``null`` to disable the check. Written by
     ``mate init``.
+
+``mate.agents``
+    A non-empty list of coding agent targets. ``claude`` writes ``.claude/skills/`` and
+    ``agents`` writes ``.agents/skills/`` for Codex, OpenCode and GitHub Copilot.
+    Written by ``mate init``; if omitted, both targets are used.
 
 ``mate.env_file``
     An env file to load, relative to the project root. Default ``null``.
