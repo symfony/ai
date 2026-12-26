@@ -250,8 +250,9 @@ vendor/bin/mate init
 vendor/bin/mate discover
 ```
 
-`mate init` writes the instructions your agent reads (a managed block in `AGENTS.md`, imported by
-`CLAUDE.md`) and installs the skills into `.agents/skills/`, with a mirror in `.claude/skills/`. No client-specific configuration file is involved.
+`mate init` writes the instructions your agent reads (a managed block in `AGENTS.md`, and an import of
+it in `CLAUDE.md` if you have one). `mate discover` installs the skills into `.agents/skills/`, with
+a mirror in `.claude/skills/`. No client-specific configuration file is involved.
 
 ### Running Tools
 

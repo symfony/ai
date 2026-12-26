@@ -495,9 +495,11 @@ Mate
    place and is no longer updated. Delete it, and drop any reference to it from your own agent
    instructions.
 
- * The `extra.ai-mate.instructions` key in `composer.json` is deprecated and ignored. Move the
-   content of your `INSTRUCTIONS.md` into the skill of the tools it describes and ship that skill
-   through `extra.ai-mate.skills`:
+ * The `extra.ai-mate.instructions` key in `composer.json` was removed, along with the
+   `agent_instructions` key in the JSON output of `debug:extensions`. A package that declares only
+   `instructions` is no longer discovered as an extension. Move the content of your
+   `INSTRUCTIONS.md` into the skill of the tools it describes and ship that skill through
+   `extra.ai-mate.skills`:
 
    ```diff
     "extra": {

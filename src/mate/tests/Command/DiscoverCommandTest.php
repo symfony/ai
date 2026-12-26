@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Mate\Tests\Command;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\AI\Mate\Agent\AgentInstructionsMaterializer;
@@ -265,7 +266,8 @@ PHP
         }
     }
 
-    public function testLeavesLegacyInstructionsFileAloneAndPointsItOut()
+    #[DataProvider('provideLegacyInstructionsFixtures')]
+    public function testLeavesLegacyInstructionsFileAloneAndPointsItOut(string $fixture)
     {
         $tempDir = sys_get_temp_dir().'/mate-discover-test-'.uniqid();
         mkdir($tempDir.'/mate', 0755, true);
@@ -273,7 +275,7 @@ PHP
         try {
             file_put_contents($tempDir.'/mate/AGENT_INSTRUCTIONS.md', "# Edited by hand\n");
 
-            $rootDir = $this->createConfiguration($this->fixturesDir.'/with-ai-mate-config', $tempDir);
+            $rootDir = $this->createConfiguration($this->fixturesDir.'/'.$fixture, $tempDir);
             $tester = new CommandTester($this->createCommand($rootDir));
 
             $tester->execute([]);
@@ -284,32 +286,19 @@ PHP
 
             $tester->execute(['--composer' => true]);
 
-            $this->assertStringContainsString('mate/AGENT_INSTRUCTIONS.md is no longer generated or read by Mate', $tester->getDisplay(true));
+            $this->assertStringNotContainsString('AGENT_INSTRUCTIONS.md', $tester->getDisplay(true));
         } finally {
             $this->removeDirectory($tempDir);
         }
     }
 
-    public function testPointsOutDeprecatedRootProjectInstructions()
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideLegacyInstructionsFixtures(): iterable
     {
-        $tempDir = sys_get_temp_dir().'/mate-discover-test-'.uniqid();
-        mkdir($tempDir, 0755, true);
-
-        try {
-            $rootDir = $this->createConfiguration($this->fixturesDir.'/with-ai-mate-config', $tempDir);
-            file_put_contents($rootDir.'/composer.json', json_encode([
-                'name' => 'acme/app',
-                'extra' => ['ai-mate' => ['scan-dirs' => ['mate/src'], 'instructions' => 'mate/INSTRUCTIONS.md']],
-            ]));
-            $tester = new CommandTester($this->createCommand($rootDir));
-
-            $tester->execute([]);
-
-            $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
-            $this->assertStringContainsString('"extra.ai-mate.instructions" in composer.json is deprecated and ignored', $tester->getDisplay(true));
-        } finally {
-            $this->removeDirectory($tempDir);
-        }
+        yield 'with extensions' => ['with-ai-mate-config'];
+        yield 'without extensions' => ['without-ai-mate-config'];
     }
 
     public function testInstallsSkillsAndRecordsState()

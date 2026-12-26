@@ -204,11 +204,6 @@ are relative to the package root.
     applications and internal tooling packages that use Mate but are no extension. ``mate init``
     writes it into an application.
 
-``instructions``
-    Deprecated since 1.0 and ignored. It pointed at an ``INSTRUCTIONS.md`` file that was
-    aggregated into ``mate/AGENT_INSTRUCTIONS.md``, which Mate no longer generates. Move that
-    guidance into the skill of the tools it describes.
-
 A complete example:
 
 .. code-block:: json

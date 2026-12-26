@@ -165,7 +165,7 @@ class InitCommand extends Command
             '  1. Run "composer dump-autoload" to register the Mate\\ autoloader',
             '  2. Add custom tools to mate/src/ (public methods with the #[MateTool] attribute)',
             \sprintf('  3. Run "%s discover" to install the extension skills', $this->invocation),
-            '  4. Point your coding agent at AGENTS.md (CLAUDE.md imports it for Claude Code)',
+            '  4. Point your coding agent at AGENTS.md',
         ]);
 
         if (!class_exists(Toon::class)) {

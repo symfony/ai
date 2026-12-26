@@ -27,13 +27,9 @@ use Psr\Log\LoggerInterface;
  *   }
  * }
  *
- * The "instructions" key is deprecated and no longer read by any consumer; it is still collected
- * so `discover` and `debug:extensions` can point it out.
- *
  * @phpstan-type ExtensionData array{
  *     dirs: string[],
  *     includes: string[],
- *     instructions?: string,
  *     skills: string[],
  * }
  *
@@ -85,21 +81,14 @@ final class ComposerExtensionDiscovery
 
             $scanDirs = $this->extractScanDirs($package, $packageName);
             $includeFiles = $this->extractIncludeFiles($package, $packageName);
-            $agentInstructions = $this->extractInstructions($package, $packageName);
             $skillsDirs = $this->extractSkillsDirs($package, $packageName);
 
-            if ([] !== $scanDirs || [] !== $includeFiles || null !== $agentInstructions || [] !== $skillsDirs) {
-                $extensionData = [
+            if ([] !== $scanDirs || [] !== $includeFiles || [] !== $skillsDirs) {
+                $extensions[$packageName] = [
                     'dirs' => $scanDirs,
                     'includes' => $includeFiles,
                     'skills' => $skillsDirs,
                 ];
-
-                if (null !== $agentInstructions) {
-                    $extensionData['instructions'] = $agentInstructions;
-                }
-
-                $extensions[$packageName] = $extensionData;
             }
         }
 
@@ -155,18 +144,11 @@ final class ComposerExtensionDiscovery
             }
         }
 
-        $result = [
+        return [
             'dirs' => array_values($this->extractAiMateConfig($rootComposer, 'scan-dirs')),
             'includes' => array_values($this->extractAiMateConfig($rootComposer, 'includes')),
             'skills' => $skillsDirs,
         ];
-
-        $agentInstructions = $this->extractAiMateConfigString($rootComposer, 'instructions');
-        if (null !== $agentInstructions) {
-            $result['instructions'] = $agentInstructions;
-        }
-
-        return $result;
     }
 
     /**
@@ -376,53 +358,6 @@ final class ComposerExtensionDiscovery
     }
 
     /**
-     * Extract the deprecated instructions path from package extra config.
-     *
-     * Uses "instructions" from extra.ai-mate config, e.g.:
-     * "extra": { "ai-mate": { "instructions": "INSTRUCTIONS.md" } }
-     *
-     * @param array{
-     *     name: string,
-     *     extra: array<string, mixed>,
-     * } $package
-     */
-    private function extractInstructions(array $package, string $packageName): ?string
-    {
-        $aiMateConfig = $package['extra']['ai-mate'] ?? null;
-        if (null === $aiMateConfig || !\is_array($aiMateConfig)) {
-            return null;
-        }
-
-        $agentInstructions = $aiMateConfig['instructions'] ?? null;
-
-        if (!\is_string($agentInstructions) || '' === trim($agentInstructions)) {
-            return null;
-        }
-
-        if (PathGuard::hasTraversal($agentInstructions)) {
-            $this->logger->warning('Invalid instructions path (contains path traversal)', [
-                'package' => $packageName,
-                'path' => $agentInstructions,
-            ]);
-
-            return null;
-        }
-
-        // Validate file exists
-        $fullPath = $this->rootDir.'/vendor/'.$packageName.'/'.ltrim($agentInstructions, '/');
-        if (!file_exists($fullPath)) {
-            $this->logger->warning('Agent instructions file does not exist', [
-                'package' => $packageName,
-                'file' => $fullPath,
-            ]);
-
-            return null;
-        }
-
-        return $agentInstructions;
-    }
-
-    /**
      * Extract skills directories from package extra config.
      *
      * Uses "skills" from extra.ai-mate config, e.g.:
@@ -496,22 +431,5 @@ final class ComposerExtensionDiscovery
         }
 
         return array_filter($value, 'is_string');
-    }
-
-    /**
-     * @param array<string, mixed> $composer
-     */
-    private function extractAiMateConfigString(array $composer, string $key): ?string
-    {
-        if (!isset($composer['extra']['ai-mate'][$key])) {
-            return null;
-        }
-
-        $value = $composer['extra']['ai-mate'][$key];
-        if (!\is_string($value) || '' === trim($value)) {
-            return null;
-        }
-
-        return $value;
     }
 }

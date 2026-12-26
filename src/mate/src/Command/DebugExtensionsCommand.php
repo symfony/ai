@@ -31,8 +31,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *     status: 'enabled'|'disabled',
  *     loaded: bool,
  *     scan_dirs: string[],
- *     includes: string[],
- *     agent_instructions?: string
+ *     includes: string[]
  * }
  * @phpstan-type DebugExtensionsArrayResult array{
  *     extensions: array<string, DebugExtensionEntry>,
@@ -244,10 +243,6 @@ HELP
             $io->text('  <fg=gray>No include files</>');
         }
 
-        if (isset($data['instructions'])) {
-            $io->text(\sprintf('  Agent instructions: <fg=yellow>%s</> (deprecated and ignored, ship a skill instead)', $data['instructions']));
-        }
-
         $io->newLine();
     }
 
@@ -266,10 +261,6 @@ HELP
             'includes' => $this->rootProjectConfig['includes'],
         ];
 
-        if (isset($this->rootProjectConfig['instructions'])) {
-            $rootExtension['agent_instructions'] = $this->rootProjectConfig['instructions'];
-        }
-
         $extensions['_custom'] = $rootExtension;
 
         foreach ($this->discoveredExtensions as $packageName => $data) {
@@ -283,10 +274,6 @@ HELP
                 'scan_dirs' => $data['dirs'],
                 'includes' => $data['includes'],
             ];
-
-            if (isset($data['instructions'])) {
-                $extensionData['agent_instructions'] = $data['instructions'];
-            }
 
             $extensions[$packageName] = $extensionData;
         }

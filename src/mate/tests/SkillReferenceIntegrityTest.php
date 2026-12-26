@@ -32,18 +32,6 @@ final class SkillReferenceIntegrityTest extends TestCase
     private const SRC_DIR = __DIR__.'/../src';
 
     /**
-     * Every directory a shipped skill can live in: the core package's own, plus one per bridge,
-     * because a skill ships with the extension whose tools it drives.
-     *
-     * @var list<string>
-     */
-    private const SKILLS_DIRS = [
-        __DIR__.'/../skills',
-        __DIR__.'/../src/Bridge/Symfony/skills',
-        __DIR__.'/../src/Bridge/Monolog/skills',
-    ];
-
-    /**
      * Tools that deliberately carry no workflow prose. Leaving a tool out has to be a
      * decision someone wrote down, not something that slipped through — so the reverse
      * check below fails for anything not listed here.
@@ -172,7 +160,7 @@ final class SkillReferenceIntegrityTest extends TestCase
      */
     public static function skillFileProvider(): iterable
     {
-        foreach (self::SKILLS_DIRS as $skillsDir) {
+        foreach (self::skillsDirs() as $skillsDir) {
             $dirs = glob($skillsDir.'/*', \GLOB_ONLYDIR) ?: [];
             foreach ($dirs as $dir) {
                 $file = $dir.'/SKILL.md';
@@ -185,31 +173,48 @@ final class SkillReferenceIntegrityTest extends TestCase
 
     /**
      * The other direction of the drift guard: a tool nobody documents is a tool nobody
-     * finds. Adding a capability without mentioning it in a skill leaves agents on the long
-     * path they already know, which is exactly the failure this component exists to remove.
+     * finds. Adding a capability without mentioning it in a skill of its own package leaves
+     * agents on the long path they already know, which is exactly the failure this component
+     * exists to remove.
      */
     public function testEveryToolIsMentionedInGuidance()
     {
-        $documented = '';
-
-        $finder = (new Finder())->files()->in(self::SKILLS_DIRS)->name('SKILL.md');
-        foreach ($finder as $file) {
-            $documented .= $file->getContents();
-        }
-
         $undocumented = [];
-        foreach ($this->toolNames() as $name) {
-            if (!str_contains($documented, $name)) {
-                $undocumented[] = $name;
+        foreach (self::skillsDirs() as $root => $skillsDir) {
+            $documented = '';
+            foreach (glob($skillsDir.'/*/SKILL.md') ?: [] as $file) {
+                $documented .= file_get_contents($file);
+            }
+
+            foreach ($this->toolNamesIn($root) as $name) {
+                if (!str_contains($documented, $name)) {
+                    $undocumented[] = $name;
+                }
             }
         }
 
         $undocumented = array_values(array_diff($undocumented, self::TOOLS_WITHOUT_GUIDANCE));
 
         $this->assertSame([], $undocumented, \sprintf(
-            'These tools exist but no SKILL.md mentions them: %s. Add a line to the skill of the package that declares the tool, or list the tool in TOOLS_WITHOUT_GUIDANCE with a reason.',
+            'These tools exist but no SKILL.md of their own package mentions them: %s. Add a line to the skill of the package that declares the tool, or list the tool in TOOLS_WITHOUT_GUIDANCE with a reason.',
             implode(', ', $undocumented)
         ));
+    }
+
+    /**
+     * The core package's own skills, plus one directory per bridge, because a skill ships with
+     * the extension whose tools it drives.
+     *
+     * @return array<string, string> skills directory by package source root
+     */
+    private static function skillsDirs(): array
+    {
+        $dirs = [self::SRC_DIR => __DIR__.'/../skills'];
+        foreach (glob(self::SRC_DIR.'/Bridge/*', \GLOB_ONLYDIR) ?: [] as $bridge) {
+            $dirs[$bridge] = $bridge.'/skills';
+        }
+
+        return $dirs;
     }
 
     /**

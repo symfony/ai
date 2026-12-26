@@ -35,19 +35,12 @@ final class AgentInstructionsMaterializerTest extends TestCase
 
     public function testMaterializeForExtensionsWritesManagedBlock()
     {
-        mkdir($this->tempDir.'/vendor/vendor/package-a', 0755, true);
-        file_put_contents(
-            $this->tempDir.'/vendor/vendor/package-a/INSTRUCTIONS.md',
-            "# Package A\n\nUse package A tools."
-        );
-
         $result = $this->createMaterializer()->materializeForExtensions([
             '_custom' => ['dirs' => [], 'includes' => [], 'skills' => []],
             'vendor/package-a' => [
                 'dirs' => [],
                 'includes' => [],
                 'skills' => [],
-                'instructions' => 'INSTRUCTIONS.md',
             ],
         ]);
 
@@ -64,7 +57,7 @@ final class AgentInstructionsMaterializerTest extends TestCase
         $this->assertStringContainsString('- The tools report measured facts about the running application; prefer them over inferring the same information from reading code.', $agents);
         $this->assertStringContainsString('- When the user refers to something that already happened in the running application', $agents);
         $this->assertStringNotContainsString('AGENT_INSTRUCTIONS', $agents);
-        $this->assertStringNotContainsString('Use package A tools.', $agents);
+        $this->assertStringContainsString('- Resources work the same way: `resources:list`', $agents);
         $this->assertStringContainsString('- Installed extensions: vendor/package-a.', $agents);
     }
 
