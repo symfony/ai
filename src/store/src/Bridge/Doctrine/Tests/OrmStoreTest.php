@@ -12,6 +12,7 @@
 namespace Symfony\AI\Store\Bridge\Doctrine\Tests;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\PersistentCollection;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
@@ -21,9 +22,11 @@ use Symfony\AI\Store\Bridge\Doctrine\EntityIndexer;
 use Symfony\AI\Store\Bridge\Doctrine\EntityVectorDocument;
 use Symfony\AI\Store\Bridge\Doctrine\OrmStore;
 use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\Article;
+use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\Genre;
 use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\KeywordVectorizer;
 use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\Memo;
 use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\Note;
+use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\Novel;
 use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\Translation;
 use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\Untracked;
 use Symfony\AI\Store\Document\VectorDocument;
@@ -259,6 +262,28 @@ final class OrmStoreTest extends TestCase
         $this->assertSame((string) $article->getId(), $document->getId());
         $this->assertSame("Cats\nAll about cats.", $document->getMetadata()->getText());
         $this->assertSame([2.01, 0.01, 0.01], $document->getVector()->getData());
+    }
+
+    /**
+     * @param array{includeText?: bool} $options
+     */
+    #[TestWith([[], true])]
+    #[TestWith([['includeText' => true], true])]
+    #[TestWith([['includeText' => false], false])]
+    public function testLoadsTheAssociationsOfTheTextOnlyWhenIncluded(array $options, bool $includeText)
+    {
+        $novel = new Novel('Cats');
+        $novel->addGenre($genre = new Genre('Fantasy'));
+        $this->persist($genre, $novel);
+        $this->embed($novel);
+        $this->entityManager->clear();
+
+        $document = $this->store(Novel::class)->query(new VectorQuery((new KeywordVectorizer())->vectorFor('cat')), $options)[0];
+
+        $genres = $this->entityManager->getClassMetadata(Novel::class)->getFieldValue($document->getEntity(), 'genres');
+        $this->assertInstanceOf(PersistentCollection::class, $genres);
+        $this->assertSame($includeText, $genres->isInitialized());
+        $this->assertSame($includeText ? 'Cats Fantasy' : null, $document->getMetadata()->getText());
     }
 
     public function testAnswersATextQueryThroughTheRetriever()
