@@ -67,6 +67,9 @@ final class RssFeedLoader implements LoaderInterface
         $crawler = new Crawler($xml);
         foreach ($crawler->filterXpath('rss/channel/item') as $item) {
             $node = new Crawler($item);
+            // DomCrawler throws on a prefix the feed does not declare
+            $node->registerNamespace('dc', 'http://purl.org/dc/elements/1.1/');
+            $node->registerNamespace('content', 'http://purl.org/rss/1.0/modules/content/');
             $guid = $node->filterXpath('node()/guid')->count() > 0 ? $node->filterXpath('node()/guid')->text() : null;
             $link = $node->filterXpath('node()/link')->text();
             $id = Uuid::v5($feedNamespace, $guid ?? $link);

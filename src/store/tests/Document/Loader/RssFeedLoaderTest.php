@@ -183,6 +183,45 @@ XML;
         }
     }
 
+    #[DataProvider('provideNamespaceDeclarations')]
+    public function testLoadFeedNotDeclaringTheNamespacesOfOptionalElements(string $namespaces)
+    {
+        $feed = <<<XML
+            <?xml version="1.0" encoding="UTF-8" ?>
+            <rss version="2.0"{$namespaces}>
+                <channel>
+                    <title>Feed</title>
+                    <link>https://example.com/</link>
+                    <description>Feed</description>
+                    <item>
+                        <title>Post</title>
+                        <link>https://example.com/post-1</link>
+                        <pubDate>Tue, 01 Dec 2026 10:00:00 +0000</pubDate>
+                        <description>Post content</description>
+                    </item>
+                </channel>
+            </rss>
+            XML;
+
+        $loader = new RssFeedLoader(new MockHttpClient([new MockResponse($feed)]));
+        $documents = iterator_to_array($loader->load('https://example.com/feed.xml'));
+
+        $this->assertCount(1, $documents);
+        $this->assertSame('Post', $documents[0]->getMetadata()['title']);
+        $this->assertNull($documents[0]->getMetadata()['author']);
+        $this->assertNull($documents[0]->getMetadata()['content']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideNamespaceDeclarations(): iterable
+    {
+        yield 'no namespace' => [''];
+        yield 'dc only' => [' xmlns:dc="http://purl.org/dc/elements/1.1/"'];
+        yield 'content only' => [' xmlns:content="http://purl.org/rss/1.0/modules/content/"'];
+    }
+
     /**
      * @return iterable<string, array{?string}>
      */
