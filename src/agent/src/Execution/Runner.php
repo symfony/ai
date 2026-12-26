@@ -89,7 +89,7 @@ final class Runner
         // rounds and sources of the current turn that an earlier, suspended execution already ran count as well
         $iterations = $this->toolRoundsOfTurn($messages);
         $sources = $this->includeSources ? $this->sourcesOfTurn($messages) : new SourceCollection();
-        $runner = new ToolCallRunner($this->toolExecutor, $this->resultConverter, $this->includeSources);
+        $runner = new ToolCallRunner($this->toolExecutor, $this->resultConverter, $this->includeSources, $this->eventDispatcher);
         $suspended = false;
         $assistantMessage = null;
 
