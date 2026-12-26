@@ -31,6 +31,7 @@
         "symfony/ai-cloudflare-store": "^1.0",
         "symfony/ai-codex-platform": "^1.0",
         "symfony/ai-cohere-platform": "^1.0",
+        "symfony/ai-context-dev-tool": "dev-main",
         "symfony/ai-decart-platform": "^1.0",
         "symfony/ai-decision-platform": "^1.0",
         "symfony/ai-deep-seek-platform": "^1.0",
@@ -130,5 +131,11 @@
             "php-http/discovery": true
         },
         "sort-packages": true
-    }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../src/agent/src/Bridge/ContextDev"
+        }
+    ]
 }
