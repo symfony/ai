@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Scraper\Scraper;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
@@ -115,11 +116,11 @@ final class ScraperTest extends TestCase
         $scraper('https://example.com');
     }
 
-    public function testToolIsReadOnly()
+    public function testEffects()
     {
         $tools = iterator_to_array((new ReflectionToolFactory())->getTool(Scraper::class), false);
 
         $this->assertCount(1, $tools);
-        $this->assertTrue($tools[0]->isReadOnly());
+        $this->assertSame([Effect::ReadOnly, Effect::OpenWorld], $tools[0]->getEffects());
     }
 }

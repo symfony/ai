@@ -22,7 +22,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('brave_search', 'Tool that searches the web using Brave Search', effects: Effect::ReadOnly)]
+#[AsTool('brave_search', 'Tool that searches the web using Brave Search', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class Brave implements HasSourcesInterface
 {
     use HasSourcesTrait;

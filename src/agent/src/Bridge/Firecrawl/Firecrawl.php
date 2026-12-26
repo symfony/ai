@@ -27,10 +27,10 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * @see https://www.firecrawl.dev/
  */
-#[AsTool('firecrawl_search', description: 'Search the web and return matching pages with title, url and excerpt', method: 'search', effects: Effect::ReadOnly)]
-#[AsTool('firecrawl_scrape', description: 'Allow to scrape website using url', method: 'scrape', effects: Effect::ReadOnly)]
-#[AsTool('firecrawl_crawl', description: 'Allow to crawl website using url', method: 'crawl')]
-#[AsTool('firecrawl_map', description: 'Allow to retrieve all urls from a website using url', method: 'map', effects: Effect::ReadOnly)]
+#[AsTool('firecrawl_search', description: 'Search the web and return matching pages with title, url and excerpt', method: 'search', effects: [Effect::ReadOnly, Effect::OpenWorld])]
+#[AsTool('firecrawl_scrape', description: 'Allow to scrape website using url', method: 'scrape', effects: [Effect::ReadOnly, Effect::OpenWorld])]
+#[AsTool('firecrawl_crawl', description: 'Allow to crawl website using url', method: 'crawl', effects: [Effect::ReadOnly, Effect::OpenWorld])]
+#[AsTool('firecrawl_map', description: 'Allow to retrieve all urls from a website using url', method: 'map', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class Firecrawl implements HasSourcesInterface
 {
     use HasSourcesTrait;

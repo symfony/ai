@@ -20,6 +20,7 @@ use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -208,17 +209,17 @@ final class MapboxTest extends TestCase
         }
     }
 
-    public function testToolsAreReadOnly()
+    public function testEffects()
     {
-        $readOnly = [];
+        $effects = [];
         foreach ((new ReflectionToolFactory())->getTool(Mapbox::class) as $tool) {
-            $readOnly[$tool->getName()] = $tool->isReadOnly();
+            $effects[$tool->getName()] = $tool->getEffects();
         }
 
         $this->assertSame([
-            'geocode' => true,
-            'reverse_geocode' => true,
-        ], $readOnly);
+            'geocode' => [Effect::ReadOnly, Effect::OpenWorld],
+            'reverse_geocode' => [Effect::ReadOnly, Effect::OpenWorld],
+        ], $effects);
     }
 
     private function assertExceptionChainDoesNotContain(string $needle, ?\Throwable $exception): void

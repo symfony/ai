@@ -21,8 +21,8 @@ use Symfony\Component\HttpClient\ScopingHttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
-#[AsTool('web_search', description: 'perform a web search using Ollama', method: 'webSearch', effects: Effect::ReadOnly)]
-#[AsTool('fetch_webpage', description: 'fetch the content of a webpage using Ollama', method: 'fetchWebPage', effects: Effect::ReadOnly)]
+#[AsTool('web_search', description: 'perform a web search using Ollama', method: 'webSearch', effects: [Effect::ReadOnly, Effect::OpenWorld])]
+#[AsTool('fetch_webpage', description: 'fetch the content of a webpage using Ollama', method: 'fetchWebPage', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class Ollama implements HasSourcesInterface
 {
     use HasSourcesTrait;

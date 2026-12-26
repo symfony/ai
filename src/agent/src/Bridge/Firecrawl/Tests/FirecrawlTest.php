@@ -16,6 +16,7 @@ use Symfony\AI\Agent\Bridge\Firecrawl\Firecrawl;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -288,18 +289,18 @@ final class FirecrawlTest extends TestCase
         $this->assertSame(['url' => 'https://www.symfony.com'], json_decode($response->getRequestOptions()['body'], true));
     }
 
-    public function testOnlyReadingToolsAreReadOnly()
+    public function testEffects()
     {
-        $readOnly = [];
+        $effects = [];
         foreach ((new ReflectionToolFactory())->getTool(Firecrawl::class) as $tool) {
-            $readOnly[$tool->getName()] = $tool->isReadOnly();
+            $effects[$tool->getName()] = $tool->getEffects();
         }
 
         $this->assertSame([
-            'firecrawl_search' => true,
-            'firecrawl_scrape' => true,
-            'firecrawl_crawl' => false,
-            'firecrawl_map' => true,
-        ], $readOnly);
+            'firecrawl_search' => [Effect::ReadOnly, Effect::OpenWorld],
+            'firecrawl_scrape' => [Effect::ReadOnly, Effect::OpenWorld],
+            'firecrawl_crawl' => [Effect::ReadOnly, Effect::OpenWorld],
+            'firecrawl_map' => [Effect::ReadOnly, Effect::OpenWorld],
+        ], $effects);
     }
 }

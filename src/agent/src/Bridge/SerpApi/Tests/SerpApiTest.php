@@ -20,6 +20,7 @@ use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -106,12 +107,12 @@ final class SerpApiTest extends TestCase
         yield 'transport error' => [static fn (string $method, string $url) => throw new TransportException(\sprintf('Could not resolve host for "%s".', $url))];
     }
 
-    public function testToolIsReadOnly()
+    public function testEffects()
     {
         $tools = iterator_to_array((new ReflectionToolFactory())->getTool(SerpApi::class), false);
 
         $this->assertCount(1, $tools);
-        $this->assertTrue($tools[0]->isReadOnly());
+        $this->assertSame([Effect::ReadOnly, Effect::OpenWorld], $tools[0]->getEffects());
     }
 
     private function assertExceptionChainDoesNotContain(string $needle, ?\Throwable $exception): void

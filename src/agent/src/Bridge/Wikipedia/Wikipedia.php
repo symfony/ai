@@ -21,8 +21,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('wikipedia_search', description: 'Searches Wikipedia for a given query', method: 'search', effects: Effect::ReadOnly)]
-#[AsTool('wikipedia_article', description: 'Retrieves a Wikipedia article by its title', method: 'article', effects: Effect::ReadOnly)]
+#[AsTool('wikipedia_search', description: 'Searches Wikipedia for a given query', method: 'search', effects: [Effect::ReadOnly, Effect::OpenWorld])]
+#[AsTool('wikipedia_article', description: 'Retrieves a Wikipedia article by its title', method: 'article', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class Wikipedia implements HasSourcesInterface
 {
     use HasSourcesTrait;

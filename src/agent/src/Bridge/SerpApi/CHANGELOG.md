@@ -4,7 +4,7 @@ CHANGELOG
 1.0
 ---
 
- * Declare the tool as read-only with `Effect::ReadOnly`
+ * Declare the tool as read-only and open-world with `Effect`
 
 0.1
 ---

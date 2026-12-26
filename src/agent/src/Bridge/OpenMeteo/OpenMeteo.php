@@ -19,8 +19,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool(name: 'weather_current', description: 'get current weather for a location', method: 'current', effects: Effect::ReadOnly)]
-#[AsTool(name: 'weather_forecast', description: 'get weather forecast for a location', method: 'forecast', effects: Effect::ReadOnly)]
+#[AsTool(name: 'weather_current', description: 'get current weather for a location', method: 'current', effects: [Effect::ReadOnly, Effect::OpenWorld])]
+#[AsTool(name: 'weather_forecast', description: 'get weather forecast for a location', method: 'forecast', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class OpenMeteo
 {
     private const WMO_CODES = [
