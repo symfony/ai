@@ -109,9 +109,20 @@ Symfony\AI\Platform\Bridge\Mistral\SpeechToText\ModelClient::__construct(): publ
 Symfony\AI\Platform\Bridge\Mistral\SpeechToText\ModelClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult
 Symfony\AI\Platform\Bridge\Mistral\SpeechToText\ModelClient::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
 Symfony\AI\Platform\Bridge\Mistral\SpeechToText\ResultConverter: final class implements Symfony\AI\Platform\ResultConverterInterface uses Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait
-Symfony\AI\Platform\Bridge\Mistral\SpeechToText\ResultConverter::convert(): public function convert(Symfony\AI\Platform\Result\RawResultInterface $result, array $options = []): Symfony\AI\Platform\Result\TextResult
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\ResultConverter::convert(): public function convert(Symfony\AI\Platform\Result\RawResultInterface $result, array $options = []): Symfony\AI\Platform\Result\ObjectResult|Symfony\AI\Platform\Result\TextResult
 Symfony\AI\Platform\Bridge\Mistral\SpeechToText\ResultConverter::getTokenUsageExtractor(): public function getTokenUsageExtractor(): Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface|null
 Symfony\AI\Platform\Bridge\Mistral\SpeechToText\ResultConverter::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Segment: final class
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Segment::__construct(): public function __construct(float|null $start, float|null $end, string $text, null|string $speakerId = null)
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Segment::getEnd(): public function getEnd(): float|null
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Segment::getSpeakerId(): public function getSpeakerId(): null|string
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Segment::getStart(): public function getStart(): float|null
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Segment::getText(): public function getText(): string
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Transcript: final class
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Transcript::__construct(): public function __construct(string $text, null|string $language = null, array $segments = [])
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Transcript::getLanguage(): public function getLanguage(): null|string
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Transcript::getSegments(): public function getSegments(): array
+Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Transcript::getText(): public function getText(): string
 Symfony\AI\Platform\Bridge\Mistral\TextToSpeech: final class extends Symfony\AI\Platform\Model
 Symfony\AI\Platform\Bridge\Mistral\TextToSpeech\Format: interface
 Symfony\AI\Platform\Bridge\Mistral\TextToSpeech\Format::FLAC: public const
