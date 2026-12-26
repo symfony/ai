@@ -27,6 +27,7 @@ final class OllamaContract extends Contract
     public static function create(array $normalizers = []): Contract
     {
         return parent::create([
+            new MessageBagNormalizer(),
             new ToolCallNormalizer(),
             new UserMessageNormalizer(),
             new InputNormalizer(),
