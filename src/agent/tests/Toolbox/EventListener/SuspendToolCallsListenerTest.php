@@ -13,6 +13,8 @@ namespace Symfony\AI\Agent\Tests\Toolbox\EventListener;
 
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy;
+use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicyInterface;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
 use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -42,7 +44,7 @@ final class SuspendToolCallsListenerTest extends TestCase
     {
         $event = $this->event();
 
-        (new SuspendToolCallsListener(['read_file'], null, null, 'Ask the user first.'))($event);
+        (new SuspendToolCallsListener(new ApprovalPolicy([], ['read_file']), null, null, 'Ask the user first.'))($event);
 
         $this->assertSame([
             'read_file' => ToolCallState::Suspended,
@@ -52,12 +54,31 @@ final class SuspendToolCallsListenerTest extends TestCase
         $this->assertSame('Ask the user first.', $event->getToolCalls()[0]->getReason());
     }
 
+    public function testPolicyDecidesByTheArgumentsOfTheCall()
+    {
+        $policy = new class implements ApprovalPolicyInterface {
+            public function needsApproval(ToolCall $toolCall, ?Tool $tool): bool
+            {
+                return 100 < $toolCall->getArguments()['amount'];
+            }
+        };
+        $event = new ToolCallsRequested([
+            new ToolCall('id1', 'refund', ['amount' => 50]),
+            new ToolCall('id2', 'refund', ['amount' => 500]),
+        ], [], new MessageBag());
+
+        (new SuspendToolCallsListener($policy))($event);
+
+        $this->assertSame(ToolCallState::Requested, $event->getToolCalls()[0]->getState());
+        $this->assertSame(ToolCallState::Suspended, $event->getToolCalls()[1]->getState());
+    }
+
     public function testRoundsOfOtherAgentsAreLeftAlone()
     {
         $other = $this->event('other');
         $own = $this->event('assistant');
 
-        $listener = new SuspendToolCallsListener(['delete_file'], 'assistant');
+        $listener = new SuspendToolCallsListener(new ApprovalPolicy([], ['delete_file']), 'assistant');
         $listener($other);
         $listener($own);
 
@@ -83,7 +104,20 @@ final class SuspendToolCallsListenerTest extends TestCase
             ['tool' => 'delete_fil', 'agent' => 'assistant'],
         );
 
-        $listener = new SuspendToolCallsListener(['delete_fil', 'read_file'], null, $logger);
+        $listener = new SuspendToolCallsListener(new ApprovalPolicy([], ['delete_fil', 'read_file']), null, $logger);
+        $listener($this->event('assistant'));
+        $listener($this->event('assistant'));
+    }
+
+    public function testExceptedToolNamesNoRegisteredToolHasAreLoggedOnce()
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')->with(
+            'The tool "{tool}" is excepted from approval, but no registered tool has that name.',
+            ['tool' => 'delete_fil', 'agent' => 'assistant'],
+        );
+
+        $listener = new SuspendToolCallsListener(new ApprovalPolicy([], [], ['delete_fil', 'read_file']), null, $logger);
         $listener($this->event('assistant'));
         $listener($this->event('assistant'));
     }

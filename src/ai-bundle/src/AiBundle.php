@@ -43,6 +43,7 @@ use Symfony\AI\Agent\MultiAgent\MultiAgent;
 use Symfony\AI\Agent\OutputProcessorInterface;
 use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Agent\SpeechAgent;
+use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
@@ -59,6 +60,7 @@ use Symfony\AI\AiBundle\DependencyInjection\FilePromptTemplateFactory;
 use Symfony\AI\AiBundle\DependencyInjection\ProcessorCompilerPass;
 use Symfony\AI\AiBundle\DependencyInjection\ProfilerDependenciesPass;
 use Symfony\AI\AiBundle\DependencyInjection\SchemaProviderValidationPass;
+use Symfony\AI\AiBundle\DependencyInjection\ToolEffectsPass;
 use Symfony\AI\AiBundle\Exception\InvalidArgumentException;
 use Symfony\AI\AiBundle\Mcp\ConnectionToolset;
 use Symfony\AI\AiBundle\Platform\ModelOptionsPlatform;
@@ -127,6 +129,7 @@ use Symfony\AI\Platform\Platform;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\StructuredOutput\Validator\ViolationFormatterInterface;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\AI\Store\Bridge\AzureSearch\SearchStore as AzureSearchStore;
 use Symfony\AI\Store\Bridge\AzureSearch\StoreFactory as AzureSearchStoreFactory;
 use Symfony\AI\Store\Bridge\Cache\Store as CacheStore;
@@ -226,6 +229,7 @@ final class AiBundle extends AbstractBundle
         $container->addCompilerPass(new DebugCompilerPass());
         $container->addCompilerPass(new ProcessorCompilerPass());
         $container->addCompilerPass(new SchemaProviderValidationPass());
+        $container->addCompilerPass(new ToolEffectsPass());
         $container->addCompilerPass(new DoctrineVectorDistancePass());
         $container->addCompilerPass(new ProfilerDependenciesPass(), PassConfig::TYPE_BEFORE_REMOVING);
     }
@@ -1663,7 +1667,11 @@ final class AiBundle extends AbstractBundle
                             $container->setDefinition('ai.toolbox.'.$name.'.subagent.'.$tool['name'], $subagentDefinition);
                             $reference = new Reference('ai.toolbox.'.$name.'.subagent.'.$tool['name']);
                         }
-                        $memoryFactoryDefinition->addMethodCall('addTool', [$reference, $tool['name'], $tool['description'], $tool['method'] ?? '__invoke']);
+                        $arguments = [$reference, $tool['name'], $tool['description'], $tool['method'] ?? '__invoke'];
+                        if (null !== $tool['effects']) {
+                            array_push($arguments, [], array_map($this->createToolEffect(...), $tool['effects']));
+                        }
+                        $memoryFactoryDefinition->addMethodCall('addTool', $arguments);
                     }
                     $tools[] = $reference;
                 }
@@ -1674,9 +1682,17 @@ final class AiBundle extends AbstractBundle
                 $toolboxDefinition->replaceArgument(0, []);
             }
 
-            if (false !== $config['require_approval']) {
+            if ($config['require_approval']['enabled']) {
+                $policy = isset($config['require_approval']['service'])
+                    ? new Reference($config['require_approval']['service'])
+                    : new Definition(ApprovalPolicy::class, [
+                        array_map($this->createToolEffect(...), $config['require_approval']['effects']),
+                        $config['require_approval']['tools'],
+                        $config['require_approval']['except'],
+                    ]);
+
                 $container->setDefinition('ai.agent.'.$name.'.suspend_tool_calls_listener', new Definition(SuspendToolCallsListener::class))
-                    ->setArguments([true === $config['require_approval'] ? null : $config['require_approval'], $name, new Reference('logger', ContainerInterface::IGNORE_ON_INVALID_REFERENCE)])
+                    ->setArguments([$policy, $name, new Reference('logger', ContainerInterface::IGNORE_ON_INVALID_REFERENCE)])
                     ->addTag('kernel.event_listener', ['event' => ToolCallsRequested::class]);
             }
 
@@ -1693,7 +1709,7 @@ final class AiBundle extends AbstractBundle
             }
         }
 
-        if (false !== $config['require_approval'] && !$config['tools']['enabled']) {
+        if ($config['require_approval']['enabled'] && !$config['tools']['enabled']) {
             throw new InvalidArgumentException(\sprintf('The agent "%s" requires the approval of tool calls, but has no tools.', $name));
         }
 
@@ -3211,5 +3227,16 @@ final class AiBundle extends AbstractBundle
         return (new Definition(ModelCatalogInterface::class))
             ->setFactory([$factory, 'createModelCatalog'])
             ->setArguments($arguments);
+    }
+
+    private function createToolEffect(string $effect): Effect
+    {
+        return match ($effect) {
+            'read_only' => Effect::ReadOnly,
+            'destructive' => Effect::Destructive,
+            'idempotent' => Effect::Idempotent,
+            'open_world' => Effect::OpenWorld,
+            default => throw new InvalidArgumentException(\sprintf('Unknown tool effect "%s".', $effect)),
+        };
     }
 }
