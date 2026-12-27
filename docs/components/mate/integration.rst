@@ -32,9 +32,9 @@ guidance: which tool to use for which task, and how to read its output. See :doc
 
 .. note::
 
-    Mate versions before 1.0 also generated ``mate/AGENT_INSTRUCTIONS.md``. Agents with skills
-    installed did not read it, so it is no longer written. ``mate discover`` leaves an existing
-    copy alone and prints a note that you can delete it.
+    Mate versions before 1.0 also generated ``mate/AGENT_INSTRUCTIONS.md``. It is no
+    longer written, because the skills carry that guidance. ``mate discover`` leaves an existing
+    copy alone and, when you run it by hand, prints a note that you can delete it.
 
 Run ``vendor/bin/mate discover`` whenever you add or remove an extension. With the ``symfony/ai-mate``
 Flex recipe or the Composer scripts from :doc:`../mate`, this happens automatically after

@@ -127,6 +127,30 @@ final class ComposerExtensionDiscoveryTest extends TestCase
         $this->assertStringContainsString('config/config.php', $includes[0]);
     }
 
+    public function testIgnoresPackagesWithOnlyInstructions()
+    {
+        $rootDir = sys_get_temp_dir().'/mate-discovery-test-'.uniqid();
+        mkdir($rootDir.'/vendor/composer', 0755, true);
+        mkdir($rootDir.'/vendor/acme/ext', 0755, true);
+
+        try {
+            file_put_contents($rootDir.'/vendor/acme/ext/INSTRUCTIONS.md', '# Acme');
+            file_put_contents($rootDir.'/vendor/composer/installed.json', json_encode(['packages' => [
+                ['name' => 'acme/ext', 'extra' => ['ai-mate' => ['instructions' => 'INSTRUCTIONS.md']]],
+            ]]));
+
+            $this->assertSame([], (new ComposerExtensionDiscovery($rootDir, new NullLogger()))->discover());
+        } finally {
+            unlink($rootDir.'/vendor/composer/installed.json');
+            unlink($rootDir.'/vendor/acme/ext/INSTRUCTIONS.md');
+            rmdir($rootDir.'/vendor/acme/ext');
+            rmdir($rootDir.'/vendor/acme');
+            rmdir($rootDir.'/vendor/composer');
+            rmdir($rootDir.'/vendor');
+            rmdir($rootDir);
+        }
+    }
+
     public function testExtractsSkillsDir()
     {
         $discovery = new ComposerExtensionDiscovery(

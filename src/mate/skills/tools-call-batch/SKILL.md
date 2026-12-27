@@ -24,13 +24,6 @@ Do not reach for it for a single tool call (`tools:call` is simpler) or when lat
 sequence depend on the result of an earlier one (e.g. reading a profiler token you don't have yet):
 those cannot be expressed as one JSON array up front and must stay separate `tools:call` calls.
 
-## Finding resources
-
-Resources work like tools: `##MATE_INVOCATION## resources:list` shows the resources and resource templates with their
-URI, `resources:inspect <name-or-uri>` shows one with its URI parameters, and `resources:read <uri>` reads it. Both
-listing commands accept `--filter`, `--extension` and `--format`. A URI from the list goes into a `{"resource": "<uri>"}`
-entry below.
-
 ## Usage
 
 ```bash
@@ -41,7 +34,8 @@ entry below.
 ```
 
 Each entry is `{"tool": "<name>", "params": {...}}` (`params` is optional for a tool that takes
-none) or `{"resource": "<uri>"}` for a resource read. The result is a JSON array, one entry per call, in the same order:
+none) or `{"resource": "<uri>"}` for a resource read, with a URI from
+`##MATE_INVOCATION## resources:list`, `{placeholders}` filled in. The result is a JSON array, one entry per call, in the same order:
 `{"tool": "...", "ok": true|false, "result": <decoded tool output>|null, "error": "..."|null}`.
 A resource read has `resource` (the URI) in place of `tool`.
 
