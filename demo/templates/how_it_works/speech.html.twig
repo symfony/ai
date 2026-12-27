@@ -23,10 +23,10 @@
     <dt>Symfony\AI\Agent\SpeechAgent</dt><dd>The bundle wraps the agent with it when you configure <code>speech</code>. It transcribes the recording with <code>whisper-1</code> before the agent runs, and turns the answer into audio with <code>gpt-4o-mini-tts</code>.</dd>
     <dt>tools: - agent: 'blog'</dt><dd>Gives the agent another agent of <code>ai.yaml</code> as a tool, called a subagent. The model sees the <code>name</code> and <code>description</code>.</dd>
     <dt>App\Audio\RecordingFactory</dt><dd>Writes the recording of the browser to a temporary file, because Whisper detects the format from the file extension.</dd>
-    <dt>App\Agents\Speech\Responder</dt><dd>Runs the agent and publishes which subagent it asks.</dd>
+    <dt>App\Agents\Speech\Responder</dt><dd>Runs the agent and publishes the transcript and which subagent it asks.</dd>
 {% endblock %}
 
-{% block transport %}<span class="drawer-badge">Mercure</span> Transcription, subagents and speech take seconds. The live component dispatches a Messenger message, and a worker runs the agent. The worker publishes each status and the answer as a Turbo Stream through Mercure.{% endblock %}
+{% block transport %}<span class="drawer-badge">Mercure</span> Transcription, subagents and speech take seconds. The live component dispatches a Messenger message, and a worker runs the agent. The worker publishes the transcript, each status and the answer as a Turbo Stream through Mercure.{% endblock %}
 
 {% block code %}
 <pre class="drawer-code"><span>config/packages/ai.yaml</span><code>speech:

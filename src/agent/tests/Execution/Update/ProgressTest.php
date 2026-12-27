@@ -25,7 +25,6 @@ final class ProgressTest extends TestCase
         $this->assertSame('model_request', Progress::STAGE_MODEL_REQUEST);
         $this->assertSame('delta', Progress::STAGE_DELTA);
         $this->assertSame('tool_call', Progress::STAGE_TOOL_CALL);
-        $this->assertSame('handoff', Progress::STAGE_HANDOFF);
     }
 
     public function testGetStageReturnsWhateverWasConstructedWith()

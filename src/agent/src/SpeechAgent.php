@@ -35,6 +35,11 @@ use Symfony\AI\Platform\Result\ToolCallResult;
  */
 final class SpeechAgent implements AgentInterface
 {
+    /**
+     * The audio input was transcribed; the payload is the transcript.
+     */
+    public const STAGE_TRANSCRIPTION = 'transcription';
+
     public function __construct(
         private readonly AgentInterface $agent,
         private readonly SpeechConfiguration $configuration,
@@ -169,11 +174,13 @@ final class SpeechAgent implements AgentInterface
                 return null;
             }
 
-            $text = new Text($result->asText());
+            $transcript = $result->asText();
         } finally {
             $cancellation->deactivate();
         }
 
-        return $cancellation->isRequested() ? null : $messages->replace($latestUserMessage->getId(), Message::ofUser($text));
+        yield new Progress(self::STAGE_TRANSCRIPTION, 'Transcribed the audio input.', $transcript);
+
+        return $cancellation->isRequested() ? null : $messages->replace($latestUserMessage->getId(), Message::ofUser(new Text($transcript)));
     }
 }

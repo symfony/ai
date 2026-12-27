@@ -102,7 +102,6 @@ Symfony\AI\Agent\Execution\UpdateType::Progress: case
 Symfony\AI\Agent\Execution\UpdateType::Result: case
 Symfony\AI\Agent\Execution\Update\Progress: final class implements Symfony\AI\Agent\Execution\UpdateInterface
 Symfony\AI\Agent\Execution\Update\Progress::STAGE_DELTA: public const
-Symfony\AI\Agent\Execution\Update\Progress::STAGE_HANDOFF: public const
 Symfony\AI\Agent\Execution\Update\Progress::STAGE_INJECTION: public const
 Symfony\AI\Agent\Execution\Update\Progress::STAGE_MODEL_REQUEST: public const
 Symfony\AI\Agent\Execution\Update\Progress::STAGE_SUSPENSION: public const
@@ -203,6 +202,7 @@ Symfony\AI\Agent\MultiAgent\Handoff\Decision::getAgentName(): public function ge
 Symfony\AI\Agent\MultiAgent\Handoff\Decision::getReasoning(): public function getReasoning(): string
 Symfony\AI\Agent\MultiAgent\Handoff\Decision::hasAgent(): public function hasAgent(): bool
 Symfony\AI\Agent\MultiAgent\MultiAgent: final class implements Symfony\AI\Agent\AgentInterface
+Symfony\AI\Agent\MultiAgent\MultiAgent::STAGE_HANDOFF: public const
 Symfony\AI\Agent\MultiAgent\MultiAgent::__construct(): public function __construct(Symfony\AI\Agent\AgentInterface $orchestrator, array $handoffs, Symfony\AI\Agent\AgentInterface $fallback, string $name = 'multi-agent', Psr\Log\LoggerInterface $logger = new \Psr\Log\NullLogger())
 Symfony\AI\Agent\MultiAgent\MultiAgent::call(): public function call(Symfony\AI\Platform\Message\MessageBag|Symfony\AI\Platform\Message\UserMessage|string $input, array $options = []): Symfony\AI\Agent\Execution\ExecutionInterface
 Symfony\AI\Agent\MultiAgent\MultiAgent::getName(): public function getName(): string
@@ -216,6 +216,7 @@ Symfony\AI\Agent\Output::setResult(): public function setResult(Symfony\AI\Platf
 Symfony\AI\Agent\OutputProcessorInterface: interface
 Symfony\AI\Agent\OutputProcessorInterface::processOutput(): public function processOutput(Symfony\AI\Agent\Output $output): void
 Symfony\AI\Agent\SpeechAgent: final class implements Symfony\AI\Agent\AgentInterface
+Symfony\AI\Agent\SpeechAgent::STAGE_TRANSCRIPTION: public const
 Symfony\AI\Agent\SpeechAgent::__construct(): public function __construct(Symfony\AI\Agent\AgentInterface $agent, Symfony\AI\Agent\Speech\SpeechConfiguration $configuration, Symfony\AI\Platform\PlatformInterface|null $speechToTextPlatform = null, Symfony\AI\Platform\PlatformInterface|null $textToSpeechPlatform = null)
 Symfony\AI\Agent\SpeechAgent::call(): public function call(Symfony\AI\Platform\Message\MessageBag|Symfony\AI\Platform\Message\UserMessage|string $input, array $options = []): Symfony\AI\Agent\Execution\ExecutionInterface
 Symfony\AI\Agent\SpeechAgent::getName(): public function getName(): string
@@ -423,6 +424,6 @@ Symfony\AI\Agent\TraceableAgent: final class implements Symfony\AI\Agent\AgentIn
 Symfony\AI\Agent\TraceableAgent::__construct(): public function __construct(Symfony\AI\Agent\AgentInterface $agent, Symfony\Component\Clock\ClockInterface $clock = new \Symfony\Component\Clock\MonotonicClock(), Symfony\Component\Stopwatch\Stopwatch|null $stopwatch = null, Symfony\AI\Platform\CallerStack|null $callerStack = null)
 Symfony\AI\Agent\TraceableAgent::call(): public function call(Symfony\AI\Platform\Message\MessageBag|Symfony\AI\Platform\Message\UserMessage|string $input, array $options = []): Symfony\AI\Agent\Execution\ExecutionInterface
 Symfony\AI\Agent\TraceableAgent::getCalls(): public function getCalls(): array
-Symfony\AI\Agent\TraceableAgent::getModel(): public function getModel(): Symfony\AI\Platform\Model|null|string
+Symfony\AI\Agent\TraceableAgent::getModel(): public function getModel(): Symfony\AI\Platform\Model|string
 Symfony\AI\Agent\TraceableAgent::getName(): public function getName(): string
 Symfony\AI\Agent\TraceableAgent::reset(): public function reset(): void

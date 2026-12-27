@@ -70,10 +70,17 @@ export default class extends Controller {
             };
         };
         document.addEventListener('turbo:before-stream-render', this.onStreamRender);
+
+        // Turbo caches a clone of the page, and browsers autoplay cloned audio even while it is detached
+        this.onBeforeCache = () => {
+            this.element.querySelectorAll('audio[autoplay]').forEach((audio) => audio.removeAttribute('autoplay'));
+        };
+        document.addEventListener('turbo:before-cache', this.onBeforeCache);
     }
 
     disconnect() {
         document.removeEventListener('turbo:before-stream-render', this.onStreamRender);
+        document.removeEventListener('turbo:before-cache', this.onBeforeCache);
     }
 
     scrollToBottom() {

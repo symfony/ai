@@ -16,6 +16,7 @@ use App\Conversation\ResponderInterface;
 use App\Conversation\Turn;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Execution\Update\Progress;
+use Symfony\AI\Agent\SpeechAgent;
 use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -51,6 +52,7 @@ final class Responder implements ResponderInterface
             $messages = $turn->messages->replace($question->getId(), Message::ofUser($this->recordingFactory->toFile($recording))->withId($question->getId()));
             $execution = $this->agent->call($messages);
             $toolCalls = [];
+            $transcribed = false;
 
             foreach ($execution as $update) {
                 if (!$update instanceof Progress) {
@@ -59,7 +61,13 @@ final class Responder implements ResponderInterface
 
                 $payload = $update->getPayload();
 
-                if (Progress::STAGE_MODEL_REQUEST === $update->getStage()) {
+                if (SpeechAgent::STAGE_TRANSCRIPTION === $update->getStage()) {
+                    $transcribed = true;
+                    $turn->publish('transcribed', ['transcript' => $payload]);
+                }
+
+                // The first model request is the one that transcribes the recording
+                if ($transcribed && Progress::STAGE_MODEL_REQUEST === $update->getStage()) {
                     $turn->publish('status_updated', ['status' => 'Looking for an answer ...']);
                 }
 
