@@ -718,21 +718,21 @@ Platform
    +$platform->invoke('gpt-5.4', $messages);
    ```
 
- * The Anthropic result converter, also used for the Messages API of Bedrock Mantle, throws
-   `Exception\MaxOutputTokensException` when the output token limit cuts a buffered response that holds no text, as
-   the streamed converter already did. Before, such a response came back with the `LENGTH` finish reason: a
+ * The Anthropic result converter throws `Exception\MaxOutputTokensException` when the output token limit cuts a
+   buffered response that does not end in text, as the streamed converter already did. This also applies to the
+   Messages API of Bedrock Mantle. Before, such a response came back with the `LENGTH` finish reason: a
    `ThinkingResult` when the model was still thinking, or the result of a server tool like web search or code
-   execution, alone or in a `MultiPartResult`. A response with only redacted thinking threw a generic
-   `Exception\RuntimeException`. A response cut after the text started still returns the partial text with the
-   `LENGTH` finish reason, unless the cut hits a tool call or another thinking block, so keep reading it and catch
-   the exception in addition:
+   execution, alone or in a `MultiPartResult`. Text that came before the cut thinking or tool block is not returned
+   anymore. A response without content or with only redacted thinking threw a generic `Exception\RuntimeException`.
+   A response cut inside its text still returns the partial text with the `LENGTH` finish reason, so keep reading it
+   and catch the exception in addition:
 
    ```diff
    -$result = $platform->invoke($model, $messages)->getResult();
    +try {
    +    $result = $platform->invoke($model, $messages)->getResult();
    +} catch (MaxOutputTokensException $e) {
-   +    // nothing to read: raise the output token budget or reduce the request scope
+   +    // no usable answer, text before the cut is not returned: raise the output token budget or reduce the request scope
    +}
    +
     if ($result->getMetadata()->get('finish_reason')?->is(FinishReasonCase::LENGTH)) {

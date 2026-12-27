@@ -341,7 +341,7 @@ final class ResultConverterTest extends TestCase
         $streamResult = $converter->convert($raw, ['stream' => true]);
 
         $this->expectException(MaxOutputTokensException::class);
-        $this->expectExceptionMessage('reaching the maximum of 16000 output tokens');
+        $this->expectExceptionMessage('reaching the output token limit (16000 output tokens used)');
 
         iterator_to_array($streamResult->getContent());
     }
@@ -501,7 +501,7 @@ final class ResultConverterTest extends TestCase
             }
         } catch (MaxOutputTokensException $e) {
             $thrown = true;
-            $this->assertStringContainsString('reaching the maximum of 16000 output tokens', $e->getMessage());
+            $this->assertStringContainsString('reaching the output token limit (16000 output tokens used)', $e->getMessage());
         }
 
         $this->assertTrue($thrown, 'Expected a max output tokens exception.');
@@ -934,7 +934,7 @@ final class ResultConverterTest extends TestCase
                 ],
                 'usage' => ['input_tokens' => 10, 'output_tokens' => 4096],
             ],
-            'Anthropic truncated the response after reaching the maximum of 4096 output tokens.',
+            'Anthropic truncated the response after reaching the output token limit (4096 output tokens used).',
         ];
 
         yield 'server tool call' => [
@@ -956,7 +956,7 @@ final class ResultConverterTest extends TestCase
         $httpResponse = $httpClient->request('POST', 'https://api.anthropic.com/v1/messages');
 
         $this->expectException(MaxOutputTokensException::class);
-        $this->expectExceptionMessage('Anthropic truncated the response after reaching the maximum of 16 output tokens.');
+        $this->expectExceptionMessage('Anthropic truncated the response after reaching the output token limit (16 output tokens used).');
 
         (new ResultConverter())->convert(new RawHttpResult($httpResponse));
     }
@@ -982,8 +982,8 @@ final class ResultConverterTest extends TestCase
     /**
      * @param array<string, mixed> $body
      */
-    #[DataProvider('provideResponsesTruncatedBeforeAnyText')]
-    public function testConvertThrowsWhenTruncatedAtMaxTokensBeforeAnyText(array $body, string $expectedMessage)
+    #[DataProvider('provideResponsesTruncatedOutsideOfText')]
+    public function testConvertThrowsWhenTruncatedAtMaxTokensOutsideOfText(array $body, string $expectedMessage)
     {
         $httpClient = new MockHttpClient(new JsonMockResponse(['stop_reason' => 'max_tokens'] + $body));
         $httpResponse = $httpClient->request('POST', 'https://api.anthropic.com/v1/messages');
@@ -997,8 +997,18 @@ final class ResultConverterTest extends TestCase
     /**
      * @return iterable<string, array{array<string, mixed>, string}>
      */
-    public static function provideResponsesTruncatedBeforeAnyText(): iterable
+    public static function provideResponsesTruncatedOutsideOfText(): iterable
     {
+        yield 'no content' => [
+            ['content' => [], 'usage' => ['input_tokens' => 10, 'output_tokens' => 1]],
+            'Anthropic truncated the response after reaching the output token limit (1 output tokens used).',
+        ];
+
+        yield 'missing content' => [
+            [],
+            'Anthropic truncated the response after reaching the output token limit.',
+        ];
+
         yield 'redacted thinking' => [
             ['content' => [
                 ['type' => 'redacted_thinking', 'data' => 'EmwKAhgBEgy3va3pzix'],
@@ -1038,6 +1048,25 @@ final class ResultConverterTest extends TestCase
             ]],
             'Anthropic truncated the response after reaching the output token limit.',
         ];
+
+        yield 'text and web search' => [
+            ['content' => [
+                ['type' => 'text', 'text' => 'Let me search.'],
+                ['type' => 'server_tool_use', 'id' => 'srvtoolu_01ABC123', 'name' => 'web_search', 'input' => ['query' => 'symfony ai']],
+                ['type' => 'web_search_tool_result', 'tool_use_id' => 'srvtoolu_01ABC123', 'content' => []],
+            ]],
+            'Anthropic truncated the response after reaching the output token limit.',
+        ];
+
+        yield 'text, web search and thinking' => [
+            ['content' => [
+                ['type' => 'text', 'text' => 'Let me search.'],
+                ['type' => 'server_tool_use', 'id' => 'srvtoolu_01ABC123', 'name' => 'web_search', 'input' => ['query' => 'symfony ai']],
+                ['type' => 'web_search_tool_result', 'tool_use_id' => 'srvtoolu_01ABC123', 'content' => []],
+                ['type' => 'thinking', 'thinking' => 'The results mention', 'signature' => 'sig_abc123'],
+            ]],
+            'Anthropic truncated the response after reaching the output token limit.',
+        ];
     }
 
     public function testConvertKeepsPartialTextWhenTruncatedAtMaxTokensAfterThinking()
@@ -1056,26 +1085,6 @@ final class ResultConverterTest extends TestCase
         $this->assertInstanceOf(MultiPartResult::class, $result);
         $this->assertInstanceOf(TextResult::class, $result->getContent()[1]);
         $this->assertSame('It is', $result->getContent()[1]->getContent());
-        $this->assertTrue($result->getMetadata()->get('finish_reason')->is(FinishReasonCase::LENGTH));
-    }
-
-    public function testConvertKeepsTextWhenTruncatedAtMaxTokensAfterAServerToolResult()
-    {
-        $httpClient = new MockHttpClient(new JsonMockResponse([
-            'content' => [
-                ['type' => 'text', 'text' => 'Let me search.'],
-                ['type' => 'server_tool_use', 'id' => 'srvtoolu_01ABC123', 'name' => 'web_search', 'input' => ['query' => 'symfony ai']],
-                ['type' => 'web_search_tool_result', 'tool_use_id' => 'srvtoolu_01ABC123', 'content' => []],
-            ],
-            'stop_reason' => 'max_tokens',
-        ]));
-        $httpResponse = $httpClient->request('POST', 'https://api.anthropic.com/v1/messages');
-
-        $result = (new ResultConverter())->convert(new RawHttpResult($httpResponse));
-
-        $this->assertInstanceOf(MultiPartResult::class, $result);
-        $this->assertInstanceOf(TextResult::class, $result->getContent()[0]);
-        $this->assertSame('Let me search.', $result->getContent()[0]->getContent());
         $this->assertTrue($result->getMetadata()->get('finish_reason')->is(FinishReasonCase::LENGTH));
     }
 
