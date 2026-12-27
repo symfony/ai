@@ -1,0 +1,9 @@
+---------------------------------------------------------------------------
+
+by haraldpdl at 2026-11-14T11:26:58Z
+
+Thanks for catching this, @wachterjohannes. You are right: with a single platform and `limit: 1, interval: 1 hour`, one failure blocked every call for the rest of the hour, even after the service was back.
+
+I pushed a follow-up commit. A failed platform is still skipped while its limiter refuses, but only as long as another platform can answer. When every other platform failed, or all of them were skipped, the skipped platforms are tried in order as a last resort before `All platforms failed.` is thrown. If such a last try succeeds, the platform leaves the failed list; if it fails, it is logged and stays failed. Two new tests cover your single platform case and two platforms that are both down until one recovers.
+
+If you and @chr-hertel prefer to keep the strict skip, I can revert this commit and document the behavior instead.
