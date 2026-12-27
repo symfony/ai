@@ -16,6 +16,8 @@ use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\TraceableToolbox;
 use Symfony\AI\Agent\TraceableAgent;
+use Symfony\AI\Platform\Bridge\Failover\FailoverAttempt;
+use Symfony\AI\Platform\Bridge\Failover\FailoverRawResult;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Metadata\Metadata;
@@ -64,12 +66,18 @@ use Symfony\Component\HttpKernel\DataCollector\LateDataCollectorInterface;
  *     multi_part?: bool,
  *     metadata: Metadata,
  *     error?: array{class: class-string, message: string},
+ *     attempts?: list<CollectedAttempt>,
  *     callers: list<CollectedCaller>,
  *     tool_calls: list<ToolCall>,
  *     platform: string,
  *     known_messages: int,
  *     tool_results: array<int, ToolResult>,
  *     tool_failures: array<int, CollectedToolFailure>,
+ * }
+ * @phpstan-type CollectedAttempt array{
+ *     provider: string,
+ *     model: string,
+ *     error: array{class: class-string, message: string}|null,
  * }
  * @phpstan-type CollectedToolFailure array{
  *     tool_call: ToolCall,
@@ -628,6 +636,8 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
         $calls = $platform->getCalls();
         $resultCache = $platform->getResultCache();
         foreach ($calls as $key => $call) {
+            $rawResult = $call['result']->getRawResult();
+
             try {
                 $result = $call['result']->getResult();
 
@@ -657,10 +667,28 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
                 $call['error'] = ['class' => $exception::class, 'message' => $exception->getMessage()];
             }
 
+            if ($rawResult instanceof FailoverRawResult) {
+                $call['attempts'] = array_map($this->describeAttempt(...), $rawResult->getAttempts());
+            }
+
             $calls[$key] = $call;
         }
 
         return $calls;
+    }
+
+    /**
+     * @return CollectedAttempt
+     */
+    private function describeAttempt(FailoverAttempt $attempt): array
+    {
+        $failure = $attempt->getFailure();
+
+        return [
+            'provider' => $attempt->getProvider(),
+            'model' => $attempt->getModel(),
+            'error' => null !== $failure ? ['class' => $failure::class, 'message' => $failure->getMessage()] : null,
+        ];
     }
 
     /**

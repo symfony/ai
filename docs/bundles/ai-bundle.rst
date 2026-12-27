@@ -1677,6 +1677,10 @@ their output. Open an entry to see the details, for example the messages, option
 platform call. Use the filters above the trace to show one kind of call as a flat list. If a platform
 call or a tool failed, there is also a filter for errors.
 
+A platform call of a ``failover`` platform shows the provider that answered, its model if that is not the
+requested one, and the number of failed attempts. The details list each attempt with its error. A provider
+that was skipped by the rate limiter is not listed, as it was not asked.
+
 An agent sends the conversation again with every platform call. The details of a platform call
 therefore fold the messages that an earlier call already sent. In other conversations with more than
 five messages, the panel folds all messages except the last one. Open the folded block to read them.

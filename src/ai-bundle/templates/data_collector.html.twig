@@ -628,6 +628,18 @@
     {% endif %}
 {%- endmacro %}
 
+{# The provider that answered a failover, with its model if that is not the requested one #}
+{% macro attempts_summary(call) -%}
+    {% set failed = call.attempts|default([])|filter(attempt => attempt.error is not null)|length %}
+    {% set answered = call.attempts|default([])|filter(attempt => attempt.error is null)|last %}
+    {% if call.result_type != 'error' and answered %}
+        {% if answered.model != call.model %}&rarr; {{ answered.model }}{% endif %} <span class="ai-muted">({{ answered.provider }})</span>
+    {% endif %}
+    {% if failed > 0 %}
+        <span class="status-error">{{ failed }} failed attempt{{ failed != 1 ? 's' }}</span>
+    {% endif %}
+{%- endmacro %}
+
 {% macro failure(error) -%}
     <strong class="status-error">Failed:</strong>
     <code>{{ error.class }}</code>: {{ error.message }}
@@ -829,7 +841,7 @@
                 </div>
                 <div class="ai-io">
                     <span class="ai-io-label">Model</span>
-                    <span class="ai-io-value ai-step-model">{{ call.model }}</span>
+                    <span class="ai-io-value ai-step-model">{{ call.model }} {{ _self.attempts_summary(call) }}</span>
                     <span class="ai-io-label">Input</span>
                     <span class="ai-io-value">{{ _self.input_summary(call) }}</span>
                     <span class="ai-io-label">Output</span>
@@ -894,6 +906,27 @@
                 <th>Model</th>
                 <td><strong>{{ call.model }}</strong></td>
             </tr>
+            {% if call.attempts is defined %}
+                <tr>
+                    <th>Attempts</th>
+                    <td>
+                        <ol>
+                            {% for attempt in call.attempts %}
+                                <li>
+                                    <strong>{{ attempt.model }}</strong> ({{ attempt.provider }}):
+                                    {% if attempt.error is not null %}
+                                        {{ _self.failure(attempt.error) }}
+                                    {% elseif call.result_type == 'error' %}
+                                        not finished
+                                    {% else %}
+                                        answered
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    </td>
+                </tr>
+            {% endif %}
             <tr>
                 <th>Input</th>
                 <td>{{ _self.message_bag(call.input, call.known_messages ?? 0) }}</td>
