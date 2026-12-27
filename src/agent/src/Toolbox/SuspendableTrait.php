@@ -46,12 +46,21 @@ trait SuspendableTrait
     /**
      * Yields execution to allow other concurrently running tools to make progress.
      *
-     * This is a no-op when called outside of a PHP Fiber context.
+     * This is a no-op when called outside of a PHP Fiber context. In a fiber of the Revolt
+     * event loop, it yields through the loop.
      */
     protected function suspend(): void
     {
-        if (null !== \Fiber::getCurrent()) {
-            \Fiber::suspend();
+        if (null === \Fiber::getCurrent()) {
+            return;
         }
+
+        if (EventLoopScheduler::inLoopFiber()) {
+            EventLoopScheduler::yield();
+
+            return;
+        }
+
+        \Fiber::suspend();
     }
 }

@@ -1,0 +1,10 @@
+- database: started
+- mailer: started
+- cache: started
+- cache: finished
+- mailer: finished
+- database: finished
+
+The database and cache are healthy. The mailer is degraded, with 340 messages waiting in the queue.
+
+The application kept running while the agent was working.

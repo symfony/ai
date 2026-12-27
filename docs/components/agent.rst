@@ -1374,7 +1374,7 @@ Three executors are available:
 
 :class:`Symfony\\AI\\Agent\\Toolbox\\FiberToolExecutor`
     Starts all tool calls as PHP Fibers before collecting results, and then resumes the suspended
-    ones round-robin. I/O-bound tools that suspend via ``Fiber::suspend()`` - see
+    ones round-robin. I/O-bound tools that suspend via the ``SuspendableTrait`` - see
     :ref:`agent-fiber-compatible-tools` - therefore wait for their responses at the same time
     instead of one after another. Results are returned in the same order as the tool calls,
     regardless of the order in which the fibers terminate. This is cooperative multitasking, not
@@ -1398,16 +1398,15 @@ Select it explicitly instead of the fiber executor::
     $toolExecutor = new AmpToolExecutor($toolbox);
     $agent = new Agent($platform, $model, toolbox: $toolbox, toolExecutor: $toolExecutor);
 
-Tools used with this executor must yield through Amp-compatible operations, such as
-``Amp\delay()`` or ``Amp\Future::await()``, or an HTTP client integrated with Amp. The executor
-also works inside an existing Amp task; do not start or stop a separate event loop around it.
-Bare ``Fiber::suspend()`` calls, including those made by ``SuspendableTrait``, belong to the
-round-robin fiber executor and are not interchangeable with Amp-managed waits. Synchronous
-HTTP requests, PDO queries, file operations and CPU-bound work still block the whole process;
-wrapping them in an Amp task does not make them non-blocking. If a toolbox call throws, the
-executor waits for all already-started tool calls to settle before propagating the first
-observed exception to the caller. Additional sibling exceptions are not propagated. Sibling
-calls are not cancelled.
+Tools used with this executor must yield through Amp-compatible operations, such as ``Amp\delay()``
+or ``Amp\Future::await()``, or an HTTP client integrated with Amp. The executor also works inside an
+existing Amp task; do not start or stop a separate event loop around it.
+``SuspendableTrait::suspend()`` yields through the loop here, but a tool that calls
+``Fiber::suspend()`` itself never resumes. Synchronous HTTP requests, PDO queries, file operations
+and CPU-bound work still block the whole process; wrapping them in an Amp task does not make them
+non-blocking. If a toolbox call throws, the executor waits for all already-started tool calls to
+settle before propagating the first observed exception to the caller. Additional sibling exceptions
+are not propagated. Sibling calls are not cancelled.
 
 You can implement your own executor by implementing
 :class:`Symfony\\AI\\Agent\\Toolbox\\ToolExecutorInterface`::
@@ -1448,6 +1447,52 @@ The executor yields :class:`Symfony\\AI\\Agent\\Execution\\UpdateInterface` upda
 calls are running - they are passed through to whoever consumes the agent's
 :class:`Symfony\\AI\\Agent\\Execution\\Execution` - and returns the list of results, one per tool
 call and in the same order as the given calls.
+
+.. _agent-event-loop:
+
+Running the Agent in an Event Loop
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+An interactive application, like a terminal UI or a server that handles several sessions, has to keep reacting
+while the agent waits for the model or a tool. Run the agent in a fiber of the `Revolt`_ event loop for that, and use
+an HTTP client that suspends instead of blocking. The following example needs the ``amphp/http-client`` package, which
+also installs ``amphp/amp`` and ``revolt/event-loop``:
+
+.. code-block:: terminal
+
+    $ composer require amphp/http-client:^5
+
+Then start the agent with ``Amp\async()``::
+
+    use Symfony\AI\Agent\Agent;
+    use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
+    use Symfony\AI\Platform\Bridge\OpenAi\Factory;
+    use Symfony\Component\HttpClient\AmpHttpClient;
+
+    use function Amp\async;
+
+    $platform = Factory::createPlatform($apiKey, new AmpHttpClient());
+    $agent = new Agent($platform, $model, toolbox: $toolbox, toolExecutor: new FiberToolExecutor($toolbox));
+
+    $future = async(static function () use ($agent, $messages): string {
+        return $agent->call($messages)->asText();
+    });
+
+    // the event loop runs other callbacks meanwhile, e.g. to read the user's input
+    $answer = $future->await();
+
+In a fiber of the event loop, the ``FiberToolExecutor`` runs the tool calls as concurrent callbacks of the loop.
+A tool that awaits I/O through the loop, for example with ``amphp/process`` or ``AmpHttpClient``, lets the other
+tool calls and the rest of the application run. ``SuspendableTrait::suspend()`` gives control back to the loop for
+a moment. Outside of an event loop, both work with plain fibers.
+
+.. caution::
+
+    Don't call ``Fiber::suspend()`` in tools that run in an event loop. The loop doesn't know about it and never
+    resumes the tool. Use the ``SuspendableTrait`` instead.
+
+In contrast to the ``AmpToolExecutor``, the ``FiberToolExecutor`` itself only needs the ``revolt/event-loop`` package. See the
+`event-loop.php <https://github.com/symfony/ai/blob/main/examples/agent/event-loop.php>`_ example.
 
 .. _agent-fiber-compatible-tools:
 
@@ -1958,3 +2003,4 @@ Code Examples
 .. _`Redis example`: https://github.com/symfony/ai/blob/main/examples/agent/message-store-redis.php
 .. _`SurrealDB`: https://surrealdb.com/
 .. _`SurrealDB example`: https://github.com/symfony/ai/blob/main/examples/agent/message-store-surrealdb.php
+.. _`Revolt`: https://revolt.run/

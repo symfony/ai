@@ -159,7 +159,7 @@ function recorded_clock_time(string $cassettePath): ?DateTimeImmutable
     return null;
 }
 
-function http_client(): HttpClientInterface
+function http_client(?HttpClientInterface $httpClient = null): HttpClientInterface
 {
     // One cassette per example run requires one shared client: appends accumulate, replay consumes FIFO.
     static $cassetteClient = null;
@@ -172,7 +172,7 @@ function http_client(): HttpClientInterface
         return $cassetteClient = new CassetteHttpClient(new HttpCassette(cassette_path()), record: false);
     }
 
-    $httpClient = HttpClient::create();
+    $httpClient ??= HttpClient::create();
 
     if ($httpClient instanceof LoggerAwareInterface) {
         $httpClient->setLogger(logger());

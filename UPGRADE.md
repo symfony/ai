@@ -114,6 +114,28 @@ Agent
    +$firecrawl = new Firecrawl($httpClient, $apiKey, 'https://api.firecrawl.dev', ['markdown', 'html']);
    ```
 
+ * `Toolbox\FiberToolExecutor` runs the tool calls through the Revolt event loop when the agent runs inside one, e.g. in
+   `Amp\async()`. Tools calling `\Fiber::suspend()` never resume there, use the `SuspendableTrait` instead. Nothing
+   changes outside of an event loop:
+
+   ```diff
+   +use Symfony\AI\Agent\Toolbox\SuspendableTrait;
+   +
+    final class WeatherTool
+    {
+   +    use SuspendableTrait;
+   +
+        public function __invoke(string $city): string
+        {
+            $response = $this->httpClient->request('GET', '...');
+   -        \Fiber::suspend();
+   +        $this->suspend();
+
+            return $response->getContent();
+        }
+    }
+   ```
+
 AI Bundle
 ---------
 
