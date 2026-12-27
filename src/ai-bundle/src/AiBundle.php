@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\AiBundle;
 
+use Amp\Future;
 use AsyncAws\S3Vectors\S3VectorsClient;
 use Google\Auth\ApplicationDefaultCredentials;
 use Google\Auth\FetchAuthTokenInterface;
@@ -43,6 +44,7 @@ use Symfony\AI\Agent\MultiAgent\MultiAgent;
 use Symfony\AI\Agent\OutputProcessorInterface;
 use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Agent\SpeechAgent;
+use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
 use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
@@ -1699,8 +1701,17 @@ final class AiBundle extends AbstractBundle
             // Wire a non-default tool executor when an execution strategy is configured.
             $executionStrategy = $config['tools']['execution_strategy'];
             if (null !== $executionStrategy && 'sequential' !== $executionStrategy) {
-                if ('fiber' === $executionStrategy) {
-                    $executorDefinition = new Definition(FiberToolExecutor::class, [new Reference('ai.toolbox.'.$name)]);
+                if ('amp' === $executionStrategy && !ContainerBuilder::willBeAvailable('amphp/amp', Future::class, ['symfony/ai-bundle'])) {
+                    throw new RuntimeException('The "amp" tool execution strategy requires "amphp/amp" package. Try running "composer require amphp/amp:^3".');
+                }
+
+                $executorClass = match ($executionStrategy) {
+                    'fiber' => FiberToolExecutor::class,
+                    'amp' => AmpToolExecutor::class,
+                    default => null,
+                };
+                if (null !== $executorClass) {
+                    $executorDefinition = new Definition($executorClass, [new Reference('ai.toolbox.'.$name)]);
                     $container->setDefinition('ai.tool_executor.'.$name, $executorDefinition);
                     $agentDefinition->replaceArgument(6, new Reference('ai.tool_executor.'.$name));
                 } else {

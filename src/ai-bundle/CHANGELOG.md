@@ -44,6 +44,7 @@ CHANGELOG
  * Add the `mirror_to` option to the `doctrine` store, mirroring the entity into another store and registering an entity retriever
  * Show the configured platforms, toolboxes, agents, message stores and stores, their service ids and collected calls in the profiler panel
  * Add the `num_ctx` option to the `ollama` platform to set the context window chat models are loaded with by default
+ * Add `amp` as built-in `execution_strategy` of the tools of an agent, running the tool calls on the Revolt event loop
 
 0.15
 ----

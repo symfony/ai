@@ -29,6 +29,7 @@
         "symfony/string": "^7.4|^8.0"
     },
     "require-dev": {
+        "amphp/amp": "^3.1",
         "google/auth": "^1.47",
         "phpstan/phpstan": "^2.1",
         "phpstan/phpstan-phpunit": "^2.0",

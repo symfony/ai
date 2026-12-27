@@ -1269,7 +1269,7 @@ Tool Execution Strategy
 
 By default, tool calls are executed sequentially, one after another. The bundle lets you switch the
 executor per agent through the ``execution_strategy`` option under ``tools``. Built-in values are
-``sequential`` (default) and ``fiber``; any other value is treated as a service ID of a custom
+``sequential`` (default), ``fiber`` and ``amp``; any other value is treated as a service ID of a custom
 :class:`Symfony\\AI\\Agent\\Toolbox\\ToolExecutorInterface` implementation.
 
 **Sequential** (default)
@@ -1282,6 +1282,16 @@ executor per agent through the ``execution_strategy`` option under ``tools``. Bu
     I/O-bound tools that yield wait for their responses at the same time instead of one after
     another. Results are still returned in the order of the tool calls.
 
+**Amp**
+    Runs all tool calls concurrently on the Revolt event loop, also when you call the agent outside of
+    it. Use it when your tools wait through this loop, for example with ``AmpHttpClient`` or
+    ``Amp\delay()``.
+
+    Tools that block, for example with a PDO query, still run one after another and stop the loop. A
+    tool must not call ``\Fiber::suspend()`` directly, because the loop never resumes it. See
+    :ref:`Running the Agent in an Event Loop <agent-event-loop>`. This strategy requires the
+    ``amphp/amp`` package.
+
 Configure the strategy per agent under the ``tools`` option:
 
 .. code-block:: yaml
@@ -1291,7 +1301,7 @@ Configure the strategy per agent under the ``tools`` option:
             my_agent:
                 model: 'gpt-4o-mini'
                 tools:
-                    execution_strategy: fiber # "sequential" (default), "fiber", or a custom service ID
+                    execution_strategy: fiber # "sequential" (default), "fiber", "amp", or a custom service ID
                     services:
                         - 'App\Tool\WeatherTool'
                         - 'App\Tool\CalendarTool'
