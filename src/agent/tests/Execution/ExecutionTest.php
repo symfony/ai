@@ -24,6 +24,7 @@ use Symfony\AI\Agent\MockAgent;
 use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ObjectResult;
@@ -62,6 +63,46 @@ final class ExecutionTest extends TestCase
         });
 
         $this->assertSame($result, $execution->getResult());
+    }
+
+    public function testGetModelsDoesNotConsumeTheExecution()
+    {
+        $execution = new Execution(static function (): \Generator {
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, '', 'first-model');
+            yield new ResultUpdate(new TextResult('Done'));
+        });
+
+        $this->assertSame([], $execution->getModels());
+        $this->assertSame(ExecutionStatus::Pending, $execution->getStatus());
+    }
+
+    public function testGetModelsTracksRequestsAsTheExecutionIsConsumed()
+    {
+        $model = new class('other-model') extends Model {};
+        $execution = new Execution(static function () use ($model): \Generator {
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, '', 'first-model');
+            yield new Progress(Progress::STAGE_TOOL_CALL, '', 'not-a-model');
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, '', $model);
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, '', 'first-model');
+            yield new Progress(Progress::STAGE_MODEL_REQUEST);
+            yield new ResultUpdate(new TextResult('Done'));
+        });
+
+        $modelsAtRequest = [];
+        foreach ($execution as $update) {
+            if ($update instanceof Progress && Progress::STAGE_MODEL_REQUEST === $update->getStage()) {
+                $modelsAtRequest[] = $execution->getModels();
+            }
+        }
+
+        $this->assertSame('Done', $execution->asText());
+        $this->assertSame([
+            ['first-model'],
+            ['first-model', $model],
+            ['first-model', $model, 'first-model'],
+            ['first-model', $model, 'first-model'],
+        ], $modelsAtRequest);
+        $this->assertSame(['first-model', $model, 'first-model'], $execution->getModels());
     }
 
     public function testGetMessagesReturnsTheMessagesOfTheResult()
