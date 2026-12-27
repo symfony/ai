@@ -33,6 +33,7 @@ use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\MultiAgent\Handoff;
 use Symfony\AI\Agent\MultiAgent\MultiAgent;
 use Symfony\AI\Agent\Speech\SpeechConfiguration;
+use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\AiBundle\AiBundle;
@@ -5989,6 +5990,29 @@ class AiBundleTest extends TestCase
         $strategyArg = $container->getDefinition('ai.agent.my_agent')->getArgument(6);
         $this->assertInstanceOf(Reference::class, $strategyArg);
         $this->assertSame('ai.tool_executor.my_agent', (string) $strategyArg);
+    }
+
+    #[TestDox('Tool execution strategy "amp" wires an AmpToolExecutor around the agent toolbox')]
+    public function testToolExecutionStrategyCanBeSetToAmp()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'my_agent' => [
+                        'model' => 'gpt-4',
+                        'tools' => [
+                            'enabled' => true,
+                            'execution_strategy' => 'amp',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $executorDefinition = $container->getDefinition('ai.tool_executor.my_agent');
+        $this->assertSame(AmpToolExecutor::class, $executorDefinition->getClass());
+        $this->assertSame('ai.toolbox.my_agent', (string) $executorDefinition->getArgument(0));
+        $this->assertSame('ai.tool_executor.my_agent', (string) $container->getDefinition('ai.agent.my_agent')->getArgument(6));
     }
 
     #[TestDox('Tool execution strategy accepts a custom service ID')]

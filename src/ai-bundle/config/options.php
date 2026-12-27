@@ -84,7 +84,7 @@ return static function (DefinitionConfigurator $configurator): void {
         ->children()
             ->booleanNode('enabled')->defaultFalse()->end()
             ->scalarNode('execution_strategy')
-                ->info('The tool execution strategy. Built-in options are "sequential" (default) and "fiber". A custom service ID implementing ToolExecutorInterface can also be provided.')
+                ->info('The tool execution strategy. Built-in options are "sequential" (default), "fiber" and "amp". A custom service ID implementing ToolExecutorInterface can also be provided.')
                 ->defaultNull()
             ->end()
             ->arrayNode('services')
