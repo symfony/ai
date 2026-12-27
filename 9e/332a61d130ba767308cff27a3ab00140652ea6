@@ -1,0 +1,55 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-22T01:24:43Z
+
+we have some downsides here since we're promoting an interface method from a specific implementation.
+1. the method is basically coming from the `Agent` implementation, that has a 1:1 coupling, but the others don't. that's why you needed to add `null` - and we have lying implementations now since the `SpeechAgent` relies on multiple models and not a single one.
+2. there are mechanisms for changing the model while the agent is running and this is not respected by this getter - a short-coming we should at least document
+
+I do understand the need from #2164 tho, but IMO we need a different solution ... 🤔
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-22T01:34:08Z
+
+thought about it a bit more - I think we're mixing two questions here:
+
+a) which model is the agent configured with => needed before the call, e.g. picking options by model name or showing it in the TUI - that's what #2164 is mostly about
+b) which model did a run actually use => only known while running, incl. the `ModelOverrideInputProcessor`
+
+b) is basically there already - the runner yields a `Progress::STAGE_MODEL_REQUEST` with the model as payload, and the decorators pass it through:
+
+```php
+$execution->onProgress(static function (Progress $progress) use (&$model): void {
+    if (Progress::STAGE_MODEL_REQUEST === $progress->getStage()) {
+        $model = $progress->getPayload();
+    }
+});
+```
+
+We could add a getter for that on the `ExecutionInterface` as a follow up - nullable until the first model request, and rather a list, since a `MultiAgent` run uses more than one.
+
+With that in place `AgentInterface::getModel()` can just be the configured default - the docblock should say so instead of "the model the agent answers with". That leaves the `SpeechAgent`, where I'd rather return `null` as well than pretend it's a single model.
+
+WDYT?
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-22T07:57:57Z
+
+Agreed, these are two questions. A getter on `ExecutionInterface` for the models of a run works as a follow up.
+
+For this PR there are two ways, and the comments here and on #2164 point to different ones:
+1. Keep `AgentInterface::getModel()` as the configured default. The docblock says so and `SpeechAgent` returns `null`.
+2. Leave the interface as it is. Only `TraceableAgent` forwards `getModel()` when the inner agent has it. No BC break.
+
+Which one do you prefer?
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-22T08:36:53Z
+
+I would prefer
+* dropping `AgentInterface::getModel()`
+* adopting `TraceableAgent::getModel()`
+* adding `ExecutionInterface::getModel()` (or is it `getModels()`?)
