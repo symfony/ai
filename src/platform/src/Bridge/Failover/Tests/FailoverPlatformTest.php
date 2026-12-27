@@ -468,7 +468,7 @@ final class FailoverPlatformTest extends TestCase
             'id' => 'failover',
             'interval' => '1 hour',
             'limit' => 1,
-        ], new InMemoryStorage()), logger: $logger);
+        ], new InMemoryStorage()), new MonotonicClock(), $logger);
 
         try {
             $failoverPlatform->invoke('foo', 'foo');
@@ -508,7 +508,7 @@ final class FailoverPlatformTest extends TestCase
             'id' => 'failover',
             'interval' => '1 hour',
             'limit' => 1,
-        ], new InMemoryStorage()), logger: $logger);
+        ], new InMemoryStorage()), new MonotonicClock(), $logger);
 
         try {
             $failoverPlatform->invoke('foo', 'foo');
