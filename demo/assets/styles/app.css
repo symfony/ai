@@ -133,6 +133,99 @@ code {
     }
 }
 
+.app-nav-item {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.app-nav-menu {
+    display: none;
+}
+
+/* Only where the whole navigation fits, as its scroll container would clip the menus */
+@media (min-width: 1200px) {
+    .app-nav {
+        overflow: visible;
+    }
+
+    .app-nav-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        display: grid;
+        gap: 2px;
+        min-width: 100%;
+        margin: 0;
+        padding: 6px;
+        border: 1px solid var(--border-default);
+        border-radius: var(--radius-md);
+        background: var(--surface-card);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 18px 36px -14px rgba(67, 63, 119, .5);
+        list-style: none;
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(-4px);
+        transition: opacity var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-std), visibility var(--dur-fast);
+
+        /* Bridges the gap to the link, so the menu stays open on the way down */
+        &::before {
+            content: '';
+            position: absolute;
+            inset: -8px 0 100%;
+        }
+
+        .app-nav-item:hover > &,
+        .app-nav-item:focus-within > & {
+            visibility: visible;
+            opacity: 1;
+            transform: none;
+        }
+    }
+}
+
+.app-nav-menu-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 8px;
+    font-size: .84rem;
+    white-space: nowrap;
+    color: var(--text-body);
+
+    &:hover,
+    &:focus-visible,
+    &.is-active {
+        background: var(--group-band);
+        color: #ffffff;
+    }
+
+    &.is-active {
+        font-weight: 600;
+    }
+}
+
+.app-nav-menu-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--demo-gradient);
+    color: #ffffff;
+
+    svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .app-nav-menu-link:is(:hover, :focus-visible, .is-active) & {
+        background: rgba(255, 255, 255, .16);
+    }
+}
+
 .app-github {
     display: inline-flex;
     justify-self: end;

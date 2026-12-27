@@ -27,6 +27,12 @@ ux_icons:
         multimodal: demo:multimodal
         agents: demo:agents
 
+        # Modes of the groups, keyed by their route like the groups - unless listed above already
+        movies: demo:movie
+        party_game: demo:gavel
+        image_edit: demo:image-edit
+        speech: demo:microphone
+
         # UI icons
         github: demo:github
         send: demo:send
