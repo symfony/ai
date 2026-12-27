@@ -25,7 +25,7 @@ CHANGELOG
  * [BC BREAK] Add `ExecutionInterface::inject()` and `ExecutionInterface::getPendingMessages()`, handing messages given while an execution runs to the model with its next request, reported as `Progress::STAGE_INJECTION`
  * Add an optional reason to `ExecutionInterface::cancel()` and `Exception\CancellationException` carrying it, thrown by `getResult()` of a canceled execution
  * Add optional `Toolbox\AmpToolExecutor` to run tool calls concurrently with Amp and Revolt
- * [BC BREAK] Run the tool calls of `Toolbox\FiberToolExecutor` as concurrent callbacks of the Revolt event loop when the agent runs inside one, and let `Toolbox\SuspendableTrait::suspend()` yield through the loop there, also with `Toolbox\AmpToolExecutor`
+ * [BC BREAK] Run the tool calls of `Toolbox\FiberToolExecutor` as concurrent callbacks of the Revolt event loop when the agent runs inside one, and let `Toolbox\SuspendableTrait::suspend()` yield through the loop there, also with `Toolbox\AmpToolExecutor`; the other tool calls finish before the error of a failed one is thrown
  * [BC BREAK] Replace `Toolbox\MapToolArgumentsDescriber` with `Toolbox\MapToolArgumentsSchemaFactory`, a decorator of `Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface`; `ReflectionToolFactory` and `MemoryToolFactory` accept any `ParametersSchemaFactoryInterface`
  * Add `Toolbox\Exception\ToolErrorException`, whose message is the result that the model gets for the failed tool call
  * Add `Toolbox\Source\SourceCollectionNormalizer`, keeping the sources of an answer when its messages are serialized

@@ -1438,7 +1438,9 @@ Three executors are available:
     :ref:`agent-fiber-compatible-tools` - therefore wait for their responses at the same time
     instead of one after another. Results are returned in the same order as the tool calls,
     regardless of the order in which the fibers terminate. This is cooperative multitasking, not
-    OS-level parallelism: a tool that never suspends still runs to completion in one go.
+    OS-level parallelism: a tool that never suspends still runs to completion in one go. If a tool
+    call fails, the other tool calls still run to the end. The executor then throws the exception of
+    the first failed call, in the order of the tool calls.
 
 :class:`Symfony\\AI\\Agent\\Toolbox\\AmpToolExecutor`
     Executes tool calls concurrently using Amp tasks. Amp and its Revolt event loop own scheduling
@@ -1544,7 +1546,7 @@ Then start the agent with ``Amp\async()``::
 In a fiber of the event loop, the ``FiberToolExecutor`` runs the tool calls as concurrent callbacks of the loop.
 A tool that awaits I/O through the loop, for example with ``amphp/process`` or ``AmpHttpClient``, lets the other
 tool calls and the rest of the application run. ``SuspendableTrait::suspend()`` gives control back to the loop for
-a moment. Outside of an event loop, both work with plain fibers.
+a moment. Outside of an event loop, the executor uses plain fibers, and runs the loop while a tool waits through it.
 
 .. caution::
 

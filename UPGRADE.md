@@ -126,8 +126,7 @@ Agent
    ```
 
  * `Toolbox\FiberToolExecutor` runs the tool calls through the Revolt event loop when the agent runs inside one, e.g. in
-   `Amp\async()`. Tools calling `\Fiber::suspend()` never resume there, use the `SuspendableTrait` instead. Nothing
-   changes outside of an event loop:
+   `Amp\async()`. Tools calling `\Fiber::suspend()` never resume there, use the `SuspendableTrait` instead:
 
    ```diff
    +use Symfony\AI\Agent\Toolbox\SuspendableTrait;
@@ -146,6 +145,9 @@ Agent
         }
     }
    ```
+
+ * `Toolbox\FiberToolExecutor` lets the other tool calls finish before it throws the error of a failed one, also outside
+   of an event loop. Before, the error stopped them.
 
  * `Execution\ExecutionInterface` has the new methods `inject()` and `getPendingMessages()`. Custom implementations
    must add them; return `false` from `inject()` and `[]` from `getPendingMessages()` if they don't take any messages.

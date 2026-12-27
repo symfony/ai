@@ -12,6 +12,7 @@
 namespace Symfony\AI\Agent\Toolbox;
 
 use Revolt\EventLoop;
+use Revolt\EventLoop\Suspension;
 
 /**
  * Cooperative scheduling on the Revolt event loop, whose fibers must only be suspended and resumed through it.
@@ -22,6 +23,11 @@ use Revolt\EventLoop;
  */
 final class EventLoopScheduler
 {
+    /**
+     * @var array<string, array{\Fiber<mixed, mixed, mixed, mixed>|null, array<\Fiber<mixed, mixed, mixed, mixed>>}> waiting and awaited fibers by timer
+     */
+    private static array $waits = [];
+
     /**
      * Whether the current code runs in a fiber of the Revolt event loop, e.g. inside \Amp\async().
      */
@@ -44,6 +50,51 @@ final class EventLoopScheduler
         $scope = (new \ReflectionFunction($callable))->getClosureScopeClass()?->getName() ?? '';
 
         return str_starts_with($scope, 'Revolt\\EventLoop\\');
+    }
+
+    /**
+     * Whether the given suspended fiber waits for the event loop, which is then the only one allowed to resume it.
+     *
+     * @param \Fiber<mixed, mixed, mixed, mixed> $fiber
+     */
+    public static function awaitsLoop(\Fiber $fiber): bool
+    {
+        if (!interface_exists(Suspension::class)) {
+            return false;
+        }
+
+        // the first frame is \Fiber::suspend(), the second one called it
+        $caller = (new \ReflectionFiber($fiber))->getTrace(\DEBUG_BACKTRACE_IGNORE_ARGS)[1]['class'] ?? null;
+
+        return null !== $caller && is_a($caller, Suspension::class, true);
+    }
+
+    /**
+     * Runs the event loop, also outside of its fibers, until one of the given fibers no longer waits for it.
+     *
+     * @param array<\Fiber<mixed, mixed, mixed, mixed>> $fibers
+     *
+     * @return bool false if nothing is left on the event loop that could resume the fibers
+     */
+    public static function wait(array $fibers): bool
+    {
+        $suspension = EventLoop::getSuspension();
+        // the loop does not tell when a fiber it resumed calls \Fiber::suspend() itself, so this has to poll
+        $timer = EventLoop::repeat(0.001, static function (string $timer) use ($suspension): void {
+            $released = self::isAnyReleased(self::$waits[$timer][1]);
+            if ($released || self::isDeadlocked($timer)) {
+                EventLoop::cancel($timer);
+                $suspension->resume($released);
+            }
+        });
+        self::$waits[$timer] = [\Fiber::getCurrent(), $fibers];
+
+        try {
+            return $suspension->suspend();
+        } finally {
+            EventLoop::cancel($timer);
+            unset(self::$waits[$timer]);
+        }
     }
 
     /**
@@ -110,5 +161,43 @@ final class EventLoopScheduler
         }
 
         return $ordered;
+    }
+
+    /**
+     * @param array<\Fiber<mixed, mixed, mixed, mixed>> $fibers
+     */
+    private static function isAnyReleased(array $fibers): bool
+    {
+        foreach ($fibers as $fiber) {
+            if ($fiber->isTerminated() || !self::awaitsLoop($fiber)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Must be called in a timer callback, as only then no microtask is pending.
+     */
+    private static function isDeadlocked(string $timer): bool
+    {
+        foreach (EventLoop::getIdentifiers() as $id) {
+            if ($id === $timer || !EventLoop::isEnabled($id) || !EventLoop::isReferenced($id)) {
+                continue;
+            }
+
+            if (!isset(self::$waits[$id])) {
+                return false;
+            }
+
+            [$waiting, $awaited] = self::$waits[$id];
+            // a nested wait reports the deadlock itself
+            if (\in_array($waiting, self::$waits[$timer][1], true) || self::isAnyReleased($awaited)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
