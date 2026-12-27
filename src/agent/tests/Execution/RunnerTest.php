@@ -1285,6 +1285,29 @@ final class RunnerTest extends TestCase
         $this->assertSame([$source1, $source2], iterator_to_array($result->getMetadata()->get('sources')));
     }
 
+    public function testSourcesOfTheTurnBeforeAnInjectedMessageEndUpInTheResumedResult()
+    {
+        $source1 = new Source('Notes', 'file://notes.txt', 'Content of the notes');
+        $source2 = new Source('Todos', 'file://todos.txt', 'Content of the todos');
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'Todos', new SourceCollection([$source2])));
+
+        $answer = Message::ofToolCall(new ToolCall('id1', 'tool1'), 'Notes');
+        $answer->getMetadata()->add('sources', new SourceCollection([$source1]));
+        $messages = new MessageBag(
+            Message::ofUser('Read my notes and todos'),
+            (new AssistantMessage(new ToolCall('id1', 'tool1')))->withToolRound(1),
+            $answer,
+            Message::ofUser('Only the open todos, please.'),
+            (new AssistantMessage((new ToolCall('id2', 'tool2'))->suspend()->approve()))->withToolRound(2),
+        );
+
+        $result = $this->drive($this->createRunner($this->platform(new TextResult('Done')), $toolbox, includeSources: true), $messages);
+
+        $this->assertSame([$source1, $source2], iterator_to_array($result->getMetadata()->get('sources')));
+    }
+
     public function testSuspensionInAStreamedRoundKeepsTheStreamedAssistantMessage()
     {
         $executed = new ToolCall('id1', 'tool1');

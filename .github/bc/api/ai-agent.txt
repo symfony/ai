@@ -39,7 +39,7 @@ Symfony\AI\Agent\Exception\MaxIterationsExceededException::__construct(): public
 Symfony\AI\Agent\Exception\OutOfBoundsException: class extends OutOfBoundsException implements Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Execution\Execution: final class implements Symfony\AI\Agent\Execution\ExecutionInterface uses Symfony\AI\Platform\Result\TypedResultTrait
-Symfony\AI\Agent\Execution\Execution::__construct(): public function __construct(Closure $factory, bool $streamed = false, Symfony\AI\Agent\Execution\Cancellation|null $cancellation = null)
+Symfony\AI\Agent\Execution\Execution::__construct(): public function __construct(Closure $factory, bool $streamed = false, Symfony\AI\Agent\Execution\Cancellation|null $cancellation = null, Symfony\AI\Agent\Execution\PendingInjections|null $injections = null)
 Symfony\AI\Agent\Execution\Execution::asStream(): public function asStream(): Generator
 Symfony\AI\Agent\Execution\Execution::cancel(): public function cancel(null|string $reason = null): void
 Symfony\AI\Agent\Execution\Execution::getContent(): public function getContent(): iterable|null|object|string
@@ -48,10 +48,12 @@ Symfony\AI\Agent\Execution\Execution::getId(): public function getId(): Symfony\
 Symfony\AI\Agent\Execution\Execution::getIterator(): public function getIterator(): Generator
 Symfony\AI\Agent\Execution\Execution::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\Execution\Execution::getMetadata(): public function getMetadata(): Symfony\AI\Platform\Metadata\Metadata
+Symfony\AI\Agent\Execution\Execution::getPendingMessages(): public function getPendingMessages(): array
 Symfony\AI\Agent\Execution\Execution::getPendingToolCalls(): public function getPendingToolCalls(): array
 Symfony\AI\Agent\Execution\Execution::getRawResult(): public function getRawResult(): Symfony\AI\Platform\Result\RawResultInterface|null
 Symfony\AI\Agent\Execution\Execution::getResult(): public function getResult(): Symfony\AI\Platform\Result\ResultInterface
 Symfony\AI\Agent\Execution\Execution::getStatus(): public function getStatus(): Symfony\AI\Agent\Execution\ExecutionStatus
+Symfony\AI\Agent\Execution\Execution::inject(): public function inject(Symfony\AI\Platform\Message\UserMessage|string $message): bool
 Symfony\AI\Agent\Execution\Execution::isStreamed(): public function isStreamed(): bool
 Symfony\AI\Agent\Execution\Execution::isSuspended(): public function isSuspended(): bool
 Symfony\AI\Agent\Execution\Execution::onProgress(): public function onProgress(callable $callback): self
@@ -74,9 +76,11 @@ Symfony\AI\Agent\Execution\ExecutionInterface::cancel(): public function cancel(
 Symfony\AI\Agent\Execution\ExecutionInterface::getError(): public function getError(): null|string
 Symfony\AI\Agent\Execution\ExecutionInterface::getId(): public function getId(): Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface
 Symfony\AI\Agent\Execution\ExecutionInterface::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
+Symfony\AI\Agent\Execution\ExecutionInterface::getPendingMessages(): public function getPendingMessages(): array
 Symfony\AI\Agent\Execution\ExecutionInterface::getPendingToolCalls(): public function getPendingToolCalls(): array
 Symfony\AI\Agent\Execution\ExecutionInterface::getResult(): public function getResult(): Symfony\AI\Platform\Result\ResultInterface
 Symfony\AI\Agent\Execution\ExecutionInterface::getStatus(): public function getStatus(): Symfony\AI\Agent\Execution\ExecutionStatus
+Symfony\AI\Agent\Execution\ExecutionInterface::inject(): public function inject(Symfony\AI\Platform\Message\UserMessage|string $message): bool
 Symfony\AI\Agent\Execution\ExecutionInterface::isStreamed(): public function isStreamed(): bool
 Symfony\AI\Agent\Execution\ExecutionInterface::isSuspended(): public function isSuspended(): bool
 Symfony\AI\Agent\Execution\ExecutionInterface::onProgress(): public function onProgress(callable $callback): self
@@ -97,6 +101,7 @@ Symfony\AI\Agent\Execution\UpdateType::Result: case
 Symfony\AI\Agent\Execution\Update\Progress: final class implements Symfony\AI\Agent\Execution\UpdateInterface
 Symfony\AI\Agent\Execution\Update\Progress::STAGE_DELTA: public const
 Symfony\AI\Agent\Execution\Update\Progress::STAGE_HANDOFF: public const
+Symfony\AI\Agent\Execution\Update\Progress::STAGE_INJECTION: public const
 Symfony\AI\Agent\Execution\Update\Progress::STAGE_MODEL_REQUEST: public const
 Symfony\AI\Agent\Execution\Update\Progress::STAGE_SUSPENSION: public const
 Symfony\AI\Agent\Execution\Update\Progress::STAGE_TOOL_CALL: public const

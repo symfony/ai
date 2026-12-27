@@ -16,6 +16,7 @@ use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
+use Symfony\AI\Agent\Execution\PendingInjections;
 use Symfony\AI\Agent\Execution\Runner;
 use Symfony\AI\Agent\Execution\ToolCallRunner;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
@@ -105,7 +106,8 @@ final class Agent implements AgentInterface
     public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
     {
         $cancellation = new Cancellation();
-        $factory = function () use ($input, $options, $cancellation): \Generator {
+        $injections = new PendingInjections();
+        $factory = function () use ($input, $options, $cancellation, $injections): \Generator {
             $input = InputNormalizer::toMessageBag($input);
             if (null !== $this->messageStore) {
                 $input = StoredConversation::continue($this->messageStore->load($input->getId()), $input);
@@ -154,7 +156,7 @@ final class Agent implements AgentInterface
                 };
             }
 
-            foreach ($this->runner->run($model, $messages, $processedOptions, $cancellation, $onToolRound, $onStart) as $update) {
+            foreach ($this->runner->run($model, $messages, $processedOptions, $cancellation, $onToolRound, $onStart, $injections) as $update) {
                 if ($update instanceof ResultUpdate) {
                     $result = $update->getResult();
                     $resultUpdate = $update;
@@ -202,6 +204,6 @@ final class Agent implements AgentInterface
             yield new ResultUpdate($finalResult, $conversation);
         };
 
-        return new Execution($factory, true === ($options['stream'] ?? false), $cancellation);
+        return new Execution($factory, true === ($options['stream'] ?? false), $cancellation, $injections);
     }
 }

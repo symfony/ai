@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent;
 use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
+use Symfony\AI\Agent\Execution\PendingInjections;
 use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
@@ -73,6 +74,8 @@ final class TraceableAgent implements AgentInterface, ResetInterface
         $stopwatch = $this->stopwatch;
         $eventName = \sprintf('ai.agent.call "%s"', $this->agent->getName());
         $cancellation = new Cancellation();
+        $injections = new PendingInjections();
+        $injections->forward($execution);
 
         // The agent only runs while its execution is consumed, so the event spans the consumption
         return new Execution(static function () use ($execution, $stopwatch, $eventName, $cancellation, $callerStack, $caller): \Generator {
@@ -100,7 +103,7 @@ final class TraceableAgent implements AgentInterface, ResetInterface
                     $event->stop();
                 }
             }
-        }, $execution->isStreamed(), $cancellation);
+        }, $execution->isStreamed(), $cancellation, $injections);
     }
 
     public function getName(): string

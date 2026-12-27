@@ -319,10 +319,62 @@ model-request and tool-call updates::
     }
 
 The stages this package itself reports are available as ``Progress::STAGE_MODEL_REQUEST``, ``Progress::STAGE_DELTA``,
-``Progress::STAGE_TOOL_CALL`` and ``Progress::STAGE_HANDOFF``, so matching on one does not need its raw string.
+``Progress::STAGE_TOOL_CALL``, ``Progress::STAGE_HANDOFF`` and ``Progress::STAGE_INJECTION``, so matching on one does
+not need its raw string.
 
 Streaming and tool calling compose: when the model streams a tool call, the agent executes it and streams the next
 round into the very same execution.
+
+Injecting Messages into a Running Execution
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Users of a chat or coding agent often type a correction while the agent still works, for example while a slow tool
+runs. Pass that message to ``inject()`` to give it to the running execution::
+
+    $execution = $agent->call($messages, ['stream' => true]);
+
+    // e.g. in the listener of the chat input, while the execution runs
+    $execution->inject('Use the staging database, not production.');
+
+The model gets the message with its next request: after the tool calls of the current round, or in one more round
+after its answer. The message is part of the conversation returned by ``getMessages()``. Iterating the execution
+reports it as a ``Progress`` update of the ``injection`` stage, with the ``UserMessage`` as payload.
+
+A round added after an answer doesn't count towards ``maxToolCalls``, so code that injects messages automatically
+needs its own limit.
+
+When you stream the answer, ``getContent()`` and ``asTextStream()`` yield the text of all rounds without a separator,
+while ``getResult()`` only returns the last answer. To show each answer on its own, iterate the execution and start a
+new one at every ``injection`` update.
+
+``inject()`` returns ``false`` when the execution can't take the message, for example because it finished or was
+canceled. Start a new execution with the message then.
+
+An execution can also end before the model gets the message, for example because a tool call was suspended, the
+execution was canceled or the model request failed. ``getPendingMessages()`` returns these messages. After a
+suspension, decide the tool calls first, see `Approving, Rejecting and Fulfilling Tool Calls`_. Then inject the
+messages into the execution that continues the conversation::
+
+    $next = $agent->call($conversation); // with the decided tool calls
+
+    foreach ($execution->getPendingMessages() as $userMessage) {
+        $next->inject($userMessage);
+    }
+
+    $next->getResult();
+
+Don't add the messages to ``$conversation``: the agent then doesn't execute the approved calls. While calls still
+wait for a decision, keep the messages in your application, the message store doesn't contain them.
+
+Pass on the returned ``UserMessage`` objects instead of creating new ones from their text. After a failed model
+request the message store can already contain the message, and the agent recognizes it by its id.
+
+``SpeechAgent`` only transcribes the audio of the initial input. Transcribe audio yourself before you pass it to
+``inject()``, otherwise the model receives the raw audio.
+
+Call ``inject()`` from code that runs while the execution runs, for example a tool, an event listener or the loop
+that iterates the execution. See the
+`execution-injection.php <https://github.com/symfony/ai/blob/main/examples/agent/execution-injection.php>`_ example.
 
 Execution Status
 ~~~~~~~~~~~~~~~~
