@@ -11,7 +11,9 @@
 
 namespace Symfony\AI\Agent\Tests\Toolbox;
 
+use Amp\DeferredFuture;
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
@@ -263,6 +265,146 @@ final class FiberToolExecutorTest extends TestCase
         $this->expectExceptionMessage('Tool exploded.');
 
         async(fn (): array => $this->collect($executor->execute([new ToolCall('id1', 'broken_tool')])))->await();
+    }
+
+    public function testExecuteOutsideOfTheEventLoopWaitsForToolsAwaitingTheLoop()
+    {
+        $toolCalls = [new ToolCall('id1', 'slow'), new ToolCall('id2', 'fast')];
+        $finished = [];
+
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall) use (&$finished): ToolResult {
+            $result = async(static function () use ($toolCall): string {
+                delay('slow' === $toolCall->getName() ? 0.05 : 0.01);
+
+                return $toolCall->getName().' done';
+            })->await();
+            $finished[] = $toolCall->getName();
+
+            return new ToolResult($toolCall, $result);
+        });
+
+        $results = $this->collect((new FiberToolExecutor($toolbox))->execute($toolCalls));
+
+        $this->assertSame(['slow done', 'fast done'], array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
+        $this->assertSame(['fast', 'slow'], $finished);
+    }
+
+    public function testExecuteOutsideOfTheEventLoopMixesBothKindsOfSuspension()
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall): ToolResult {
+            $result = 'plain done';
+            if ('both' === $toolCall->getName()) {
+                $result = async(static function (): string {
+                    delay(0.01);
+
+                    return 'both done';
+                })->await();
+            }
+            \Fiber::suspend();
+            \Fiber::suspend();
+
+            return new ToolResult($toolCall, $result);
+        });
+
+        $results = $this->collect((new FiberToolExecutor($toolbox))->execute([new ToolCall('id1', 'both'), new ToolCall('id2', 'plain')]));
+
+        $this->assertSame(['both done', 'plain done'], array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
+    }
+
+    public function testExecuteOutsideOfTheEventLoopWorksNested()
+    {
+        $innerToolbox = $this->createStub(ToolboxInterface::class);
+        $innerToolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall): ToolResult {
+            $result = async(static function (): string {
+                delay(0.01);
+
+                return 'inner';
+            })->await();
+
+            return new ToolResult($toolCall, $result);
+        });
+
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willReturnCallback(fn (ToolCall $toolCall): ToolResult => new ToolResult(
+            $toolCall,
+            $this->collect((new FiberToolExecutor($innerToolbox))->execute([$toolCall]))[0]->getResult(),
+        ));
+
+        $results = $this->collect((new FiberToolExecutor($toolbox))->execute([new ToolCall('id1', 'subagent')]));
+
+        $this->assertSame('inner', $results[0]->getResult());
+    }
+
+    public function testExecuteOutsideOfTheEventLoopThrowsTheFirstErrorAfterAllFinished()
+    {
+        $toolCalls = [new ToolCall('id1', 'broken_late'), new ToolCall('id2', 'broken_early'), new ToolCall('id3', 'slow')];
+        $finished = [];
+
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall) use (&$finished): ToolResult {
+            delay(['broken_early' => 0.01, 'broken_late' => 0.03, 'slow' => 0.05][$toolCall->getName()]);
+            $finished[] = $toolCall->getName();
+
+            if ('slow' !== $toolCall->getName()) {
+                throw new \RuntimeException(\sprintf('Tool "%s" exploded.', $toolCall->getName()));
+            }
+
+            return new ToolResult($toolCall, 'done');
+        });
+
+        try {
+            $this->collect((new FiberToolExecutor($toolbox))->execute($toolCalls));
+            $this->fail('Expected an exception.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Tool "broken_late" exploded.', $e->getMessage());
+        }
+
+        $this->assertSame(['broken_early', 'broken_late', 'slow'], $finished);
+    }
+
+    public function testExecuteOutsideOfTheEventLoopFailsWhenNothingCanResumeATool()
+    {
+        $finished = false;
+
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall) use (&$finished): ToolResult {
+            if ('stuck' === $toolCall->getName()) {
+                (new DeferredFuture())->getFuture()->await();
+            }
+
+            delay(0.01);
+            $finished = true;
+
+            return new ToolResult($toolCall, 'done');
+        });
+
+        try {
+            $this->collect((new FiberToolExecutor($toolbox))->execute([new ToolCall('id1', 'stuck'), new ToolCall('id2', 'slow')]));
+            $this->fail('Expected an exception.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('Tool "stuck" waits for the event loop', $e->getMessage());
+        }
+
+        $this->assertTrue($finished);
+    }
+
+    public function testExecuteOutsideOfTheEventLoopNamesTheNestedToolNothingCanResume()
+    {
+        $innerToolbox = $this->createStub(ToolboxInterface::class);
+        $innerToolbox->method('execute')->willReturnCallback(static fn (): mixed => (new DeferredFuture())->getFuture()->await());
+
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willReturnCallback(fn (ToolCall $toolCall): ToolResult => new ToolResult(
+            $toolCall,
+            $this->collect((new FiberToolExecutor($innerToolbox))->execute([new ToolCall('id2', 'stuck')])),
+        ));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Tool "stuck" waits for the event loop');
+
+        $this->collect((new FiberToolExecutor($toolbox))->execute([new ToolCall('id1', 'subagent')]));
     }
 
     /**

@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
+use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\UpdateInterface;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -26,6 +27,8 @@ use Symfony\AI\Platform\Result\ToolCall;
  *
  * Results are returned in the same order as the given tool calls, regardless of the order in which
  * the fibers terminate.
+ *
+ * Tools can also wait through the Revolt event loop, which runs until they are done.
  *
  * In a fiber of the Revolt event loop, the tool calls run as concurrent callbacks of that loop instead. Tools have to
  * yield through the loop there, e.g. with the {@see SuspendableTrait}, a bare {@see \Fiber::suspend()} never resumes.
@@ -58,24 +61,53 @@ final class FiberToolExecutor implements ToolExecutorInterface
         }
 
         $fibers = [];
+        $results = [];
+        $errors = [];
         foreach ($toolCalls as $index => $toolCall) {
-            $fiber = new \Fiber(fn (): ToolResult => $this->toolbox->execute($toolCall));
-            $fiber->start();
-            $fibers[$index] = $fiber;
+            $fibers[$index] = new \Fiber(function () use ($index, $toolCall, &$results, &$errors): void {
+                try {
+                    $results[$index] = $this->toolbox->execute($toolCall);
+                } catch (\Throwable $e) {
+                    // the event loop would wrap an error of a fiber it resumed
+                    $errors[$index] = $e;
+                }
+            });
+            $fibers[$index]->start();
         }
 
-        $results = [];
         while ([] !== $fibers) {
+            $resumed = false;
+            $awaitsLoop = false;
             foreach ($fibers as $index => $fiber) {
                 if ($fiber->isTerminated()) {
-                    $results[$index] = $fiber->getReturn();
                     unset($fibers[$index]);
+                } elseif (EventLoopScheduler::awaitsLoop($fiber)) {
+                    $awaitsLoop = true;
+                } else {
+                    $fiber->resume();
+                    $resumed = true;
+                }
+            }
 
-                    continue;
+            if (!$awaitsLoop) {
+                continue;
+            }
+
+            if ($resumed) {
+                EventLoopScheduler::yield();
+            } elseif (!EventLoopScheduler::wait($fibers)) {
+                foreach (array_keys($fibers) as $index) {
+                    $errors[$index] = new RuntimeException(\sprintf('Tool "%s" waits for the event loop, but nothing is left on it that could resume the tool.', $toolCalls[$index]->getName()));
                 }
 
-                $fiber->resume();
+                break;
             }
+        }
+
+        if ([] !== $errors) {
+            ksort($errors);
+
+            throw reset($errors);
         }
 
         ksort($results);
