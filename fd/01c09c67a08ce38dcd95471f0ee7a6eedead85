@@ -1,0 +1,17 @@
+---------------------------------------------------------------------------
+
+by falisco at 2026-11-20T06:20:00Z
+
+I pushed one more commit after re-reading my upgrade note:
+
+- its example removed the `LENGTH` check, which is still needed for a response cut after the text started, so it now keeps the check and adds the `try`/`catch`;
+- the entry names Bedrock Mantle, whose Messages API uses the same converter;
+- a test pins the boundary of the rule: text, then a server tool result, then the cut, still returns `LENGTH`.
+
+The converter itself is unchanged.
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-03T18:30:15Z
+
+@chr-hertel your requests are in: the server tool cases with tests, the docs and the UPGRADE entry. Ready for another look.
