@@ -35,10 +35,13 @@ use Symfony\AI\Platform\Message\SystemMessage;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
+use Symfony\AI\Platform\Result\MultiPartResult;
+use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -122,6 +125,27 @@ class MultiAgentTest extends TestCase
         $messages = new MessageBag(Message::ofUser('How do I implement a function?'));
 
         $result = $multiAgent->call($messages)->getResult();
+
+        $this->assertSame($expectedResult, $result);
+    }
+
+    public function testCallDelegatesToSelectedAgentWhenTheOrchestratorReturnsItsReasoning()
+    {
+        $orchestrator = $this->createMock(AgentInterface::class);
+        $orchestrator->method('getName')->willReturn('orchestrator');
+        $orchestrator->expects($this->once())->method('call')->willReturn($this->execution(new MultiPartResult([
+            new ThinkingResult('The user asks about code.'),
+            new ObjectResult(new Decision('technical', 'This is a technical question')),
+        ])));
+
+        $expectedResult = new TextResult('Technical response');
+        $technicalAgent = $this->createMock(AgentInterface::class);
+        $technicalAgent->method('getName')->willReturn('technical');
+        $technicalAgent->expects($this->once())->method('call')->willReturn($this->execution($expectedResult));
+
+        $multiAgent = new MultiAgent($orchestrator, [new Handoff($technicalAgent, ['technical'])], new MockAgent([], 'fallback'));
+
+        $result = $multiAgent->call(new MessageBag(Message::ofUser('How do I implement a function?')))->getResult();
 
         $this->assertSame($expectedResult, $result);
     }

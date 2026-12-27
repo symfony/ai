@@ -33,6 +33,7 @@ use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Result\MultiPartResult;
+use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 
@@ -120,9 +121,9 @@ final class MultiAgent implements AgentInterface
                 return;
             }
 
-            $decision = $selection->getResult()->getContent();
+            $decision = $this->extractDecision($selection->getResult());
 
-            if (!$decision instanceof Decision) {
+            if (null === $decision) {
                 $this->logger->debug('MultiAgent: Failed to get decision, falling back to orchestrator');
 
                 yield from $this->answerWith($this->orchestrator, $messages, $messages, $options, $cancellation, $injections);
@@ -266,6 +267,19 @@ final class MultiAgent implements AgentInterface
         }
 
         return $result;
+    }
+
+    private function extractDecision(ResultInterface $result): ?Decision
+    {
+        // reasoning models return their thinking next to the decision
+        foreach ($result instanceof MultiPartResult ? $result->getContent() : [$result] as $part) {
+            $content = $part->getContent();
+            if ($content instanceof Decision) {
+                return $content;
+            }
+        }
+
+        return null;
     }
 
     private function buildAgentSelectionPrompt(string $userQuestion): string
