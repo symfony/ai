@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\Fixtures\AgenticSearch;
 
-use Symfony\AI\Store\Document\TextDocument;
+use Symfony\AI\Store\Document\DocumentInterface;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Document\VectorizerInterface;
 use Symfony\AI\Store\Query\VectorQuery;
@@ -43,7 +43,7 @@ final class DocumentCorpus
     private array $prunedDocumentIds = [];
 
     /**
-     * @param array<string, TextDocument> $originalDocuments map of document ID to original TextDocument
+     * @param array<int|string, DocumentInterface> $originalDocuments map of document ID to original document
      */
     public function __construct(
         private readonly VectorizerInterface $vectorizer,
@@ -121,7 +121,7 @@ final class DocumentCorpus
 
             if ([] !== $matches) {
                 $results[$id] = [
-                    'title' => $doc->getMetadata()->getTitle() ?? 'Unknown',
+                    'title' => $doc->getMetadata()->getTitle() ?? $doc->getMetadata()['title'] ?? 'Unknown',
                     'matches' => $matches,
                 ];
             }
@@ -130,7 +130,7 @@ final class DocumentCorpus
         return $results;
     }
 
-    public function getOriginalDocument(string $id): ?TextDocument
+    public function getOriginalDocument(string $id): ?DocumentInterface
     {
         return $this->originalDocuments[$id] ?? null;
     }

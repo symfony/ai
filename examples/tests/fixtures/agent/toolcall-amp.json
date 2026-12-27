@@ -1,0 +1,152 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "4c32f04c43eeb9779077663262cd6ac0",
+                "signature_v2": "0cf2bd7ae6b601bfe9045c0befcd8a3c",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"check_service\",\"description\":\"Checks the health of a single service\",\"parameters\":{\"type\":\"object\",\"properties\":{\"service\":{\"type\":\"string\",\"description\":\"The service to check, one of \\u0022database\\u0022, \\u0022mailer\\u0022 and \\u0022cache\\u0022\"}},\"required\":[\"service\"],\"additionalProperties\":false}}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Are the database, the mailer and the cache fine?\"}],\"instructions\":\"Check every service the user mentions with the check_service tool, requesting all checks within the same turn, and report the result in one or two sentences.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798391452,\n  \"created_at\": 1798391452,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_04878bff84a14d1d006b31469ba4d087d29c3ef606069ff388\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Check every service the user mentions with the check_service tool, requesting all checks within the same turn, and report the result in one or two sentences.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"arguments\": \"{\\\"service\\\": \\\"database\\\"}\",\n      \"call_id\": \"call_31c1eac814204d349dcb7673d4d9481f\",\n      \"id\": \"fc_04878bff84a14d1d006b31469c28d087d2b1f3f34c864f5d28\",\n      \"name\": \"check_service\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n    },\n    {\n      \"arguments\": \"{\\\"service\\\": \\\"mailer\\\"}\",\n      \"call_id\": \"call_f06f3357e0cc42a18782c968c5dac77e\",\n      \"id\": \"fc_04878bff84a14d1d006b31469c4b5487d2b92982e6f8c01367\",\n      \"name\": \"check_service\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n    },\n    {\n      \"arguments\": \"{\\\"service\\\": \\\"cache\\\"}\",\n      \"call_id\": \"call_ec1c22f0c63f474583f8f6ae0f86afe0\",\n      \"id\": \"fc_04878bff84a14d1d006b31469c4b5487d28c308bce9d6c4bfc\",\n      \"name\": \"check_service\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"description\": \"Checks the health of a single service\",\n      \"name\": \"check_service\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"service\": {\n            \"description\": \"The service to check, one of \\\"database\\\", \\\"mailer\\\" and \\\"cache\\\"\",\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"service\"\n        ],\n        \"type\": \"object\"\n      },\n      \"strict\": true,\n      \"type\": \"function\"\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 108,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 62,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 170\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        },
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "f0b4d7ad87a76dac721e93e5463d34e8",
+                "signature_v2": "11fa44695ec955ed4e1fb00457e5076a",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"check_service\",\"description\":\"Checks the health of a single service\",\"parameters\":{\"type\":\"object\",\"properties\":{\"service\":{\"type\":\"string\",\"description\":\"The service to check, one of \\u0022database\\u0022, \\u0022mailer\\u0022 and \\u0022cache\\u0022\"}},\"required\":[\"service\"],\"additionalProperties\":false}}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Are the database, the mailer and the cache fine?\"},{\"arguments\":\"{\\u0022service\\u0022:\\u0022database\\u0022}\",\"call_id\":\"call_31c1eac814204d349dcb7673d4d9481f\",\"name\":\"check_service\",\"type\":\"function_call\"},{\"arguments\":\"{\\u0022service\\u0022:\\u0022mailer\\u0022}\",\"call_id\":\"call_f06f3357e0cc42a18782c968c5dac77e\",\"name\":\"check_service\",\"type\":\"function_call\"},{\"arguments\":\"{\\u0022service\\u0022:\\u0022cache\\u0022}\",\"call_id\":\"call_ec1c22f0c63f474583f8f6ae0f86afe0\",\"name\":\"check_service\",\"type\":\"function_call\"},{\"type\":\"function_call_output\",\"call_id\":\"call_31c1eac814204d349dcb7673d4d9481f\",\"output\":\"healthy, 12 of 100 connections in use\"},{\"type\":\"function_call_output\",\"call_id\":\"call_f06f3357e0cc42a18782c968c5dac77e\",\"output\":\"degraded, 340 messages are waiting in the queue\"},{\"type\":\"function_call_output\",\"call_id\":\"call_ec1c22f0c63f474583f8f6ae0f86afe0\",\"output\":\"healthy, hit rate of 97%\"}],\"instructions\":\"Check every service the user mentions with the check_service tool, requesting all checks within the same turn, and report the result in one or two sentences.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798391456,\n  \"created_at\": 1798391456,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_08258a9fc31de380006b3146a00fc087d29ea9e9f6a328519c\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Check every service the user mentions with the check_service tool, requesting all checks within the same turn, and report the result in one or two sentences.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"The database and cache are healthy. The mailer is degraded, with 340 messages waiting in the queue.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_08258a9fc31de380006b3146a060f087d28c5f5b4691240f21\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"description\": \"Checks the health of a single service\",\n      \"name\": \"check_service\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"service\": {\n            \"description\": \"The service to check, one of \\\"database\\\", \\\"mailer\\\" and \\\"cache\\\"\",\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"service\"\n        ],\n        \"type\": \"object\"\n      },\n      \"strict\": true,\n      \"type\": \"function\"\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 228,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 26,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 254\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        }
+    ]
+}

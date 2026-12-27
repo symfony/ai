@@ -14,7 +14,6 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\CodeExecutionResult;
 use Symfony\AI\Platform\Result\ExecutableCodeResult;
-use Symfony\AI\Platform\Result\MultiPartResult;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -35,10 +34,7 @@ echo $result->asText().\PHP_EOL;
 
 // The executed code and its output are surfaced as ExecutableCodeResult /
 // CodeExecutionResult next to the answer.
-$converted = $result->getResult();
-$parts = $converted instanceof MultiPartResult ? $converted->getContent() : [$converted];
-
-foreach ($parts as $part) {
+foreach ($result->asMultiPart() as $part) {
     if ($part instanceof ExecutableCodeResult) {
         echo \PHP_EOL.'--- Code ('.($part->getLanguage() ?? 'unknown').') ---'.\PHP_EOL.$part->getContent().\PHP_EOL;
     }

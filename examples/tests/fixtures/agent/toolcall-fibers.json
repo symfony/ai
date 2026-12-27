@@ -1,0 +1,374 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "73b314c9ff6241390d6092bb9c86f9af",
+                "signature_v2": "a2002fe46fee299b86d5c85ec26cc0dc",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"research_topic\",\"description\":\"Researches a single topic and returns a short briefing about it\",\"parameters\":{\"type\":\"object\",\"properties\":{\"topic\":{\"type\":\"string\",\"description\":\"The topic to research\"}},\"required\":[\"topic\"],\"additionalProperties\":false}}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Please brief me on Symfony, Laravel and Drupal.\"}],\"instructions\":\"Research every topic the user mentions with the research_topic tool, requesting all of them within the same turn, and report back with one short paragraph per topic.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393717,\n  \"created_at\": 1798393716,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_0a3f551da6f61b28006b314f7482c887d2a42a2cacfecfa28b\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Research every topic the user mentions with the research_topic tool, requesting all of them within the same turn, and report back with one short paragraph per topic.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"arguments\": \"{\\\"topic\\\": \\\"Symfony PHP framework: what it is, architecture, key use cases, strengths and current ecosystem\\\"}\",\n      \"call_id\": \"call_65aae2b4c51d49659db8fd1a5990273c\",\n      \"id\": \"fc_0a3f551da6f61b28006b314f74d10087d28d8c3de19b82d9e5\",\n      \"name\": \"research_topic\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n    },\n    {\n      \"arguments\": \"{\\\"topic\\\": \\\"Laravel PHP framework: what it is, architecture, key use cases, strengths and current ecosystem\\\"}\",\n      \"call_id\": \"call_3b4aff8e7cb941e99e157e81daa6b2b4\",\n      \"id\": \"fc_0a3f551da6f61b28006b314f751ffc87d2a59d8271fb9a29ba\",\n      \"name\": \"research_topic\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n    },\n    {\n      \"arguments\": \"{\\\"topic\\\": \\\"Drupal content management system and framework: what it is, key use cases, strengths and current ecosystem\\\"}\",\n      \"call_id\": \"call_e675eddd2ed84bf2a88997edf0e952bb\",\n      \"id\": \"fc_0a3f551da6f61b28006b314f751ffc87d29823ab31abc8ad7c\",\n      \"name\": \"research_topic\",\n      \"status\": \"completed\",\n      \"type\": \"function_call\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"description\": \"Researches a single topic and returns a short briefing about it\",\n      \"name\": \"research_topic\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"topic\": {\n            \"description\": \"The topic to research\",\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"topic\"\n        ],\n        \"type\": \"object\"\n      },\n      \"strict\": true,\n      \"type\": \"function\"\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 100,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 117,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 217\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        },
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "5004c7cb95f12820c089d0a3fe49131b",
+                "signature_v2": "44a5a50c76e2f0e6b978696fb06b0156",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Symfony PHP framework: what it is, architecture, key use cases, strengths and current ecosystem\"}],\"instructions\":\"Describe the topic the user names in two sentences.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393719,\n  \"created_at\": 1798393717,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_0666f33ab0546ed2006b314f75c4a887d2ac96bbad18769d3c\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Describe the topic the user names in two sentences.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABrMU92HGBW4tI_V9QmIClJbdtzk1wwbMjxhz-snlefioQNsDHEmzniNzKkKKJBOFp8ysmzR2vs0BAHaQiPzJGlN7CFZmRwcHJSXhYvq_QQfj6WhfJSGIFDVKr9dtgzkeCloRYm3hvRgH7SlP_fwuFcZtDDmLBguhsPiuXDHB-4jcFy1og5nCMyXJ8iSuPCVHm1D50eDzNt_9BkTiwfTPttKYisGa1YQBd5lfzYheXjPcwnbWGm4OXB1lLXi7MpafUX12PBJH2YV-L57tltM6DxYGak3gtsdjKpL4Ms5Uufwf77nECfwlOt5_ChMh0GPJLC43mb1RYNFfOAmnTpAFC8k1P4eRRKJ9ffM8hMfZYy2yYLH7tdZkLhbfNi-snAANNjA6d-yR4Agi0sg2-pnT-mZgxym_YwjGTReo8gorBtUuFep1OpSouV-PmlB3cq-K2NvSTxjZM164u7PC5DO9MwAAdOQ3BbU0Ni5HD12wf2mqW0YlmfDQz8h9KufGN4pp-bhrDFidPsueioFhykCXzPw5lQyGtoJOO90EpCXdyU9d_buhEx-WoUeBdmQpQdZAGU9o_xDKZivusL7M_NpuJXyUTPWik_7v2GBZXpUfv-0moVaheHkjoff7VEIJA_Tzkgk9gqDTwwmEwIf4IVoUiLR_tlJlycR1uP_Izm5Zd3-ZIA4auvUb0JPkBHXSqSqhBiAAFwEbCKmUeXDSjUoBukA5NoHrbWtLNdxT9qON5uBJXq48G0GZs0baGiZX0NZmtNn99r0kVryFoD6PoMrl0YlVpHucOGDK4DzmKpUtrCKUoCMRk0TI5J8otFGK-Aw41ncxwUazcqrf8chprmak6gbjiWELz5KfJ0dAuCmRfh8U0AJ8MwjL4yLp4lBEw6wmFEfRnRYex75gdeed9m-Qhgq-a_wMFCIg-Urtm8QGbR-jWxJ336s1zYk8MEOmEAbNjBON9wBSYpPs60ooGickEhpCPWy0iUfTuI6GyqbnVfN0tRAz_ETV6mfRdlNc5W6deun9pTMaGCd9xQdcO_rTqH7nKmGt3hxdfSBo-JMbbPEoqRJzM4hD6kGRrO8ntLV7anC1gKzsZK4qOiUNaUa_sh4n9LojceEedJi5QYyOuABFJe5nDgKIwKboUcFTQJKW6OPNyQRPiY_duebKiuBE7CcDGJ-OLka5GPJrRPs26lu4t1ZKmGF-6rIbXpYhMTE6eSR1NqW3ZIgliSshXfVTE1190bi12MQj9VV9CHG-AfmEwdDpI2ibSw-OuJxjeIyn8PS1n11XQ74cFd2rTmXzfab6vNnf6RxX_x3o5zsmxEZh3CkfbbSKmiIbjXFZ5m_dv6_OLP6Rw2FSWcZVlDe_h-jfeMOStWFu_MC568R_N_0a0H5_CeURrR0wImZdNekAj-0odLJ_GPrxFRHv-GM704vV-IXuAh6QU7_sSG34499ni2zMCpN04CcnmMVOuHrAh0ZUvf0yWzi7aprehkhT94lMCPP9LaFNwgtcpvOSxy9SQL9cCTW920HkM4qD15BxPLpUYjc44dHT20oP4cN7ktvG77l09Hl4VDXJmYkW2tTdH5t956bGfKcTmCnPtjcmYW-1qoMju0PA2pTQ5HADlottqq5xdvClDTdCIo5RckN16v2UVq8bTGAf4IdTZsSZWZb1FhE66-zRhPf4LAtyi4kFg1h3Lejgo4TtmcXKnLBYoubcumyilJ2MbogJblMwCq99NR_SZFYjvCdHrcmiIeVVNlzLPr9sgi55OG8-IU08vxpH-guZMdjdYGPnFWSbTX0rRniQv0H3i1tMhN1Q_gb--9sP1zQl29cdGBy1gpXk2RzSd9UQ04VjnXRMEuGTQeivoMdcmh6gOR9OkTR_LzS-WNQ9zGMYicyqYBJZKG0aKTk2-Nyij27LWPc3ZEnAs72HNqUbNHtgBXTxt73-hIWlP1KYzIdpeZenEFTbNdCxbD5wkCEltykw30waPyvenJhwWczslSc5vvHMQopyYSe5ji6lOyENubaZeb8WLDxPtMRD1E3bY_561PPlL3h9RIE7-BRXOatgcOIs1Wd_De8qNPhiRShi22wSX07zteQ6tr9oYlPl4kUV4by4rfD9SLtzCmWWn0bZqxbG-YRav3dajeLXQyaFEtohU743n47nzg9bD3NB0WtGBXKLLEsY5cerjDYwhl-jGq2VlmQA9B8YsGj99RW-DDt3UqTDC5HxjOp2P7wf13gV6teaVi9mRImdd9WJj7mg7K56ReUhrRsDwEs-VeEd8IANGPWPX4l6xZW0xH5afvnYO3sgTLzhxPzpehqhu1mnGoZtU3okBmbgI1OhpB4UAgc9ULTs9ZLUK__WzwmpIoMoSf5ipnvQvPJztdixiYn-krf7Oc13lXNKoXpUM2bnvO43Aoc0WGkvW0Yr87w9ukKFICJE8jT7bYJxTndnAwj1cTDeRcoaz1bpYtdrYJy3JoJaaaKR80OWk126L32XOQdmwhm5RCyrUFfu2klulHwqBGwY2a3efIysgDFuNdiDdg4u7LY6feVzYxjg4UA2H49thJS8QQNT1Yj2aexwWacypqy6lsD712Lhja3DZtgf9OczgQ95dOGRrp0zroLs2pSH_YcoyYS2gIZqxo87Zt2OjwaeehVw5RQctKNwNyhkkCnYrv6daoKLnyfv6vLhPHjrjtXBAJL2Bc1pxCOhcZMRth4gEVIew2bFF-T58W0h0I9VijryNTI1KK-sdiPUClTfYD0okVO_HzhbdHgSB1dm_9uojKnl7ZCfNtY92UvKBbqlC5ZJQoqTunz61maLt43LvTy7KumeC00hgBF6MGdIBlNyYAecHnYc5Ydwq5qpQOIVFj489APBYpe26hhdpltBkAUEG1ZT46AsCGjjP0YQ4mUztVbuRM1_seWiw4AMJMB82zhZ9zLbDfTbNtjGsXoQJiEubgS5j-rSqtDrumBcd5o-Hfnm04qgENNnd5gNCFalzofp7eaXKeTnVCx35VOWFeYZzcSbs5CanEkFijsDYzexvv1duHylBFmw0A9wIe7losIK8UA3WEJTrDXbqf41EomeH_JC-IE9y_Ooqjutjzr0rY2epSZKKwLR8hAf6ct-w6UjFlGhgBi2sRtUaU2WZ5oWiGIQshSVDjHNNJmMvvIQFD9SoeBN0MMLlMANAeLTwUi3UVVC_90QOerIlYXX6iT20lNcoLBvp1Mi7YuHnHcC3ZwYKx40uuNiTe-aqRBMCZowuXsxHzINEnMYED0PsX2EHVx8D4CZ4cCvbfvPrGQBzDWndP5TjjWJmXtXSmmkONUd0rFVirFn0XP4ivIf96M06YrKXSdkAkVwKNFH3xeuJQu9ydWe-h15BOb7g49f2ZDB7k3N05sqmn4-Uk9Pfpa09olyzLwMxLIv0e285-Jruyg71cRS2TQi4GPLT8MqtvNXgfnJp-RF_l2b6Nab0Cf83bCPoH9HiT2_Q7X_qmps4CcBC8qQ3kiUOCcyFWcIrmlrZCIi-0JaPPrAHw8y3lPTNoznoOXpEx6WgRbPsFgdsc3ChGH0ufGoaJQ40NAoo2jPsFDmmzyECISe9D8YL8ULKdOGwfjLMdCMe43SL7nODTY9Bk8eBSNw==\",\n      \"id\": \"rs_0666f33ab0546ed2006b314f764e9c87d2b8f4a0be2fddd0b6\",\n      \"summary\": [],\n      \"type\": \"reasoning\"\n    },\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Symfony is an open-source PHP framework and reusable component library for building web applications and APIs, with a modular architecture built around reusable bundles, dependency injection, HTTP request/response handling, routing, configuration, and optional components such as Doctrine integration. It suits projects from small services to large enterprise systems, and is valued for flexibility, performance, maintainability, testing tools, and long-term support; its active ecosystem includes Composer packages, Symfony CLI, extensive documentation, community bundles, and integrations with tools such as Twig, API Platform, and Doctrine.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0666f33ab0546ed2006b314f76540487d29f8ee4f45e862f59\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 38,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 198,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 84\n    },\n    \"total_tokens\": 236\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        },
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "c21210a542b561c19df4cb48bdcf40ac",
+                "signature_v2": "d2c29175293f1f56a713d83c11c8f7bf",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Laravel PHP framework: what it is, architecture, key use cases, strengths and current ecosystem\"}],\"instructions\":\"Describe the topic the user names in two sentences.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393720,\n  \"created_at\": 1798393719,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_002b30c40fe6572e006b314f77978087d2b547ad7f86656d1e\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Describe the topic the user names in two sentences.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABrMU94JFiyUuSHaaEcyyHJAp7JIqPPu__v4ELItj8GEgbkf4guh5MyU0_YpDMxXwr490waYAZ7ViMUGo10vMwyUSU6cwEsHjkiPok5_P8zP_ElX04-mtRqp6iAY_l12cQf8_8F2WRcxKUpivgljuxKrrpTR6Zk0Jym5umezpWAkAjCUXsLJFsft2un9I6fr6efY-HfrIuGDCqlRZYZQ83j1ndoMweLGUTztH-pjFnQ67v3JPT1vggZb4ZMvoNPsMxDfutDU6jT-Dql3CWIjgDCieVIXkSCYrKLGvJ06BDDAr9Cw5kbPcI7B8Nqp2ckvyU6Fb7-STHEpMLgwqpaC5bmeZ-kALl-h3v73LPYw0vo1n_O2zx0wqaUk3W-RlXjImyYcbsElLWr0spy2mJAq02LDUO_jPzNzvwXQNv1ISa4DN2x6ReNdt7GFVnc6Y83lZSa5R2U6DolnYTB9ycAfbMaoWNZ_ZVqJnXj3jRZdaZm_WSCyn8n2HGgub8Mry3amNdejwNyXhV9aJKZOA7lrGdBqOr8MWYAH8nBFkdZ04gOUYmxm_lEfMuMq4_kQC28pMIZ9eRxQLlDN2_aKttbWTyaTu9HG-d1q-dAANWMYeUZSDMdIYV7Y6Ojn0MJ1aZTxInnu74otr8kXtAqdctjQPHPXRYZWA6zBtUq2DuZ99ty3DdI_jNfdDjpEycLOBhB8KxSWZoog4qlCx3ncJygU6Rra_X5ZhMfdbHqaLBr6vlXa62mofqZW__Dfz0F5k_UEivvdj0Jm8G8g6FWiHVO_9iGsb4tNU-t5s1lpFe7Asi2VM-yjJGg78J2pGvko7o4BrLxlxV4vlmYUl-ESHRhc2mzjNyaVPnVdBQ9Po56Uhl6qpezzTxdaSBdKl1HqIe2ZUEaILk3YxKGv-DPgIwztuB-YvwrJ-7t5Vd2SHlSeslcQrrOiIDjPY14-ZXP3PG9s5hLw-n2m9J-smzZ_TE3uQiO03aWDGxxtx3I1yVDFliIuVjARperN1bZR74031wBrtOrnvnEn70FZ4i-mbEP123XWciOeq-HNyY3Famt2oI4z5KW5SU1wCxdJ9t-bhtDyhKV6DoNUnQt7xIY6KlXs9B4pa9okxeI-rEDN5UZWljQly0IvGhLLdmaooRSVUMKfWIpso08tZI66C_Ki5OOYukIaxpHcvhScrW4Ec_8BBQUrb6y1ch1CAFxCEtOcYdHSMKRBACrkqGVcVVNt0bpKX6K0EKkRnnw2nxP1z6D6owtvvn2RNESi7K1kJdnlmTAwpTXXSKlBUMd1kBnJfQ9SIX7Zn-pqoUISxblJXZt7CgaknaAnoSZ3N6NHWmLxMNsJnfZJRl-YgcqMGm4Yl8HCTl9_XLd8HcdduRW1semIgzI7ahHtroNQPlhT_HHQpCsGCrMJnNTL3GCs8recWiqdbahbrC5xShi47DZ1Q8VfCRZ2ihK5op_ZS1hmcb2V82BWCuEzhvg9WESGDtb2GheY8EDEluYeF0pdBg9bkjYSZJfeNJUZHRM9K3Isn5c2oXYEqih9fKCh0_08X65xqeKLxN8Y3RPXKQwVV19ubVYFFjwc4oaS_dgf1j-6mpUgNsLtTdhGwPcV58sJP2k5ZLbx3yogsfPQLAE_Q70iiQ4-bfDxA32Q-hZSniwrBaMJsV_F_IrpT84tB5JNSl2CiBA07vlIqtvs2llwcmhK_3J-1KRia0Q4EK8XB-YzeBnHgWmqpkjtkQlaJCn9N9RY3OBhar9Qwj_09cq3CZDoVYMuIkoXPpO8fJwzrX_miJ21RjRq91cY5QS4kVzKEO9RNA1yZOJGDQ8b8QnQCVD-PsVBykYAIkd6X5U_Obe9FG-ktIs3adTJJQhGmDN4PJ_EnsbESXVDZ1baK7A0aBxLSxMRJebNlsCla2zjXkErOocJAhFVRHVi2-imxH5X3a19ViYRGuTip8t7Vr_AnKum7Zn3UqD3FIwGdV53dv3jhi5an-iQePTKtM25ir5G0qdYIU_B6VUrKIruzEThV91MMbBWtepQhj9gf9FN2Ippf6GrPyaK5UDrsuhYkVEOcVjWmu1n3fRmxhqfEYsoIHA8F-6nmRwP92rErrxI8YXIQ-LoMZfuL68NuU4aLey3yQDj9i2Y09E2HaFcdQRLqjiVB_Of-VVZbUM2ZE-IP1P6uYJW3BWRRZskQhaoo9mZOnSP-5Iu08P1Zb2ToGoM_2aq1F-0379mWnIHzYO-MQvTCeGJJYMDUkzzB7wFZx2NjId1PFiax3pNtjZUPVShhmNia9LKDNAZAuNXll_LW144Jxo1XoOUUD2OJ3IeXkMM8ky6l7ultK2cGZbu20vPo3PWL6DF-zZwc_QKSVIkVQPvLI4HwL7dVks7hBIAgL1WDiThQs4cAsdMBX-OwUARugfsYMqvWyc4tDEQVZrj3iFVLBdw5MpqzWM2l8Wc7MjFia06f1UxMg9NvSVXgzCdId4vypqOGeQDYldshJPmxLYU0eRjwnbTBV7DBH5wKJju7ZkizSz9VIXO7X_M--sEHcp9QJ74vRVVT38nnF5eKXPpLqfqGB_6EsKVxAJqJ-1c3FzAu-FR_8WodZsKQTLPqp9nd7C0mSycMBtppq5pljQm5-p0P2ew3wyAZJ12SKZp2DeslNMRDhWWgoc6MOXjr-bRiwDwNGBec8l3Dt_XR4xOY_8AJb6V23E7WD4WgUIAyQkVPxB7PMakcFGMj1X6LgTOh5qsaiXvuwOnnvQn54JuA_wrLIQwrZHxP5s33R_JQLwKCqnEcJaIUmXwVXCpVUDDODg_LrARxnth7rvU8TgVMX6JfM-ejCrN1IdCsFGW7vcUc6Vf_OsLekr8H96jBqqX5DuNt__GzjhzILA9du62vlkG_HD6_yp6kQE0KA1EWwaLFmdex5awfS0ZfT10Ie953dWeke6hB3l71xRz0UDa2rwrnQkQJQIe4Y7nfebrf2NbO8SmsAWe8Er3TL7dfsppEJKZV238kQVLNbjMiNfrmtcCJww5zZ3MoeAERXl0RXhjl6GHzRZ2iSlHB3POi4CHfVqt9UWAkxfvQxfXzNysGKW9b0JBPMZk58UjYne1Rpf4nR_S-nFc9-XP_bS43egn6llc9coCyex2EZygt8BNxdciFCXzoDvwKNCw_bTtQsqiTrPP32O1TnfM5oJ6eqPqzgBHhoRDMOyG7myrENmn1c90P5Gag4S_tPms8WwTiov-0YRnQ_C1flzdHJG8DcBsKu_hjGMy77LZ77eXcAQ8qozLq08rh4jAt3H4zOH-dWBoSC2tTfrMg--WBy56XpU09VIAZzDFsRHb3XNxQaWsOz8C1N6-TWy1LXCbW2zc9lDMjD6HLu62JQr2w17mBg2LtdI8JPOhmA6fe8-uw2UQshv4L106tz2qf0Ng5ZePaI9pF5be2V4YDfLP97RbRtwrH1LRU-0k7jb3NiJ3e1gtk8LOGqZ_FURMx6vmkV15zddTRq7egiiZ7_L4j5f8pBwqVtCdvW8GUr3MeKBDIJc70VWcroEKf1YpPtkxw2NJmwVAdEpy5X3zYwewl9hKbPteUtsxipI0-n4oUUhu1xzwlRmRtf1lZ9SpK76SotxOpTNUtXW_T3BZytAgGpMwQu0YlLdTXa6HKA6B5O7eM6pOWFYSCx1UTgTcw36SUf0jwLmxNpdWTMbrk-1HIWmNs4Qisr29QEqJO2yTA-8Pqk4umrSDiCFc7xjjm6Vgqg0QIxp2jVTCqd-GOZSl4bWfihCDCWWJYGXELq-ZM-ics6nywIEnXOzih8nyLsTf4R3bsKWeRF4tMrDi1HyPjPIC1hPVYY-FzuDVcef90wgygYqrDKU22PIoskYRog0JFRjOTt1wXfChZH7VZSRZdRDdYcM6w1k2OseRFUSwvwhfdLpmFmhPWdjvyq4ymUQoedwaYo4633C4SR9KhB6RewHeHaKy9mk9QvsittnJuty9znHeTbJaVkSbQZ2uOaxJ8YYqx0ttP1EctcqzQjqUDLUfkbAcMeYZPDC2teVUh6HB2bHSmDOf9_rbOuBewJ_Ts6EgQ-lxr9gfQu5byq5RAAjajDJTwPyzz8BL-OgeDucU0WWbXFVB1ZLFZW43VDu\",\n      \"id\": \"rs_002b30c40fe6572e006b314f784e2887d29fc4df07421a9e9b\",\n      \"summary\": [],\n      \"type\": \"reasoning\"\n    },\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Laravel is an open-source PHP framework for building web applications and APIs, organized around an MVC-style approach and built-in services such as routing, middleware, the Eloquent ORM, Blade templates, queues, and a dependency-injection service container. It is commonly used for SaaS products, e-commerce, content-driven sites, and APIs; its strengths include rapid development, clear conventions, and extensive documentation, supported by a broad ecosystem of packages and tools such as Livewire, Inertia, Filament, Horizon, Forge, and Vapor.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_002b30c40fe6572e006b314f78508487d296bc40459c448247\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 38,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 238,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 125\n    },\n    \"total_tokens\": 276\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        },
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "664f023a30177e6b33650f8f4cebd04f",
+                "signature_v2": "6c6937032e85c2ae2776c25d9e5a462a",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Drupal content management system and framework: what it is, key use cases, strengths and current ecosystem\"}],\"instructions\":\"Describe the topic the user names in two sentences.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393722,\n  \"created_at\": 1798393721,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_095d32383edd8a8f006b314f795fc887d28d5f01b265de2ef5\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Describe the topic the user names in two sentences.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABrMU95Oh_WtrAmw6tcRKHmr7oLqAM5_QkM-Pg5tgpi7XxgjznTAdMVIgiu90xf67depRvBpxfhvYoPJspjCZKJZLJGXe0jknhYoCLYaQaY_lJiCT0gmjsuS5yQGXRgx2lGk9HMmObmLl0MquljfWw1xHiEc4OYo0L5Q3-7vKYiwWhk0hvLjAisJtx_TrZTFIT9xoCPGhfMUwpUFisAf8AU71RlE6oYo6Rzxz3N82O8W7BpqIxQG-rq8Vh2pqO_8QgftM27D_ekc9GkeaOle4j6zeGlzQ8Qd2pikJ6GMrpJRCC09Twgur3xvo9OcmN9NarZlY0_xc30FEus94cy2UCB1LfiNC5JOUeXJyZtoLUvE_xqJX4PTdPJywGd4i6-H6hsY-gBy3H-7qAHRa88rPcivHAExBOHvgALiH0_Fkn5nXo13oKS_2sMdoqTpLUUi4ReEK8r0LwBdjY2QG9BEug3jVDEbNduisjksC2qcrhTdmm9mPBmnhJZH9UfPtCaH8JSCsog3xovWPyvyuC1fZKDJplo9pJcI7Onnl-1aP2CMsOL42VH4XVA5ezB6i6NOjgB-DjhZ4dIsvWnU2SsxpMvmLydjJ1noPrnN5I9TVun_ZMYlasfzku6jShcThJ7-EuvItDjBW38gsKMjOqrVdhZMMcNAilg5vZAXySkiCerzari6GuWPx9yYQzT8H3R08LAbvSe-9SCjtQGL0u32G91CmRutjsg5xu7ztzFfIzX0R9L46Mkr-Ru2nxRzMA9_qsm-H43qYUCEPxAzI-fXYV9NYpjthTWzanOiBS8afPwmZBJup1WoC7HOllJnUYRvnYfFwqo9FR4iXE2qzxmeOcTYa9531VVDOb-svUM8afVoON7KqAQkw4ps4gKDsvrxUIhA1-hcpFxuJqKYIJio2vetf6Hybyz9jpG02UuGaFLRWXgTswhwSoRY71QM-cygY_XGofbArZWtmbI_AwBTD-pPPUr-o1DJvwdAR5fL0fwkttPTZMvf36yDk0u9ej9pT8Ufy9JasobMFA7jxftWthDJQxbVKAIf13h6fsYK99TlAutRCFBY0Amcaz96BKGWQ6ge0j_-AMdgX5qtgmbieFU729ROsEu73jWncj6DnP42uqvmcH1eTL6mcYKehxp7ksRWBn_vFXZDmsFCIcKITmhUAWCdu3Eqkt2b4UnMK-BwQryWJYJEuBthRAJ0qatmOF-A_LhqvYVMWtQsp6QJfxddAsYSwG5ruVvqTUS61CVh7SYAlSXprkEDOX44Q1LVLEGqyh96BdpfBzxU7EzZCyTPNCCYi-9k7YG0UBau6cS0Sc_FEzJNaEsOjL4OS0dUr0EyNoCL5-jB58JyEzdf-VO4eYYen2CMTPF4OX8v5fS1UatHtTN3360f4QfSLdKv-LXJNmLYO2e8vVVV1YSul9Wz8awLBj6Ekgfw0GGcTAo4RV4dV76mTmvycjWObuOUNcZ9VEirPxew4CVWrUcE1U52vjYhgjcKIxZNJurqUpTTG6eIqP3zhCg7H0EzwH2R16my15qhyQ7WKK7-5IBSRLmK17n98KPxvWNj8HI1dj6zzKzGlGttTiyFY3q7gjjVKP7AWD5N9_hjFUcU9ikZEH5NYGbU_8FUXVuwGGCnke9GapBFrkQdFcSrvFZGSQ-iEXz1TMj4csGmzbgLgqOZy1a1reublEegG1HoJu3drokYaScSReBOxGYvzahtB3RwEr_Ddmf7tNE5jUCVNXkfR4_bO6WCAnCCskKuTL4J60fYp3MGRUQaJjKneI7GFxIfghHvBclXTton3iwA1PwmsJtWf_4az6dQCpH0KtXZc6OOTIYt9eWc9j0zaXUSNy4yiz20G-SNj9ORTSN0bEU9eWP54mMGtzpCs_V2CHLFqtovdsm9Y23d6rLGhsEspA9wTcIQnaOm2Ovxa4LvciNeMNCQtQf-YW8mEuhPN0VKSmyVqlPbePfzSWj0bHDapF6u0OcrKqwyKssNCvMzl30rRJ6BNfdjF9Qb7bQhmxHZw4-KsbsSBSIu9551L1DhxhMPcvYIGxBlkL__EunkMngez1SZ02OITIX9ymiVKHW0ZGpG3tb9zYSZl8ROj9B9rXu5kk2Ov0RQ_HLQP0wdSb0-uh4QgiHffgVvgdZRQjRuL2hvawP62j4ePnDUwkzcFdJTzpq2pnfXhlaAkbzacKpeWJb0_zFKwk8wl5WX6tbqh6o8ujZJgC6iMG_TYNd8FenKQPQASANMqey7EkbJNjBMrOSBaX-JxDkAMhsg5mpxfHLxUdydQPu8WYvYJZqP2dGNg0QPMWMVgBl8a3i1UTP5DqtNWPIYuhZDWemBS-ocMIbIvo9RWmFoDfZYyp7ofcVTDw_gUj9BRemQTZ7k0bh6-SrGwbRBTj7WhGH3ApI-QEVi_SWV3dzqnp4kPePK9vP8-rbyE1U2dn2C-cqxtQq-D05xzW_ewIJrQNRow228Qn_0rbP_WhWl-GTMIywxVBtmdSMAIT5ata8P3c2rG8yjwrc9pth1VSn0IC4Du6KUR7HJh4H6GVpOIdWoR9vJoF_gicWeY7PCTtIkVKqyF9rkW44tdd5Snv0NzQNcd4cr90Jmww8VET-dUm3ZrmlkLbtA1NGAGttlb_kTR-krszOfdleybXk3JG2zGGAB5DPlT7XpSZx9M68bXg2bscYNR4xpNpTBTKdks-e9xeea7wPmPB8CSHEcWDH2D9BxVf3PhZTwTS6-HeBgkhojy1qHKji52hhlambYD3WJDJnujFfKHl27FQcWvwqBQFkIdgOaQwBudeZLJ2n9CZaEi7hzFWwIEw97rnAXlWo2-1Q7mcHZgRkDNlmp2ETHEnjoePgxXIzal-JRCR8nc1zlY4UHaX08ssGOy5uSydNxDNEqDrBZ4Z9srjegVOIcs2H_lbZ9a8b4BnNPmZPhSjiqbhxNezmjOTn0TQs3CczixnWdJmeb6YmR5gR6D74pi_IM3EgAfpow5HXDKaq_CeCXKaSSDIoVAsx3peyeekPMDQ7CQG4JAYZvfkNTgsBuni-CYRdMGwv5qO6BipeZZJeWZKWUWEVXO0qRi-OXZyAjg-vipNZQrVqH1hlt7ASi7Pw9_QlCVatRnN8mCEeD1chf8ruD4i7ARSjzvjNd4XertJ68qnn6T5tjR5Jo08gdcj95TIkBE_0Xn9086MJlcuP-EoPKvNF_4DMXz1owk2yHc5QSpEj_Zj5xu5KeVbVeTCQI3WT7KV3GhQnjMgylOf2miAlBJIVdpJpzk58ZUYbBN3BPQMFI9mbU-E4-xaoXjSnniw8D9WRwF09zAOBx0yeU13LZkY_MQjVfXIW4AfY1YivxHTEjO7eK_nhyNgW7qXSeN5Hfafx4F6R80W6uWcTbmdwmgAnwhloyJuWI8u7pXPQ5u5pGrsIX7EVYB9XSP73F5efVDHJf6x2O6JiTelWvpmVcfBoDlJbfUuUerHF6Cxdt0Th105qPP8X_k4XNC15Bvet--BIOc3ez-HzeXe-J9QhgHbc5nwPgmy3yrcIRcFsLiSfydd-o9LgaVa1_hTOOSeqIoxJVEKVhkKdtStbtGJKyFwS-G57UNhPeOUc518Q3eQ4suW7wKAW9xxxsqe271XD_DQQ4RpSBmECU3zGuWMLr6G8j9mIQWM2\",\n      \"id\": \"rs_095d32383edd8a8f006b314f79f7dc87d2b6ad98ddd85a7b8c\",\n      \"summary\": [],\n      \"type\": \"reasoning\"\n    },\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Drupal is a free, open-source content management system and PHP framework for building and managing websites, from organizational publishing platforms and multilingual sites to commerce, intranets, and API-driven applications. Its strengths include flexible content modeling, fine-grained permissions, accessibility and multilingual support, and a large module and developer ecosystem; Drupal 11 is the current major version, alongside the more ready-to-use Drupal CMS and active community, hosting, and enterprise services.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_095d32383edd8a8f006b314f79fcc087d29ee843369468a724\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 39,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 193,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 97\n    },\n    \"total_tokens\": 232\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        },
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "d3944ae332c204136219d047909fb107",
+                "signature_v2": "cfb7157d7739a05da6cd5bb874a0fe69",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"research_topic\",\"description\":\"Researches a single topic and returns a short briefing about it\",\"parameters\":{\"type\":\"object\",\"properties\":{\"topic\":{\"type\":\"string\",\"description\":\"The topic to research\"}},\"required\":[\"topic\"],\"additionalProperties\":false}}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Please brief me on Symfony, Laravel and Drupal.\"},{\"arguments\":\"{\\u0022topic\\u0022:\\u0022Symfony PHP framework: what it is, architecture, key use cases, strengths and current ecosystem\\u0022}\",\"call_id\":\"call_65aae2b4c51d49659db8fd1a5990273c\",\"name\":\"research_topic\",\"type\":\"function_call\"},{\"arguments\":\"{\\u0022topic\\u0022:\\u0022Laravel PHP framework: what it is, architecture, key use cases, strengths and current ecosystem\\u0022}\",\"call_id\":\"call_3b4aff8e7cb941e99e157e81daa6b2b4\",\"name\":\"research_topic\",\"type\":\"function_call\"},{\"arguments\":\"{\\u0022topic\\u0022:\\u0022Drupal content management system and framework: what it is, key use cases, strengths and current ecosystem\\u0022}\",\"call_id\":\"call_e675eddd2ed84bf2a88997edf0e952bb\",\"name\":\"research_topic\",\"type\":\"function_call\"},{\"type\":\"function_call_output\",\"call_id\":\"call_65aae2b4c51d49659db8fd1a5990273c\",\"output\":\"Symfony is an open-source PHP framework and reusable component library for building web applications and APIs, with a modular architecture built around reusable bundles, dependency injection, HTTP request\\/response handling, routing, configuration, and optional components such as Doctrine integration. It suits projects from small services to large enterprise systems, and is valued for flexibility, performance, maintainability, testing tools, and long-term support; its active ecosystem includes Composer packages, Symfony CLI, extensive documentation, community bundles, and integrations with tools such as Twig, API Platform, and Doctrine.\"},{\"type\":\"function_call_output\",\"call_id\":\"call_3b4aff8e7cb941e99e157e81daa6b2b4\",\"output\":\"Laravel is an open-source PHP framework for building web applications and APIs, organized around an MVC-style approach and built-in services such as routing, middleware, the Eloquent ORM, Blade templates, queues, and a dependency-injection service container. It is commonly used for SaaS products, e-commerce, content-driven sites, and APIs; its strengths include rapid development, clear conventions, and extensive documentation, supported by a broad ecosystem of packages and tools such as Livewire, Inertia, Filament, Horizon, Forge, and Vapor.\"},{\"type\":\"function_call_output\",\"call_id\":\"call_e675eddd2ed84bf2a88997edf0e952bb\",\"output\":\"Drupal is a free, open-source content management system and PHP framework for building and managing websites, from organizational publishing platforms and multilingual sites to commerce, intranets, and API-driven applications. Its strengths include flexible content modeling, fine-grained permissions, accessibility and multilingual support, and a large module and developer ecosystem; Drupal 11 is the current major version, alongside the more ready-to-use Drupal CMS and active community, hosting, and enterprise services.\"}],\"instructions\":\"Research every topic the user mentions with the research_topic tool, requesting all of them within the same turn, and report back with one short paragraph per topic.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393724,\n  \"created_at\": 1798393723,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_0c32e698aeac8a91006b314f7b189087d289665ef8015a0a99\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Research every topic the user mentions with the research_topic tool, requesting all of them within the same turn, and report back with one short paragraph per topic.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABrMU976_MWmfyY-6XAPOLUS4wKFQXoD8-oIqsIgnZjSWf7ttwg6dJBCGPDqCW4-WLmmcxljH7LqxVFbM9-qUEGIv1JI_BzXnKzoR3uPCxoQrEvKUOHbZqucKC_JDngJber7hkoWyI8EreSAcKDFL2OFmRtVDUqTBlqtE9D-EuTR5fFAS1trO_nyObMNy0OgNNDvptrGlLm4D6WMOnfl9upSXlOwQur9d1FYAXK8JENDpKY4fWwoAIQu7IlV5oK20h5mOAeH_z51QVu_O0AaGo6FTifIMgDBFYj7u4PrndeDitGjQuDopKjGc7is_LE9Tvg_buJrzVGT3FwNLFmAMuWNxeblRMrABQTUHpgoVDxBRy3a17J-VEyakzFYdMiHKwViltV6PO6-OGvfBJDRtEhHFJwbrSgtcsm7fzQKpx-HPlwSBxwGik309tjfAfjqm5BQ4jcocGAcLpFrNze5VbSKdzz2pTbQWWqjRkQmKF3p5bGZSCpeBqEQllvKxGRRobT3zlnbFUjm8Lx65hWVRlGEUgeERy7RcoNxJmOY3E2xg46GRaTQtWiXRgZ-J7IYRoVH8D6gqEUOtCsg6rFp_Z-BmUXyGssDKshlsy9I6cPgu4XEFpk-wvRDcnxoq52bxBMfUpauw864pVEd9eZtG1fVjji0DMjFynWv9ZVzddXaFZTrFn3VcIiMljKisIjL5r0mbcJgTzQuDB5K9qgN0ZpdYsRa17ofdd9ov61bQ2pTnVQ6IS7ZP7fVDnmsWWOQ4osI65xalCPdNSqADOLqbpJuRF9lGFc5onL6ZXDY7kTqBgPvezh1_A8ScKyo7QN5fwCarsj186-DeyGDQBezQnJIn86ytz-wbav7WGL_o660DwZsK4GEyco7qZXfgsKLnkQeMKHv2l1nyzQRuHHTikQ49fxW4IPfx_SieLA2wCM9PxFzoZbkM2D169O7do5OCERTGxhaNgedAgf7tA0taj_8ZEaOhHhYcYx6CRPPNo_ptqrrx90ut66gn-lK-IOPRTHpbtHN1Yk5BuWF9VTT2G5KZPjIjnyeT432X0aw-1WaYwmo1sUKLLSZF5muXoYlgEFbcj9E4R2t86RunL6Bh_4d968Dq8upQsd_Xso0GEsOiy-L6H_ToctDT6Uy26pnJfNjvKrqnMwc4lc9VGShitYmLxQa3MzXoN6zLT5_X7c5iraFEaM2zkHsU1_EeyXOPZNkJeKb51Ose9spp9Xqf4BSie0B-sSESu3MR_GfdepfBJ1J7fSyizIEPOevFKrpD_x6XKXGjiJZXEYQl5kXGwAVYo7MIJeeJZ0SLDGOM4HvwAi7Z10Ixn30RreBvhi1nDtdgfWSBFo2_jYf-T8lyVcA-HSfiAy9d-y4w_rOE5Tuvdius6Cuko3n17imYoMCVAKzKWS5mEBcru_NXH0FTU1J533DrUdXH7kuyRYjFq8x-6J8tyLb1Nf31Nsie25b0w9iL6XsgWVyEE6bCcemhJf-_BSWuPNRE_rQLMgMFCTMm75a5o6WaRoqzhdE0o64tjlm1vu0znN74cMeWkfYIAWyRv_lpAqke5_bFS4VX-pDrS2tD3s74ev8gUbBMuJQKbMUIfw_B5cOx-H7hUbQZri-ieHKX_ZUFIj2-wwptmlZCSMdHjZ9hhjyUfiHZZIC09MZroXD6ufx1n69VeyFtZWFFRh3FTjguWp9LUwsjAdiKAuvx0m2lgDWhN_PhmoXY0ClQAKEOFHcFqyPWd9bRw-jBCyqyvHRwzvDePCWDiYEOhYmEAg2vWIAa3wPimtiLYwUusg_SsUCGut02DgPmxEtfxmI_bSalZJiP4CuYzGrXpHHM15_69xus6QNI3ABYTDOk8Ujb6CZMamIRR3MEuFCBkRfOpptQwufOmmc2AvLcBA5m8AT2uNjXtUeVvXuOuKqFRy59MNTYTfkUj_cQ8h1PXzi7KqW_bFNZuqMSK2y9sFHbCepJOEf7hFfRqvWz2tr8KzpTie435dsTbT14j0jaR9gPbftRtVY6K9rdJDR-UtZD2G22a_MthCfyvgcGyke9boxnYk58Jmk5_pqGJtKobDNibMxQ6xgvFdCWCy9ZeY4jbo87MC_sM77tr4vyBYWfB0WLPfimP_AfIfysi6Efx-AJu-4iIn764iVRo6Vscy-nSpYHrIbkqUNXeVMgts5XPfEx4Ex4-v4MiZYUgGez3a-5LRINl5YHuzu-3vaNIeo5ilb_PTqnd_eOe2ipJq3nIxjIfAEgnJWUx6tBTqZSEhlxXapOqGLGyyJXB80WsRKDj4xnDyGmiAmJbR7PKdy6JFlVCjSKG5Ln7o2f3OT4_dNxrB6pGULAbB2pGnsfK_sGP4wnBIjIvHdk2Y2hEqeqPntnHD4Bln8EJOdvLt0zObuu8e3iRS80RgbI5o7kQJYCuWQc1EZk7bREmuoUR5FB7LqZOK5-cBedNp7-3XRjP62GHqvYdFn40z8bTT7SC6aTEzqNSTnaolcYr16vBLm3kdCkxuvAUFGTnhFuS_erefvKzcK-kjTdewi0NSb8mxA59BTKvAaT5Ev9LJwOkUreH8ZhivIJo-FFAQOwi82jAON0GgrOoUmmYEU_taKUYHtIwZWXU79JVeciwFiebTHRFf_QvITBZq3YobkRL1xbDh-qpQM4He3qFr11htPj2kNggk8rlUU-8QXnYaJdJSgz1EL_8TJu_fO292qm8IcDWvpU-Oom-yUicF0KAzknOTQQDCFWuDor1DPvFT1uXRpH25yvESW9jO6YbG60VcRH1soqJbtzOFurp6qRT2wPp41GU9w_PgyiWczNITsRlFLKZcWofN6uje_ZcEF-ByIQdaXKv4mYpAwKtSwi5bxJCNZXltyvU4gv-sClA6dB8cXAevfUWw2srLQ0sWIfvARCbIh18wkqo6MZKM9egBpTCPW7q1r5keWdAZ4VW9RMyp2rAPrD0ql1Debth8w6h9yaV8_vf5FiIv-FXOf6GR6DGqQDJYOENlNLqOIj7k08ajmZmTwMyMQVqEvYbajuKi9HVHodXIWjV91Xm_vOijYC3URrBV24Sx5aFIy0gKOvUQCS-a_X3WeKjiNrH_MxD4btXQt583PN3PDoVECq59nxSRyghxBph0ZHTJik9b_bg5eyHsP1p3ulfRBqmDAZm3MAI4NRPtDnoJrPG-AwwnFxv07KtfGTdOonQjHqo7y7hUJGW5vOLV6lrOxS1nqPPStglhfgzL-Zy2mrpIpREuAgX-Kb1BlL2m2IaGFJ9AZh2ItWU0AuZlR5jFyzxcez5-G6ukgl2rrUhmZoIOpK_frMYK0N5B2agE2N9Fm0iAcNGOY-B_Wlqmhqiqg_2I8olR9TU3ww==\",\n      \"id\": \"rs_0c32e698aeac8a91006b314f7b4d5087d2a55ba1539f25d9b4\",\n      \"summary\": [],\n      \"type\": \"reasoning\"\n    },\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"- **Symfony** is a modular PHP framework and component library for building web applications and APIs, from small services to large enterprise systems. It emphasizes flexibility, reusable components, dependency injection, and long-term maintainability, with a broad ecosystem that includes tools such as Twig, Doctrine, and API Platform.\\n- **Laravel** is a PHP framework geared toward productive web and API development, using familiar MVC-style conventions and built-in tools such as routing, the Eloquent ORM, Blade templates, and queues. It’s popular for SaaS products, e-commerce, and content-driven sites, and has a large ecosystem of packages and developer tools.\\n- **Drupal** is an open-source content management system and PHP framework suited to complex publishing platforms, multilingual sites, commerce, intranets, and API-driven applications. It stands out for flexible content modeling and detailed permissions; Drupal 11 is its current major version, with Drupal CMS offering a more ready-to-use option.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0c32e698aeac8a91006b314f7b4fdc87d2adf1dd542ac38337\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"description\": \"Researches a single topic and returns a short briefing about it\",\n      \"name\": \"research_topic\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"properties\": {\n          \"topic\": {\n            \"description\": \"The topic to research\",\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"topic\"\n        ],\n        \"type\": \"object\"\n      },\n      \"strict\": true,\n      \"type\": \"function\"\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 554,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 228,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 30\n    },\n    \"total_tokens\": 782\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        }
+    ]
+}

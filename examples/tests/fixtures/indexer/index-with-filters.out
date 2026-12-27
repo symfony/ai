@@ -1,12 +1,2 @@
-1. AI Revolution [technology]
-   Content: Artificial Intelligence is transforming the way we work and live. Machine learni...
-
-2. Climate Action [environment]
-   Content: Climate change is one of the most pressing challenges of our time. Renewable ene...
-
-=== Results Summary ===
-Original documents: 4
-Documents after filtering: 3
-Filtered out: 1 documents
-
-The 'Week of Symfony' newsletter and SPAM advertisement were successfully filtered out!
+- AI Revolution
+- Climate Action

@@ -35,10 +35,7 @@ $result = $platform->invoke('gpt-4o-mini', $messages, [
 // answer, so the result is a MultiPartResult. asText() still returns just the answer.
 echo $result->asText().\PHP_EOL;
 
-$converted = $result->getResult();
-$parts = $converted instanceof MultiPartResult ? $converted->getContent() : [$converted];
-
-foreach ($parts as $part) {
+foreach ($result->asMultiPart() as $part) {
     if ($part instanceof WebSearchResult) {
         echo \PHP_EOL.'Web search query: '.($part->getQuery() ?? '(unknown)').\PHP_EOL;
     }

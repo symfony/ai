@@ -74,18 +74,6 @@ $indexer->index($documents);
 $vector = $vectorizer->vectorize('technology artificial intelligence');
 $results = $store->query(new VectorQuery($vector));
 
-$filteredDocuments = 0;
-foreach ($results as $i => $document) {
-    $title = $document->getMetadata()['title'] ?? 'Unknown';
-    $category = $document->getMetadata()['category'] ?? 'Unknown';
-    echo sprintf("%d. %s [%s]\n", $i + 1, $title, $category);
-    echo sprintf("   Content: %s\n", substr($document->getMetadata()->getText() ?? 'No content', 0, 80).'...');
-    echo \PHP_EOL;
-    ++$filteredDocuments;
+foreach ($results as $document) {
+    echo '- '.$document->getMetadata()['title'].\PHP_EOL;
 }
-
-echo "=== Results Summary ===\n";
-echo sprintf("Original documents: %d\n", count($documents));
-echo sprintf("Documents after filtering: %d\n", ++$filteredDocuments);
-echo sprintf("Filtered out: %d documents\n", count($documents) - $filteredDocuments);
-echo "\nThe 'Week of Symfony' newsletter and SPAM advertisement were successfully filtered out!\n";

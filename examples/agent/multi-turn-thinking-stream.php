@@ -15,7 +15,6 @@ use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Platform\Bridge\Anthropic\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
-use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -39,20 +38,16 @@ $messages = new MessageBag(
 $execution = $agent->call($messages->with(Message::ofUser('What time is it right now, and how many minutes are left until midnight?')), $options);
 
 output()->write('<info>Turn 1:</info> ');
-foreach ($execution->asStream() as $delta) {
-    if ($delta instanceof TextDelta) {
-        output()->write($delta->getText());
-    }
+foreach ($execution->asTextStream() as $delta) {
+    output()->write($delta->getText());
 }
 output()->writeln('');
 
 $execution = $agent->call($execution->getMessages()->with(Message::ofUser('What did I just ask you?')), $options);
 
 output()->write('<info>Turn 2:</info> ');
-foreach ($execution->asStream() as $delta) {
-    if ($delta instanceof TextDelta) {
-        output()->write($delta->getText());
-    }
+foreach ($execution->asTextStream() as $delta) {
+    output()->write($delta->getText());
 }
 output()->writeln('');
 

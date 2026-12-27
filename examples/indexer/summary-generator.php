@@ -22,10 +22,6 @@ use Symfony\Component\Uid\Uuid;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
-echo "=== Summary Generator Transformer ===\n\n";
-echo "This example demonstrates using the SummaryGeneratorTransformer to automatically\n";
-echo "generate LLM-based summaries during document indexing and store them in metadata.\n\n";
-
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 $store = new InMemoryStore();
 $vectorizer = new Vectorizer($platform, 'text-embedding-3-small');
@@ -54,18 +50,11 @@ $indexer = new DocumentIndexer(
     ),
 );
 
-echo "Indexing documents with LLM summary generation...\n\n";
 $indexer->index($documents);
 
 $vector = $vectorizer->vectorize('What is RAG?');
 $results = $store->query(new VectorQuery($vector));
 
-echo "Search results for 'What is RAG?':\n\n";
-foreach ($results as $i => $document) {
-    $summary = $document->getMetadata()->getSummary();
-    echo sprintf("%d. %s\n", $i + 1, $document->getId());
-    if (null !== $summary) {
-        echo sprintf("   Summary: %s\n", $summary);
-    }
-    echo "\n";
+foreach ($results as $document) {
+    echo sprintf('%s: %s', $document->getMetadata()['title'], $document->getMetadata()->getSummary()).\PHP_EOL;
 }

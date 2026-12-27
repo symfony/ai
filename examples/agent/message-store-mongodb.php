@@ -14,7 +14,6 @@ use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\Bridge\MongoDb\MessageStore;
 use Symfony\AI\Agent\InputProcessor\SystemPromptInputProcessor;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
-use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\Component\Uid\Uuid;
 
@@ -40,5 +39,5 @@ $agent = new Agent(
 $conversationId = Uuid::v7();
 
 foreach (['My name is Christopher.', 'What is my name?'] as $question) {
-    echo $agent->call((new MessageBag(Message::ofUser($question)))->withId($conversationId))->asText().\PHP_EOL;
+    echo $agent->call(MessageBag::forId($conversationId, $question))->asText().\PHP_EOL;
 }

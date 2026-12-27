@@ -29,9 +29,6 @@ $eventDispatcher->addSubscriber($templateListener);
 
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client(), eventDispatcher: $eventDispatcher);
 
-echo "SystemMessage with template\n";
-echo "===========================\n\n";
-
 $template = Template::string('You are a {domain} expert assistant.');
 $messages = new MessageBag(
     Message::forSystem($template),
@@ -42,6 +39,4 @@ $result = $platform->invoke('gpt-6-luna', $messages, [
     'template_vars' => ['domain' => 'programming'],
 ]);
 
-echo "SystemMessage template: You are a {domain} expert assistant.\n";
-echo "Variables: ['domain' => 'programming']\n";
-echo 'Response: '.$result->asText()."\n";
+echo $result->asText().\PHP_EOL;

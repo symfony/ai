@@ -29,9 +29,6 @@ $eventDispatcher->addSubscriber($templateListener);
 
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client(), eventDispatcher: $eventDispatcher);
 
-echo "Multiple messages with templates\n";
-echo "=================================\n\n";
-
 $systemTemplate = Template::string('You are a {domain} assistant.');
 $userTemplate = Template::string('Calculate {operation}');
 
@@ -47,7 +44,4 @@ $result = $platform->invoke('gpt-6-luna', $messages, [
     ],
 ]);
 
-echo "System template: You are a {domain} assistant.\n";
-echo "User template: Calculate {operation}\n";
-echo "Variables: ['domain' => 'math', 'operation' => '2 + 2']\n";
-echo 'Response: '.$result->asText()."\n";
+echo $result->asText().\PHP_EOL;

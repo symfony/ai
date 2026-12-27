@@ -11,6 +11,10 @@
 
 namespace Symfony\AI\Fixtures;
 
+use Symfony\AI\Store\Document\Metadata;
+use Symfony\AI\Store\Document\TextDocument;
+use Symfony\Component\Uid\Uuid;
+
 final readonly class Movies
 {
     /**
@@ -40,5 +44,18 @@ final readonly class Movies
             ['title' => 'Reservoir Dogs', 'description' => 'A group of criminals gather after a diamond heist gone wrong.', 'director' => 'Quentin Tarantino'],
             ['title' => 'Kill Bill: Vol. 1', 'description' => 'A former assassin seeks revenge against her former boss and colleagues.', 'director' => 'Quentin Tarantino'],
         ];
+    }
+
+    /**
+     * @return list<TextDocument>
+     */
+    public static function documents(): array
+    {
+        return array_map(static fn (array $movie): TextDocument => new TextDocument(
+            // stable across runs, as recorded requests contain the IDs
+            Uuid::v5(Uuid::fromString(Uuid::NAMESPACE_OID), $movie['title'])->toRfc4122(),
+            'Title: '.$movie['title'].\PHP_EOL.'Director: '.$movie['director'].\PHP_EOL.'Description: '.$movie['description'],
+            new Metadata($movie),
+        ), self::all());
     }
 }

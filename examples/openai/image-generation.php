@@ -13,7 +13,6 @@ use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\BinaryResult;
-use Symfony\AI\Platform\Result\MultiPartResult;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -31,10 +30,7 @@ $result = $platform->invoke('gpt-4.1', $messages, [
 ]);
 
 // The generated image is surfaced as a BinaryResult.
-$converted = $result->getResult();
-$parts = $converted instanceof MultiPartResult ? $converted->getContent() : [$converted];
-
-foreach ($parts as $part) {
+foreach ($result->asMultiPart() as $part) {
     if ($part instanceof BinaryResult) {
         $file = __DIR__.'/openai-image-generation.png';
         $part->asFile($file);

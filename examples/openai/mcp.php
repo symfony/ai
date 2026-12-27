@@ -14,14 +14,13 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\McpCallResult;
 use Symfony\AI\Platform\Result\McpListToolsResult;
-use Symfony\AI\Platform\Result\MultiPartResult;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 
 $messages = new MessageBag(
-    Message::ofUser('What transport protocols does the 2025 version of the MCP specification support?'),
+    Message::ofUser('What transport protocols does the MCP specification in the modelcontextprotocol/modelcontextprotocol repository support?'),
 );
 
 // Let the model call tools on a hosted (remote) MCP server. "deepwiki" is a public
@@ -40,10 +39,7 @@ $result = $platform->invoke('gpt-4o-mini', $messages, [
 echo $result->asText().\PHP_EOL;
 
 // The hosted MCP interactions are surfaced as McpListToolsResult / McpCallResult.
-$converted = $result->getResult();
-$parts = $converted instanceof MultiPartResult ? $converted->getContent() : [$converted];
-
-foreach ($parts as $part) {
+foreach ($result->asMultiPart() as $part) {
     if ($part instanceof McpListToolsResult) {
         echo \PHP_EOL.'MCP server "'.$part->getServerLabel().'" exposes '.count($part->getContent()).' tool(s).'.\PHP_EOL;
     }

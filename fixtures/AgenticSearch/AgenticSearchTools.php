@@ -133,10 +133,10 @@ final class AgenticSearchTools
     }
 
     /**
-     * Resolves the document title from metadata using the typed accessor.
+     * Loaders store the title of a document either as typed or as plain metadata.
      */
     private function resolveTitle(Metadata $metadata): string
     {
-        return $metadata->getTitle() ?? 'Unknown';
+        return $metadata->getTitle() ?? $metadata['title'] ?? 'Unknown';
     }
 }

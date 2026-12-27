@@ -15,7 +15,6 @@ use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Platform\Bridge\Ollama\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
-use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -28,10 +27,8 @@ $messages = new MessageBag(Message::ofUser('What time is it?'));
 
 $result = $agent->call($messages, ['stream' => true]);
 
-foreach ($result->getContent() as $delta) {
-    if ($delta instanceof TextDelta) {
-        echo $delta;
-    }
+foreach ($result->asTextStream() as $delta) {
+    echo $delta;
 }
 
 echo \PHP_EOL;

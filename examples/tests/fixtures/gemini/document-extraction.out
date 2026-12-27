@@ -1,0 +1,229 @@
+Symfony\AI\Fixtures\FrameworkDetails {
+  +extractedText: """
+    Symfony, High Performance PHP Framework for Web D... https://symfony.com/\n
+    NEW Symfony 8 is here! See what's new\n
+    Build with confidence at any scale\n
+    From passionate individuals to leading tech teams, Symfony fits all.\n
+    What you can do with Symfony\n
+    Symfony is a powerful PHP framework that empowers developers to build\n
+    scalable, high-performance web applications with reusable components,\n
+    comprehensive documentation, and a strong community.\n
+     W: - Installing lorenzo/pinky (1.1.0): Extracting archive \n
+     W: - Installing twig/inky-extra (v3.21.0): Extracting archive \n
+     W: - Installing twig/markdown-extra (v3.21.0): Extracting archive \n
+     W: - Installing twig/string-extra (v3.21.0): Extracting archive \n
+     W: - Installing geocoder-php/plugin (1.6.0): Extracting archive \n
+     W: - Installing willdurand/geocoder-bundle (5.23.0): Extracting arch\n
+    ive \n
+     W: - Installing zenstruck/assert (v1.5.1): Extracting archive \n
+     W: - Installing fakerphp/faker (v1.24.1): Extracting archive \n
+     W: - Installing zenstruck/foundry (2.x-dev 6c77613): Extracting arch\n
+    ive \n
+     W: Generating autoload files \n
+     W: 149 packages you are using are looking for funding. \n
+     W: Use the `composer fund` command to find out more! \n
+     W: \n
+     W: Run composer recipes at any time to see the status of your Symfony \n
+    recipes. \n
+     W: \n
+     W: \n
+     W: Composer could not detect the root package (acmecorp/acme) version,\n
+    Web development\n
+    Symfony, High Performance PHP Framework for Web D... https://symfony.com/\n
+    1 of 7 12/29/25, 23:34\n
+    Symfony packages are battle-tested and ready to solve all your needs\n
+    As a full-stack framework, Symfony offers everything you need: security, routing,\n
+    templates, ORM, validation, emails, testing, and more — ready out of the box.\n
+    Learn more\n
+    CLI\n
+    Symfony Console powers Command-Line Interface apps and the Symfony developer\n
+    experience — from code generation to deployment.\n
+    Learn more\n
+    Using Components\n
+    Symfony Components are the building blocks of modern PHP — modular, tested, and\n
+    trusted by projects like Drupal, Laravel, API Platform, and Composer.\n
+    Learn more\n
+    APIs and Symfony UX\n
+    Build powerful APIs with Symfony and API Platform, and create seamless interfaces using\n
+    Symfony UX, Turbo, and Stimulus — all with minimal boilerplate.\n
+    Learn more\n
+    34 billion\n
+    downloads\n
+    +600k\n
+    Symfony developers\n
+    348\n
+    packages\n
+    350k\n
+    GitHub stars\n
+    Symfony, High Performance PHP Framework for Web D... https://symfony.com/\n
+    2 of 7 12/29/25, 23:34\n
+    Get started with Symfony\n
+    Everything you need to get up to speed quickly!\n
+    Symfony Demo\n
+    Try Symfony and explore its universe — but beware, it's addictive!\n
+    Start demo\n
+    Read the docs\n
+    Unlock the full potential of Symfony — your journey starts with the docs!\n
+    Symfony: The Fast Track\n
+    The official Symfony book translated in many languages.\n
+    Watch SymfonyCasts\n
+    The Best PHP & Symfony video-tutorials.\n
+    Symfony, High Performance PHP Framework for Web D... https://symfony.com/\n
+    3 of 7 12/29/25, 23:34\n
+    A strategic choice for long-term success\n
+    Predictable, secure, and built to last — Symfony meets the demands of all\n
+    companies.\n
+    Symfony Training\n
+    Boost your team's skills with expert-led from fundamentals to advanced techniques.\n
+    Long-term support\n
+    LTS versions receive extended maintenance for years — ideal for enterprise\n
+    lifecycles and stability.\n
+    Learn more\n
+    Security policy\n
+    Symfony follows a transparent security process — with monitored CVEs, audit,\n
+    and long-term security fixes.\n
+    Learn more\n
+    Predictable releases\n
+    Symfony follows a strict release schedule, so you can plan, upgrade, and build\n
+    with confidence.\n
+    Learn more\n
+    Symfony, High Performance PHP Framework for Web D... https://symfony.com/\n
+    4 of 7 12/29/25, 23:34\n
+    Empower your projects\n
+    with Symfony solutions\n
+    Supporting your Symfony projects from first line of code to successful delivery.\n
+    Open Source\n
+    Distributed under the MIT license and backed by a global community.\n
+    Learn more\n
+    Symfony Upgrade\n
+    Ready to upgrade your applications to more recent versions of Symfony?\n
+    Learn more\n
+    SymfonyCloud\n
+    The best way to host your Symfony projects — powered by Upsun\n
+    • Bootstrap your project in minutes\n
+    • Synchronize your Git workflow and infrastructure\n
+    • Continuous delivery straight from your terminal\n
+    Learn more\n
+    SymfonyInsight\n
+    Stay safe from critical risks to your projects and business — get the insights you\n
+    need, when you need them\n
+    • Detect vulnerabilities, prevent GDPR issues, and avoid lawsuits\n
+    • Protect data integrity, avoid leaks, downtimes, and bugs\n
+    • Enhance productivity and safeguard your brand’s reputation\n
+    Learn more\n
+    Symfony, High Performance PHP Framework for Web D... https://symfony.com/\n
+    5 of 7 12/29/25, 23:34\n
+    Join the community\n
+    Take part of a passionate group of over 600,000 developers from more than 120\n
+    countries, all committed to helping PHP surpass the impossible.\n
+     Meet the community during conferences\n
+    Jan 22–23, 2026 SymfonyOnline January 2026 In English\n
+    Mar 26–27, 2026 SymfonyLive Paris 2026 In French\n
+    Apr 23–24, 2026 SymfonyLive Berlin 2026 In English\n
+    Jun 4, 2026 SymfonyDay Montreal 2026 In English\n
+    Nov 26–27, 2026 SymfonyCon Warsaw 2026 In English\n
+    Symfony Services\n
+    From the very start of your development project to the run phase, including the\n
+    design and build steps, SensioLabs unlocks smart ways to make your Symfony\n
+    project a success.\n
+    Learn more\n
+     Become a Symfony contributor\n
+    Whatever your skills or level, you can contribute to Symfony in lots of different ways!\n
+    Learn how to contribute\n
+     Get recognized as a Certified Symfony expert\n
+    Demonstrate your expertise with official Symfony, Twig, and Sylius certifications\n
+    Read more\n
+    Symfony, High Performance PHP Framework for Web D... https://symfony.com/\n
+    6 of 7 12/29/25, 23:34\n
+    View more events and meetups\n
+    Symfony™ is a trademark of Symfony SAS. All rights reserved.\n
+    Symfony, High Performance PHP Framework for Web D... https://symfony.com/\n
+    7 of 7 12/29/25, 23:34
+    """
+  +latestVersion: Symfony\AI\Fixtures\Field {
+    +value: "Symfony 8"
+    +pageNo: 1
+    +boundingBox2D: array:4 [
+      0 => 151
+      1 => 161
+      2 => 167
+      3 => 271
+    ]
+  }
+  +programmingLanguage: Symfony\AI\Fixtures\Field {
+    +value: "PHP"
+    +pageNo: 1
+    +boundingBox2D: array:4 [
+      0 => 826
+      1 => 495
+      2 => 841
+      3 => 525
+    ]
+  }
+  +noOfDownloads: Symfony\AI\Fixtures\Field {
+    +value: "34 billion"
+    +pageNo: 2
+    +boundingBox2D: array:4 [
+      0 => 689
+      1 => 193
+      2 => 715
+      3 => 381
+    ]
+  }
+  +noOfGithubStars: Symfony\AI\Fixtures\Field {
+    +value: "350k"
+    +pageNo: 2
+    +boundingBox2D: array:4 [
+      0 => 816
+      1 => 663
+      2 => 841
+      3 => 761
+    ]
+  }
+  +hasLTSVersion: Symfony\AI\Fixtures\Field {
+    +value: true
+    +pageNo: 4
+    +boundingBox2D: array:4 [
+      0 => 368
+      1 => 897
+      2 => 384
+      3 => 920
+    ]
+  }
+  +upcomingConferences: Symfony\AI\Fixtures\Field {
+    +value: array:5 [
+      0 => array:3 [
+        "date" => "Jan 22-23, 2026"
+        "name" => "SymfonyOnline January 2026"
+        "language" => "English"
+      ]
+      1 => array:3 [
+        "date" => "Mar 26-27, 2026"
+        "name" => "SymfonyLive Paris 2026"
+        "language" => "French"
+      ]
+      2 => array:3 [
+        "date" => "Apr 23-24, 2026"
+        "name" => "SymfonyLive Berlin 2026"
+        "language" => "English"
+      ]
+      3 => array:3 [
+        "date" => "Jun 4, 2026"
+        "name" => "SymfonyDay Montreal 2026"
+        "language" => "English"
+      ]
+      4 => array:3 [
+        "date" => "Nov 26-27, 2026"
+        "name" => "SymfonyCon Warsaw 2026"
+        "language" => "English"
+      ]
+    ]
+    +pageNo: 6
+    +boundingBox2D: array:4 [
+      0 => 739
+      1 => 100
+      2 => 921
+      3 => 667
+    ]
+  }
+}

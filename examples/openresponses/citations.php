@@ -12,7 +12,6 @@
 use Symfony\AI\Platform\Bridge\OpenResponses\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
-use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\TextResult;
 
 require_once dirname(__DIR__).'/bootstrap.php';
@@ -27,11 +26,8 @@ $result = $platform->invoke('grok-4-fast', $messages, [
 echo $result->asText().\PHP_EOL;
 echo \PHP_EOL;
 
-$converted = $result->getResult();
-$parts = $converted instanceof MultiPartResult ? $converted->getContent() : [$converted];
-
 $citations = [];
-foreach ($parts as $part) {
+foreach ($result->asMultiPart() as $part) {
     if ($part instanceof TextResult) {
         $citations = $part->getMetadata()->get('citations') ?? [];
     }

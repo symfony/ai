@@ -1,0 +1,13 @@
+The MCP specification in the modelcontextprotocol/modelcontextprotocol repository supports the following transport protocols:
+
+1. **Standard Transports**:
+   - **stdio**: For newline-delimited messages over a client-launched subprocess.
+   - **Streamable HTTP**: For messages sent via HTTP POST, supporting responses through SSE streams.
+
+2. **Custom Transports**: Clients and servers can implement their own custom transports, provided they adhere to MCP's protocol requirements.
+
+Additionally, the older **HTTP+SSE** transport is deprecated, and new implementations should use Streamable HTTP instead.
+
+MCP server "deepwiki" exposes 3 tool(s).
+
+Called "ask_wiki_question" on "deepwiki".

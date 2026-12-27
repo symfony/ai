@@ -13,7 +13,6 @@ use Symfony\AI\Platform\Bridge\OpenResponses\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\CustomToolCallResult;
-use Symfony\AI\Platform\Result\MultiPartResult;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -24,10 +23,7 @@ $result = $platform->invoke('grok-4-fast', $messages, [
     'tools' => [['type' => 'x_search']],
 ]);
 
-$converted = $result->getResult();
-$parts = $converted instanceof MultiPartResult ? $converted->getContent() : [$converted];
-
-foreach ($parts as $part) {
+foreach ($result->asMultiPart() as $part) {
     if ($part instanceof CustomToolCallResult) {
         echo sprintf('%s(%s) [%s]', $part->getName(), $part->getInput(), $part->getStatus() ?? 'unknown').\PHP_EOL;
     }

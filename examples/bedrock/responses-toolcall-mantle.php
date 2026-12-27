@@ -10,7 +10,7 @@
  */
 
 use Symfony\AI\Agent\Agent;
-use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
+use Symfony\AI\Agent\Bridge\Clock\Clock;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Platform\Bridge\Bedrock\Mantle\Factory;
 use Symfony\AI\Platform\Message\Message;
@@ -25,21 +25,9 @@ $platform = Factory::createPlatform(
     httpClient: http_client(),
 );
 
-$toolbox = new Toolbox([new Multiply()], logger: logger());
+$toolbox = new Toolbox([new Clock(clock())], logger: logger());
 $agent = new Agent($platform, 'google.gemma-4-31b', toolbox: $toolbox);
 
-$result = $agent->call(new MessageBag(Message::ofUser('What is 6 multiplied by 7?')));
+$result = $agent->call(new MessageBag(Message::ofUser('What date and time is it?')));
 
 echo $result->getContent().\PHP_EOL;
-
-/**
- * @author asrar <aszenz@gmail.com>
- */
-#[AsTool('multiply', 'Multiply two integers.')]
-final class Multiply
-{
-    public function __invoke(int $left, int $right): int
-    {
-        return $left * $right;
-    }
-}
