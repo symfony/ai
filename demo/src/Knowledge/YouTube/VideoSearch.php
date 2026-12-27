@@ -12,6 +12,7 @@
 namespace App\Knowledge\YouTube;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -21,7 +22,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('youtube_search', 'Searches YouTube for videos, returns their IDs, titles and channels')]
+#[AsTool('youtube_search', 'Searches YouTube for videos, returns their IDs, titles and channels', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class VideoSearch
 {
     private const URL = 'https://www.youtube.com/youtubei/v1/search?prettyPrint=false';
