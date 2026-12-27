@@ -12,11 +12,13 @@
 namespace Symfony\AI\Agent\Toolbox\EventListener;
 
 use Psr\Log\LoggerInterface;
+use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy;
+use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicyInterface;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
 
 /**
- * Suspends the calls of the given tools until they get approved. Without tools, it suspends the calls of every tool
- * that is not read-only, including tools that declare no effects.
+ * Suspends the tool calls that need approval according to the given policy, by default the calls of every tool that is
+ * not read-only.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
@@ -25,12 +27,11 @@ final class SuspendToolCallsListener
     private bool $checkedToolNames = false;
 
     /**
-     * @param list<string>|null    $toolNames the tools whose calls need approval, null for every tool that is not read-only
      * @param string|null          $agentName the agent whose rounds are covered, null for every agent
-     * @param LoggerInterface|null $logger    warned once for each tool name that no registered tool has
+     * @param LoggerInterface|null $logger    warned once for each tool name of the policy that no registered tool has
      */
     public function __construct(
-        private readonly ?array $toolNames = null,
+        private readonly ApprovalPolicyInterface $policy = new ApprovalPolicy(),
         private readonly ?string $agentName = null,
         private readonly ?LoggerInterface $logger = null,
         private readonly string $reason = 'The tool call needs approval.',
@@ -43,20 +44,20 @@ final class SuspendToolCallsListener
             return;
         }
 
-        if (null !== $this->toolNames && !$this->checkedToolNames) {
+        if ($this->policy instanceof ApprovalPolicy && !$this->checkedToolNames) {
             $this->checkedToolNames = true;
 
-            foreach (array_diff($this->toolNames, array_keys($event->getDefinitions())) as $toolName) {
+            foreach (array_diff($this->policy->getToolNames(), array_keys($event->getDefinitions())) as $toolName) {
                 $this->logger?->warning('The tool "{tool}" requires approval, but no registered tool has that name, so no call gets suspended for it.', ['tool' => $toolName, 'agent' => $event->getAgentName()]);
+            }
+
+            foreach (array_diff($this->policy->getExceptToolNames(), array_keys($event->getDefinitions())) as $toolName) {
+                $this->logger?->warning('The tool "{tool}" is excepted from approval, but no registered tool has that name.', ['tool' => $toolName, 'agent' => $event->getAgentName()]);
             }
         }
 
         foreach ($event->getToolCalls() as $toolCall) {
-            $needsApproval = null === $this->toolNames
-                ? true !== $event->getDefinition($toolCall)?->isReadOnly()
-                : \in_array($toolCall->getName(), $this->toolNames, true);
-
-            if (!$needsApproval) {
+            if (!$this->policy->needsApproval($toolCall, $event->getDefinition($toolCall))) {
                 continue;
             }
 

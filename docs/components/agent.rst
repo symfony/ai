@@ -1147,13 +1147,35 @@ round. Its listeners can change the state of the calls:
         }
     });
 
-The :class:`Symfony\\AI\\Agent\\Toolbox\\EventListener\\SuspendToolCallsListener` does the same. It suspends the calls
-of the given tools, or the calls of every tool that is not read-only if you give no tools::
+The :class:`Symfony\\AI\\Agent\\Toolbox\\EventListener\\SuspendToolCallsListener` does the same. Pass an
+:class:`Symfony\\AI\\Agent\\Toolbox\\Approval\\ApprovalPolicy` to choose the tools by their
+:ref:`effects <agent-tool-effects>` or names::
 
+    use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy;
     use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
+    use Symfony\AI\Platform\Tool\Effect;
 
-    // suspends the calls of "delete_file", only in the rounds of the "assistant" agent
-    $eventDispatcher->addListener(ToolCallsRequested::class, new SuspendToolCallsListener(['delete_file'], 'assistant'));
+    // suspends the calls of destructive tools and of "send_mail", only in the rounds of the "assistant" agent
+    $policy = new ApprovalPolicy([Effect::Destructive], ['send_mail']);
+    $eventDispatcher->addListener(ToolCallsRequested::class, new SuspendToolCallsListener($policy, 'assistant'));
+
+.. _agent-approval-policy:
+
+To decide by the arguments of a call, implement
+:class:`Symfony\\AI\\Agent\\Toolbox\\Approval\\ApprovalPolicyInterface`::
+
+    use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicyInterface;
+    use Symfony\AI\Platform\Result\ToolCall;
+    use Symfony\AI\Platform\Tool\Tool;
+
+    final class RefundApprovalPolicy implements ApprovalPolicyInterface
+    {
+        public function needsApproval(ToolCall $toolCall, ?Tool $tool): bool
+        {
+            // the model provides the arguments, so a missing amount needs approval as well
+            return 'refund' === $toolCall->getName() && 100 < ($toolCall->getArguments()['amount'] ?? \INF);
+        }
+    }
 
 In the AI Bundle, use the ``require_approval`` option of the agent, see
 :ref:`Approving Tool Calls <ai-bundle-approving-tool-calls>`.

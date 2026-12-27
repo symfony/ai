@@ -116,6 +116,7 @@ Advanced Example with Multiple Agents
                       name: 'company_name'
                       description: 'Provides the name of your company'
                       method: 'foo' # Optional with default value '__invoke'
+                      effects: ['read_only'] # Optional, by default the effects of the #[AsTool] attribute if there is one
 
                     # Referencing an agent => agent in agent 🤯
                     - agent: 'research'
@@ -129,7 +130,7 @@ Advanced Example with Multiple Agents
                     - { mcp_server: 'research.filesystem' } # Tools of a remote MCP server configured under "mcp.clients"
                 fault_tolerant_toolbox: false # Disables fault tolerant toolbox, default is true
                 max_tool_calls: 75 # Cap of tool-calling iterations per agent call (default 50); set to null to disable the limit
-                require_approval: true # Suspend calls of tools that are not read-only until approved, or list tool names (default false)
+                require_approval: true # Suspend calls of tools that are not read-only until approved, see "Approving Tool Calls" (default false)
             search_agent:
                 platform: 'ai.platform.perplexity'
                 model: 'fast'
@@ -1327,16 +1328,43 @@ Some tools change data or send messages, and you may want a person to confirm ea
                 tools:
                     - 'App\Tool\WeatherTool'
                     - 'App\Tool\DeleteFileTool'
-                # true: every tool that is not read-only needs approval
-                # a list of tool names, e.g. ['delete_file']: only these tools need approval
-                # false (default): no tool needs approval
                 require_approval: true
 
 With ``true``, a tool runs without approval only if it declares
 :ref:`Effect::ReadOnly <agent-tool-effects>`. A tool that declares no effects needs approval as well. The option
-requires tools on the agent and only applies to the calls of this agent. If a listed name matches no tool of the
-agent, the bundle logs a warning in the first tool calling round of the agent. The calls of a misspelled tool run
-without approval.
+requires tools on the agent and only applies to the calls of this agent.
+
+To choose the tools yourself, use a list of names or a map:
+
+.. code-block:: yaml
+
+    # only these tools need approval
+    require_approval: ['delete_file']
+
+    # every tool that is not read-only needs approval, except these
+    require_approval:
+        except: ['append_note']
+
+    # tools with one of these effects need approval, and the tools listed by name
+    require_approval:
+        effects: ['destructive']
+        tools: ['send_mail']
+
+    # a service decides for every tool call
+    require_approval:
+        service: 'App\Agent\RefundApprovalPolicy'
+
+The effects are ``read_only``, ``destructive``, ``idempotent`` and ``open_world``. With ``effects``, a tool that declares
+none of them runs without approval, so make sure that your tools declare their effects.
+
+If a name in ``tools`` or ``except`` matches no tool of the agent, the bundle logs a warning in the first tool calling round of the
+agent. The calls of a tool misspelled in ``tools`` run without approval.
+
+The service implements :class:`Symfony\\AI\\Agent\\Toolbox\\Approval\\ApprovalPolicyInterface`. It gets the tool call
+with its arguments and the definition of the tool, see :ref:`the example in the Agent component <agent-approval-policy>`.
+You can't combine it with the other options.
+
+If you configure ``require_approval`` of an agent in several files, the last one replaces the others completely.
 
 When the model calls a tool that needs approval, the agent executes the other calls of the round and ends the
 execution, waiting for input::

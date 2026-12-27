@@ -20,6 +20,8 @@ Symfony\AI\AiBundle\DependencyInjection\ProcessorCompilerPass: class implements 
 Symfony\AI\AiBundle\DependencyInjection\ProcessorCompilerPass::process(): public function process(Symfony\Component\DependencyInjection\ContainerBuilder $container): void
 Symfony\AI\AiBundle\DependencyInjection\SchemaProviderValidationPass: final class implements Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface
 Symfony\AI\AiBundle\DependencyInjection\SchemaProviderValidationPass::process(): public function process(Symfony\Component\DependencyInjection\ContainerBuilder $container): void
+Symfony\AI\AiBundle\DependencyInjection\ToolEffectsPass: final class implements Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface
+Symfony\AI\AiBundle\DependencyInjection\ToolEffectsPass::process(): public function process(Symfony\Component\DependencyInjection\ContainerBuilder $container): void
 Symfony\AI\AiBundle\Exception\ExceptionInterface: interface extends Throwable
 Symfony\AI\AiBundle\Exception\InvalidArgumentException: class extends InvalidArgumentException implements Symfony\AI\AiBundle\Exception\ExceptionInterface
 Symfony\AI\AiBundle\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\AiBundle\Exception\ExceptionInterface

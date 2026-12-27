@@ -34,8 +34,6 @@ use Symfony\AI\Agent\MultiAgent\Handoff;
 use Symfony\AI\Agent\MultiAgent\MultiAgent;
 use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
-use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\AiBundle\AiBundle;
 use Symfony\AI\AiBundle\DependencyInjection\DebugCompilerPass;
@@ -5835,42 +5833,6 @@ class AiBundleTest extends TestCase
         $this->assertFalse($container->hasDefinition('ai.agent.test_agent.suspend_tool_calls_listener'));
     }
 
-    /**
-     * @return iterable<string, array{true|list<string>, list<string>|null}>
-     */
-    public static function provideRequiredApprovals(): iterable
-    {
-        yield 'every tool that is not read-only' => [true, null];
-        yield 'listed tools' => [['delete_file', 'send_mail'], ['delete_file', 'send_mail']];
-    }
-
-    /**
-     * @param true|list<string> $requireApproval
-     * @param list<string>|null $toolNames
-     */
-    #[DataProvider('provideRequiredApprovals')]
-    public function testRequiredApprovalSuspendsTheToolCallsOfTheAgent(bool|array $requireApproval, ?array $toolNames)
-    {
-        $container = $this->buildContainer([
-            'ai' => [
-                'agent' => [
-                    'test_agent' => [
-                        'model' => 'gpt-4',
-                        'tools' => true,
-                        'require_approval' => $requireApproval,
-                    ],
-                ],
-            ],
-        ]);
-
-        $listenerDefinition = $container->getDefinition('ai.agent.test_agent.suspend_tool_calls_listener');
-
-        $this->assertSame(SuspendToolCallsListener::class, $listenerDefinition->getClass());
-        $this->assertSame([$toolNames, 'test_agent'], \array_slice($listenerDefinition->getArguments(), 0, 2));
-        $this->assertEquals(new Reference('logger', ContainerInterface::IGNORE_ON_INVALID_REFERENCE), $listenerDefinition->getArgument(2));
-        $this->assertSame([['event' => ToolCallsRequested::class]], $listenerDefinition->getTag('kernel.event_listener'));
-    }
-
     public function testRequiredApprovalNeedsTools()
     {
         $this->expectException(InvalidArgumentException::class);
@@ -5889,21 +5851,42 @@ class AiBundleTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{mixed}>
+     * @return iterable<string, array{mixed, string}>
      */
     public static function provideInvalidRequiredApprovals(): iterable
     {
-        yield 'string' => ['delete_file'];
-        yield 'empty list' => [[]];
-        yield 'empty tool name' => [['']];
-        yield 'map' => [['tool' => 'delete_file']];
+        yield 'string' => ['delete_file', 'Expected "array", but got "string"'];
+        yield 'null' => [null, 'The "require_approval" option must not be empty'];
+        yield 'empty list' => [[], 'The "require_approval" option must not be empty'];
+        yield 'empty tool name' => [[''], 'cannot contain an empty value'];
+        yield 'unknown option' => [['tool' => 'delete_file'], 'Unrecognized option "tool"'];
+        yield 'unknown effect' => [['effects' => ['dangerous']], 'The value "dangerous" is not allowed'];
+        yield 'service with effects' => [['service' => 'app.policy', 'effects' => ['destructive']], 'cannot be combined'];
+        yield 'tool required and excepted' => [['tools' => ['delete_file'], 'except' => ['delete_file']], 'cannot be listed in both'];
+    }
+
+    public function testToolEffectsNeedNameAndDescription()
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('The "effects" option is only supported together with "name" and "description".');
+
+        $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'test_agent' => [
+                        'model' => 'gpt-4',
+                        'tools' => [['service' => 'my_tool', 'effects' => ['read_only']]],
+                    ],
+                ],
+            ],
+        ]);
     }
 
     #[DataProvider('provideInvalidRequiredApprovals')]
-    public function testRequiredApprovalMustBeABooleanOrAListOfToolNames(mixed $requireApproval)
+    public function testInvalidRequiredApproval(mixed $requireApproval, string $message)
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('The "require_approval" option must be a boolean or a non-empty list of tool names');
+        $this->expectExceptionMessage($message);
 
         $this->buildContainer([
             'ai' => [
