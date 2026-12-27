@@ -136,6 +136,9 @@ Agent
     }
    ```
 
+ * `Execution\ExecutionInterface` has the new methods `inject()` and `getPendingMessages()`. Custom implementations
+   must add them; return `false` from `inject()` and `[]` from `getPendingMessages()` if they don't take any messages.
+
 AI Bundle
 ---------
 

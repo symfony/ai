@@ -18,6 +18,7 @@ use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
 use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Metadata\Metadata;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
@@ -85,12 +86,14 @@ final class Execution implements ExecutionInterface
 
     /**
      * @param \Closure(): \Generator<int, UpdateInterface, mixed, void> $factory
-     * @param bool                                                      $streamed whether the answer is streamed, in which case getContent() yields the deltas
+     * @param bool                                                      $streamed   whether the answer is streamed, in which case getContent() yields the deltas
+     * @param PendingInjections|null                                    $injections receives the messages given to {@see self::inject()}, null if the producer doesn't take any
      */
     public function __construct(
         private readonly \Closure $factory,
         private readonly bool $streamed = false,
         ?Cancellation $cancellation = null,
+        private readonly ?PendingInjections $injections = null,
     ) {
         $this->metadata = new Metadata();
         $this->cancellation = $cancellation ?? new Cancellation();
@@ -204,6 +207,36 @@ final class Execution implements ExecutionInterface
 
         $this->canceled = true;
         $this->cancellation->request($reason);
+    }
+
+    /**
+     * Adds a message to the running execution, e.g. a correction the user typed while the agent is still working.
+     *
+     * The model receives it with its next request: after the tool calls of the current round, or
+     * in an additional round after its answer. It is part of the conversation in {@see self::getMessages()}.
+     *
+     * @return bool false if the execution can't take the message anymore, start a new one with it instead
+     */
+    public function inject(string|UserMessage $message): bool
+    {
+        if (null === $this->injections || $this->canceled || $this->finished || null !== $this->result) {
+            return false;
+        }
+
+        return $this->injections->add($message);
+    }
+
+    /**
+     * Messages given to {@see self::inject()} that the model hasn't received, also after the execution ended.
+     *
+     * After a suspension, pass them to inject() of the execution that resumes the decided tool calls. Appending
+     * them to the conversation instead skips the approved calls.
+     *
+     * @return list<UserMessage>
+     */
+    public function getPendingMessages(): array
+    {
+        return $this->injections?->getPending() ?? [];
     }
 
     /**

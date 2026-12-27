@@ -15,6 +15,7 @@ use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
+use Symfony\AI\Agent\Execution\PendingInjections;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\Speech\SpeechConfiguration;
@@ -45,8 +46,9 @@ final class SpeechAgent implements AgentInterface
     public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
     {
         $cancellation = new Cancellation();
+        $injections = new PendingInjections();
 
-        return new Execution(function () use ($input, $options, $cancellation): \Generator {
+        return new Execution(function () use ($input, $options, $cancellation, $injections): \Generator {
             $messages = InputNormalizer::toMessageBag($input);
 
             if ($this->configuration->supportsSpeechToText() && $this->speechToTextPlatform instanceof PlatformInterface) {
@@ -55,7 +57,7 @@ final class SpeechAgent implements AgentInterface
 
             $result = null;
             $agentMessages = null;
-            foreach ($cancellation->forward($this->agent->call($messages, $options)) as $update) {
+            foreach ($injections->forward($cancellation->forward($this->agent->call($messages, $options))) as $update) {
                 if ($update instanceof ResultUpdate) {
                     $result = $update->getResult();
                     $agentMessages = $update->getMessages(...);
@@ -97,7 +99,7 @@ final class SpeechAgent implements AgentInterface
 
             // the messages keep the answer as text
             yield new ResultUpdate($speechResult->getResult(), $agentMessages);
-        }, cancellation: $cancellation);
+        }, cancellation: $cancellation, injections: $injections);
     }
 
     public function getName(): string

@@ -21,6 +21,7 @@ use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
+use Symfony\AI\Agent\Execution\PendingInjections;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\InputNormalizer;
@@ -76,8 +77,9 @@ final class MultiAgent implements AgentInterface
     public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
     {
         $cancellation = new Cancellation();
+        $injections = new PendingInjections();
 
-        return new Execution(function () use ($input, $options, $cancellation): \Generator {
+        return new Execution(function () use ($input, $options, $cancellation, $injections): \Generator {
             $messages = InputNormalizer::toMessageBag($input);
             $decided = $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Ready, ToolCallStatus::Unfinished);
             if ([] !== $decided) {
@@ -106,7 +108,6 @@ final class MultiAgent implements AgentInterface
                 new MessageBag(Message::ofUser($agentSelectionPrompt)),
                 array_merge($options, ['response_format' => Decision::class]),
                 $cancellation,
-                false,
             );
 
             if (null === $selection) {
@@ -118,7 +119,7 @@ final class MultiAgent implements AgentInterface
             if (!$decision instanceof Decision) {
                 $this->logger->debug('MultiAgent: Failed to get decision, falling back to orchestrator');
 
-                yield from $this->answerWith($this->orchestrator, $messages, $messages, $options, $cancellation);
+                yield from $this->answerWith($this->orchestrator, $messages, $messages, $options, $cancellation, $injections);
 
                 return;
             }
@@ -133,7 +134,7 @@ final class MultiAgent implements AgentInterface
 
                 yield new Progress(Progress::STAGE_HANDOFF, \sprintf('Routing to fallback agent "%s".', $this->fallback->getName()), $decision);
 
-                yield from $this->answerWith($this->fallback, $messages, $messages, $options, $cancellation);
+                yield from $this->answerWith($this->fallback, $messages, $messages, $options, $cancellation, $injections);
 
                 return;
             }
@@ -155,7 +156,7 @@ final class MultiAgent implements AgentInterface
 
                 yield new Progress(Progress::STAGE_HANDOFF, \sprintf('Routing to fallback agent "%s".', $this->fallback->getName()), $decision);
 
-                yield from $this->answerWith($this->fallback, $messages, $messages, $options, $cancellation);
+                yield from $this->answerWith($this->fallback, $messages, $messages, $options, $cancellation, $injections);
 
                 return;
             }
@@ -165,8 +166,8 @@ final class MultiAgent implements AgentInterface
             yield new Progress(Progress::STAGE_HANDOFF, \sprintf('Routing to agent "%s".', $targetAgent->getName()), $decision);
 
             // Call the selected agent with the original user question
-            yield from $this->answerWith($targetAgent, new MessageBag($userMessage), $messages, $options, $cancellation);
-        }, cancellation: $cancellation);
+            yield from $this->answerWith($targetAgent, new MessageBag($userMessage), $messages, $options, $cancellation, $injections);
+        }, cancellation: $cancellation, injections: $injections);
     }
 
     /**
@@ -186,9 +187,9 @@ final class MultiAgent implements AgentInterface
      *
      * @return \Generator<int, Progress|ResultUpdate, mixed, void>
      */
-    private function answerWith(AgentInterface $agent, MessageBag $messages, MessageBag $input, array $options, Cancellation $cancellation): \Generator
+    private function answerWith(AgentInterface $agent, MessageBag $messages, MessageBag $input, array $options, Cancellation $cancellation, PendingInjections $injections): \Generator
     {
-        $update = yield from $this->delegate($agent, $messages, $options, $cancellation);
+        $update = yield from $this->delegate($agent, $messages, $options, $cancellation, $injections);
 
         if (null === $update) {
             return;
@@ -222,16 +223,17 @@ final class MultiAgent implements AgentInterface
     /**
      * Runs a delegated agent, forwarding its progress into this execution and returning the result it produced.
      *
-     * @param array<string, mixed> $options
-     * @param bool                 $forwardDeltas whether the delegated deltas are part of this agent's answer
+     * @param array<string, mixed>   $options
+     * @param PendingInjections|null $injections receives injected messages, null if the delegated run is not this agent's answer
      *
      * @return \Generator<int, Progress, mixed, ResultUpdate|null> the result, or null when the execution was canceled
      */
-    private function delegate(AgentInterface $agent, MessageBag $messages, array $options, Cancellation $cancellation, bool $forwardDeltas = true): \Generator
+    private function delegate(AgentInterface $agent, MessageBag $messages, array $options, Cancellation $cancellation, ?PendingInjections $injections = null): \Generator
     {
         $result = null;
 
-        foreach ($cancellation->forward($agent->call($messages, $options)) as $update) {
+        $execution = $cancellation->forward($agent->call($messages, $options));
+        foreach ($injections?->forward($execution) ?? $execution as $update) {
             if ($update instanceof ResultUpdate) {
                 $result = $update;
 
@@ -242,7 +244,7 @@ final class MultiAgent implements AgentInterface
                 continue;
             }
 
-            if (!$forwardDeltas && Progress::STAGE_DELTA === $update->getStage()) {
+            if (null === $injections && Progress::STAGE_DELTA === $update->getStage()) {
                 continue;
             }
 

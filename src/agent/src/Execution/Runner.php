@@ -74,12 +74,13 @@ final class Runner
     /**
      * @param non-empty-string|Model                $model
      * @param array<string, mixed>                  $options
-     * @param (\Closure(MessageBag): void)|null     $onToolRound receives the messages after each completed tool round
+     * @param (\Closure(MessageBag): void)|null     $onToolRound receives the messages after each completed round
      * @param (\Closure(list<ToolCall>): void)|null $onStart     receives the approved tool calls once started, before they get executed
+     * @param PendingInjections|null                $injections  messages injected while running, handed to the model with its next request
      *
      * @return \Generator<int, UpdateInterface, mixed, void>
      */
-    public function run(string|Model $model, MessageBag $messages, array $options, ?Cancellation $cancellation = null, ?\Closure $onToolRound = null, ?\Closure $onStart = null): \Generator
+    public function run(string|Model $model, MessageBag $messages, array $options, ?Cancellation $cancellation = null, ?\Closure $onToolRound = null, ?\Closure $onStart = null, ?PendingInjections $injections = null): \Generator
     {
         [$options, $allowedTools] = $this->exposeTools($options);
 
@@ -100,6 +101,11 @@ final class Runner
         }
 
         while (!$suspended && !$answered) {
+            $injected = $injections?->getMissingIn($messages) ?? [];
+            if ([] !== $injected) {
+                $messages = yield from $this->inject($messages, $injected, $onToolRound);
+            }
+
             $deferredResult = $this->platform->invoke($model, $messages, $options);
             $cancellation?->activate($deferredResult->getRawResult());
 
@@ -114,13 +120,15 @@ final class Runner
 
                 $assistantMessage = null;
                 if ($result instanceof StreamResult) {
-                    $streamedResult = yield from $this->consumeStream($result, $cancellation);
+                    $streamedResult = yield from $this->consumeStream($result, $messages, $cancellation, $injections);
                     if (null === $streamedResult) {
                         return;
                     }
 
                     [$result, $assistantMessage] = $streamedResult;
                 }
+
+                $injections?->confirm($messages);
             } finally {
                 $cancellation?->deactivate();
             }
@@ -130,6 +138,13 @@ final class Runner
             }
 
             $toolCallResult = $this->extractToolCallResult($result);
+            if (null === $toolCallResult && [] !== ($injections?->getMissingIn($messages) ?? [])) {
+                $metadata->merge($result->getMetadata());
+                $messages = $messages->with($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all()));
+
+                continue;
+            }
+
             if (null === $toolCallResult || null === $this->toolCallRunner) {
                 break;
             }
@@ -198,6 +213,31 @@ final class Runner
         }
 
         yield new ResultUpdate($result, $answer);
+    }
+
+    /**
+     * Appends the messages injected while running to the conversation, reporting each one as progress.
+     *
+     * @param non-empty-list<UserMessage>       $injected
+     * @param (\Closure(MessageBag): void)|null $onToolRound
+     *
+     * @return \Generator<int, UpdateInterface, mixed, MessageBag>
+     */
+    private function inject(MessageBag $messages, array $injected, ?\Closure $onToolRound): \Generator
+    {
+        foreach ($injected as $message) {
+            $messages = $messages->with($message);
+        }
+
+        if (null !== $onToolRound) {
+            $onToolRound($messages);
+        }
+
+        foreach ($injected as $message) {
+            yield new Progress(Progress::STAGE_INJECTION, 'Injected a message.', $message);
+        }
+
+        return $messages;
     }
 
     /**
@@ -272,9 +312,15 @@ final class Runner
     private function sourcesOfTurn(MessageBag $messages): SourceCollection
     {
         $sources = new SourceCollection();
+        $laterRound = null;
         foreach (array_reverse($messages->getMessages()) as $message) {
-            if ($message instanceof UserMessage) {
+            // a user message before a later round of the turn, e.g. an injected one, doesn't start the turn
+            if ($message instanceof UserMessage && ($laterRound ?? 1) <= 1) {
                 break;
+            }
+
+            if ($message instanceof AssistantMessage && $message->hasToolCalls()) {
+                $laterRound = $message->getToolRound();
             }
 
             $answerSources = $message instanceof ToolCallMessage ? $message->getMetadata()->get('sources') : null;
@@ -324,12 +370,15 @@ final class Runner
      *
      * @return \Generator<int, UpdateInterface, mixed, array{ResultInterface, AssistantMessage}|null>
      */
-    private function consumeStream(StreamResult $stream, ?Cancellation $cancellation): \Generator
+    private function consumeStream(StreamResult $stream, MessageBag $messages, ?Cancellation $cancellation, ?PendingInjections $injections): \Generator
     {
         $text = '';
         $toolCalls = [];
 
         foreach ($stream->getContent() as $delta) {
+            // a refused request can surface as late as with the first delta
+            $injections?->confirm($messages);
+
             if ($delta instanceof ToolCallComplete) {
                 $toolCalls = [...$toolCalls, ...$delta->getToolCalls()];
 

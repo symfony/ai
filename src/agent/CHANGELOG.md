@@ -20,6 +20,7 @@ CHANGELOG
  * Add `Toolbox\Event\ToolResultsConverted`, dispatched before the messages answering a round of tool calls join the conversation, whose listeners can rewrite the content the model gets
  * Allow the `#[AsTool]` attribute on public methods, making the tool call the method it is placed on
  * [BC BREAK] Accept a `Symfony\AI\Platform\Model` instance as model of `Agent`, `Input`, `Output` and as `model` option of `ModelOverrideInputProcessor`, widening the return type of their `getModel()` methods to `string|Model`
+ * [BC BREAK] Add `ExecutionInterface::inject()` and `ExecutionInterface::getPendingMessages()`, handing messages given while an execution runs to the model with its next request, reported as `Progress::STAGE_INJECTION`
  * Add an optional reason to `ExecutionInterface::cancel()` and `Exception\CancellationException` carrying it, thrown by `getResult()` of a canceled execution
  * Add optional `Toolbox\AmpToolExecutor` to run tool calls concurrently with Amp and Revolt
  * [BC BREAK] Run the tool calls of `Toolbox\FiberToolExecutor` as concurrent callbacks of the Revolt event loop when the agent runs inside one, and let `Toolbox\SuspendableTrait::suspend()` yield through the loop there, also with `Toolbox\AmpToolExecutor`
