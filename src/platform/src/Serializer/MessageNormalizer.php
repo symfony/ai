@@ -65,6 +65,7 @@ use Symfony\Component\Uid\Uuid;
  *     content: string,
  *     parts: list<NormalizedPart>,
  *     toolCall: array<string, mixed>|null,
+ *     toolRound: positive-int|null,
  *     metadata: array<string, mixed>,
  *     addedAt: int,
  *     ...<string, mixed>
@@ -123,6 +124,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
             'content' => $content,
             'parts' => $parts,
             'toolCall' => $data instanceof ToolCallMessage ? $this->normalizePart($data->getToolCall()) : null,
+            'toolRound' => $data instanceof AssistantMessage ? $data->getToolRound() : null,
             'metadata' => \in_array('metadata', $ignored, true) ? [] : $this->metadataNormalizer->normalize($data->getMetadata()->all(), $format, $context),
             'addedAt' => $data->getId()->getDateTime()->getTimestamp(),
         ], array_flip($ignored));
@@ -160,6 +162,9 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
         $id = Uuid::fromString($data[$context['identifier'] ?? 'id']);
 
         $message = $message->withId($id);
+        if ($message instanceof AssistantMessage && \is_int($data['toolRound'] ?? null)) {
+            $message = $message->withToolRound($data['toolRound']);
+        }
         if ([] !== ($data['metadata'] ?? [])) {
             $message->getMetadata()->set($this->metadataNormalizer->denormalize($data['metadata'], $format, $context));
         }

@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Tests\Test\Recording;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Anthropic\Factory as AnthropicFactory;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Content\DocumentUrl;
 use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Message;
@@ -289,6 +290,16 @@ final class RecordingProviderTest extends TestCase
 
         $replay = new RecordingProvider($this->throwingProvider(), new Cassette($this->path), false);
         $this->assertSame('hello', $replay->invoke('any-model', $replayedBag)->asText());
+    }
+
+    public function testDefaultSignatureIgnoresTheToolRound()
+    {
+        $toolCall = new ToolCall('id1', 'clock');
+        $recorder = new RecordingProvider(MockFactory::createProvider('hello'), new Cassette($this->path), true);
+        $recorder->invoke('any-model', new MessageBag(Message::ofUser('Time?'), (new AssistantMessage($toolCall))->withToolRound(1)));
+
+        $replay = new RecordingProvider($this->throwingProvider(), new Cassette($this->path), false);
+        $this->assertSame('hello', $replay->invoke('any-model', new MessageBag(Message::ofUser('Time?'), new AssistantMessage($toolCall)))->asText());
     }
 
     public function testDefaultSignatureDistinguishesContentAndNestedMessageBags()

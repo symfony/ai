@@ -1192,6 +1192,73 @@ final class RunnerTest extends TestCase
         $this->drive($this->createRunner($platform, $toolbox, maxToolCalls: 1), $this->decided((new ToolCall('id2', 'tool2'))->suspend()->reject()));
     }
 
+    public function testRunnerNumbersTheToolRoundsOfATurn()
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'Done'));
+
+        $platform = $this->platform(new ToolCallResult([new ToolCall('id1', 'tool1')]), new ToolCallResult([new ToolCall('id2', 'tool2')]), new TextResult('Done'));
+        $runner = $this->createRunner($platform, $toolbox, maxToolCalls: null, eventDispatcher: $this->suspending('tool2'));
+
+        $updates = $this->collectUpdates($runner, new MessageBag(Message::ofUser('Run both tools')));
+        $suspension = $updates[array_key_last($updates)];
+        $this->assertInstanceOf(ResultUpdate::class, $suspension);
+        $messages = $suspension->getMessages();
+        $this->assertInstanceOf(MessageBag::class, $messages);
+
+        $rounds = array_map(
+            static fn (AssistantMessage $message): ?int => $message->getToolRound(),
+            array_values(array_filter($messages->getMessages(), static fn (MessageInterface $message): bool => $message instanceof AssistantMessage)),
+        );
+        $this->assertSame([1, 2], $rounds);
+    }
+
+    public function testAResumedRoundContinuesTheNumberingOfItsTurnWithoutAMaximumOfToolCalls()
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'Done'));
+
+        $messages = new MessageBag(
+            Message::ofUser('List the files, then delete notes.txt'),
+            (new AssistantMessage((new ToolCall('id2', 'tool2'))->suspend()->reject()))->withToolRound(2),
+        );
+        $platform = $this->platform(new ToolCallResult([new ToolCall('id3', 'tool1')]), new ToolCallResult([new ToolCall('id4', 'tool1')]), new TextResult('Done'));
+
+        $updates = $this->collectUpdates($this->createRunner($platform, $toolbox, maxToolCalls: null), $messages);
+        $last = $updates[array_key_last($updates)];
+        $this->assertInstanceOf(ResultUpdate::class, $last);
+        $resumed = $last->getMessages();
+        $this->assertInstanceOf(MessageBag::class, $resumed);
+
+        $rounds = array_map(
+            static fn (AssistantMessage $message): ?int => $message->getToolRound(),
+            array_values(array_filter($resumed->getMessages(), static fn (MessageInterface $message): bool => $message instanceof AssistantMessage)),
+        );
+        $this->assertSame([2, 3, 4, null], $rounds);
+    }
+
+    public function testAUserMessageWithinTheTurnDoesNotResetTheCountOfAResumedRound()
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'Done'));
+
+        // the steering message in between would have reset a count back to the last user message
+        $messages = new MessageBag(
+            Message::ofUser('List the files, then delete notes.txt'),
+            (new AssistantMessage(new ToolCall('id1', 'tool1')))->withToolRound(1),
+            Message::ofToolCall(new ToolCall('id1', 'tool1'), 'notes.txt'),
+            Message::ofUser('Only delete it if it is empty'),
+            (new AssistantMessage((new ToolCall('id2', 'tool2'))->suspend()->reject()))->withToolRound(2),
+        );
+
+        $this->expectException(MaxIterationsExceededException::class);
+
+        $this->drive($this->createRunner($this->platform(new ToolCallResult([new ToolCall('id3', 'tool1')])), $toolbox, maxToolCalls: 2), $messages);
+    }
+
     public function testSourcesOfTheSuspendedExecutionEndUpInTheResumedResult()
     {
         $source1 = new Source('Notes', 'file://notes.txt', 'Content of the notes');

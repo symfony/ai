@@ -84,8 +84,9 @@ final class Runner
         [$options, $allowedTools] = $this->exposeTools($options);
 
         $metadata = new Metadata();
-        // rounds and sources of the current turn that an earlier, suspended execution already ran count as well
-        $iterations = $this->toolRoundsOfTurn($messages);
+        // a resumed round continues the count of its turn, a round without its number counts as one
+        $round = $messages->getToolCallRound();
+        $iterations = null === $round ? 0 : ($round->getAssistantMessage()->getToolRound() ?? 1);
         $sources = $this->includeSources ? $this->sourcesOfTurn($messages) : new SourceCollection();
         $suspended = false;
         $assistantMessage = null;
@@ -136,7 +137,8 @@ final class Runner
             // $metadata aggregates the tool calling rounds, the final result carries its own
             $metadata->merge($result->getMetadata());
 
-            if (null !== $this->maxToolCalls && ++$iterations > $this->maxToolCalls) {
+            ++$iterations;
+            if (null !== $this->maxToolCalls && $iterations > $this->maxToolCalls) {
                 throw new MaxIterationsExceededException($this->maxToolCalls);
             }
 
@@ -147,7 +149,7 @@ final class Runner
             $this->eventDispatcher?->dispatch($requested);
             $toolCalls = $requested->getToolCalls();
 
-            $messages = $messages->with($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all())->withToolCalls(...$toolCalls));
+            $messages = $messages->with($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all())->withToolCalls(...$toolCalls)->withToolRound($iterations));
             [$messages, $sources, $toolResults] = yield from $this->toolCallRunner->run($messages, $sources, $toolCalls);
 
             if (null !== $onToolRound) {
@@ -265,22 +267,6 @@ final class Runner
         yield new Progress(Progress::STAGE_SUSPENSION, 'Waiting for the suspended tool calls to be approved, rejected or fulfilled.', $toolCalls);
 
         return new ToolCallResult($toolCalls);
-    }
-
-    private function toolRoundsOfTurn(MessageBag $messages): int
-    {
-        $rounds = 0;
-        foreach (array_reverse($messages->getMessages()) as $message) {
-            if ($message instanceof UserMessage) {
-                break;
-            }
-
-            if ($message instanceof AssistantMessage && $message->hasToolCalls()) {
-                ++$rounds;
-            }
-        }
-
-        return $rounds;
     }
 
     private function sourcesOfTurn(MessageBag $messages): SourceCollection

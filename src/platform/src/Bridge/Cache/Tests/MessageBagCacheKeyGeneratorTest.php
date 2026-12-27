@@ -13,8 +13,10 @@ namespace Symfony\AI\Platform\Bridge\Cache\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Cache\MessageBagCacheKeyGenerator;
+use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Result\ToolCall;
 
 final class MessageBagCacheKeyGeneratorTest extends TestCase
 {
@@ -27,5 +29,15 @@ final class MessageBagCacheKeyGeneratorTest extends TestCase
         $key = $generator->generate(new MessageBag(Message::ofUser('Hello'), $answer));
 
         $this->assertSame($generator->generate(new MessageBag(Message::ofUser('Hello'), Message::ofAssistant('Hi'))), $key);
+    }
+
+    public function testTheKeyIgnoresTheToolRound()
+    {
+        $generator = new MessageBagCacheKeyGenerator();
+        $toolCall = new ToolCall('id1', 'clock');
+
+        $key = $generator->generate(new MessageBag(Message::ofUser('Time?'), (new AssistantMessage($toolCall))->withToolRound(3)));
+
+        $this->assertSame($generator->generate(new MessageBag(Message::ofUser('Time?'), new AssistantMessage($toolCall))), $key);
     }
 }

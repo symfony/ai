@@ -95,6 +95,7 @@ final class MessageNormalizerTest extends TestCase
             (new ToolCall('call_5', 'locate_user'))->suspend()->fulfill('{"lat":47.35,"lon":-3.21}'),
             (new ToolCall('call_6', 'refund', ['order' => 'A1']))->suspend()->approve(['order' => 'Z9'])->start(),
         )];
+        yield 'assistant with tool round' => [(new AssistantMessage(new ToolCall('call_1', 'clock')))->withToolRound(3)];
         yield 'assistant with text signature' => [new AssistantMessage(new Text('Hi', 'text-signature'))];
         yield 'assistant with text phase' => [new AssistantMessage(new Text('Answer.', null, 'final_answer'), new Text('Plain.'))];
         yield 'assistant with thinking and tool call' => [new AssistantMessage(
@@ -233,7 +234,7 @@ final class MessageNormalizerTest extends TestCase
 
         $normalized = (new MessageNormalizer())->normalize($message, null, [AbstractNormalizer::IGNORED_ATTRIBUTES => ['id', 'metadata', 'addedAt']]);
 
-        $this->assertSame(['type', 'content', 'parts', 'toolCall'], array_keys($normalized));
+        $this->assertSame(['type', 'content', 'parts', 'toolCall', 'toolRound'], array_keys($normalized));
     }
 
     public function testItRejectsMetadataObjectsWithoutNormalizer()

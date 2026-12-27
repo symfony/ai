@@ -171,9 +171,9 @@ final class RecordingProvider implements ProviderInterface
 
         if ($value instanceof MessageInterface) {
             try {
-                // ids and metadata differ between runs carrying the same conversation
+                // ids, metadata and tool rounds differ between runs carrying the same conversation
                 $normalized = $messageNormalizer->normalize($value, context: [
-                    AbstractNormalizer::IGNORED_ATTRIBUTES => ['id', 'metadata', 'addedAt'],
+                    AbstractNormalizer::IGNORED_ATTRIBUTES => ['id', 'metadata', 'addedAt', 'toolRound'],
                 ]);
 
                 return self::normalizeForSignature($normalized, $messageNormalizer);
@@ -185,7 +185,7 @@ final class RecordingProvider implements ProviderInterface
         if ($value instanceof ContentInterface) {
             try {
                 $normalized = $messageNormalizer->normalize(new UserMessage($value), context: [
-                    AbstractNormalizer::IGNORED_ATTRIBUTES => ['id', 'metadata', 'addedAt'],
+                    AbstractNormalizer::IGNORED_ATTRIBUTES => ['id', 'metadata', 'addedAt', 'toolRound'],
                 ]);
 
                 return self::normalizeForSignature($normalized['parts'][0], $messageNormalizer);
