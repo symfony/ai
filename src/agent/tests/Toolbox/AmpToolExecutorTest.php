@@ -17,6 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
+use Symfony\AI\Agent\Toolbox\SuspendableTrait;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
@@ -125,5 +126,36 @@ final class AmpToolExecutorTest extends TestCase
         } finally {
             $this->assertSame(['failed', 'settled'], $events);
         }
+    }
+
+    public function testSuspendableToolsYieldThroughTheEventLoop()
+    {
+        $tool = new #[AsTool('suspendable_tool', 'Suspends once.')]
+        class {
+            use SuspendableTrait;
+
+            /**
+             * @var list<string>
+             */
+            public array $events = [];
+
+            public function __invoke(string $name): string
+            {
+                $this->events[] = $name.':start';
+                $this->suspend();
+                $this->events[] = $name.':end';
+
+                return $name;
+            }
+        };
+
+        $generator = (new AmpToolExecutor(new Toolbox([$tool])))->execute([
+            new ToolCall('first', 'suspendable_tool', ['name' => 'first']),
+            new ToolCall('second', 'suspendable_tool', ['name' => 'second']),
+        ]);
+        iterator_to_array($generator);
+
+        $this->assertSame(['first:start', 'second:start', 'first:end', 'second:end'], $tool->events);
+        $this->assertCount(2, $generator->getReturn());
     }
 }

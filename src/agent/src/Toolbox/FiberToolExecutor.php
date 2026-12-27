@@ -27,6 +27,9 @@ use Symfony\AI\Platform\Result\ToolCall;
  * Results are returned in the same order as the given tool calls, regardless of the order in which
  * the fibers terminate.
  *
+ * In a fiber of the Revolt event loop, the tool calls run as concurrent callbacks of that loop instead. Tools have to
+ * yield through the loop there, e.g. with the {@see SuspendableTrait}, a bare {@see \Fiber::suspend()} never resumes.
+ *
  * @author Denis Zunke <denis.zunke@gmail.com>
  */
 final class FiberToolExecutor implements ToolExecutorInterface
@@ -45,6 +48,13 @@ final class FiberToolExecutor implements ToolExecutorInterface
     {
         foreach ($toolCalls as $toolCall) {
             yield new Progress(Progress::STAGE_TOOL_CALL, \sprintf('Executing tool "%s".', $toolCall->getName()), $toolCall);
+        }
+
+        if (EventLoopScheduler::inLoopFiber()) {
+            return array_values(EventLoopScheduler::all(array_map(
+                fn (ToolCall $toolCall): \Closure => fn (): ToolResult => $this->toolbox->execute($toolCall),
+                $toolCalls,
+            )));
         }
 
         $fibers = [];
