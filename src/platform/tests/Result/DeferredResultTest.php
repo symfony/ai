@@ -230,6 +230,21 @@ final class DeferredResultTest extends TestCase
         $this->assertSame(123456, $tokenUsage->getPromptTokens());
     }
 
+    public function testTokenUsageOfAStreamSharedByTwoDeferredResultsIsCountedOnce()
+    {
+        $stream = new StreamResult((static function () {
+            yield new TextDelta('Hello');
+            yield new TokenUsage(5, 2, null, null, null, null, null, null, null, null, 7);
+        })());
+
+        $inner = new DeferredResult(new PlainConverter($stream), new InMemoryRawResult());
+        $outer = new DeferredResult(new PlainConverter($inner->getResult()), new InMemoryRawResult());
+
+        $this->assertSame('Hello', implode('', iterator_to_array($outer->asTextStream(), false)));
+        $this->assertInstanceOf(TokenUsageInterface::class, $tokenUsage = $outer->getMetadata()->get('token_usage'));
+        $this->assertSame(7, $tokenUsage->getTotalTokens());
+    }
+
     public function testAsPartialJsonStreamYieldsGrowingSnapshots()
     {
         $result = new StreamResult((static function () {

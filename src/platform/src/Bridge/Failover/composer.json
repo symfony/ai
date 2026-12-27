@@ -25,14 +25,15 @@
     "require": {
         "php": ">=8.2",
         "symfony/ai-platform": "^1.0",
-        "symfony/clock": "^7.4|^8.0",
         "symfony/rate-limiter": "^7.4|^8.0"
     },
     "require-dev": {
         "phpstan/phpstan": "^2.1",
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
-        "phpunit/phpunit": "^11.5.53"
+        "phpunit/phpunit": "^11.5.53",
+        "symfony/ai-generic-platform": "^1.0",
+        "symfony/validator": "^7.4|^8.0"
     },
     "minimum-stability": "dev",
     "autoload": {

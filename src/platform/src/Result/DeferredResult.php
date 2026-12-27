@@ -127,9 +127,7 @@ final class DeferredResult
             }
 
             if ($this->convertedResult instanceof StreamResult) {
-                // Register listeners to promote stream metadata deltas to result metadata
-                $this->convertedResult->addListener(new MetaDataStreamListener());
-                $this->convertedResult->addListener(new TokenUsageStreamListener());
+                $this->promoteStreamMetadata($this->convertedResult);
             }
 
             $metadata = $this->convertedResult->getMetadata();
@@ -258,5 +256,21 @@ final class DeferredResult
         }
 
         return null;
+    }
+
+    /**
+     * Registers listeners to promote stream metadata deltas to result metadata.
+     */
+    private function promoteStreamMetadata(StreamResult $stream): void
+    {
+        foreach ($stream->getListeners() as $listener) {
+            if ($listener instanceof MetaDataStreamListener) {
+                // The stream comes from another deferred result, which registered them already
+                return;
+            }
+        }
+
+        $stream->addListener(new MetaDataStreamListener());
+        $stream->addListener(new TokenUsageStreamListener());
     }
 }

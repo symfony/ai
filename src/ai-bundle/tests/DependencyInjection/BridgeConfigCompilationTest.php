@@ -217,6 +217,43 @@ class BridgeConfigCompilationTest extends TestCase
         $this->assertTrue($container->has('ai.platform.failover.main'));
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
+    #[DataProvider('providePlatformConfigs')]
+    #[TestDox('Failover platform creates the provider of "$type"')]
+    public function testFailoverPlatformCreatesTheProviderOfEveryPlatform(string $type, array $config, string $expectedServiceId)
+    {
+        $container = $this->loadContainer([
+            'ai' => [
+                'platform' => [
+                    $type => $config,
+                    'failover' => ['main' => ['platforms' => [$expectedServiceId]]],
+                ],
+            ],
+        ]);
+
+        $platform = $container->findDefinition($expectedServiceId);
+        $provider = $container->getDefinition('ai.platform.failover.main')->getArgument(0)[0];
+        $getArguments = static function (Definition $definition): array {
+            $arguments = [];
+            foreach ((new \ReflectionMethod(...$definition->getFactory()))->getParameters() as $parameter) {
+                if (\array_key_exists($parameter->getPosition(), $definition->getArguments())) {
+                    $arguments[$parameter->getName()] = $definition->getArgument($parameter->getPosition());
+                }
+            }
+            ksort($arguments);
+
+            return $arguments;
+        };
+        $platformArguments = $getArguments($platform);
+        unset($platformArguments['modelRouter']);
+
+        $this->assertSame('createProvider', $provider->getFactory()[1]);
+        $this->assertSame(range(0, \count($provider->getArguments()) - 1), array_keys($provider->getArguments()));
+        $this->assertSame($platformArguments, $getArguments($provider));
+    }
+
     #[TestDox('Multiple platforms register alias for argument to support #[Target] injection')]
     public function testMultiplePlatformsRegisterAliasForArgument()
     {

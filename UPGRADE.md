@@ -162,6 +162,31 @@ Agent
 AI Bundle
 ---------
 
+ * The `failover` platform is a `Platform` with the `FailoverModelRouter` instead of a `FailoverPlatform`. Its
+   `platforms` have to be configured under `ai.platform`; custom services and `cache` platforms are rejected. Put the
+   cache around the failover instead:
+
+   ```diff
+    ai:
+        platform:
+            cache:
+                cached:
+   -                platform: 'ai.platform.openai'
+   +                platform: 'ai.platform.failover.main'
+                    service: 'cache.app'
+            failover:
+                main:
+   -                platforms: ['ai.platform.cache.cached', 'ai.platform.anthropic']
+   +                platforms: ['ai.platform.openai', 'ai.platform.anthropic']
+   ```
+
+   The `rate_limiter` limits the failures of a platform: one that reached the limit is skipped until the limiter
+   allows new failures. A high limit, like 100 failures per hour, should be lowered.
+
+   Only the configuration of the listed platforms is used. Decorators of a listed platform, like `ai.platform.openai`,
+   and changes of a compiler pass to its definition no longer apply inside the failover. Decorate the failover platform
+   instead, or listen to the platform events, like `InvocationEvent`, which are dispatched for every provider asked.
+
  * The default `completions_path` and `embeddings_path` of a `generic` platform no longer start with `/v1`. Add the
    API version to the `base_url`:
 
@@ -561,6 +586,22 @@ Mate
 
 Platform
 --------
+
+ * `Bridge\Failover\FailoverPlatform` and `Bridge\Failover\FailoverPlatformFactory` have been removed.
+   Use a `Platform` with several providers and the `Bridge\Failover\FailoverModelRouter`:
+
+   ```diff
+   -$platform = new FailoverPlatform([
+   -    OpenAiFactory::createPlatform($openAiKey),
+   -    AnthropicFactory::createPlatform($anthropicKey),
+   -], $rateLimiterFactory, logger: $logger);
+   +$platform = new Platform([
+   +    OpenAiFactory::createProvider($openAiKey),
+   +    AnthropicFactory::createProvider($anthropicKey),
+   +], new FailoverModelRouter(['gpt-6-astra' => ['claude-fable-5-1']], $rateLimiterFactory, $logger));
+   ```
+
+   When all providers fail, the last failure is thrown instead of a `RuntimeException` with "All platforms failed.".
 
  * The return type of `Bridge\Mistral\SpeechToText\ResultConverter::convert()` changed from `TextResult` to
    `ObjectResult|TextResult`. It only returns an `ObjectResult` when the new `verbose` option is set.

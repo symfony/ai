@@ -346,6 +346,8 @@ custom router sees all traffic through the platform.
     Delegating to the default router (as above) resolves the provider from the model and
     avoids constructing such a decision by hand.
 
+See `High Availability`_ for a router that falls back to other providers and models.
+
 Routing Events
 ~~~~~~~~~~~~~~
 
@@ -2208,54 +2210,99 @@ Thanks to Symfony's Cache component, platform calls can be cached to reduce call
 High Availability
 -----------------
 
-As most platform exposes a REST API, errors can occurs during generation phase due to network issues, timeout and more.
+A provider can be down, reject a request because of a rate limit, or not answer in time.
+To keep your application working, a platform with several providers can ask the next one
+when a provider fails. Use the
+:class:`Symfony\\AI\\Platform\\Bridge\\Failover\\FailoverModelRouter` of the
+``symfony/ai-failover-platform`` package for this::
 
-To prevent exceptions at the application level and allows to keep a smooth experience for end users,
-the :class:`Symfony\\AI\\Platform\\Bridge\\Failover\\FailoverPlatform` can be used to automatically call a backup platform::
-
-    use Symfony\AI\Platform\Bridge\Failover\FailoverPlatform;
-    use Symfony\AI\Platform\Bridge\Ollama\Factory as OllamaFactory;
+    use Symfony\AI\Platform\Bridge\Anthropic\Factory as AnthropicFactory;
+    use Symfony\AI\Platform\Bridge\Failover\FailoverModelRouter;
     use Symfony\AI\Platform\Bridge\OpenAi\Factory as OpenAiFactory;
-    use Symfony\AI\Platform\Message\Message;
-    use Symfony\AI\Platform\Message\MessageBag;
-    use Symfony\Component\HttpClient\HttpClient;
+    use Symfony\AI\Platform\Platform;
+
+    $platform = new Platform([
+        OpenAiFactory::createProvider(env('OPENAI_API_KEY')),
+        AnthropicFactory::createProvider(env('ANTHROPIC_API_KEY')),
+    ], new FailoverModelRouter([
+        'gpt-6-astra' => ['claude-fable-5-1'],
+        'claude-sonnet-5-5' => ['gpt-6-luna'],
+    ]));
+
+    // OpenAI is asked for "gpt-6-astra"; if that fails, Anthropic is asked for "claude-fable-5-1"
+    $result = $platform->invoke('gpt-6-astra', $messages);
+
+The requested model is tried first, on every provider that supports it. Then each fallback
+model is tried in the same way. Without fallback models, the router only switches between
+providers of the same model, e.g. two regions.
+
+The next provider is also asked when the failure only shows up while reading the result, like
+a rate limit or a server error. When all providers fail, the last failure is thrown. The next
+provider is not asked in these cases:
+
+* the answer was filtered, cut at the output limit or failed the validation;
+* the request was canceled;
+* a stream breaks off after it started.
+
+.. note::
+
+    The invocation options are passed on unchanged, so only use options that all models understand.
+    To use different options for each fallback, write a custom router that returns a
+    :class:`Symfony\\AI\\Platform\\Bridge\\Failover\\FailoverProvider`. It takes a list of
+    :class:`Symfony\\AI\\Platform\\ModelRouter\\RoutingDecision` objects, each with its own
+    provider, model and options.
+
+Skipping Failing Providers
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+By default, a provider that is down is still asked first on every call. Pass a rate limiter to
+limit the failures of each provider. A provider that reached the limit is skipped until the limiter
+allows new failures, and only asked when no other provider is left::
+
     use Symfony\Component\RateLimiter\RateLimiterFactory;
-    use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
+    use Symfony\Component\RateLimiter\Storage\CacheStorage;
 
+    // After 3 failures within a minute, the provider is skipped
     $rateLimiter = new RateLimiterFactory([
-        'policy' => 'sliding_window',
         'id' => 'failover',
-        'interval' => '3 seconds',
-        'limit' => 1,
-    ], new InMemoryStorage());
+        'policy' => 'sliding_window',
+        'limit' => 3,
+        'interval' => '1 minute',
+    ], new CacheStorage($cachePool));
 
-    // # Ollama will fail as 'gpt-4o' is not available in the catalog
-    $platform = new FailoverPlatform([
-        OllamaFactory::createPlatform(env('OLLAMA_HOST_URL'), httpClient: HttpClient::create()),
-        OpenAiFactory::createPlatform(env('OPENAI_API_KEY'), HttpClient::create()),
-    ], $rateLimiter);
+    $router = new FailoverModelRouter($fallbackModels, $rateLimiter, $logger);
 
-    $result = $platform->invoke('gpt-4o', new MessageBag(
-        Message::forSystem('You are a helpful assistant.'),
-        Message::ofUser('Tina has one brother and one sister. How many sisters do Tina\'s siblings have?'),
-    ));
+The factory comes from the `Rate Limiter component`_. With a shared storage, like a cache pool, all requests
+and workers skip the provider. Only failures that show that the provider is not available count: rate limits,
+server and connection errors, and a rejected API key. Failures caused by the request, like a too long prompt, don't.
 
-    echo $result->asText().\PHP_EOL;
+The failures are counted by the name of the provider. When you use several instances of the same bridge, give them
+different names, with the ``name`` argument of the factory.
 
-This platform can also be configured when using the bundle::
+The optional logger gets a warning for each failure.
+
+Configuring the Failover in the Bundle
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When using the bundle, combine the configured platforms to a ``failover`` platform:
+
+.. code-block:: yaml
 
     # config/packages/ai.yaml
     ai:
         platform:
             openai:
                 # ...
-            ollama:
+            anthropic:
                 # ...
             failover:
-                ollama_to_openai:
+                main:
                     platforms:
-                        - 'ai.platform.ollama'
                         - 'ai.platform.openai'
+                        - 'ai.platform.anthropic'
+                    models:
+                        gpt-6-astra: ['claude-fable-5-1']
+                        claude-sonnet-5-5: ['gpt-6-luna']
                     rate_limiter: 'limiter.failover_platform'
 
     # config/packages/rate_limiter.yaml
@@ -2263,18 +2310,13 @@ This platform can also be configured when using the bundle::
         rate_limiter:
             failover_platform:
                 policy: 'sliding_window'
-                limit: 100
-                interval: '60 minutes'
+                limit: 3
+                interval: '1 minute'
 
-.. note::
-
-    Platforms are executed in the order they're injected into :class:`Symfony\\AI\\Platform\\Bridge\\Failover\\FailoverPlatform`.
-
-.. note::
-
-    ``FailoverPlatform`` reacts to runtime errors by falling back to the next platform.
-    For catalog-based routing (e.g. sending ``gpt-4o`` to OpenAI and ``claude-*`` to Anthropic
-    in the same ``Platform`` instance), see `Providers and Multi-Provider Platforms`_.
+The platform is available as the ``ai.platform.failover.main`` service. The ``models`` and
+``rate_limiter`` options can be left out. The ``platforms`` have to be configured under
+``ai.platform``. Only their configuration is used, so decorators of these services don't apply inside the
+failover; decorate the ``ai.platform.failover.main`` service instead. To cache the answers, configure a ``cache`` platform that uses the failover platform.
 
 Testing Tools
 -------------
@@ -2729,6 +2771,7 @@ Code Examples
 .. _`Populating existing objects`: https://github.com/symfony/ai/blob/main/examples/platform/structured-output-populate-object.php
 .. _`Partial JSON streaming via DeferredResult`: https://github.com/symfony/ai/blob/main/examples/platform/partial-json-stream.php
 .. _`Streaming Structured Output`: https://github.com/symfony/ai/blob/main/examples/platform/streaming-structured-output.php
+.. _`Rate Limiter component`: https://symfony.com/doc/current/rate_limiter.html
 .. _`Parallel GPT Calls`: https://github.com/symfony/ai/blob/main/examples/misc/parallel-chat-gpt.php
 .. _`Parallel Embeddings Calls`: https://github.com/symfony/ai/blob/main/examples/misc/parallel-embeddings.php
 .. _`LM Studio`: https://lmstudio.ai/
