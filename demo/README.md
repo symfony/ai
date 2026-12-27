@@ -51,7 +51,7 @@ and the chatbot UI should be available for you to start chatting.
 
 `symfony serve` also starts the workers configured in `.symfony.local.yaml`: the Docker environment
 with PostgreSQL and a Mercure hub, and the Messenger worker - the knowledge, movie, MCP,
-speech and image editing demos answer in that worker and push their progress to the browser via the hub. Without the Symfony CLI, run
+speech, handoff and image editing demos answer in that worker and push their progress to the browser via the hub. Without the Symfony CLI, run
 `docker compose up -d` and `bin/console messenger:consume async` yourself.
 The updates are public, so every subscriber of the hub receives them - fine for a local demo, but in
 production, publish them as [private updates](https://symfony.com/doc/current/mercure.html#authorization).
@@ -163,8 +163,9 @@ Screenshots of failing tests are written to `var/error-screenshots/`.
   * **Structured Output & Decision** - cooking recipes and movie recommendations as typed PHP objects, a party
     game judged by a decision model, and comment moderation with the same model.
   * **Multi-Modal & Vision** - webcam captioning, smart image cropping, and image editing with `gpt-image-2`.
-  * **Multi-Agent & MCP** - a chat drawing its tools from remote MCP servers, and a voice assistant that delegates to
-    the blog, Wikipedia, YouTube, movie and recipe agents as subagents.
+  * **Multi-Agent & MCP** - a chat drawing its tools from remote MCP servers, a voice assistant that delegates to
+    the blog, Wikipedia, YouTube, movie and recipe agents as subagents, and a support desk that hands every question
+    off to a specialist.
 * "How it works" opens a drawer next to every demo, with the components, config and code behind it.
 * The answer of an agent reaches the browser in one of two ways:
   * **Server-sent events** - the recipe demo streams the recipe in a second request, as Turbo Streams.
@@ -173,7 +174,7 @@ Screenshots of failing tests are written to `var/error-screenshots/`.
     up, each tool call, and the answer as it is written. The movie demo streams its structured answer the
     same way, as partial objects: the tool calls of the agent, then the text and the movie cards as they
     are generated. The MCP demo pushes the calls of its remote tools and the answer, the speech demo the progress of transcribing, answering
-    and reading the answer out loud, and the image editing demo the edited picture.
+    and reading the answer out loud, the handoff demo the chosen specialist and its answer, and the image editing demo the edited picture.
 * You can reset the chat context with the `Reset` button in the bar of every demo.
 * You find the four groups in the upper navbar.
 

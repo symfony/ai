@@ -19,6 +19,7 @@ ux_icons:
         movie: demo:movie
         mcp: demo:plug-connected
         gavel: demo:gavel
+        handoff: demo:handoff
         moderation: demo:moderation
 
         # Groups of examples

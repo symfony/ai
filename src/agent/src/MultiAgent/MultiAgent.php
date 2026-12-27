@@ -26,8 +26,10 @@ use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\InputNormalizer;
 use Symfony\AI\Agent\MultiAgent\Handoff\Decision;
+use Symfony\AI\Platform\Exception\InvalidArgumentException as PlatformInvalidArgumentException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Result\MultiPartResult;
@@ -91,11 +93,10 @@ final class MultiAgent implements AgentInterface
                 throw $this->cannotSuspend($decided);
             }
 
-            $userMessages = $messages->withoutSystemMessage();
-
-            $userMessage = $userMessages->getUserMessage();
-            if (null === $userMessage) {
-                throw new RuntimeException('No user message found in conversation.');
+            try {
+                $userMessage = $messages->latestAs(Role::User);
+            } catch (PlatformInvalidArgumentException $exception) {
+                throw new RuntimeException('No user message found in conversation.', previous: $exception);
             }
             $userText = $userMessage->asText();
             $this->logger->debug('MultiAgent: Processing user message', ['user_text' => $userText]);

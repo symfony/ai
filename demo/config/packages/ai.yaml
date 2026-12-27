@@ -201,12 +201,30 @@ ai:
         technical:
             platform: 'ai.platform.openai'
             model: 'gpt-6-luna'
-            prompt: 'You are a technical support specialist. Help users resolve bugs, problems, and technical errors.'
+            prompt: |
+                You are the technical support specialist of Elephant Hosting, a made-up hosting company for PHP apps.
+                Help with errors, bugs and deployments: name the most likely cause and the next steps to check, in a
+                few sentences or a short list. You know nothing about prices or invoices. Use markdown.
+            tools: false
+        billing:
+            platform: 'ai.platform.openai'
+            model: 'gpt-6-luna'
+            prompt: |
+                You are the billing specialist of Elephant Hosting, a made-up hosting company for PHP apps.
+                - Plans per month: Calf for 9 euros, Herd for 29 euros and Mammoth for 99 euros.
+                - Yearly payment is 20 percent cheaper.
+                - Payments are refunded within 30 days, the money is back after five working days.
+                - Invoices are sent on the first day of the month.
+                Answer in a few sentences and only with these facts, say so if they don't cover the question. You
+                can't look up or change anything in the customer's account. Use markdown.
             tools: false
         fallback:
             platform: 'ai.platform.openai'
             model: 'gpt-6-luna'
-            prompt: 'You are a helpful general assistant. Assist users with any questions or tasks they may have.'
+            prompt: |
+                You are at the front desk of Elephant Hosting, a made-up hosting company for PHP apps, and take every
+                question that fits neither technical support nor billing. Be friendly and answer in a few sentences.
+                Use markdown.
             tools: false
     message_store:
         # The streamed answers and the workers save outside of the request's session
@@ -217,7 +235,8 @@ ai:
         support:
             orchestrator: 'orchestrator'
             handoffs:
-                technical: ['bug', 'problem', 'technical', 'error', 'code', 'debug']
+                technical: ['bug', 'problem', 'technical', 'error', 'code', 'debug', 'deployment']
+                billing: ['invoice', 'payment', 'refund', 'price', 'plan', 'subscription']
             fallback: 'fallback'
     store:
         doctrine:

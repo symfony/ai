@@ -92,6 +92,12 @@ speech:
     defaults:
         context: { chat: 'speech', group: 'agents' }
 
+handoff:
+    path: '/agents/handoff'
+    template: 'chat.html.twig'
+    defaults:
+        context: { chat: 'handoff', group: 'agents' }
+
 # Load MCP routes conditionally based on configuration
 _mcp:
     resource: .

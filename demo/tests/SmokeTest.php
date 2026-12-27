@@ -29,7 +29,7 @@ final class SmokeTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorTextContains('h1', 'Welcome to the Symfony AI Demo');
         $this->assertSelectorCount(4, '.demo-card');
-        $this->assertSelectorCount(13, '.demo-card-mode');
+        $this->assertSelectorCount(14, '.demo-card-mode');
     }
 
     #[DataProvider('provideGroups')]
@@ -55,7 +55,7 @@ final class SmokeTest extends WebTestCase
     {
         yield 'Structured Output' => ['/structured', '/structured/recipe', 4];
         yield 'Multi-Modal' => ['/multimodal', '/multimodal/video', 3];
-        yield 'Agents' => ['/agents', '/agents/mcp', 2];
+        yield 'Agents' => ['/agents', '/agents/mcp', 3];
     }
 
     #[DataProvider('provideChats')]
@@ -78,6 +78,7 @@ final class SmokeTest extends WebTestCase
         yield 'Recipe' => ['/structured/recipe', 'Cooking Recipes'];
         yield 'Image Editing' => ['/multimodal/image-editing', 'Edit a Picture'];
         yield 'MCP' => ['/agents/mcp', 'Remote MCP Servers'];
+        yield 'Handoff' => ['/agents/handoff', 'Elephant Hosting Support'];
     }
 
     public function testCrop()

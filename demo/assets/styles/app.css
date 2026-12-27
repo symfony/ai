@@ -1059,6 +1059,12 @@ body.chat-page {
     animation: message-in .25s ease;
 }
 
+/* An answer replaces its pending reply, fading it in again would make the text flicker */
+[id^="message-"],
+[id^="message-"] > .message {
+    animation: none;
+}
+
 .message-user {
     flex-direction: column;
     align-items: flex-end;
@@ -1161,6 +1167,17 @@ body.chat-page {
 /* Only shows if no worker picked up the question after a while */
 .message:has(> .waiting-hint) {
     flex-wrap: wrap;
+
+    /* Only the hint wraps, a long answer stays next to the avatar */
+    & > .avatar + * {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+}
+
+/* The worker may pick the question up before the hint is there to be removed */
+.message:has(.bot-message:not(.loading)) > .waiting-hint {
+    display: none;
 }
 
 .waiting-hint {

@@ -1,0 +1,52 @@
+{% extends '_tech_drawer.html.twig' %}
+
+{% block source 'src/Agents/Handoff/Responder.php' %}
+
+{% block what %}
+    <p>A multi-agent. An orchestrator reads your question and picks one specialist, who then answers you directly.</p>
+    <p>With subagents, as in the speech demo, one agent stays in charge and only asks the others.</p>
+{% endblock %}
+
+{% block extra %}
+    <section class="drawer-section">
+        <h3>Sits on top of</h3>
+        <ul class="drawer-stack">
+            <li><strong>orchestrator</strong><span>picks the specialist, never answers</span></li>
+            <li><strong>technical</strong><span>errors, bugs and deployments</span></li>
+            <li><strong>billing</strong><span>the only one that knows the prices and the refund policy</span></li>
+            <li><strong>fallback</strong><span>answers if no specialist fits</span></li>
+        </ul>
+    </section>
+{% endblock %}
+
+{% block parts %}
+    <dt>ai: multi_agent: support</dt><dd>Registers the service <code>ai.multi_agent.support</code>. The words of each handoff tell the orchestrator what the agent is for.</dd>
+    <dt>Symfony\AI\Agent\MultiAgent\Handoff\Decision</dt><dd>The structured output of the orchestrator: the name of the agent and the reason for picking it.</dd>
+    <dt>App\Agents\Handoff\Responder</dt><dd>Runs the multi-agent and publishes the decision and the answer.</dd>
+    <dt>Every question is routed anew</dt><dd>A specialist only gets your latest question, not the conversation before it. Only the fallback agent sees all of it.</dd>
+{% endblock %}
+
+{% block transport %}<span class="drawer-badge">Mercure</span> Every question needs two model calls. The live component dispatches a Messenger message, and a worker runs the multi-agent. The worker publishes the handoff and the answer as Turbo Streams through Mercure.{% endblock %}
+
+{% block code %}
+<pre class="drawer-code"><span>config/packages/ai.yaml</span><code>multi_agent:
+    support:
+        orchestrator: 'orchestrator'
+        handoffs:
+            technical: ['bug', 'problem', 'error', '...']
+            billing: ['invoice', 'refund', 'price', '...']
+        fallback: 'fallback'</code></pre>
+<pre class="drawer-code"><span>src/Agents/Handoff/Responder.php</span><code>$execution = $this->agent->call($messages, ['stream' => true]);
+
+foreach ($execution as $update) {
+    // ...
+    if ($update->getPayload() instanceof Decision) {
+        // who takes over, and why
+    }
+}</code></pre>
+{% endblock %}
+
+{% block docs %}
+    {{ include('how_it_works/_doc.html.twig', { label: 'AI Bundle: multi-agent orchestration', path: 'bundles/ai-bundle.rst#multi-agent-orchestration' }) }}
+    {{ include('how_it_works/_doc.html.twig', { label: 'Cookbook: multi-agent orchestration', path: 'cookbook/multi-agent-orchestration.rst' }) }}
+{% endblock %}
