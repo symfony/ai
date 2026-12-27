@@ -1,0 +1,21 @@
+{
+  "id": "srh_reply-rupa-lac-priced-odd-urban-chaft-hail-mooth-remain",
+  "query": "Symfony AI component",
+  "mode": "pro",
+  "results": [
+    {
+      "id": "srh_reply-rupa-lac-priced-odd-urban-chaft-hail-mooth-remain.1",
+      "title": "GitHub - symfony/ai: Symfony AI is a set of components that integrate AI capabilities into PHP applications",
+      "url": "https://symfony.com/ai",
+      "snippet": "- **Components**\n- **[Agent](https://symfony.com/symfony/ai/blob/main/src/agent/README.md)**: Framework for building AI agents that can interact with users and perform tasks.\n-",
+      "acquired_at": "2026-12-17T19:03:46Z"
+    },
+    {
+      "id": "srh_reply-rupa-lac-priced-odd-urban-chaft-hail-mooth-remain.2",
+      "title": "Symfony AI Documentation",
+      "url": "https://symfony.com/doc/current/ai.html",
+      "snippet": "various AI models and providers\n- [Agent Component](https://symfony.com/doc/current/components/agent.html): Framework for building AI agents with tools and workflows\n- [Store",
+      "acquired_at": "2026-12-17T18:10:53Z"
+    }
+  ]
+}

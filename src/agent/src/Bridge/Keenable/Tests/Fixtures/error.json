@@ -1,0 +1,11 @@
+{
+  "error": "Forbidden",
+  "message": "Fetching from private/internal hosts is not allowed",
+  "type": "permission_error",
+  "code": "private_url_not_allowed",
+  "fix": "The fetcher only reaches public http and https pages. Use a public URL; retrying this one returns the same 403.",
+  "docs_url": "https://docs.keenable.ai/errors#private-url-not-allowed",
+  "retryable": false,
+  "param": "urls[0]",
+  "request_id": "01a2b917-81c6-75ad-8d77-5ce3cb9fae37"
+}

@@ -47,6 +47,7 @@
         "symfony/ai-generic-platform": "^1.0",
         "symfony/ai-higgsfield-platform": "^1.0",
         "symfony/ai-hugging-face-platform": "^1.0",
+        "symfony/ai-keenable-tool": "^1.0",
         "symfony/ai-lm-studio-platform": "^1.0",
         "symfony/ai-manticore-search-store": "^1.0",
         "symfony/ai-maria-db-store": "^1.0",

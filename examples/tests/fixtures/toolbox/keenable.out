@@ -1,0 +1,30 @@
+Symfony Messenger automatically retries a message when handling throws an exception, using the transport’s retry strategy (three retries by default). Configure a `failure_transport` to store messages that still fail after their retries, rather than letting them be discarded. Use `messenger:failed:show` to inspect failed messages, `messenger:failed:retry` to try them again, or `messenger:failed:remove` to discard them; see the [Symfony Messenger documentation](https://symfony.com/doc/current/messenger.html#messenger-retries-failures).
+
++-------------------------------------------------------+----------------- Tool Sources --------------------------------------------------------------------------+
+| Name (Reference)                                      | Content                                                                                                 |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Messenger: Sync & Queued Message Handling             | ## Retries & Failures                                                                                   |
+| https://symfony.com/doc/current/messenger.html        | If an exception is thrown while consuming a message from a transport it will a...                       |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Symfony Messenger: Messages Lost After Retries        | ```yaml                                                                                                 |
+| https://marekbruns.de/en/blog/symfony-messenger-me... | framework:                                                                                              |
+|                                                       | messenger:                                                                                              |
+|                                                       | failure_transport: failed                                                                               |
+|                                                       | transports:                                                                                             |
+|                                                       | async:                                                                                                  |
+|                                                       | dsn: '%env(MESSENGER_TRAN...                                                                            |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Retries, Failures and Idempotency                     | When a handler throws, the message goes back to the transport with a delay. Each transport has a **r... |
+| https://soundscode.com/symfony/symfony-messenger-r... |                                                                                                         |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| New in Symfony 4.3: Messenger failure transport       | # New in Symfony 4.3 Messenger failure transport                                                        |
+| https://symfony.com/blog/new-in-symfony-4-3-messen... | May 3, 2019 • Published by [ ![Avatar of Javier E...                                                    |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Dead letter queues with RabbitMQ and Symfony Messe... | ### Retries with a growing delay, then a failure transport                                              |
+| https://alpsify.com/en/articles/dead-letter-queue-... | For a Symfony Messenger consumer, we conf...                                                            |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
+| Messenger: Sync & Queued Message Handling             | [ Edit this page ](https://github.com/symfony/symfony-docs/edit/8.2/messenger.rst)                      |
+| https://symfony.com/doc/current/messenger.html        |                                                                                                         |
+|                                                       | Messenger provid...                                                                                     |
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+
++-------------------------------------------------------+---------------------------------------------------------------------------------------------------------+

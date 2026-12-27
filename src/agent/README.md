@@ -24,6 +24,7 @@ To use a specific tool, install the corresponding bridge package:
 | Clock             | `symfony/ai-clock-tool`             |
 | Filesystem        | `symfony/ai-filesystem-tool`        |
 | Firecrawl         | `symfony/ai-firecrawl-tool`         |
+| Keenable          | `symfony/ai-keenable-tool`          |
 | Mapbox            | `symfony/ai-mapbox-tool`            |
 | MCP               | `symfony/ai-mcp-tool`               |
 | Ollama Web Search | `symfony/ai-ollama-tool`            |
