@@ -11,6 +11,7 @@
 
 namespace App\Agents\Mcp\Tools;
 
+use Mcp\Schema\ToolAnnotations;
 use Mcp\Server\Capability\Attribute\McpTool;
 use Psr\Log\LoggerInterface;
 
@@ -29,7 +30,7 @@ class CurrentTimeTool
      *
      * @param string $format The format of the time, e.g. "Y-m-d H:i:s"
      */
-    #[McpTool(name: 'current-time')]
+    #[McpTool(name: 'current-time', annotations: new ToolAnnotations(readOnlyHint: true, openWorldHint: false))]
     public function getCurrentTime(string $format = 'Y-m-d H:i:s'): string
     {
         $this->logger->info('CurrentTimeTool called', ['format' => $format]);

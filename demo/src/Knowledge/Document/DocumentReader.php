@@ -15,12 +15,13 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Platform\Bridge\Mistral\Ocr\Result\OcrResult;
 use Symfony\AI\Platform\Message\Content\DocumentUrl;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-#[AsTool('document_read', 'Reads a PDF or an image at a public URL with OCR, and returns its text as markdown')]
+#[AsTool('document_read', 'Reads a PDF or an image at a public URL with OCR, and returns its text as markdown', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 final class DocumentReader
 {
     public function __construct(

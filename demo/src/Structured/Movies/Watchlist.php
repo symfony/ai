@@ -13,6 +13,7 @@ namespace App\Structured\Movies;
 
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
+use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\Uid\AbstractUid;
 use Symfony\Component\Uid\TimeBasedUidInterface;
 use Symfony\Contracts\Service\ResetInterface;
@@ -43,7 +44,7 @@ final class Watchlist implements ResetInterface
     /**
      * @param int $id the "id" of the movie, as the search tools returned it
      */
-    #[AsTool('add_to_watchlist', 'Add a movie to the watchlist of the user by its "id". The user approves every addition.')]
+    #[AsTool('add_to_watchlist', 'Add a movie to the watchlist of the user by its "id". The user approves every addition.', effects: Effect::Idempotent)]
     public function add(int $id): string
     {
         $movie = $this->movies->find($id);

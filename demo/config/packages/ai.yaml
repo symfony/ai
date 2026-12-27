@@ -44,6 +44,7 @@ ai:
                   name: 'clock'
                   description: 'Provides the current date and time.'
                   method: 'now'
+                  effects: 'read_only'
                 - 'Symfony\AI\Agent\Bridge\SimilaritySearch\SimilaritySearch'
                 - 'Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia'
                 - 'App\Knowledge\YouTube\VideoSearch'
@@ -63,6 +64,7 @@ ai:
                   name: 'clock'
                   description: 'Provides the current date and time.'
                   method: 'now'
+                  effects: 'read_only'
             memory:
                 service: 'App\Knowledge\Blog\SymfonyVersionsMemory'
         movies:
