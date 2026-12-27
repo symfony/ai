@@ -21,11 +21,17 @@
             <nav class="app-nav" aria-label="Examples">
                 {% import '_group.html.twig' as colors %}
                 {% for route, group in demo_groups %}
-                    {% if app.current_route in group.modes|keys %}
-                        <a class="app-nav-link is-active" href="{{ path(route) }}" aria-current="page" style="{{ colors.style(group) }}">{{ ux_icon(route) }}{{ group.label }}</a>
-                    {% else %}
-                        <a class="app-nav-link" href="{{ path(route) }}">{{ ux_icon(route) }}{{ group.label }}</a>
-                    {% endif %}
+                    {% set active = app.current_route in group.modes|keys %}
+                    <div class="app-nav-item" style="{{ colors.style(group) }}">
+                        <a class="app-nav-link{{ active ? ' is-active' }}" href="{{ path(route) }}"{% if active %} aria-current="page"{% endif %}>{{ ux_icon(route) }}{{ group.label }}</a>
+                        {% if group.modes|length > 1 %}
+                            <ul class="app-nav-menu" aria-label="{{ group.label }}">
+                                {% for mode, label in group.modes %}
+                                    <li><a class="app-nav-menu-link{{ mode == app.current_route ? ' is-active' }}" href="{{ path(mode) }}"><span class="app-nav-menu-icon">{{ ux_icon(mode) }}</span>{{ label }}</a></li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </div>
                 {% endfor %}
             </nav>
             <a class="app-github" href="https://github.com/symfony/ai-demo" target="_blank" rel="noopener" aria-label="Symfony AI Demo on GitHub">{{ ux_icon('github') }}</a>
