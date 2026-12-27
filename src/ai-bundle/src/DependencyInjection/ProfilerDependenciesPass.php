@@ -80,6 +80,10 @@ final class ProfilerDependenciesPass implements CompilerPassInterface
             }
         }
 
+        foreach ($container->findTaggedServiceIds('ai.agent_platform') as $id => $tags) {
+            $agents[$tags[0]['agent']]['selected_platform'] = new Reference($id);
+        }
+
         // Tools no toolbox picks up, e.g. when every agent lists its tools explicitly
         $unassigned = [];
         foreach ($container->findTaggedServiceIds('ai.tool') as $id => $tags) {

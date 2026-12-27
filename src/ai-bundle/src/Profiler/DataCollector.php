@@ -47,7 +47,7 @@ use Symfony\Component\HttpKernel\DataCollector\LateDataCollectorInterface;
  *
  * @phpstan-type CollectedCaller array{agent: string, run: int|null}|array{tool_call: ToolCall}
  * @phpstan-type Dependencies array{
- *     agents: array<string, array{platforms: list<string>, tools: array<string, string|null>, stores: list<string>}>,
+ *     agents: array<string, array{platforms: list<string>, selected_platform?: TraceablePlatform, tools: array<string, string|null>, stores: list<string>}>,
  *     toolboxes: array<string, array<string, string|null>>,
  *     unassigned_tools: list<string>,
  * }
@@ -135,6 +135,11 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
     private readonly array $stores;
 
     /**
+     * @var Dependencies|array{}
+     */
+    private readonly array $dependencies;
+
+    /**
      * @param iterable<TraceablePlatform>     $platforms
      * @param iterable<TraceableToolbox>      $toolboxes
      * @param iterable<ToolboxInterface>      $toolSources
@@ -150,7 +155,7 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
         iterable $messageStores,
         iterable $agents,
         iterable $stores,
-        private readonly array $dependencies = [],
+        array $dependencies = [],
     ) {
         $this->platforms = iterator_to_array($platforms);
         $this->toolboxes = iterator_to_array($toolboxes);
@@ -158,6 +163,19 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
         $this->messageStores = iterator_to_array($messageStores);
         $this->agents = iterator_to_array($agents);
         $this->stores = iterator_to_array($stores);
+
+        foreach ($dependencies['agents'] ?? [] as $agent => $components) {
+            if (!isset($components['selected_platform'])) {
+                continue;
+            }
+
+            $id = array_search($components['selected_platform'], $this->platforms, true);
+            if (false !== $id && !\in_array($id, $components['platforms'], true)) {
+                $dependencies['agents'][$agent]['platforms'][] = (string) $id;
+            }
+            unset($dependencies['agents'][$agent]['selected_platform']);
+        }
+        $this->dependencies = $dependencies;
     }
 
     public function collect(Request $request, Response $response, ?\Throwable $exception = null): void

@@ -19,14 +19,19 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\AI\Agent\Agent;
+use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\AiBundle\AiBundle;
+use Symfony\AI\AiBundle\Profiler\DataCollector;
 use Symfony\AI\Platform\Bridge\OpenAi\Gpt;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Event\InvocationEvent;
+use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\VectorResult;
+use Symfony\AI\Platform\TraceablePlatform;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Document\VectorizerInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -121,6 +126,76 @@ class BridgeConfigCompilationTest extends TestCase
         $vectorizer = $container->get('ai.vectorizer.test');
         $this->assertInstanceOf(VectorizerInterface::class, $vectorizer);
         $this->assertSame($vector, $vectorizer->vectorize('test input'));
+    }
+
+    #[TestWith(['mock', true])]
+    #[TestWith(['mock.secondary', true])]
+    #[TestWith(['mock.default', false])]
+    public function testSelectMockPlatformFromEnv(string $name, bool $debug)
+    {
+        $container = $this->loadContainer(['ai' => [
+            'platform' => ['mock' => [
+                'default' => ['responses' => 'mock.responses'],
+                'secondary' => ['responses' => 'mock.responses'],
+                'unused' => ['responses' => 'unused.responses'],
+            ]],
+            'agent' => ['test' => ['platform' => '%env(TEST_AI_PLATFORM)%', 'model' => ['name' => 'chat', 'options' => ['temperature' => 0.1]]]],
+            'vectorizer' => ['test' => ['platform' => '%env(TEST_AI_PLATFORM)%', 'model' => 'embed']],
+        ]]);
+        $container->setParameter('kernel.debug', $debug);
+        $container->setParameter('env(TEST_AI_PLATFORM)', $name);
+        $container->register('unused.responses', \Closure::class)->setSynthetic(true);
+        $container->setAlias('logger', LoggerInterface::class);
+        $container->getDefinition('ai.agent.test')->setPublic(true);
+        $container->getDefinition('ai.vectorizer.test')->setPublic(true);
+        $platformId = 'mock.secondary' === $name ? 'ai.platform.mock.secondary' : 'ai.platform.mock.default';
+        $container->getDefinition($platformId)->setPublic(true);
+        if ($debug) {
+            $container->getDefinition('ai.data_collector')->setPublic(true);
+        }
+        (new AiBundle())->build($container);
+        $container->compile(true);
+
+        $vector = new Vector([0.1, 0.2]);
+        $container->set('mock.responses', static fn (Model $model, mixed $input, array $options) => 'embed' === $model->getName() ? new VectorResult([$vector]) : 'temperature '.$options['temperature']);
+        $dispatcher = $container->get('event_dispatcher');
+        $this->assertInstanceOf(EventDispatcher::class, $dispatcher);
+        $models = [];
+        $dispatcher->addListener(InvocationEvent::class, static function (InvocationEvent $event) use (&$models) {
+            $models[] = $event->getModel()->getName();
+        });
+
+        $agent = $container->get('ai.agent.test');
+        $this->assertInstanceOf(AgentInterface::class, $agent);
+        $this->assertSame('temperature 0.1', $agent->call('Hello')->asText());
+        $vectorizer = $container->get('ai.vectorizer.test');
+        $this->assertInstanceOf(VectorizerInterface::class, $vectorizer);
+        $this->assertSame($vector, $vectorizer->vectorize('Hello'));
+        $this->assertSame(['chat', 'embed'], $models);
+
+        if ($debug) {
+            $platform = $container->get($platformId);
+            $this->assertInstanceOf(TraceablePlatform::class, $platform);
+            $this->assertCount(2, $platform->getCalls());
+
+            $collector = $container->get('ai.data_collector');
+            $this->assertInstanceOf(DataCollector::class, $collector);
+            $collector->lateCollect();
+            $this->assertSame([$platformId], $collector->getDependencies()['agents']['ai.agent.test']['platforms']);
+        }
+    }
+
+    public function testUnknownPlatformFromEnvIsRejected()
+    {
+        $container = $this->loadContainer(['ai' => [
+            'agent' => ['test' => ['platform' => '%env(TEST_AI_PLATFORM)%', 'model' => 'chat']],
+        ]]);
+        $container->setParameter('env(TEST_AI_PLATFORM)', 'event_dispatcher');
+        $container->getDefinition('ai.agent.test')->setPublic(true);
+        $container->compile(true);
+
+        $this->expectException(\Psr\Container\NotFoundExceptionInterface::class);
+        $container->get('ai.agent.test');
     }
 
     /**
@@ -633,6 +708,7 @@ class BridgeConfigCompilationTest extends TestCase
         yield 'lmstudio' => ['lmstudio', ['host_url' => 'http://localhost:1234'], 'ai.platform.lmstudio'];
         yield 'minimax' => ['minimax', ['api_key' => 'k'], 'ai.platform.minimax'];
         yield 'mistral' => ['mistral', ['api_key' => 'k'], 'ai.platform.mistral'];
+        yield 'mock' => ['mock', ['responses' => 'mock.responses'], 'ai.platform.mock'];
         yield 'ollama' => ['ollama', [], 'ai.platform.ollama'];
         yield 'openai' => ['openai', ['api_key' => 'k'], 'ai.platform.openai'];
         yield 'openresponses' => ['openresponses', ['inst' => ['base_url' => 'http://localhost:8080']], 'ai.platform.openresponses.inst'];
@@ -765,6 +841,8 @@ class BridgeConfigCompilationTest extends TestCase
         $container->setParameter('kernel.debug', true);
         $container->setParameter('kernel.environment', 'dev');
         $container->setParameter('kernel.build_dir', sys_get_temp_dir());
+
+        $container->register('mock.responses', \Closure::class)->setSynthetic(true);
 
         // Common mock services
         $container->setDefinition(ClockInterface::class, new Definition(MonotonicClock::class));

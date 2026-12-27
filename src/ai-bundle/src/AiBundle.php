@@ -124,6 +124,7 @@ use Symfony\AI\Platform\Message\Template;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\CachedModelCatalog;
 use Symfony\AI\Platform\ModelCatalog\CompositeModelCatalog;
+use Symfony\AI\Platform\ModelCatalog\FallbackModelCatalog;
 use Symfony\AI\Platform\ModelCatalog\InMemoryModelCatalog;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\ModelClientInterface;
@@ -132,6 +133,7 @@ use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\ProviderInterface;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\StructuredOutput\Validator\ViolationFormatterInterface;
+use Symfony\AI\Platform\Test\MockPlatformFactory;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\AI\Store\Bridge\AzureSearch\SearchStore as AzureSearchStore;
 use Symfony\AI\Store\Bridge\AzureSearch\StoreFactory as AzureSearchStoreFactory;
@@ -1236,6 +1238,22 @@ final class AiBundle extends AbstractBundle
             return;
         }
 
+        if ('mock' === $type) {
+            $container->register($platformId, Platform::class)
+                ->setFactory(MockPlatformFactory::class.'::createPlatform')
+                ->setLazy(true)
+                ->addTag('proxy', ['interface' => PlatformInterface::class])
+                ->setArguments([
+                    new Reference($platform['responses']),
+                    $this->createModelCatalog($platformId, $platform['model_catalog'], new Definition(FallbackModelCatalog::class)),
+                    null,
+                    new Reference('event_dispatcher'),
+                ])
+                ->addTag('ai.platform', ['name' => $platformName]);
+
+            return;
+        }
+
         if ('ollama' === $type) {
             if (!ContainerBuilder::willBeAvailable('symfony/ai-ollama-platform', OllamaFactory::class, ['symfony/ai-bundle'])) {
                 throw new RuntimeException('Ollama platform configuration requires "symfony/ai-ollama-platform" package. Try running "composer require symfony/ai-ollama-platform".');
@@ -1631,7 +1649,7 @@ final class AiBundle extends AbstractBundle
         $agentDefinition = (new Definition(Agent::class))
             ->addTag('ai.agent', ['name' => $name])
             ->setArguments([
-                ...$this->createModelArguments($config['platform'], $config['model']),
+                ...$this->createModelArguments($config['platform'], $config['model'], $container, $agentId),
                 [], // placeholder until ProcessorCompilerPass process.
                 [], // placeholder until ProcessorCompilerPass process.
                 $name,
@@ -3074,10 +3092,20 @@ final class AiBundle extends AbstractBundle
      *
      * @return array{Reference|Definition, string}
      */
-    private function createModelArguments(string $platform, string|array $model): array
+    private function createModelArguments(string $platform, string|array $model, ContainerBuilder $container, ?string $agentId = null): array
     {
+        $service = str_starts_with($container->resolveEnvPlaceholders($platform), '%env(')
+            ? (new Definition(PlatformInterface::class, [$platform]))->setFactory([new Reference('ai.platform_locator'), 'get'])
+            : new Reference($platform);
+
+        if ($service instanceof Definition && null !== $agentId && $container->getParameter('kernel.debug')) {
+            // Share the runtime selection with the profiler, before wrapping it with the model options.
+            $container->setDefinition('.'.$agentId.'.platform', $service)->addTag('ai.agent_platform', ['agent' => $agentId]);
+            $service = new Reference('.'.$agentId.'.platform');
+        }
+
         if (\is_string($model)) {
-            return [new Reference($platform), $model];
+            return [$service, $model];
         }
 
         $options = $model['options'];
@@ -3088,7 +3116,7 @@ final class AiBundle extends AbstractBundle
         });
 
         return [
-            new Definition(ModelOptionsPlatform::class, [new Reference($platform), $model['name'], $options]),
+            new Definition(ModelOptionsPlatform::class, [$service, $model['name'], $options]),
             $model['name'],
         ];
     }
@@ -3102,7 +3130,7 @@ final class AiBundle extends AbstractBundle
         $definition
             ->setLazy(true)
             ->setArguments([
-                ...$this->createModelArguments($config['platform'], $config['model']),
+                ...$this->createModelArguments($config['platform'], $config['model'], $container),
                 new Reference('logger', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
             ])
             ->addTag('proxy', ['interface' => VectorizerInterface::class])
