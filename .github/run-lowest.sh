@@ -6,6 +6,8 @@
 # so a merged --prefer-lowest would pick the highest of every package's floor and never exercise
 # the lowest bound a single package declares. Each package therefore gets its own install.
 #
+# --prefer-stable keeps betas and dev branches out, which "minimum-stability: dev" would otherwise allow as the lowest.
+#
 # Installs run sequentially. Parallel composer processes race while creating entries in the shared
 # download cache, and sharing that cache is what keeps the lowest resolution fast, so the reliable
 # combination is one install at a time against a warm cache.
@@ -47,7 +49,7 @@ while read -r package; do
     fi
 
     echo "::group::$package"
-    if ! (cd "$dir" && composer update --prefer-lowest --no-interaction --no-progress --ansi && vendor/bin/phpunit --exclude-group integration); then
+    if ! (cd "$dir" && composer update --prefer-lowest --prefer-stable --no-interaction --no-progress --ansi && vendor/bin/phpunit --exclude-group integration); then
         failed+=("$package")
     fi
     echo "::endgroup::"
