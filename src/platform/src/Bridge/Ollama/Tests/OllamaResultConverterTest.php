@@ -32,6 +32,7 @@ use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallStart;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\TokenUsage\TokenUsageInterface;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -95,7 +96,7 @@ final class OllamaResultConverterTest extends TestCase
         $this->assertInstanceOf(ToolCallResult::class, $result);
         $toolCalls = $result->getContent();
         $this->assertCount(1, $toolCalls);
-        $this->assertSame('0', $toolCalls[0]->getId()); // ID is the array index as a string
+        $this->assertSame('0', $toolCalls[0]->getId()); // falls back to the position without an id
         $this->assertSame('test_function', $toolCalls[0]->getName());
         $this->assertSame(['arg1' => 'value1'], $toolCalls[0]->getArguments());
     }
@@ -300,6 +301,39 @@ final class OllamaResultConverterTest extends TestCase
         $this->assertSame(4, $chunks[2]->getCompletionTokens());
         $this->assertInstanceOf(MetadataDelta::class, $chunks[3]);
         $this->assertTrue($chunks[3]->getValue()->is(FinishReasonCase::STOP));
+    }
+
+    public function testConvertKeepsTheIdsOfToolCalls()
+    {
+        $result = (new OllamaResultConverter())->convert(new InMemoryRawResult([
+            'message' => ['role' => 'assistant', 'content' => '', 'tool_calls' => [
+                ['id' => 'call_efgwrd83', 'function' => ['index' => 0, 'name' => 'clock', 'arguments' => []]],
+                ['id' => 'call_z0y55qn7', 'function' => ['index' => 1, 'name' => 'weather', 'arguments' => ['city' => 'Berlin']]],
+            ]],
+            'done' => true,
+        ]));
+
+        $this->assertInstanceOf(ToolCallResult::class, $result);
+        $this->assertSame(['call_efgwrd83', 'call_z0y55qn7'], array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $result->getContent()));
+    }
+
+    public function testConvertStreamingKeepsTheIdsOfToolCalls()
+    {
+        $rawResult = new InMemoryRawResult([], (static function (): iterable {
+            yield ['message' => ['role' => 'assistant', 'content' => '', 'tool_calls' => [['id' => 'call_4lra3e00', 'function' => ['index' => 0, 'name' => 'clock', 'arguments' => []]]]], 'done' => false];
+            yield ['message' => ['role' => 'assistant', 'content' => '', 'tool_calls' => [['id' => 'call_zyn4b1sa', 'function' => ['index' => 1, 'name' => 'weather', 'arguments' => ['city' => 'Berlin']]]]], 'done' => false];
+            yield ['message' => ['role' => 'assistant', 'content' => ''], 'done' => true];
+        })());
+
+        $result = (new OllamaResultConverter())->convert($rawResult, ['stream' => true]);
+        $chunks = iterator_to_array($result->getContent(), false);
+
+        $this->assertInstanceOf(ToolCallStart::class, $chunks[0]);
+        $this->assertSame('call_4lra3e00', $chunks[0]->getId());
+        $this->assertInstanceOf(ToolCallStart::class, $chunks[1]);
+        $this->assertSame('call_zyn4b1sa', $chunks[1]->getId());
+        $this->assertInstanceOf(ToolCallComplete::class, $chunks[2]);
+        $this->assertSame(['call_4lra3e00', 'call_zyn4b1sa'], array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $chunks[2]->getToolCalls()));
     }
 
     public function testConvertStreamingToolCallsArrivingInSeparateChunksKeepDistinctIds()

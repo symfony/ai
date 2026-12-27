@@ -97,8 +97,8 @@ final class OllamaResultConverter implements ResultConverterInterface
 
         $toolCalls = [];
 
-        foreach ($data['message']['tool_calls'] ?? [] as $id => $toolCall) {
-            $toolCalls[] = new ToolCall($id, $toolCall['function']['name'], $toolCall['function']['arguments']);
+        foreach ($data['message']['tool_calls'] ?? [] as $position => $toolCall) {
+            $toolCalls[] = new ToolCall($toolCall['id'] ?? (string) $position, $toolCall['function']['name'], $toolCall['function']['arguments']);
         }
 
         if ([] !== $toolCalls) {
@@ -160,9 +160,8 @@ final class OllamaResultConverter implements ResultConverterInterface
             // here keeps their position relative to the surrounding thinking and content
             if ($this->streamIsToolCall($data)) {
                 foreach ($data['message']['tool_calls'] as $toolCall) {
-                    // Ollama does not identify its tool calls, and the ids are never sent back to it,
-                    // so the position in the stream serves as a stream-wide unique handle
-                    $id = (string) \count($toolCalls);
+                    // Older Ollama versions send no ids, the position is unique within the stream
+                    $id = $toolCall['id'] ?? (string) \count($toolCalls);
                     $toolCalls[] = new ToolCall($id, $toolCall['function']['name'], $toolCall['function']['arguments']);
 
                     yield new ToolCallStart($id, $toolCall['function']['name']);

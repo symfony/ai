@@ -97,6 +97,7 @@ Ollama Documentation
  * [Context length](https://docs.ollama.com/context-length)
  * [Modelfile / capabilities](https://github.com/ollama/ollama/blob/main/docs/modelfile.mdx)
  * [Vision (image input)](https://docs.ollama.com/capabilities/vision)
+ * [Tool calling](https://docs.ollama.com/capabilities/tool-calling)
  * [Decision models](https://docs.ollama.com/capabilities/decision)
  * [Speech models](https://docs.ollama.com/capabilities/speech)
  * [OpenAI compatibility (`/v1/audio/speech`)](https://docs.ollama.com/api/openai-compatibility#%2Fv1%2Faudio%2Fspeech)

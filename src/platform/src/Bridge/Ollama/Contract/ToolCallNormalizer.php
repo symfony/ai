@@ -25,6 +25,7 @@ final class ToolCallNormalizer extends ModelContractNormalizer
      * @param ToolCall $data
      *
      * @return array{
+     *     id: string,
      *     type: 'function',
      *     function: array{
      *         name: string,
@@ -35,6 +36,7 @@ final class ToolCallNormalizer extends ModelContractNormalizer
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
         return [
+            'id' => $data->getId(),
             'type' => 'function',
             'function' => [
                 'name' => $data->getName(),

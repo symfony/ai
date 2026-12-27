@@ -1,11 +1,77 @@
-The ollama.com homepage contains information about Ollama, a platform that allows users to use open models with their coding agents while keeping their data private. The website highlights the benefits of using Ollama, including:
+The content of the ollama.com homepage is as follows:
 
-* Reliably fast performance with dedicated capacity
-* Frontier capability with access to the latest open models at a fraction of the cost
-* Private and secure data storage with cloud models hosted in US, Europe, and Singapore
-* Predictable pricing with no hidden limits or confusing fees
+"Ollama • Ready for work
 
-Ollama also mentions that users can launch popular tools like Claude Code, Codex, and more with one command, and that their data is never trained on by any provider. The website provides a range of pricing options, including a free plan for local models.
+# Ready for work.
 
-Overall, the ollama.com homepage presents Ollama as a reliable and secure platform for developers to use open models while keeping their data private and controlling costs.
+The most private way to build with open models. Run locally or in the cloud.
+
+Developers use Ollama every month
+
+10M+
+
+GitHub integrations
+
+100K+
+
+of Fortune 500 deployed Ollama
+
+85%
+
+## Meet Ollama.
+
+Bring open models into your daily work
+
+### Hand off the daily tasks to an assistant.
+
+- Triage your inbox
+- Plan your day
+- Get a daily digest
+
+### Write, review and ship code at a fraction of the cost.
+
+- Write code with open-model agents
+- Review every pull request
+- Triage bugs and run CI agents
+- Find and patch vulnerabilities
+
+### Scan, triage, and fix vulnerabilities. With models that don’t refuse the work.
+
+- Review code for vulnerabilities
+- Run authorized pen tests
+- Triage alerts and phishing
+- Check dependencies
+
+### Work with sensitive files without them leaving your control.
+
+- Summarize long reports and PDFs
+- Review contracts and financial records
+- Read scanned documents and images
+
+### Automate the busywork that keeps a business running.
+
+- Ask your CRM
+- Turn emails into quotes
+- Process invoices
+
+Pay as you go
+
+Pay per token for every cloud model.
+
+For running multiple agents simultaneously.
+
+One account for your team with shared billing, usage and spend tracked by user and API key.
+
+- Everything in Pro, plus:
+- Unlimited users
+- $1,000 of usage credits per month, shared across the team
+- Centralized billing and administration
+- Priority support
+- Shared projects, skills, and instructions (coming soon)
+
+Enterprise
+
+Control who uses which models and what they spend with SSO and reserved capacity.
+
+Copyright 2026 Ollama"
 
