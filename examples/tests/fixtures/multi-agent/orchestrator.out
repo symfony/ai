@@ -1,32 +1,25 @@
 === Technical Question ===
 Question: I get this error in my php code: "Call to undefined method App\Controller\UserController::getName()" - this is my line of code: $user->getName() where $user is an instance of User entity.
 
-Answer: That error means PHP is calling `getName()` on an **`App\Controller\UserController` object**, not on your `User` entity. The variable’s runtime value is different from what you expect.
+Answer: The error message you're encountering, "Call to undefined method App\Controller\UserController::getName()", indicates that the PHP interpreter is looking for a `getName()` method in the `UserController` class but cannot find it. This is likely due to one of the following reasons:
 
-Check it immediately before the call:
-
-```php
-dump(get_debug_type($user));
-$user->getName();
-```
-
-It should repo...
+1. **Wrong Instanc...
 
 === General Question ===
 Question: Can you give me a lasagne recipe?
 
-Answer: ## Classic Meat Lasagne
+Answer: ## Classic Lasagne
 
 **Serves:** 6–8  
-**Prep:** 25 minutes  
-**Cook:** 50 minutes, plus 15 minutes to rest
+**Prep:** 30 minutes · **Bake:** 45 minutes
 
 ### Ingredients
 
 **Meat sauce**
-- 1 tbsp olive oil
+- 1 tablespoon olive oil
 - 1 onion, finely chopped
 - 2 garlic cloves, minced
 - 500 g (1 lb) ground beef
-- 2 tbsp tomato paste
-- 800 g (28 oz) canned crushed to...
+- 700 g (about 24 oz) passata or tomato sauce
+- 2 tablespoons tomato paste
+- 1...
