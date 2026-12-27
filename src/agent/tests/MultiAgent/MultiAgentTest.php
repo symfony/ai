@@ -126,6 +126,35 @@ class MultiAgentTest extends TestCase
         $this->assertSame($expectedResult, $result);
     }
 
+    public function testCallRoutesTheLatestUserMessageOfAConversation()
+    {
+        $latest = Message::ofUser('Can I get a refund?');
+        $messages = new MessageBag(Message::ofUser('My app is broken'), Message::ofAssistant('Check the logs.'), $latest);
+
+        $orchestratorResult = $this->createStub(ResultInterface::class);
+        $orchestratorResult->method('getContent')->willReturn(new Decision('billing', 'About a refund'));
+        $orchestrator = $this->createMock(AgentInterface::class);
+        $orchestrator->expects($this->once())
+            ->method('call')
+            ->with($this->callback(static function (MessageBag $input): bool {
+                $prompt = $input->getUserMessage()?->asText() ?? '';
+
+                return str_contains($prompt, 'User question: "Can I get a refund?"') && !str_contains($prompt, 'My app is broken');
+            }))
+            ->willReturn($this->execution($orchestratorResult));
+
+        $billing = $this->createMock(AgentInterface::class);
+        $billing->method('getName')->willReturn('billing');
+        $billing->expects($this->once())
+            ->method('call')
+            ->with($this->callback(static fn (MessageBag $input): bool => [$latest] === $input->getMessages()))
+            ->willReturn($this->execution(new TextResult('Sure.')));
+
+        $multiAgent = new MultiAgent($orchestrator, [new Handoff($billing, ['refund'])], new MockAgent([], 'fallback'));
+
+        $this->assertSame('Sure.', $multiAgent->call($messages)->getResult()->getContent());
+    }
+
     public function testSuspendedToolCallsOfTheSelectedAgentFailClearly()
     {
         $orchestratorResult = $this->createStub(ResultInterface::class);

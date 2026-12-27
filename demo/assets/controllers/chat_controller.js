@@ -48,7 +48,15 @@ export default class extends Controller {
         this.onStreamRender = (event) => {
             const render = event.detail.render;
             event.detail.render = async (stream) => {
+                const steps = document.getElementById(stream.target)?.querySelector(':scope > .research > .research-steps');
+                const height = steps?.offsetHeight ?? 0;
+                const id = stream.templateElement.content.firstElementChild?.id;
+
                 await render(stream);
+
+                if ('replace' === stream.action && 0 < height && id) {
+                    this.collapse(document.getElementById(id)?.querySelector('.research-log'), height);
+                }
                 this.scrollToBottom();
             };
         };
@@ -57,6 +65,26 @@ export default class extends Controller {
 
     disconnect() {
         document.removeEventListener('turbo:before-stream-render', this.onStreamRender);
+    }
+
+    /**
+     * Slides the log of a finished answer shut, starting at the height its steps had while they were streamed.
+     */
+    collapse(log, height) {
+        if (!log || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+
+        const collapsed = log.offsetHeight;
+        log.open = true;
+        log.style.overflow = 'clip';
+
+        const timing = { duration: 350, easing: 'cubic-bezier(.4, 0, .2, 1)' };
+        log.querySelector('.research-steps').animate({ opacity: [1, 0] }, timing);
+        log.animate({ height: [`${height}px`, `${collapsed}px`] }, timing).finished.catch(() => {}).then(() => {
+            log.open = false;
+            log.style.overflow = '';
+        });
     }
 
     scrollToBottom() {

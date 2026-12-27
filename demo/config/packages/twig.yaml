@@ -37,13 +37,14 @@ twig:
                     image_edit: 'Image Editing'
             agents:
                 label: 'Multi-Agent & MCP'
-                description: 'Agents using the tools of others: remote MCP servers, or the other demos as subagents.'
+                description: 'Agents using the tools of others: remote MCP servers, the other demos as subagents, or a handoff to a specialist.'
                 colors: ['#42DEEE', '#7069B0']
                 veil: 0.5
-                tags: ['MCP', 'Subagents', 'SpeechToText', 'TextToSpeech']
+                tags: ['MCP', 'Subagents', 'Handoff', 'SpeechToText', 'TextToSpeech']
                 modes:
                     mcp: 'MCP'
                     speech: 'Speech'
+                    handoff: 'Handoff'
 
 when@test:
     twig:

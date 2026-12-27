@@ -95,6 +95,12 @@ final class StreamTargetsTest extends TestCase
             ['finished', ['message' => $message, 'question' => $question, 'waiting' => []]],
         ]];
 
+        yield 'Handoff' => ['handoff/_reply.html.twig', 'answering', [
+            ['handed_off', ['handoff' => ['specialist' => 'billing', 'reasoning' => 'About a refund']]],
+            ['answer_updated', ['answer' => 'Do']],
+            ['finished', ['message' => $message, 'question' => $question, 'waiting' => []]],
+        ]];
+
         yield 'Speech' => ['speech/_reply.html.twig', 'answering', [
             ['transcribed', ['transcript' => 'Hello']],
             ['status_updated', ['status' => 'Answering']],

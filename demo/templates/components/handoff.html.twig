@@ -1,0 +1,33 @@
+{% import '_message.html.twig' as msg %}
+{% import 'handoff/_reply.html.twig' as desk %}
+
+<section class="chat" {{ attributes.defaults(stimulus_controller('chat', { streamed: '.handoff-message' })) }}>
+    {{ include('_chat_header.html.twig', { group: 'agents', mode: 'handoff', icon: 'handoff', name: 'Agent Handoff', description: 'A support desk that hands you over to the right specialist', model: 'gpt-6-luna' }) }}
+    <div id="chat-body" class="chat-body">
+        {# Kept across re-renders, so the connection to the Mercure hub stays open #}
+        <div id="handoff-stream" data-live-ignore>{{ turbo_stream_from(this.topic) }}</div>
+        {% for message in this.messages %}
+            {% if message.role.value == 'assistant' %}
+                {{ desk.answer(message) }}
+            {% else %}
+                {{ msg.user(message.content) }}
+            {% endif %}
+        {% else %}
+            {{ msg.welcome('Elephant Hosting Support', 'I run the front desk of a made-up hosting company and hand every question over to a specialist: Technical Support for errors and deployments, Billing for plans, invoices and refunds, or General Help for everything else.') }}
+        {% endfor %}
+        {% if this.replying %}
+            {{ desk.answering(this.conversationId) }}
+        {% endif %}
+        <div id="loading-message" class="d-none">
+            {{ msg.user([{text:''}]) }}
+        </div>
+    </div>
+    <div class="chat-composer" data-controller="chat-prompt">
+        {{ include('_chat_prompts.html.twig', { prompts: ['My app shows a 502 error since the last deployment', 'Can I get a refund for last month?', 'Any tips for a weekend in Berlin?'] }) }}
+        <form class="chat-form" {{ live_action('submit:prevent') }}>
+            <input autofocus id="chat-message" data-model="norender|message" type="text" class="chat-input" placeholder="Ask the support desk ..." autocomplete="off">
+            <span class="chat-hint">↵ send</span>
+            <button class="chat-send" aria-label="Send">{{ ux_icon('send') }}</button>
+        </form>
+    </div>
+</section>

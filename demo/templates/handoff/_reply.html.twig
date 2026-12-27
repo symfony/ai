@@ -1,0 +1,60 @@
+{# Turbo Streams the worker publishes via Mercure while it answers, see App\Agents\Handoff\Responder #}
+{# Their targets carry the conversation, so an answer still running after a reset does not end up in the next one #}
+
+{% block handed_off %}
+    {% import _self as desk %}
+    <turbo-stream action="append" target="handoff-steps-{{ conversation }}"><template>{{ desk.step(handoff) }}</template></turbo-stream>
+{% endblock %}
+
+{% block answer_updated %}
+    <turbo-stream action="replace" target="handoff-answer-{{ conversation }}"><template>
+        <div id="handoff-answer-{{ conversation }}" class="bot-message">{{ answer|markdown_to_html }}</div>
+    </template></turbo-stream>
+{% endblock %}
+
+{% block finished %}
+    {% import _self as desk %}
+    <turbo-stream action="replace" target="reply-{{ conversation }}"><template>{{ desk.answer(message) }}</template></turbo-stream>
+{% endblock %}
+
+{% macro answering(conversation) %}
+    {% import '_message.html.twig' as msg %}
+    <div id="reply-{{ conversation }}" class="message message-bot" data-pending>
+        <span class="bot avatar">{{ ux_icon('bot') }}</span>
+        <div class="research">
+            <ol id="handoff-steps-{{ conversation }}" class="research-steps"></ol>
+            <div id="handoff-answer-{{ conversation }}" class="bot-message loading">
+                <span class="typing" aria-hidden="true"><span></span><span></span><span></span></span>
+                <i>Asking the support desk ...</i>
+            </div>
+        </div>
+        {{ msg.waiting(conversation) }}
+    </div>
+{% endmacro %}
+
+{% macro answer(message) %}
+    {% import _self as desk %}
+    {% set handoff = message.metadata.get('handoff') %}
+    {# The id matches the answer Turbo inserted, which the next live render would otherwise keep as a duplicate #}
+    <div id="message-{{ message.id }}" class="message message-bot handoff-message">
+        <span class="bot avatar">{{ ux_icon('bot') }}</span>
+        <div class="research">
+            {% if handoff %}
+                <details class="research-log">
+                    <summary>Handed off to {{ desk.specialist(handoff) }}</summary>
+                    <ol class="research-steps">{{ desk.step(handoff) }}</ol>
+                </details>
+            {% endif %}
+            <div class="bot-message">{{ message.asText|markdown_to_html }}</div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro step(handoff) %}
+    {% import _self as desk %}
+    <li class="research-step research-step-commentary"><span>Handing off to {{ desk.specialist(handoff) }}: {{ handoff.reasoning }}</span></li>
+{% endmacro %}
+
+{% macro specialist(handoff) -%}
+    {{ enum('App\\Agents\\Handoff\\Specialist').from(handoff.specialist).label }}
+{%- endmacro %}
