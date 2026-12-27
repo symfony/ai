@@ -121,10 +121,12 @@ final class CombinedStore implements StoreInterface
 
         $vectorResults = iterator_to_array(
             $this->vectorStore->query(new VectorQuery($query->getVector()), $subOptions),
+            false,
         );
 
         $textResults = iterator_to_array(
             $this->textStore->query(new TextQuery($query->getText()), $subOptions),
+            false,
         );
 
         $results = $this->reciprocalRankFusion($vectorResults, $textResults);
