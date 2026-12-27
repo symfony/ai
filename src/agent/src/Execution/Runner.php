@@ -79,10 +79,11 @@ final class Runner
      * @param (\Closure(list<ToolCall>): void)|null         $onStart     receives the approved tool calls once started, before they get executed
      * @param PendingInjections|null                        $injections  messages injected while running, handed to the model with its next request
      * @param (\Closure(MessageBag, MessageBag): void)|null $onBranch    receives the messages and the branch continuing them
+     * @param (\Closure(list<ToolCall>): void)|null         $onDelegate  receives the resumed tool calls whose subagent waits for a decision
      *
      * @return \Generator<int, UpdateInterface, mixed, void>
      */
-    public function run(string|Model $model, MessageBag $messages, array $options, ?Cancellation $cancellation = null, ?\Closure $onToolRound = null, ?\Closure $onStart = null, ?PendingInjections $injections = null, ?\Closure $onBranch = null): \Generator
+    public function run(string|Model $model, MessageBag $messages, array $options, ?Cancellation $cancellation = null, ?\Closure $onToolRound = null, ?\Closure $onStart = null, ?PendingInjections $injections = null, ?\Closure $onBranch = null, ?\Closure $onDelegate = null): \Generator
     {
         [$options, $allowedTools] = $this->exposeTools($options);
 
@@ -95,7 +96,7 @@ final class Runner
         $assistantMessage = null;
 
         // a listener can answer the resumed round, like any other round, instead of invoking the model again
-        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($messages, $allowedTools, $sources, $onToolRound, $onStart);
+        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($messages, $allowedTools, $sources, $onToolRound, $onStart, $onDelegate);
         $answered = null !== $result;
         if ([] !== $suspendedToolCalls) {
             $result = yield from $this->suspend($suspendedToolCalls);
@@ -174,13 +175,13 @@ final class Runner
             $toolCalls = $requested->getToolCalls();
 
             $messages = $messages->with($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all())->withToolCalls(...$toolCalls)->withToolRound($iterations));
-            [$messages, $sources, $toolResults] = yield from $this->toolCallRunner->run($messages, $sources, $toolCalls);
+            [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallRunner->run($messages, $sources, $toolCalls);
 
             if (null !== $onToolRound) {
                 $onToolRound($messages);
             }
 
-            $suspendedToolCalls = array_values(array_filter($toolCalls, static fn (ToolCall $toolCall): bool => $toolCall->isSuspended()));
+            $suspendedToolCalls = [...array_values(array_filter($toolCalls, static fn (ToolCall $toolCall): bool => $toolCall->isSuspended())), ...$delegated];
             $event = new ToolCallsExecuted($toolResults, $suspendedToolCalls);
             $this->eventDispatcher?->dispatch($event);
 
@@ -259,10 +260,11 @@ final class Runner
      * @param list<string>|null                     $allowedTools
      * @param (\Closure(MessageBag): void)|null     $onToolRound
      * @param (\Closure(list<ToolCall>): void)|null $onStart
+     * @param (\Closure(list<ToolCall>): void)|null $onDelegate
      *
      * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolCall>, ResultInterface|null}> with the tool calls that stay suspended and the result a listener set
      */
-    private function resume(MessageBag $messages, ?array $allowedTools, SourceCollection $sources, ?\Closure $onToolRound, ?\Closure $onStart): \Generator
+    private function resume(MessageBag $messages, ?array $allowedTools, SourceCollection $sources, ?\Closure $onToolRound, ?\Closure $onStart, ?\Closure $onDelegate): \Generator
     {
         $waiting = $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished);
         $decided = $messages->getToolCalls(ToolCallStatus::Ready);
@@ -292,7 +294,15 @@ final class Runner
             }
         }
 
-        [$messages, $sources, $toolResults] = yield from $this->toolCallRunner->run($messages, $sources, $decided);
+        [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallRunner->run($messages, $sources, $decided);
+
+        if ([] !== $delegated) {
+            $waiting = [...$waiting, ...$delegated];
+
+            if (null !== $onDelegate) {
+                $onDelegate($delegated);
+            }
+        }
 
         if (null !== $onToolRound) {
             $onToolRound($messages);

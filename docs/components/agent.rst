@@ -1420,6 +1420,43 @@ undecided calls with a text that tells their state, since the platforms reject u
 The rounds of the suspended execution count towards ``maxToolCalls``. The agent stores the number of each round on its
 assistant message, see ``AssistantMessage::getToolRound()``, and a resumed round continues counting from there.
 
+.. _agent-suspended-subagents:
+
+Deciding on Tool Calls of a Subagent
+....................................
+
+You don't need to approve the call of a `Subagent`_ to protect the tools it uses. Suspend the calls of these tools
+in the subagent instead, for example with a ``SuspendToolCallsListener`` for its name. When the subagent suspends a
+call, the agent suspends its call of the subagent as well.
+
+Decide on these calls with ``withDecidedToolCalls()``. It also finds the suspended calls of subagents that a subagent
+uses itself::
+
+    use Symfony\AI\Platform\Result\ToolCall;
+
+    $conversation = $conversation->withDecidedToolCalls(
+        // $parent is the call of the subagent, or null for a call of the agent itself
+        fn (ToolCall $toolCall, ?ToolCall $parent): ToolCall => 'delete_file' === $toolCall->getName()
+            ? $toolCall->reject('Files must not be deleted.')
+            : $toolCall->approve()
+    );
+
+    $execution = $agent->call($conversation);
+
+Return a call unchanged to decide on it later. The callback also gets interrupted calls. ``isStarted()`` returns
+``true`` for them, and you can only answer them with ``reject()`` or ``fulfill()``, see
+`Handling Interrupted Tool Calls`_.
+
+The call of the subagent is approved as soon as every call in its conversation is decided. The subagent then continues
+its conversation and answers the agent. ``getDelegation()`` of the call returns the conversation of the subagent.
+
+Calling ``approve()`` on a call that waits for a subagent throws a
+:class:`Symfony\\AI\\Platform\\Exception\\LogicException`. With ``reject()`` or ``fulfill()`` you answer the call yourself,
+and the subagent doesn't continue.
+
+While the call waits for the subagent, the agent dispatches neither ``ToolCallSucceeded`` nor ``ToolCallFailed`` for it.
+When the subagent continues, the agent dispatches the events of the call again, starting with ``ToolCallRequested``.
+
 Handling Interrupted Tool Calls
 ...............................
 
@@ -1454,8 +1491,6 @@ Tool Calls That Can't Be Suspended
 
 * Some providers send calls without an id, for example Gemini before 3.0. You couldn't approve such a call by its id,
   so it can't be suspended. ``SuspendToolCallsListener`` rejects it.
-* An agent that runs as a :class:`Symfony\\AI\\Agent\\Toolbox\\Tool\\Subagent` can't wait for a decision. A suspended
-  call makes the tool call of the subagent fail.
 * A :class:`Symfony\\AI\\Agent\\MultiAgent\\MultiAgent` routes every call again. It throws a
   :class:`Symfony\\AI\\Agent\\Exception\\LogicException` when an agent suspends a call. Call that agent directly
   instead.

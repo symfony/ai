@@ -13,6 +13,8 @@ namespace Symfony\AI\Platform\Tests\Result;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Exception\LogicException;
+use Symfony\AI\Platform\Message\AssistantMessage;
+use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
 
@@ -197,5 +199,71 @@ final class ToolCallTest extends TestCase
         $this->expectExceptionMessage('The call of tool "name" has no id, so it cannot be suspended.');
 
         (new ToolCall('', 'name'))->suspend();
+    }
+
+    public function testDelegatedToolCallIsApprovedOnceTheSubagentHasEveryDecision()
+    {
+        $first = (new ToolCall('id1', 'delete'))->suspend();
+        $second = (new ToolCall('id2', 'delete'))->suspend();
+        $delegation = new MessageBag(new AssistantMessage($first, $second));
+
+        $toolCall = (new ToolCall('id', 'janitor'))->delegate($delegation, 'Waits for a decision.');
+
+        $this->assertTrue($toolCall->isSuspended());
+        $this->assertSame($delegation, $toolCall->getDelegation());
+        $this->assertSame('Waits for a decision.', $toolCall->getReason());
+
+        $delegation = $delegation->withToolCall($first->approve());
+        $toolCall = $toolCall->withDelegation($delegation);
+        $this->assertTrue($toolCall->isSuspended());
+
+        $delegation = $delegation->withToolCall($second->reject());
+        $toolCall = $toolCall->withDelegation($delegation);
+        $this->assertTrue($toolCall->isApproved());
+        $this->assertNull($toolCall->getReason());
+
+        $started = $toolCall->start();
+        $this->assertSame($delegation, $started->getDelegation());
+
+        $again = $started->delegate($delegation);
+        $this->assertTrue($again->isSuspended());
+        $this->assertFalse($again->isStarted());
+    }
+
+    public function testDelegatedToolCallCannotBeApprovedAsAWhole()
+    {
+        $toolCall = (new ToolCall('id', 'janitor'))->delegate(new MessageBag());
+
+        $this->assertNull($toolCall->reject()->getDelegation());
+        $this->assertNull($toolCall->fulfill('Done.')->getDelegation());
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The tool call "janitor" with id "id" waits for a subagent, decide on the tool calls of its conversation with MessageBag::withDecidedToolCalls() instead.');
+
+        $toolCall->approve();
+    }
+
+    public function testSuspendedToolCallCannotBeDelegated()
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Only a requested or started tool call can be delegated, the tool call "name" with id "id" is "suspended".');
+
+        (new ToolCall('id', 'name'))->suspend()->delegate(new MessageBag());
+    }
+
+    public function testToolCallWithoutIdCannotBeDelegated()
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The call of tool "name" has no id, so it cannot be suspended.');
+
+        (new ToolCall('', 'name'))->delegate(new MessageBag());
+    }
+
+    public function testDelegationOfAToolCallWithoutSubagentCannotBeReplaced()
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('The tool call "name" with id "id" does not wait for a subagent.');
+
+        (new ToolCall('id', 'name'))->suspend()->withDelegation(new MessageBag());
     }
 }

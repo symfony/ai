@@ -449,6 +449,7 @@ Symfony\AI\Platform\Message\MessageBag::replace(): public function replace(Symfo
 Symfony\AI\Platform\Message\MessageBag::with(): public function with(Symfony\AI\Platform\Message\MessageInterface $message): self
 Symfony\AI\Platform\Message\MessageBag::withAnsweredToolCalls(): public function withAnsweredToolCalls(): self
 Symfony\AI\Platform\Message\MessageBag::withContinuation(): public function withContinuation(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): self
+Symfony\AI\Platform\Message\MessageBag::withDecidedToolCalls(): public function withDecidedToolCalls(callable $decide): self
 Symfony\AI\Platform\Message\MessageBag::withId(): public function withId(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): static
 Symfony\AI\Platform\Message\MessageBag::withoutSystemMessage(): public function withoutSystemMessage(): self
 Symfony\AI\Platform\Message\MessageBag::withoutToolMessages(): public function withoutToolMessages(): self
@@ -882,11 +883,13 @@ Symfony\AI\Platform\Result\ThinkingResult::__construct(): public function __cons
 Symfony\AI\Platform\Result\ThinkingResult::getContent(): public function getContent(): null|string
 Symfony\AI\Platform\Result\ThinkingResult::getSignature(): public function getSignature(): null|string
 Symfony\AI\Platform\Result\ToolCall: final class implements Symfony\AI\Platform\Message\Content\ContentInterface
-Symfony\AI\Platform\Result\ToolCall::__construct(): public function __construct(string $id, string $name, array $arguments = [], null|string $signature = null, Symfony\AI\Platform\Result\ToolCallState $state = \Symfony\AI\Platform\Result\ToolCallState::Requested, null|string $reason = null, null|string $content = null, array|null $requestedArguments = null, null|string $startToken = null)
+Symfony\AI\Platform\Result\ToolCall::__construct(): public function __construct(string $id, string $name, array $arguments = [], null|string $signature = null, Symfony\AI\Platform\Result\ToolCallState $state = \Symfony\AI\Platform\Result\ToolCallState::Requested, null|string $reason = null, null|string $content = null, array|null $requestedArguments = null, null|string $startToken = null, Symfony\AI\Platform\Message\MessageBag|null $delegation = null)
 Symfony\AI\Platform\Result\ToolCall::approve(): public function approve(array|null $arguments = null): self
+Symfony\AI\Platform\Result\ToolCall::delegate(): public function delegate(Symfony\AI\Platform\Message\MessageBag $delegation, null|string $reason = null): self
 Symfony\AI\Platform\Result\ToolCall::fulfill(): public function fulfill(string $content): self
 Symfony\AI\Platform\Result\ToolCall::getArguments(): public function getArguments(): array
 Symfony\AI\Platform\Result\ToolCall::getContent(): public function getContent(): null|string
+Symfony\AI\Platform\Result\ToolCall::getDelegation(): public function getDelegation(): Symfony\AI\Platform\Message\MessageBag|null
 Symfony\AI\Platform\Result\ToolCall::getId(): public function getId(): string
 Symfony\AI\Platform\Result\ToolCall::getName(): public function getName(): string
 Symfony\AI\Platform\Result\ToolCall::getReason(): public function getReason(): null|string
@@ -902,6 +905,7 @@ Symfony\AI\Platform\Result\ToolCall::isSuspended(): public function isSuspended(
 Symfony\AI\Platform\Result\ToolCall::reject(): public function reject(null|string $reason = null): self
 Symfony\AI\Platform\Result\ToolCall::start(): public function start(): self
 Symfony\AI\Platform\Result\ToolCall::suspend(): public function suspend(null|string $reason = null): self
+Symfony\AI\Platform\Result\ToolCall::withDelegation(): public function withDelegation(Symfony\AI\Platform\Message\MessageBag $delegation): self
 Symfony\AI\Platform\Result\ToolCallResult: final class extends Symfony\AI\Platform\Result\BaseResult
 Symfony\AI\Platform\Result\ToolCallResult::__construct(): public function __construct(array $toolCalls)
 Symfony\AI\Platform\Result\ToolCallResult::getContent(): public function getContent(): array

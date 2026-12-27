@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Tests\Message;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Exception\LogicException;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Content\ImageUrl;
 use Symfony\AI\Platform\Message\Content\Text;
@@ -800,6 +801,70 @@ final class MessageBagTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         (new MessageBag())->branch(Message::ofUser('First')->getId());
+    }
+
+    public function testAnswerOfALeftBehindToolCallDoesNotRepeatTheConversationOfItsSubagent()
+    {
+        $toolCall = (new ToolCall('id1', 'janitor'))->delegate(new MessageBag(Message::ofUser('Clean up')));
+        $messages = (new MessageBag(new AssistantMessage($toolCall), Message::ofUser('Never mind')))->withAnsweredToolCalls()->getMessages();
+
+        $this->assertInstanceOf(ToolCallMessage::class, $messages[1]);
+        $this->assertSame('id1', $messages[1]->getToolCall()->getId());
+        $this->assertNull($messages[1]->getToolCall()->getDelegation());
+    }
+
+    public function testDecidesOnToolCallsOfEverySubagent()
+    {
+        $inner = new MessageBag(new AssistantMessage((new ToolCall('id1', 'delete'))->suspend()));
+        $middle = new MessageBag(new AssistantMessage((new ToolCall('id1', 'janitor'))->delegate($inner)));
+        // the ids repeat, in the subagents as well as in parallel calls
+        $messages = new MessageBag(new AssistantMessage(
+            (new ToolCall('id1', 'manager'))->delegate($middle),
+            (new ToolCall('id1', 'refund'))->suspend(),
+            new ToolCall('id2', 'clock'),
+            (new ToolCall('id3', 'mail'))->suspend()->approve()->start(),
+        ));
+
+        $asked = [];
+        $decided = $messages->withDecidedToolCalls(static function (ToolCall $toolCall, ?ToolCall $parent) use (&$asked): ToolCall {
+            $asked[] = [$toolCall->getName(), $parent?->getName()];
+
+            return $toolCall->isStarted() ? $toolCall->reject('Interrupted.') : $toolCall->approve();
+        });
+
+        $this->assertSame([['delete', 'janitor'], ['refund', null], ['mail', null]], $asked);
+        [$manager, $refund, $clock, $mail] = $decided->getToolCalls();
+        $this->assertTrue($manager->isApproved());
+        [$janitor] = $manager->getDelegation()->getToolCalls();
+        $this->assertTrue($janitor->isApproved());
+        $this->assertTrue($janitor->getDelegation()->getToolCalls()[0]->isApproved());
+        $this->assertTrue($refund->isApproved());
+        $this->assertSame(ToolCallState::Requested, $clock->getState());
+        $this->assertTrue($mail->isRejected());
+        $this->assertTrue($messages->getToolCalls()[0]->isSuspended());
+    }
+
+    public function testToolCallReturnedUnchangedStaysUndecided()
+    {
+        $delegation = new MessageBag(new AssistantMessage((new ToolCall('a', 'delete'))->suspend(), (new ToolCall('b', 'delete'))->suspend()));
+        $messages = new MessageBag(new AssistantMessage((new ToolCall('id1', 'janitor'))->delegate($delegation)));
+
+        $decided = $messages->withDecidedToolCalls(static fn (ToolCall $toolCall): ToolCall => 'a' === $toolCall->getId() ? $toolCall->approve() : $toolCall);
+
+        [$janitor] = $decided->getToolCalls();
+        $this->assertTrue($janitor->isSuspended());
+        $this->assertCount(1, $janitor->getDelegation()->getToolCalls(ToolCallStatus::AwaitingDecision));
+
+        $this->assertTrue($decided->withDecidedToolCalls(static fn (ToolCall $toolCall): ToolCall => $toolCall->reject())->getToolCalls()[0]->isApproved());
+    }
+
+    public function testAnsweredToolCallsNeedNoDecision()
+    {
+        $toolCall = (new ToolCall('id1', 'delete'))->suspend();
+        $decide = static fn (ToolCall $toolCall): ToolCall => throw new LogicException('Nothing to decide.');
+
+        $this->assertCount(2, (new MessageBag(new AssistantMessage($toolCall), Message::ofToolCall($toolCall, 'Done.')))->withDecidedToolCalls($decide));
+        $this->assertCount(1, (new MessageBag(Message::ofUser('Hi')))->withDecidedToolCalls($decide));
     }
 
     private function createCustomUserMessage(): MessageInterface

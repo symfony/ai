@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Execution;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
+use Symfony\AI\Agent\Toolbox\Tool\SuspendedDelegation;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
@@ -25,7 +26,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Handles the tool calls of a round by their state. It executes the requested and approved calls, answers the
- * rejected and fulfilled ones with their reason or content, and leaves the suspended ones unanswered.
+ * rejected and fulfilled ones with their reason or content, and leaves the suspended ones unanswered, as well as the
+ * ones whose subagent waits for a decision.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  *
@@ -44,12 +46,25 @@ final class ToolCallRunner
     /**
      * @param list<ToolCall> $toolCalls
      *
-     * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolResult>}> with the answers appended
+     * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolResult>, list<ToolCall>}> with the answers appended, and the calls that wait for their subagent
      */
     public function run(MessageBag $messages, SourceCollection $sources, array $toolCalls): \Generator
     {
         $executable = array_values(array_filter($toolCalls, static fn (ToolCall $toolCall): bool => ToolCallState::Requested === $toolCall->getState() || ToolCallState::Approved === $toolCall->getState()));
         $toolResults = yield from $this->execute($executable);
+
+        $delegated = [];
+        foreach ($toolResults as $id => $toolResult) {
+            $delegation = $toolResult->getResult();
+            if ($delegation instanceof SuspendedDelegation) {
+                $delegated[$id] = $toolResult->getToolCall()->delegate($delegation->getMessages(), $delegation->getReason());
+                unset($toolResults[$id]);
+            }
+        }
+
+        if ([] !== $delegated) {
+            $messages = $this->replaceToolCalls($messages, $delegated);
+        }
 
         // answered in the order the model requested them
         $answered = [];
@@ -87,7 +102,20 @@ final class ToolCallRunner
             yield new Progress(Progress::STAGE_TOOL_RESULT, $message, $answer);
         }
 
-        return [$messages, $sources, array_values($toolResults)];
+        return [$messages, $sources, array_values($toolResults), array_values($delegated)];
+    }
+
+    /**
+     * @param array<int, ToolCall> $replacements keyed by the object id of the tool call they replace
+     */
+    private function replaceToolCalls(MessageBag $messages, array $replacements): MessageBag
+    {
+        $message = $messages->getToolCallRound()?->getAssistantMessage();
+        \assert(null !== $message);
+
+        $toolCalls = array_map(static fn (ToolCall $toolCall): ToolCall => $replacements[spl_object_id($toolCall)] ?? $toolCall, $message->getToolCalls());
+
+        return $messages->replace($message->getId(), $message->withToolCalls(...$toolCalls));
     }
 
     /**

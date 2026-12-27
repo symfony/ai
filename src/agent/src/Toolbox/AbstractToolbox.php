@@ -16,10 +16,12 @@ use Psr\Log\NullLogger;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallFailed;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded;
+use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
+use Symfony\AI\Agent\Toolbox\Tool\SuspendedDelegation;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -72,7 +74,16 @@ abstract class AbstractToolbox implements ToolboxInterface
                 $sourceCollection,
             );
 
-            $this->eventDispatcher?->dispatch(new ToolCallSucceeded($tool, $metadata, $arguments, $result));
+            $delegation = $result->getResult();
+            // a call without id can't be decided later
+            if ($delegation instanceof SuspendedDelegation && '' === $toolCall->getId()) {
+                throw new ToolErrorException($delegation->getRefusal());
+            }
+
+            // the call of a suspended subagent is not finished yet
+            if (!$delegation instanceof SuspendedDelegation) {
+                $this->eventDispatcher?->dispatch(new ToolCallSucceeded($tool, $metadata, $arguments, $result));
+            }
         } catch (ToolExecutionExceptionInterface $e) {
             $this->logger->warning(\sprintf('Failed to execute tool "%s".', $toolCall->getName()), ['exception' => $e]);
             $this->eventDispatcher?->dispatch(new ToolCallFailed($tool, $metadata, $arguments, $e));

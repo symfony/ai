@@ -18,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
 use Symfony\AI\Agent\SpeechAgent;
+use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -25,6 +26,7 @@ use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\Component\Filesystem\Filesystem;
 
 final class ResponderTest extends TestCase
@@ -34,6 +36,38 @@ final class ResponderTest extends TestCase
     private const TEMPLATE = '{% block status_updated %}status: {{ status }}{% endblock %}{% block transcribed %}transcript: {{ transcript }}{% endblock %}';
 
     private ?string $recording = null;
+
+    public function testCallsASubagentWaitsForAreRejected()
+    {
+        $delegation = new MessageBag(Message::ofUser('Add Inception'), new AssistantMessage((new ToolCall('inner', 'add_to_watchlist', ['id' => 1]))->suspend()));
+        $outer = (new ToolCall('outer', 'movies', ['message' => 'Add Inception']))->delegate($delegation);
+        $suspended = self::conversation(Message::ofUser('Add Inception'), new AssistantMessage($outer));
+        $answered = self::conversation(Message::ofUser('Add Inception'), Message::ofAssistant('I cannot add it.'));
+
+        $updates = new \ArrayIterator([
+            [new Progress(Progress::STAGE_MODEL_REQUEST), new Result(new ToolCallResult([$outer]), $suspended)],
+            [new Progress(Progress::STAGE_MODEL_REQUEST), new Result(new BinaryResult('mp3', 'audio/mpeg'), $answered)],
+        ]);
+        $inputs = [];
+        $responder = new Responder(self::agent(static function () use ($updates): \Generator {
+            yield from $updates->current();
+            $updates->next();
+        }, static function (MessageBag $input) use (&$inputs): void {
+            $inputs[] = $input;
+        }), new RecordingFactory(new Filesystem()));
+
+        $responder->respond($this->turn(self::conversation(Message::ofUser(new Audio('wav', 'audio/webm'))), self::TEMPLATE));
+
+        $this->assertCount(2, $inputs);
+        // only the first call transcribes the recording
+        $this->assertSame(['status: Looking for an answer ...'], $this->published);
+        [$decided] = $inputs[1]->latestAs(Role::Assistant)->getToolCalls();
+        $this->assertTrue($decided->isApproved());
+        $delegation = $decided->getDelegation();
+        $this->assertInstanceOf(MessageBag::class, $delegation);
+        [$inner] = $delegation->latestAs(Role::Assistant)->getToolCalls();
+        $this->assertTrue($inner->isRejected());
+    }
 
     public function testRecordingIsAnsweredWithSpeech()
     {

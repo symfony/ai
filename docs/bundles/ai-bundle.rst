@@ -1374,6 +1374,10 @@ The service implements :class:`Symfony\\AI\\Agent\\Toolbox\\Approval\\ApprovalPo
 with its arguments and the definition of the tool, see :ref:`the example in the Agent component <agent-approval-policy>`.
 You can't combine it with the other options.
 
+A tool with the ``agent`` option declares no effects, so ``true`` suspends every call of a subagent. To approve only the
+calls of the tools a subagent uses, configure ``require_approval`` for the subagent and list its tool name in ``except``
+of the agent. See :ref:`Deciding on Tool Calls of a Subagent <agent-suspended-subagents>`.
+
 If you configure ``require_approval`` of an agent in several files, the last one replaces the others completely.
 
 When the model calls a tool that needs approval, the agent executes the other calls of the round and ends the

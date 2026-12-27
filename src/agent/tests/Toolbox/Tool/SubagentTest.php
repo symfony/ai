@@ -20,6 +20,8 @@ use Symfony\AI\Agent\MockResponse;
 use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
 use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Tool\Subagent;
+use Symfony\AI\Platform\Message\AssistantMessage;
+use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
@@ -74,7 +76,23 @@ final class SubagentTest extends TestCase
         $this->assertSame([$source], $subagent->getSourceCollection()->all());
     }
 
-    public function testSuspendedToolCallsOfTheAgentFailTheToolCall()
+    public function testInvokingASubagentThatWaitsForADecisionFails()
+    {
+        $messages = new MessageBag(new AssistantMessage((new ToolCall('id1', 'delete_file'))->suspend()));
+
+        $agent = $this->createStub(AgentInterface::class);
+        $agent->method('getName')->willReturn('janitor');
+        $agent->method('call')->willReturn(new Execution(static function () use ($messages): \Generator {
+            yield new Result(new ToolCallResult($messages->getToolCalls()), $messages);
+        }));
+
+        $this->expectException(ToolErrorException::class);
+        $this->expectExceptionMessage('The agent "janitor" suspended its calls of "delete_file", which cannot be approved when it runs as a tool.');
+
+        (new Subagent($agent))('Clean up');
+    }
+
+    public function testSuspendedToolCallsFailTheToolCallOfAnAgentWithoutMessages()
     {
         $suspended = (new ToolCall('id1', 'delete_file'))->suspend();
 
