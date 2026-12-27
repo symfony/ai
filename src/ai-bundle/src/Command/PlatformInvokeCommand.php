@@ -15,7 +15,6 @@ use Symfony\AI\AiBundle\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\PlatformInterface;
-use Symfony\AI\Platform\Result\TextResult;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Completion\CompletionInput;
@@ -109,15 +108,9 @@ final class PlatformInvokeCommand extends Command
             $messages = new MessageBag();
             $messages = $messages->with(Message::ofUser($message));
 
-            $result = $platform->invoke($model, $messages)->getResult();
+            $answer = $platform->invoke($model, $messages)->asText();
 
-            if ($result instanceof TextResult) {
-                $io->writeln('<info>Response:</info> '.ConsoleText::toPlainText($result->getContent()));
-            } else {
-                $io->error('Unexpected response type from platform');
-
-                return Command::FAILURE;
-            }
+            $io->writeln('<info>Response:</info> '.ConsoleText::toPlainText($answer));
         } catch (\Exception $e) {
             $io->error(\sprintf('Error: %s', ConsoleText::stripControlCharacters($e->getMessage())));
 

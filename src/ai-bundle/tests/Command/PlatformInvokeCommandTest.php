@@ -19,7 +19,10 @@ use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
+use Symfony\AI\Platform\Result\MultiPartResult;
+use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -70,6 +73,27 @@ final class PlatformInvokeCommandTest extends TestCase
         $this->assertTrue(mb_check_encoding($display, 'UTF-8'));
         $this->assertStringContainsString('Response: See the <href=https://example.com/login>refund portal</>]52;c;aGVsbG8= 2J ', $display);
         $this->assertStringContainsString("2J\tend\nC:\\docs\\\nsee \\<b> <info>here</info>[2J", $display);
+    }
+
+    public function testExecutePrintsOnlyTheTextOfAnAnswerWithThinking()
+    {
+        $commandTester = $this->executeWithAnswer(new MultiPartResult([
+            new ThinkingResult('France has one capital.'),
+            new TextResult('Paris.'),
+        ]));
+
+        $this->assertSame(Command::SUCCESS, $commandTester->getStatusCode());
+        $this->assertStringContainsString(' Paris.', $commandTester->getDisplay());
+        $this->assertStringNotContainsString('France has one capital.', $commandTester->getDisplay());
+    }
+
+    public function testExecuteFailsWhenTheAnswerHasNoText()
+    {
+        $commandTester = $this->executeWithAnswer(new ThinkingResult('France has one capital.'));
+
+        $this->assertSame(Command::FAILURE, $commandTester->getStatusCode());
+        $this->assertStringContainsString('Unexpected response type', $commandTester->getDisplay());
+        $this->assertStringNotContainsString('France has one capital.', $commandTester->getDisplay());
     }
 
     public function testExecuteSucceedsWhenTheAnswerContainsAnUnknownStyle()
@@ -159,10 +183,12 @@ final class PlatformInvokeCommandTest extends TestCase
         $this->assertStringContainsString('Hello! How can I assist you?', $display);
     }
 
-    private function executeWithAnswer(string $answer): CommandTester
+    private function executeWithAnswer(string|ResultInterface $answer): CommandTester
     {
+        $result = \is_string($answer) ? new TextResult($answer) : $answer;
+
         $platform = $this->createStub(PlatformInterface::class);
-        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new TextResult($answer)), new InMemoryRawResult([])));
+        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter($result), new InMemoryRawResult([])));
 
         $commandTester = new CommandTester(new PlatformInvokeCommand(new ServiceLocator([
             'openai' => static fn (): PlatformInterface => $platform,
