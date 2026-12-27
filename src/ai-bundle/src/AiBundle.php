@@ -87,8 +87,7 @@ use Symfony\AI\Platform\Bridge\DockerModelRunner\Factory as DockerModelRunnerFac
 use Symfony\AI\Platform\Bridge\EdenAi\EdenAiJobClient;
 use Symfony\AI\Platform\Bridge\EdenAi\Factory as EdenAiFactory;
 use Symfony\AI\Platform\Bridge\ElevenLabs\Factory as ElevenLabsFactory;
-use Symfony\AI\Platform\Bridge\Failover\FailoverPlatform;
-use Symfony\AI\Platform\Bridge\Failover\FailoverPlatformFactory;
+use Symfony\AI\Platform\Bridge\Failover\FailoverModelRouter;
 use Symfony\AI\Platform\Bridge\Fireworks\Factory as FireworksFactory;
 use Symfony\AI\Platform\Bridge\Gemini\Batch\JobClient as GeminiJobClient;
 use Symfony\AI\Platform\Bridge\Gemini\Factory as GeminiFactory;
@@ -129,6 +128,7 @@ use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\Platform;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\ProviderInterface;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\StructuredOutput\Validator\ViolationFormatterInterface;
 use Symfony\AI\Platform\Tool\Effect;
@@ -263,7 +263,15 @@ final class AiBundle extends AbstractBundle
     {
         $container->import('../config/services.php');
 
-        foreach ($config['platform'] ?? [] as $type => $platforms) {
+        $platformConfigs = $config['platform'] ?? [];
+        if (isset($platformConfigs['failover'])) {
+            // Built from the definitions of the other platforms
+            $failover = $platformConfigs['failover'];
+            unset($platformConfigs['failover']);
+            $platformConfigs['failover'] = $failover;
+        }
+
+        foreach ($platformConfigs as $type => $platforms) {
             foreach ($platforms as $name => $platform) {
                 $this->processPlatformConfig($type, $name, $platform, $builder);
             }
@@ -506,6 +514,36 @@ final class AiBundle extends AbstractBundle
         $container->setAlias('ai.platform.job_client.'.$type, $jobClientId);
         $container->getDefinition($jobClientId)->addTag('ai.platform.job_client', ['key' => $type]);
         $container->registerAliasForArgument($jobClientId, JobClientInterface::class, $type);
+    }
+
+    /**
+     * Creates the provider of a configured platform, to use it in a platform of several providers.
+     */
+    private function createProviderDefinition(string $id, string $platformId, ContainerBuilder $container): Definition
+    {
+        $factory = $container->has($id) ? $container->findDefinition($id)->getFactory() : null;
+
+        if (!\is_array($factory) || !\is_string($factory[0]) || 'createPlatform' !== $factory[1]) {
+            throw new InvalidArgumentException(\sprintf('The platform "%s" can only fail over between platforms of a single provider configured under "ai.platform", "%s" given.', $platformId, $id));
+        }
+
+        $platformArguments = [];
+        foreach ((new \ReflectionMethod($factory[0], 'createPlatform'))->getParameters() as $parameter) {
+            $platformArguments[$parameter->getName()] = $parameter->getPosition();
+        }
+
+        // Matched by name, as the order of the arguments differs between the factory methods
+        $arguments = [];
+        foreach ((new \ReflectionMethod($factory[0], 'createProvider'))->getParameters() as $parameter) {
+            $position = $platformArguments[$parameter->getName()];
+            if (\array_key_exists($position, $container->findDefinition($id)->getArguments())) {
+                $arguments[$parameter->getPosition()] = $container->findDefinition($id)->getArgument($position);
+            }
+        }
+
+        return (new Definition(ProviderInterface::class))
+            ->setFactory([$factory[0], 'createProvider'])
+            ->setArguments($arguments);
     }
 
     /**
@@ -769,21 +807,20 @@ final class AiBundle extends AbstractBundle
         }
 
         if ('failover' === $type) {
-            if (!ContainerBuilder::willBeAvailable('symfony/ai-failover-platform', FailoverPlatformFactory::class, ['symfony/ai-bundle'])) {
+            if (!ContainerBuilder::willBeAvailable('symfony/ai-failover-platform', FailoverModelRouter::class, ['symfony/ai-bundle'])) {
                 throw new RuntimeException('Failover platform configuration requires "symfony/ai-failover-platform" package. Try running "composer require symfony/ai-failover-platform".');
             }
 
-            $definition = (new Definition(FailoverPlatform::class))
-                ->setFactory(FailoverPlatformFactory::class.'::create')
+            $definition = (new Definition(Platform::class))
                 ->setLazy(true)
                 ->setArguments([
-                    array_map(
-                        static fn (string $wrappedPlatform): Reference => new Reference($wrappedPlatform),
-                        $platform['platforms'],
-                    ),
-                    new Reference($platform['rate_limiter']),
-                    new Reference(ClockInterface::class),
-                    new Reference(LoggerInterface::class),
+                    array_map(fn (string $id): Definition => $this->createProviderDefinition($id, $platformId, $container), $platform['platforms']),
+                    (new Definition(FailoverModelRouter::class))->setArguments([
+                        $platform['models'],
+                        null !== $platform['rate_limiter'] ? new Reference($platform['rate_limiter']) : null,
+                        new Reference(LoggerInterface::class),
+                    ]),
+                    new Reference('event_dispatcher'),
                 ])
                 ->addTag('proxy', ['interface' => PlatformInterface::class])
                 ->addTag('ai.platform', ['name' => $name]);

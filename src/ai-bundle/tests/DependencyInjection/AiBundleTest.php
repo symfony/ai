@@ -53,8 +53,7 @@ use Symfony\AI\Platform\Bridge\Deepgram\Factory as DeepgramFactory;
 use Symfony\AI\Platform\Bridge\EdenAi\EdenAiJobClient;
 use Symfony\AI\Platform\Bridge\EdenAi\Factory as EdenAiFactory;
 use Symfony\AI\Platform\Bridge\ElevenLabs\Factory as ElevenLabsFactory;
-use Symfony\AI\Platform\Bridge\Failover\FailoverPlatform;
-use Symfony\AI\Platform\Bridge\Failover\FailoverPlatformFactory;
+use Symfony\AI\Platform\Bridge\Failover\FailoverModelRouter;
 use Symfony\AI\Platform\Bridge\Fireworks\Factory as FireworksFactory;
 use Symfony\AI\Platform\Bridge\Gemini\Factory as GeminiFactory;
 use Symfony\AI\Platform\Bridge\Higgsfield\Factory as HiggsfieldFactory;
@@ -80,6 +79,7 @@ use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\CachedModelCatalog;
 use Symfony\AI\Platform\ModelCatalog\CompositeModelCatalog;
 use Symfony\AI\Platform\ModelCatalog\InMemoryModelCatalog;
+use Symfony\AI\Platform\Platform;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\StructuredOutput\Validator\ViolationFormatter;
 use Symfony\AI\Platform\StructuredOutput\Validator\ViolationFormatterInterface;
@@ -6472,20 +6472,24 @@ class AiBundleTest extends TestCase
         $container = $this->buildContainer([
             'ai' => [
                 'platform' => [
-                    'ollama' => [
-                        'endpoint' => 'http://127.0.0.1:11434',
-                    ],
-                    'openai' => [
-                        'api_key' => 'sk-openai_key_full',
-                    ],
                     'failover' => [
                         'main' => [
                             'platforms' => [
                                 'ai.platform.ollama',
                                 'ai.platform.openai',
                             ],
+                            'models' => [
+                                'gpt-6-astra' => ['qwen3', 'gpt-6-luna'],
+                                'gpt-6-luna' => 'qwen3',
+                            ],
                             'rate_limiter' => 'limiter.failover_platform',
                         ],
+                    ],
+                    'ollama' => [
+                        'endpoint' => 'http://127.0.0.1:11434',
+                    ],
+                    'openai' => [
+                        'api_key' => 'sk-openai_key_full',
                     ],
                 ],
             ],
@@ -6495,25 +6499,23 @@ class AiBundleTest extends TestCase
 
         $definition = $container->getDefinition('ai.platform.failover.main');
 
-        $this->assertSame([
-            FailoverPlatformFactory::class,
-            'create',
-        ], $definition->getFactory());
+        $this->assertNull($definition->getFactory());
         $this->assertTrue($definition->isLazy());
-        $this->assertSame(FailoverPlatform::class, $definition->getClass());
+        $this->assertSame(Platform::class, $definition->getClass());
+        $this->assertCount(3, $definition->getArguments());
 
-        $this->assertCount(4, $definition->getArguments());
-        $this->assertCount(2, $definition->getArgument(0));
-        $this->assertEquals([
-            new Reference('ai.platform.ollama'),
-            new Reference('ai.platform.openai'),
-        ], $definition->getArgument(0));
-        $this->assertInstanceOf(Reference::class, $definition->getArgument(1));
-        $this->assertSame('limiter.failover_platform', (string) $definition->getArgument(1));
-        $this->assertInstanceOf(Reference::class, $definition->getArgument(2));
-        $this->assertSame(ClockInterface::class, (string) $definition->getArgument(2));
-        $this->assertInstanceOf(Reference::class, $definition->getArgument(3));
-        $this->assertSame(LoggerInterface::class, (string) $definition->getArgument(3));
+        $providers = $definition->getArgument(0);
+        $this->assertCount(2, $providers);
+        $this->assertSame([OllamaFactory::class, 'createProvider'], $providers[0]->getFactory());
+        $this->assertSame([OpenAiFactory::class, 'createProvider'], $providers[1]->getFactory());
+        $this->assertEquals($container->getDefinition('ai.platform.openai.default')->getArguments(), $providers[1]->getArguments());
+
+        $router = $definition->getArgument(1);
+        $this->assertSame(FailoverModelRouter::class, $router->getClass());
+        $this->assertSame(['gpt-6-astra' => ['qwen3', 'gpt-6-luna'], 'gpt-6-luna' => ['qwen3']], $router->getArgument(0));
+        $this->assertSame('limiter.failover_platform', (string) $router->getArgument(1));
+        $this->assertSame(LoggerInterface::class, (string) $router->getArgument(2));
+        $this->assertSame('event_dispatcher', (string) $definition->getArgument(2));
 
         $this->assertTrue($definition->hasTag('proxy'));
         $this->assertSame([['interface' => PlatformInterface::class]], $definition->getTag('proxy'));
@@ -9580,6 +9582,40 @@ class AiBundleTest extends TestCase
 
         $this->assertTrue($container->hasDefinition('ai.message_store.doctrine.dbal.chat'));
         $this->assertTrue($container->hasDefinition('ai.message_store.memory.dbal'));
+    }
+
+    public function testFailoverPlatformWorksWithoutModelsAndRateLimiter()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'openai' => ['api_key' => 'sk-test'],
+                    'failover' => ['main' => ['platforms' => ['ai.platform.openai']]],
+                ],
+            ],
+        ]);
+
+        $router = $container->getDefinition('ai.platform.failover.main')->getArgument(1);
+        $this->assertSame([], $router->getArgument(0));
+        $this->assertNull($router->getArgument(1));
+    }
+
+    #[TestWith(['app.my_platform'])]
+    #[TestWith(['ai.platform.cache.cached'])]
+    public function testFailoverPlatformRejectsPlatformsWithoutAProvider(string $id)
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(\sprintf('The platform "ai.platform.failover.main" can only fail over between platforms of a single provider configured under "ai.platform", "%s" given.', $id));
+
+        $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'openai' => ['api_key' => 'sk-test'],
+                    'cache' => ['cached' => ['platform' => 'ai.platform.openai', 'service' => 'cache.app']],
+                    'failover' => ['main' => ['platforms' => [$id]]],
+                ],
+            ],
+        ]);
     }
 
     public function testFailoverPlatformNameConflictWithPlatformThrowsException()

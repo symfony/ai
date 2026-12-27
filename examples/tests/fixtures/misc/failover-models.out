@@ -1,0 +1,3 @@
+[warning] The provider "openai" failed for the model "gpt-6-astra": Incorrect API key provided: sk-invalid. You can find your API key at https://platform.openai.com/account/api-keys.
+The capital of France is **Paris**.
+The capital of Japan is **Tokyo**.
