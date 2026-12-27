@@ -45,6 +45,11 @@ use Symfony\AI\Platform\Result\ToolCallResult;
 final class MultiAgent implements AgentInterface
 {
     /**
+     * The input was routed to another agent; the payload is the {@see Decision}.
+     */
+    public const STAGE_HANDOFF = 'handoff';
+
+    /**
      * @param AgentInterface   $orchestrator Agent responsible for analyzing requests and selecting appropriate handoffs
      * @param Handoff[]        $handoffs     Handoff definitions for agent routing
      * @param AgentInterface   $fallback     Fallback agent when no handoff conditions match
@@ -132,7 +137,7 @@ final class MultiAgent implements AgentInterface
             if (!$decision->hasAgent()) {
                 $this->logger->debug('MultiAgent: Using fallback agent', ['reason' => 'no_agent_selected']);
 
-                yield new Progress(Progress::STAGE_HANDOFF, \sprintf('Routing to fallback agent "%s".', $this->fallback->getName()), $decision);
+                yield new Progress(self::STAGE_HANDOFF, \sprintf('Routing to fallback agent "%s".', $this->fallback->getName()), $decision);
 
                 yield from $this->answerWith($this->fallback, $messages, $messages, $options, $cancellation, $injections);
 
@@ -154,7 +159,7 @@ final class MultiAgent implements AgentInterface
                     'reason' => 'agent_not_found',
                 ]);
 
-                yield new Progress(Progress::STAGE_HANDOFF, \sprintf('Routing to fallback agent "%s".', $this->fallback->getName()), $decision);
+                yield new Progress(self::STAGE_HANDOFF, \sprintf('Routing to fallback agent "%s".', $this->fallback->getName()), $decision);
 
                 yield from $this->answerWith($this->fallback, $messages, $messages, $options, $cancellation, $injections);
 
@@ -163,7 +168,7 @@ final class MultiAgent implements AgentInterface
 
             $this->logger->debug('MultiAgent: Delegating to agent', ['agent_name' => $decision->getAgentName()]);
 
-            yield new Progress(Progress::STAGE_HANDOFF, \sprintf('Routing to agent "%s".', $targetAgent->getName()), $decision);
+            yield new Progress(self::STAGE_HANDOFF, \sprintf('Routing to agent "%s".', $targetAgent->getName()), $decision);
 
             // Call the selected agent with the original user question
             yield from $this->answerWith($targetAgent, new MessageBag($userMessage), $messages, $options, $cancellation, $injections);

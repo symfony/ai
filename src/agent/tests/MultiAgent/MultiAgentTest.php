@@ -547,7 +547,7 @@ class MultiAgentTest extends TestCase
 
         // 2. MultiAgent handoff progress
         $this->assertInstanceOf(Progress::class, $updates[1]);
-        $this->assertSame('handoff', $updates[1]->getStage());
+        $this->assertSame(MultiAgent::STAGE_HANDOFF, $updates[1]->getStage());
         $this->assertSame('Routing to agent "technical".', $updates[1]->getMessage());
         $this->assertSame($decision, $updates[1]->getPayload());
 

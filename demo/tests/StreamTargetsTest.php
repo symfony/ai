@@ -96,6 +96,7 @@ final class StreamTargetsTest extends TestCase
         ]];
 
         yield 'Speech' => ['speech/_reply.html.twig', 'answering', [
+            ['transcribed', ['transcript' => 'Hello']],
             ['status_updated', ['status' => 'Answering']],
             ['finished', ['message' => $message, 'question' => $question, 'waiting' => []]],
         ]];

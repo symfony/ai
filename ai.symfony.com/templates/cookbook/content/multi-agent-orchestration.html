@@ -376,7 +376,8 @@ itself arrives as a <code translate="no" class="notranslate">Progress</code> upd
 23
 24
 25
-26</pre>
+26
+27</pre>
                     </div>
                 </td>
                 <td class="code">
@@ -384,13 +385,14 @@ itself arrives as a <code translate="no" class="notranslate">Progress</code> upd
                         <pre class="hljs php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Execution</span>\<span class="hljs-title">Update</span>\<span class="hljs-title">Progress</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Execution</span>\<span class="hljs-title">Update</span>\<span class="hljs-title">Result</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">MultiAgent</span>\<span class="hljs-title">Handoff</span>\<span class="hljs-title">Decision</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">MultiAgent</span>\<span class="hljs-title">MultiAgent</span>;
 
 <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>messages</span> = <span class="hljs-keyword">new</span> <span class="hljs-title invoke__">MessageBag</span>(
     Message::<span class="hljs-title invoke__">ofUser</span>(<span class="hljs-string">'I get a "Call to undefined method" error in my controller.'</span>),
 );
 
 <span class="hljs-keyword">foreach</span> (<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>multiAgent</span>-&gt;<span class="hljs-title invoke__">call</span>(<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>messages</span>) <span class="hljs-keyword">as</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>update</span>) {
-    <span class="hljs-keyword">if</span> (<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>update</span> <span class="hljs-keyword">instanceof</span> Progress &amp;&amp; <span class="hljs-string">'handoff'</span> === <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>update</span>-&gt;<span class="hljs-title invoke__">getStage</span>()) {
+    <span class="hljs-keyword">if</span> (<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>update</span> <span class="hljs-keyword">instanceof</span> Progress &amp;&amp; MultiAgent::<span class="hljs-variable constant_">STAGE_HANDOFF</span> === <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>update</span>-&gt;<span class="hljs-title invoke__">getStage</span>()) {
         <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>decision</span> = <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>update</span>-&gt;<span class="hljs-title invoke__">getPayload</span>();
         \<span class="hljs-title invoke__">assert</span>(<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>decision</span> instanceof Decision);
 

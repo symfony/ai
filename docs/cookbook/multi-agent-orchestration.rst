@@ -166,13 +166,14 @@ itself arrives as a ``Progress`` update of the ``handoff`` stage, carrying the o
     use Symfony\AI\Agent\Execution\Update\Progress;
     use Symfony\AI\Agent\Execution\Update\Result;
     use Symfony\AI\Agent\MultiAgent\Handoff\Decision;
+    use Symfony\AI\Agent\MultiAgent\MultiAgent;
 
     $messages = new MessageBag(
         Message::ofUser('I get a "Call to undefined method" error in my controller.'),
     );
 
     foreach ($multiAgent->call($messages) as $update) {
-        if ($update instanceof Progress && 'handoff' === $update->getStage()) {
+        if ($update instanceof Progress && MultiAgent::STAGE_HANDOFF === $update->getStage()) {
             $decision = $update->getPayload();
             \assert($decision instanceof Decision);
 

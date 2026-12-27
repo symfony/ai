@@ -5,7 +5,9 @@ CHANGELOG
 ---
 
  * [BC BREAK] Add `ExecutionInterface::getModels()` to report the models requested during an execution, including speech-to-text and text-to-speech requests
- * Add `TraceableAgent::getModel()` to expose the configured model of its inner agent when available
+ * Add `TraceableAgent::getModel()` to expose the configured model of its inner agent, throwing a `LogicException` if it has none
+ * Add `SpeechAgent::STAGE_TRANSCRIPTION`, reported with the transcript as soon as the audio input is transcribed
+ * [BC BREAK] Move `Progress::STAGE_HANDOFF` to `MultiAgent::STAGE_HANDOFF`
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the default denormalizer of `ToolCallArgumentResolver`
  * [BC BREAK] `ValidateToolCallArgumentsListener` validates scalar and array tool parameters against their `#[JsonSchemaConstraint]` attribute instead of `#[Schema]`
  * Add `Toolbox\Event\ToolCallsRequested`, dispatched before the tool calls of a model round are executed, whose listeners can suspend or reject tool calls; a suspended call ends the execution waiting for input

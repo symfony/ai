@@ -17,6 +17,7 @@ use App\Tests\Conversation\TurnTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
+use Symfony\AI\Agent\SpeechAgent;
 use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -30,7 +31,7 @@ final class ResponderTest extends TestCase
 {
     use TurnTrait;
 
-    private const TEMPLATE = '{% block status_updated %}status: {{ status }}{% endblock %}';
+    private const TEMPLATE = '{% block status_updated %}status: {{ status }}{% endblock %}{% block transcribed %}transcript: {{ transcript }}{% endblock %}';
 
     private ?string $recording = null;
 
@@ -41,6 +42,8 @@ final class ResponderTest extends TestCase
 
         $responder = new Responder(self::agent([
             new Progress(Progress::STAGE_MODEL_REQUEST),
+            new Progress(SpeechAgent::STAGE_TRANSCRIPTION, payload: 'Hello'),
+            new Progress(Progress::STAGE_MODEL_REQUEST),
             new Progress(Progress::STAGE_TOOL_CALL, payload: new ToolCall('call_1', 'symfony_blog', ['message' => 'News?'])),
             new Result(new BinaryResult('mp3', 'audio/mpeg'), $transcribed),
         ], $this->recordInput(...)), new RecordingFactory(new Filesystem()));
@@ -48,7 +51,7 @@ final class ResponderTest extends TestCase
         $answered = $responder->respond($this->turn($messages, self::TEMPLATE));
         $response = $answered->latestAs(Role::Assistant);
 
-        $this->assertSame(['status: Looking for an answer ...', 'status: Asking the "symfony_blog" subagent ...'], $this->published);
+        $this->assertSame(['transcript: Hello', 'status: Looking for an answer ...', 'status: Asking the "symfony_blog" subagent ...'], $this->published);
         $this->assertSame('wav', $this->recording);
         $this->assertSame('data:audio/mpeg;base64,'.base64_encode('mp3'), $response->getMetadata()->get('speech'));
         $this->assertSame(['symfony_blog'], $response->getMetadata()->get('tool_calls'));

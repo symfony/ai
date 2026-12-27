@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
+use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\Update\Progress;
@@ -72,7 +73,16 @@ final class TraceableAgentTest extends TestCase
 
         $this->assertSame('gpt-4o', (new TraceableAgent(new Agent($platform, 'gpt-4o')))->getModel());
         $this->assertSame($model, (new TraceableAgent(new TraceableAgent(new Agent($platform, $model))))->getModel());
-        $this->assertNull((new TraceableAgent(new MockAgent()))->getModel());
+    }
+
+    public function testGetModelThrowsWhenInnerAgentHasNoModel()
+    {
+        $agent = new TraceableAgent(new MockAgent([], 'mock'));
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(\sprintf('The agent "mock" of class "%s" does not provide a model.', MockAgent::class));
+
+        $agent->getModel();
     }
 
     public function testGetModelsTracksRequestsThroughStopwatchDecorator()

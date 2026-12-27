@@ -16,6 +16,7 @@ use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\RuntimeException as AgentRuntimeException;
 use Symfony\AI\Agent\Execution\Execution;
+use Symfony\AI\Agent\Execution\ExecutionStatus;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\MockAgent;
@@ -363,7 +364,7 @@ final class SpeechAgentTest extends TestCase
         $fiber->resume();
     }
 
-    public function testCancelDuringSpeechToTextModelRequestDoesNotCallInnerAgent()
+    public function testCancelDuringSpeechToTextDoesNotCallInnerAgent()
     {
         $response = $this->createMock(ResponseInterface::class);
         $response->expects($this->once())->method('cancel');
@@ -385,6 +386,88 @@ final class SpeechAgentTest extends TestCase
 
         iterator_to_array($execution);
         $this->assertSame(['whisper-1'], $execution->getModels());
+    }
+
+    public function testTranscriptIsReportedBeforeTheInnerAgentIsCalled()
+    {
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter(new TextResult('What is the weather?')), new InMemoryRawResult()));
+
+        $innerAgent = $this->createMock(AgentInterface::class);
+        $innerAgent->expects($this->never())->method('call');
+
+        $agent = new SpeechAgent($innerAgent, new SpeechConfiguration(null, [], 'whisper-1'), $platform);
+        $execution = $agent->call(new MessageBag(Message::ofUser(Audio::fromFile(\dirname(__DIR__).'/../../fixtures/audio.mp3'))));
+
+        $transcript = null;
+        $execution->onProgress(static function (Progress $progress) use ($execution, &$transcript): void {
+            if ('transcription' === $progress->getStage()) {
+                $transcript = $progress->getPayload();
+                $execution->cancel();
+            }
+        });
+        iterator_to_array($execution);
+
+        $this->assertSame('What is the weather?', $transcript);
+        $this->assertSame(['whisper-1'], $execution->getModels());
+    }
+
+    public function testCancelDuringTextToSpeechEndsWithoutResult()
+    {
+        $response = $this->createMock(ResponseInterface::class);
+        $response->expects($this->once())->method('cancel');
+
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturn(new DeferredResult(new SuspendingConverter(), new RawHttpResult($response)));
+
+        $agent = new SpeechAgent(new MockAgent(['Hello' => 'Hi there!']), new SpeechConfiguration('tts-1'), null, $platform);
+        $execution = $agent->call('Hello');
+        $execution->onProgress(static function (Progress $progress) use ($execution): void {
+            if (Progress::STAGE_MODEL_REQUEST === $progress->getStage()) {
+                $execution->cancel();
+            }
+        });
+
+        foreach ($execution as $update) {
+            $this->assertNotInstanceOf(ResultUpdate::class, $update);
+        }
+
+        $this->assertSame(ExecutionStatus::Cancelled, $execution->getStatus());
+        $this->assertSame(['tts-1'], $execution->getModels());
+    }
+
+    public function testMessageInjectedDuringSpeechToTextReachesTheInnerAgentAndIsRefusedDuringTextToSpeech()
+    {
+        $speechPlatform = $this->createStub(PlatformInterface::class);
+        $speechPlatform->method('invoke')->willReturnCallback(static fn (string $model): DeferredResult => new DeferredResult(
+            new PlainConverter('whisper-1' === $model ? new TextResult('What is the weather?') : new BinaryResult('audio')),
+            new InMemoryRawResult(),
+        ));
+
+        $received = [];
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturnCallback(static function (string $model, MessageBag $messages) use (&$received): DeferredResult {
+            foreach ($messages->getMessages() as $message) {
+                $received[] = $message->getContent();
+            }
+
+            return new DeferredResult(new PlainConverter(new TextResult('It is sunny')), new InMemoryRawResult());
+        });
+
+        $agent = new SpeechAgent(new Agent($platform, 'gpt-4o'), new SpeechConfiguration('tts-1', [], 'whisper-1'), $speechPlatform, $speechPlatform);
+        $execution = $agent->call(new MessageBag(Message::ofUser(Audio::fromFile(\dirname(__DIR__).'/../../fixtures/audio.mp3'))));
+
+        $accepted = [];
+        $execution->onProgress(static function (Progress $progress) use ($execution, &$accepted): void {
+            if (\in_array($progress->getPayload(), ['whisper-1', 'tts-1'], true)) {
+                $accepted[$progress->getPayload()] = $execution->inject('In Berlin.');
+            }
+        });
+        $execution->getResult();
+
+        $this->assertSame(['whisper-1' => true, 'tts-1' => false], $accepted);
+        $this->assertEquals([[new Text('What is the weather?')], [new Text('In Berlin.')]], $received);
+        $this->assertSame([], $execution->getPendingMessages());
     }
 
     public function testCallForwardsProgressUpdatesFromInnerAgent()

@@ -61,7 +61,7 @@ echo "Question: $question".\PHP_EOL.\PHP_EOL;
 
 // iterating the multi-agent reports the routing decision and the steps of the agent it delegates to
 foreach ($multiAgent->call(new MessageBag(Message::ofUser($question))) as $update) {
-    if ($update instanceof Progress && 'handoff' === $update->getStage()) {
+    if ($update instanceof Progress && MultiAgent::STAGE_HANDOFF === $update->getStage()) {
         $decision = $update->getPayload();
         assert($decision instanceof Decision);
 

@@ -10,7 +10,7 @@
             {% if 'user' == message.role.value %}
                 {% set question = message %}
             {% else %}
-                {{ speech.turn(question, message, loop.last) }}
+                {{ speech.turn(question, message) }}
             {% endif %}
         {% else %}
             {{ msg.welcome('Talk to the other demos', 'Hit the button below to start talking, and again to stop. I transcribe what you say, ask the blog, Wikipedia, YouTube, movie or recipe agents if needed, and read the answer back to you.') }}

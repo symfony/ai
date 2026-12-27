@@ -319,8 +319,9 @@ model-request and tool-call updates::
     }
 
 The stages this package itself reports are available as ``Progress::STAGE_MODEL_REQUEST``, ``Progress::STAGE_DELTA``,
-``Progress::STAGE_TOOL_CALL``, ``Progress::STAGE_HANDOFF`` and ``Progress::STAGE_INJECTION``, so matching on one does
-not need its raw string.
+``Progress::STAGE_TOOL_CALL`` and ``Progress::STAGE_INJECTION``, so matching on one does not need its raw string.
+An agent with steps of its own defines the stages for them itself, like ``MultiAgent::STAGE_HANDOFF``
+and ``SpeechAgent::STAGE_TRANSCRIPTION``.
 
 Streaming and tool calling compose: when the model streams a tool call, the agent executes it and streams the next
 round into the very same execution.
@@ -396,13 +397,15 @@ failed execution::
 
 ``getId()`` returns a UUID that identifies this run. The conversation is identified by the id of its ``MessageBag``.
 
-``getModels()`` returns the model names or ``Model`` instances reported by model-request updates, in request order,
-including repeated requests, model overrides, multi-agent handoffs and speech-to-text and text-to-speech calls. Like
-``getStatus()``, it does not drive the execution: the list is empty before the first request and can be read from
-a progress callback as the execution runs.
+``getModels()`` returns the models requested so far, as names or ``Model`` instances. The list is in request order and
+includes repeated requests, model overrides, multi-agent handoffs and the speech-to-text and text-to-speech calls of a
+``SpeechAgent``. Models used by a ``Subagent`` tool are not part of it, because the subagent runs in its own execution.
+Like ``getStatus()``, the method does not run the agent: the list is empty before the first request and can be read
+from a progress callback.
 
 To read the configured model before calling a concrete ``Agent``, use ``getModel()``. A ``TraceableAgent`` forwards
-this method when its inner agent supports it and otherwise returns ``null``.
+this method and throws a ``LogicException`` when its inner agent has no such method, like a ``SpeechAgent`` or a
+``MultiAgent``.
 
 Tools
 -----
@@ -1976,6 +1979,19 @@ When handling `speech-to-text`, the decorator transcribes the audio input before
     ));
 
     echo $answer->getContent(); // transcribed text was sent to the LLM
+
+Transcribing, answering and speaking take some time. To show the transcript before the answer is ready, read it from
+the ``Progress`` update of the ``SpeechAgent::STAGE_TRANSCRIPTION`` stage::
+
+    use Symfony\AI\Agent\Execution\Update\Progress;
+
+    $answer->onProgress(function (Progress $progress): void {
+        if (SpeechAgent::STAGE_TRANSCRIPTION === $progress->getStage()) {
+            echo $progress->getPayload();
+        }
+    });
+
+Register the callback before you read the answer, because reading it runs the agent.
 
 A full speech-to-speech pipeline (STT + TTS) can be created by configuring both models::
 

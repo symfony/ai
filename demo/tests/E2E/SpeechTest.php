@@ -42,7 +42,13 @@ final class SpeechTest extends E2ETestCase
         $this->assertNotSame('', $this->textOf('#chat-body .user-message:not(.loading)'));
 
         // The answer of the agent is converted to speech, and played back as audio element.
+        $this->assertSelectorExists('#chat-body audio[autoplay][src^="data:audio"]');
+
+        // Only the arriving answer is played, not the one of a reloaded conversation.
+        $this->client->reload();
+        $this->client->waitForVisibility('#chat-body');
         $this->assertSelectorExists('#chat-body audio[src^="data:audio"]');
+        $this->assertSelectorNotExists('#chat-body audio[autoplay]');
     }
 
     protected function requiredApiKeys(): array

@@ -64,15 +64,22 @@ Agent
    +public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
    ```
 
- * `ExecutionInterface` has a new `getModels()` method. Custom implementations must return the model names or
-   `Model` instances reported by model request updates so far in request order, including repeated requests.
-   Reading it must not start or resume the execution:
+ * `ExecutionInterface` has a new `getModels()` method. Custom implementations return the models requested so
+   far, as names or `Model` instances. The list is in request order and keeps repeated requests. Calling the method
+   must not start or resume the execution:
 
    ```diff
    +public function getModels(): array
    +{
    +    return $this->models;
    +}
+   ```
+
+ * `Execution\Update\Progress::STAGE_HANDOFF` moved to `MultiAgent\MultiAgent::STAGE_HANDOFF`, its value is unchanged:
+
+   ```diff
+   -if (Progress::STAGE_HANDOFF === $progress->getStage()) {
+   +if (MultiAgent::STAGE_HANDOFF === $progress->getStage()) {
    ```
 
  * The agent no longer changes the `MessageBag` it is called with. The system prompt, memory and the messages of

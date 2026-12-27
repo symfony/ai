@@ -5,6 +5,11 @@
     <turbo-stream action="update" target="speech-status-{{ conversation }}"><template>{{ status }}</template></turbo-stream>
 {% endblock %}
 
+{% block transcribed %}
+    {% import '_message.html.twig' as msg %}
+    <turbo-stream action="update" target="speech-transcript-{{ conversation }}"><template>{{ msg.user([{text: transcript}]) }}</template></turbo-stream>
+{% endblock %}
+
 {% block finished %}
     {% import _self as speech %}
     <turbo-stream action="replace" target="reply-{{ conversation }}"><template>{{ speech.turn(question, message, true) }}</template></turbo-stream>
@@ -13,7 +18,7 @@
 {% macro answering(conversation) %}
     {% import '_message.html.twig' as msg %}
     <div id="reply-{{ conversation }}" class="speech-message" data-pending>
-        {{ msg.user([{text:'Converting your speech to text ...'}], true) }}
+        <div id="speech-transcript-{{ conversation }}">{{ msg.user([{text:'Converting your speech to text ...'}], true) }}</div>
         <div class="message message-bot">
             <span class="bot avatar">{{ ux_icon('bot') }}</span>
             <div class="bot-message loading">

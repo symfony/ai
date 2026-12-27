@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent;
 
+use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
@@ -107,15 +108,16 @@ final class TraceableAgent implements AgentInterface, ResetInterface
         }, $execution->isStreamed(), $cancellation, $injections);
     }
 
-    public function getModel(): string|Model|null
+    /**
+     * @throws LogicException when the inner agent doesn't provide a model
+     */
+    public function getModel(): string|Model
     {
         if (!\is_callable([$this->agent, 'getModel'])) {
-            return null;
+            throw new LogicException(\sprintf('The agent "%s" of class "%s" does not provide a model.', $this->agent->getName(), $this->agent::class));
         }
 
-        $model = $this->agent->getModel();
-
-        return \is_string($model) || $model instanceof Model ? $model : null;
+        return $this->agent->getModel();
     }
 
     public function getName(): string
