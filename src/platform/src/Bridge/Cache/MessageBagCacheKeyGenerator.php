@@ -38,9 +38,9 @@ final class MessageBagCacheKeyGenerator implements CacheKeyGenerator
             throw new InvalidArgumentException(\sprintf('"%s" only supports "%s" inputs, "%s" given.', self::class, MessageBag::class, get_debug_type($input)));
         }
 
-        // ids and metadata differ between bags carrying the same conversation
+        // ids, metadata and tool rounds differ between bags carrying the same conversation
         $messages = array_map(
-            fn (MessageInterface $message): array => $this->normalizer->normalize($message, null, [AbstractNormalizer::IGNORED_ATTRIBUTES => ['id', 'metadata', 'addedAt']]),
+            fn (MessageInterface $message): array => $this->normalizer->normalize($message, null, [AbstractNormalizer::IGNORED_ATTRIBUTES => ['id', 'metadata', 'addedAt', 'toolRound']]),
             $input->getMessages(),
         );
 

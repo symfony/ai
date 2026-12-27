@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add `AssistantMessage::getToolRound()` and `withToolRound()` for the number of the tool calling round within its turn, kept by the `MessageNormalizer`
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the JSON Schema `Factory` and the structured output `Serializer`
  * [BC BREAK] Remove the `#[Schema]` attribute in favor of `#[JsonSchemaConstraint]` of `symfony/json-schema`, `#[JsonSchemaProvider]` and `#[JsonSchemaFile]`
  * Add the `#[JsonSchemaProvider]` attribute to merge the fragment of a `SchemaProviderInterface` into the schema of a parameter or property

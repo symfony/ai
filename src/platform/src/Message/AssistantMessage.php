@@ -32,6 +32,8 @@ final class AssistantMessage implements MessageInterface
      */
     private readonly array $content;
 
+    private ?int $toolRound = null;
+
     public function __construct(ContentInterface ...$content)
     {
         $this->content = $content;
@@ -81,6 +83,29 @@ final class AssistantMessage implements MessageInterface
         }
 
         return $this->withContent($content);
+    }
+
+    /**
+     * @return positive-int|null the number of the tool calling round within its turn, if the agent asked for tool calls with this message
+     */
+    public function getToolRound(): ?int
+    {
+        return $this->toolRound;
+    }
+
+    /**
+     * @param positive-int $toolRound
+     */
+    public function withToolRound(int $toolRound): self
+    {
+        if ($toolRound < 1) {
+            throw new InvalidArgumentException(\sprintf('The tool round must be at least 1, %d given.', $toolRound));
+        }
+
+        $message = $this->withContent($this->content);
+        $message->toolRound = $toolRound;
+
+        return $message;
     }
 
     /**
@@ -147,6 +172,7 @@ final class AssistantMessage implements MessageInterface
     {
         $message = new self(...$content);
         $message->id = $this->id;
+        $message->toolRound = $this->toolRound;
         $message->getMetadata()->set($this->getMetadata()->all());
 
         return $message;

@@ -1274,8 +1274,8 @@ The agent executes the approved calls right away, even while other calls of the 
 the model again only after every call has its answer. If you add a new user message instead, the agent answers the
 undecided calls with a text that tells their state, since the platforms reject unanswered tool calls.
 
-The rounds of the suspended execution count towards ``maxToolCalls``. This option limits the tool calling rounds since
-the last user message.
+The rounds of the suspended execution count towards ``maxToolCalls``. The agent stores the number of each round on its
+assistant message, see ``AssistantMessage::getToolRound()``, and a resumed round continues counting from there.
 
 Handling Interrupted Tool Calls
 ...............................

@@ -308,9 +308,11 @@ Symfony\AI\Platform\Message\AssistantMessage::getContent(): public function getC
 Symfony\AI\Platform\Message\AssistantMessage::getRole(): public function getRole(): Symfony\AI\Platform\Message\Role
 Symfony\AI\Platform\Message\AssistantMessage::getThinking(): public function getThinking(): array
 Symfony\AI\Platform\Message\AssistantMessage::getToolCalls(): public function getToolCalls(): array
+Symfony\AI\Platform\Message\AssistantMessage::getToolRound(): public function getToolRound(): int|null
 Symfony\AI\Platform\Message\AssistantMessage::hasThinking(): public function hasThinking(): bool
 Symfony\AI\Platform\Message\AssistantMessage::hasToolCalls(): public function hasToolCalls(): bool
 Symfony\AI\Platform\Message\AssistantMessage::withToolCalls(): public function withToolCalls(Symfony\AI\Platform\Result\ToolCall ...$toolCalls): self
+Symfony\AI\Platform\Message\AssistantMessage::withToolRound(): public function withToolRound(int $toolRound): self
 Symfony\AI\Platform\Message\Content\Audio: final class extends Symfony\AI\Platform\Message\Content\File
 Symfony\AI\Platform\Message\Content\CodeExecution: final class implements Symfony\AI\Platform\Message\Content\ContentInterface
 Symfony\AI\Platform\Message\Content\CodeExecution::__construct(): public function __construct(bool $succeeded, null|string $output = null, null|string $id = null)

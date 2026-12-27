@@ -159,6 +159,32 @@ final class AssistantMessageTest extends TestCase
         $this->assertFalse($message->getToolCalls()[1]->isRejected());
     }
 
+    public function testWithToolRoundKeepsTheMessage()
+    {
+        $message = new AssistantMessage(new Text('Checking'), new ToolCall('id1', 'clock'));
+        $message->getMetadata()->add('key', 'value');
+
+        $numbered = $message->withToolRound(2);
+
+        $this->assertSame(2, $numbered->getToolRound());
+        $this->assertNull($message->getToolRound());
+        $this->assertTrue($numbered->getId()->equals($message->getId()));
+        $this->assertSame('value', $numbered->getMetadata()->get('key'));
+        $this->assertSame(2, $numbered->withToolCalls((new ToolCall('id1', 'clock'))->suspend())->getToolRound());
+
+        $numbered->getMetadata()->add('other', 'value');
+        $this->assertFalse($message->getMetadata()->has('other'));
+    }
+
+    public function testWithToolRoundRejectsARoundBelowOne()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The tool round must be at least 1, 0 given.');
+
+        /* @phpstan-ignore argument.type */
+        (new AssistantMessage(new ToolCall('id1', 'clock')))->withToolRound(0);
+    }
+
     public function testWithToolCallsRejectsADifferentNumberOfToolCalls()
     {
         $this->expectException(InvalidArgumentException::class);

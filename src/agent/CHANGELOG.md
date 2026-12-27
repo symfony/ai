@@ -14,7 +14,7 @@ CHANGELOG
  * Mark approved tool calls as started and save them before executing them, so a call whose result got lost, e.g. by a crash, waits to be rejected or fulfilled instead of being executed again
  * [BC BREAK] Make `MessageStore\ConflictDetector` cover the state of the tool calls: changing a stored tool call other than by approving, rejecting or fulfilling a suspended one conflicts, and `version()` returns a hash instead of the id of the last message once tool calls carry a state
  * [BC BREAK] Answer the tool calls a conversation left unanswered before a later message, instead of sending them to the platform unanswered
- * [BC BREAK] Count the tool calling rounds since the last user message towards `maxToolCalls`, including rounds of an earlier, suspended execution
+ * [BC BREAK] Count the tool calling rounds of a turn towards `maxToolCalls`, including rounds of an earlier, suspended execution, continuing from the number of the round a resumed conversation ends with
  * Add `Progress::STAGE_SUSPENSION` and `Progress::STAGE_TOOL_RESULT`, reported when tool calls were suspended and when a tool call got its answer, executed, rejected or fulfilled, with the `ToolCallMessage` the model reads
  * Throw a `LogicException` naming the suspended tool calls when reading the answer of an execution that waits for a decision
  * Add `Toolbox\Event\ToolResultsConverted`, dispatched before the messages answering a round of tool calls join the conversation, whose listeners can rewrite the content the model gets
