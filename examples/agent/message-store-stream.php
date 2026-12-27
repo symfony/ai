@@ -14,7 +14,6 @@ use Symfony\AI\Agent\InputProcessor\SystemPromptInputProcessor;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\Message\MessageBag;
-use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\Component\Uid\Uuid;
 
 require_once dirname(__DIR__).'/bootstrap.php';
@@ -33,9 +32,7 @@ $conversationId = Uuid::v7();
 echo $agent->call(MessageBag::forId($conversationId, 'My name is Christopher.'))->asText().\PHP_EOL;
 
 // the agent saves the streamed answer once the stream is consumed
-foreach ($agent->call(MessageBag::forId($conversationId, 'Tell me a short story about the sun and use my name.'), ['stream' => true])->asStream() as $delta) {
-    if ($delta instanceof TextDelta) {
-        echo $delta->getText();
-    }
+foreach ($agent->call(MessageBag::forId($conversationId, 'Tell me a short story about the sun and use my name.'), ['stream' => true])->asTextStream() as $delta) {
+    echo $delta->getText();
 }
 echo \PHP_EOL;

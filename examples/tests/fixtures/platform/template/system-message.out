@@ -1,8 +1,3 @@
-SystemMessage with template
-===========================
+PHP is a programming language commonly used to build websites and web applications. It usually runs on a web server: PHP code processes a request—such as looking up data in a database—and sends the resulting page or response to the browser.
 
-SystemMessage template: You are a {domain} expert assistant.
-Variables: ['domain' => 'programming']
-Response: PHP is a programming language commonly used to build websites and web applications. It runs on a web server and can generate dynamic content, handle forms, and interact with databases.
-
-The name is a recursive acronym: **PHP: Hypertext Preprocessor**. For example, a PHP script can create a personalized page based on who is visiting.
+PHP can also be used for command-line scripts and other general-purpose tasks. The name originally stood for “Personal Home Page,” but it now stands for the recursive acronym “PHP: Hypertext Preprocessor.”

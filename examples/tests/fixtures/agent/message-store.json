@@ -1,0 +1,300 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "d14212c1273029e4e7cb490ea4452be5",
+                "signature_v2": "f97fb67cfe10f0124da2fb3c758e9f61",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"clock\",\"description\":\"Provides the current date and time.\"}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"My name is Wilhelm Tell.\"}],\"instructions\":\"You are a helpful assistant. Answer in one sentence.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393717,\n  \"created_at\": 1798393716,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_070bddc1473a5e39006b314f747ddc87d2891abf43916eca02\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a helpful assistant. Answer in one sentence.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABrMU90nANv-fTs8qBVW_3g6DFFPxDZsMMNajna4Sh7MkBKtVSIYlnrRu9qDisi3ZaZACe4r8crNcMJn36Q31PXBENpaFXx-zvtG5XIZgd29F83dYe3xBFvY5x5-VZ-9e-n-jzaUQAbMI0YPBOEooVcCoN7MCdYvsq34FQH_VGHO_QfzxAsaT9SO1Ske5vQorAtLnWHfqLYH7PtrDBy2fKv_GSnUOOwmB3YkLi0jEIBRth6XPv0-wVq2MYGGKObHEgHdKsu0yT1SomcYD9ikrooyGHPxt68LiHGo5253zaCw49hrZoqoxV3TpkTw6pHKOn-mh4QIttZW54McjBRIry3oT-pAKa59OE_N3wnXP80UqJwCgYA-ey7rHYsBHQfHR_ID8RY-FD_gP48im0RrlCLP_3yuKUmU8diPDsQOYO0exfCVygXuUWmqi_OK93SIM4JYCJpwhs1napK9mc9xgCRi0rOl2rIv2Nu-UMUsQQ-kfVtRTW40DkknrWR0e-isFIat8z4SXtehvZTZRP9FOgJqq5Asxmll2xqpP6wLbaSSdwGC_xaKlp0ZXfDSDmcpZjW3l8pXa2ONL3tcxHy40lH5-6Up2bK_lK6jt47G1lZ4HyeugkzuGyYxznGzqYbcng14ZyWNls4EDxmovBGKSYPlhGNpF9Y8cd5MI_W3YkS033KEeV1hJURR58qetC6AJbZURjOfA9BHr8GuwAwoEx55cs2JWt4-L382S4vrNIHDyuecvRAIS3OhRgRRb3TLDAAVkOrmKt37333xLQIh2bzF0T-QKXA1-wpw1S5wiW7ZrffmPz0DkJHB1vMvOJxrZpItWVT7YyFGQK1VRFuAUvuTAAbZ-Z20VwwbeK1dABTXgOivqnweC_NTrPlNkqLt3JPYS3ZnnmOzBY7tPwIzjCiav7sNBfQTG8I-Sqt_mQ3mXze5VWl-Cn2glFoE2cDIsMbij68-Uu4iR6aU973RQuE1KVAEWRydW701OYE_AwOkSADEuuERDPp_6sL9IgFdyGkRJiRmcfMEaZokYwOi9C6YzcifLdB35XZkql39rAPPo8UwCB3Snnubd7r3ybLBO8N2tQstfzoUTU29q2H0UYclHvA4dN-5PuPsiK7u7NComNqwrS3hvl_1v92m7XDxB2EZiQKa9J4X6Ol1TmbrxfSYGAQLL_17jskvOTVDiNl70hS50c4ZdNPkqIzHUVKfPt0Tp66K_j87LEzh2njFfHDyRNOFxnvlLYiNYR058B0z0w2ps_kY65G2aeiKP-wi11M6a1iELn54qI-In7avZ8xSkP3j-dNf4N4RS-jQz4kTXwbqOZIkivWNN7zi-s_I20iaJ3QwNnNvo0U2px-kDrqBj7zN1Xdhe5BSjmikCT8AgzhMVC_rxaWL-20jOXJ4AGanAvBSI6W965Zg74suQkP8pGZUIrDsMBtao1S3e4jHV3QtaKiQW-rDRdzCsETVb9sIT8aZuj8OGaolhKWlUNROOqj5DWrR0UmF2GnbVKWCOJRq6D33gXHmu7zoNyTf0rroiANSkVNDMQK9fKJu_2xNN9HKmsE7pGYRPUKUu70foiCNUO0X-yUjpEFu4774vDzgWMseH_32NEkdZTvYzxbi-KBuTQvapTCv_2-zo3xqK72akXRVkRLp1WY32LVhI_xg3Hs3-qv8faYvrkM7-BszPNQNcGJZTQKhqcL8-qTmc9_0L5x-_2iCEpfsBMUc_diwfSRKQJFd7psOCEsasn4fgyUzbMDIkgequ4HNha-wSq65MKpLIKT9X1qyL6GhgKvgd4n7XFttHmmukSEfQ-En_YlHbYxG39KujlGDLr5mxqRtHKd5psc8-ZdNFuX-ygaxLpbY09BdIxa5mzUF65GHS62d7geGjKUU3zeLOlwrSfcDnjpGVaGI9mdHSnsMoMBCw4gWCrZSu13Y6yYsa6_UlKWuBJxzRvZc4G7yBufGSvQ0hEk1EMyA9QIZ8z-LwbmFQlHhXMOXllJWy2Wa-CkkR1mk7ljcjvZwgJHxMIk3FPm97UkGJAKaU_T7Nwwf67St8bhsWW-rbepFoJkYMjbvpb0G5VmvaIEZ4wtFH1FVTRM7SStntR19V-hoqe-G237HEUzX12RXAi2M6DYUCf5Fuua8hFh_Lg5TqtRO8i35ieTerVbUpIASTeGCknhgK4KR_UvzdqP6JdnPtaDTFbLqjRKPGgLHd_YkXaoLDRcl4AofDXcwDSsxKcraIsEHahLSR3JRtioZJoAMb-qXwoZlcWbOfzPFLoob2dAWaJG0kqj3KNkk7Qg5MuasjKsBs25aVyZlvWAuKPzvOZhwlL2EG1Zzy5fghoYNp32pl9S9zFz4LE1K2L2clRG-9zU2pFESdJOZLk54F89-SWjsdRce7lcpYDF_0D2V790VyqLKEzpJx8acgC9NqF7feYCfZeEkybH9mOQ5SIxs0GCY5S0_9RnIKifNbmykwqhWwxnqLbHdlpEN9StvFIRDX4uHbHqZ8XwH-JMfhgakTt7tuppKHswPRY6GvlAkPN7J-RxieEJxdaiZeiIvRnFM_DV7hISSAsgish_fQ0xf4cj1Dn9UbmlclN2-38fG0w9YIS_oH-R_YqS5aLuSPXLE1mRwfaaFARsSKpATAuIO1uLxrGEBZAs5e_nvSgeaS_aq-yzzsb_xCMD4broeIgIDSDkEV7eeX2pQDIGLcczfxD-MiK0-HdpeZRyhN4i9uIGvo-See_pPSW6gao3AQY_w2-cZ_yu67VOJLFbAmaHURhAyFmGyPPLgx8g65NlJgDUmLL_draTB5m3SpGPzFNeQc4-HmelNcz4PraZH7wEC-2z05OUbFw3yUE866BaycHdWj32czhwirw=\",\n      \"id\": \"rs_070bddc1473a5e39006b314f74e9b487d28f8d2badc0d139a7\",\n      \"summary\": [],\n      \"type\": \"reasoning\"\n    },\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Nice to meet you, Wilhelm Tell.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_070bddc1473a5e39006b314f74ef2087d2bbae3512d6959fa4\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"description\": \"Provides the current date and time.\",\n      \"name\": \"clock\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"properties\": {},\n        \"required\": [],\n        \"type\": \"object\"\n      },\n      \"strict\": true,\n      \"type\": \"function\"\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 57,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 43,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 29\n    },\n    \"total_tokens\": 100\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        },
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "1dde97fe8d0844b5490bbad783d5f29c",
+                "signature_v2": "233dcce317742cb02138d1896b508532",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"clock\",\"description\":\"Provides the current date and time.\"}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"My name is Wilhelm Tell.\"},{\"content\":[],\"encrypted_content\":\"gAAAAABrMU90nANv-fTs8qBVW_3g6DFFPxDZsMMNajna4Sh7MkBKtVSIYlnrRu9qDisi3ZaZACe4r8crNcMJn36Q31PXBENpaFXx-zvtG5XIZgd29F83dYe3xBFvY5x5-VZ-9e-n-jzaUQAbMI0YPBOEooVcCoN7MCdYvsq34FQH_VGHO_QfzxAsaT9SO1Ske5vQorAtLnWHfqLYH7PtrDBy2fKv_GSnUOOwmB3YkLi0jEIBRth6XPv0-wVq2MYGGKObHEgHdKsu0yT1SomcYD9ikrooyGHPxt68LiHGo5253zaCw49hrZoqoxV3TpkTw6pHKOn-mh4QIttZW54McjBRIry3oT-pAKa59OE_N3wnXP80UqJwCgYA-ey7rHYsBHQfHR_ID8RY-FD_gP48im0RrlCLP_3yuKUmU8diPDsQOYO0exfCVygXuUWmqi_OK93SIM4JYCJpwhs1napK9mc9xgCRi0rOl2rIv2Nu-UMUsQQ-kfVtRTW40DkknrWR0e-isFIat8z4SXtehvZTZRP9FOgJqq5Asxmll2xqpP6wLbaSSdwGC_xaKlp0ZXfDSDmcpZjW3l8pXa2ONL3tcxHy40lH5-6Up2bK_lK6jt47G1lZ4HyeugkzuGyYxznGzqYbcng14ZyWNls4EDxmovBGKSYPlhGNpF9Y8cd5MI_W3YkS033KEeV1hJURR58qetC6AJbZURjOfA9BHr8GuwAwoEx55cs2JWt4-L382S4vrNIHDyuecvRAIS3OhRgRRb3TLDAAVkOrmKt37333xLQIh2bzF0T-QKXA1-wpw1S5wiW7ZrffmPz0DkJHB1vMvOJxrZpItWVT7YyFGQK1VRFuAUvuTAAbZ-Z20VwwbeK1dABTXgOivqnweC_NTrPlNkqLt3JPYS3ZnnmOzBY7tPwIzjCiav7sNBfQTG8I-Sqt_mQ3mXze5VWl-Cn2glFoE2cDIsMbij68-Uu4iR6aU973RQuE1KVAEWRydW701OYE_AwOkSADEuuERDPp_6sL9IgFdyGkRJiRmcfMEaZokYwOi9C6YzcifLdB35XZkql39rAPPo8UwCB3Snnubd7r3ybLBO8N2tQstfzoUTU29q2H0UYclHvA4dN-5PuPsiK7u7NComNqwrS3hvl_1v92m7XDxB2EZiQKa9J4X6Ol1TmbrxfSYGAQLL_17jskvOTVDiNl70hS50c4ZdNPkqIzHUVKfPt0Tp66K_j87LEzh2njFfHDyRNOFxnvlLYiNYR058B0z0w2ps_kY65G2aeiKP-wi11M6a1iELn54qI-In7avZ8xSkP3j-dNf4N4RS-jQz4kTXwbqOZIkivWNN7zi-s_I20iaJ3QwNnNvo0U2px-kDrqBj7zN1Xdhe5BSjmikCT8AgzhMVC_rxaWL-20jOXJ4AGanAvBSI6W965Zg74suQkP8pGZUIrDsMBtao1S3e4jHV3QtaKiQW-rDRdzCsETVb9sIT8aZuj8OGaolhKWlUNROOqj5DWrR0UmF2GnbVKWCOJRq6D33gXHmu7zoNyTf0rroiANSkVNDMQK9fKJu_2xNN9HKmsE7pGYRPUKUu70foiCNUO0X-yUjpEFu4774vDzgWMseH_32NEkdZTvYzxbi-KBuTQvapTCv_2-zo3xqK72akXRVkRLp1WY32LVhI_xg3Hs3-qv8faYvrkM7-BszPNQNcGJZTQKhqcL8-qTmc9_0L5x-_2iCEpfsBMUc_diwfSRKQJFd7psOCEsasn4fgyUzbMDIkgequ4HNha-wSq65MKpLIKT9X1qyL6GhgKvgd4n7XFttHmmukSEfQ-En_YlHbYxG39KujlGDLr5mxqRtHKd5psc8-ZdNFuX-ygaxLpbY09BdIxa5mzUF65GHS62d7geGjKUU3zeLOlwrSfcDnjpGVaGI9mdHSnsMoMBCw4gWCrZSu13Y6yYsa6_UlKWuBJxzRvZc4G7yBufGSvQ0hEk1EMyA9QIZ8z-LwbmFQlHhXMOXllJWy2Wa-CkkR1mk7ljcjvZwgJHxMIk3FPm97UkGJAKaU_T7Nwwf67St8bhsWW-rbepFoJkYMjbvpb0G5VmvaIEZ4wtFH1FVTRM7SStntR19V-hoqe-G237HEUzX12RXAi2M6DYUCf5Fuua8hFh_Lg5TqtRO8i35ieTerVbUpIASTeGCknhgK4KR_UvzdqP6JdnPtaDTFbLqjRKPGgLHd_YkXaoLDRcl4AofDXcwDSsxKcraIsEHahLSR3JRtioZJoAMb-qXwoZlcWbOfzPFLoob2dAWaJG0kqj3KNkk7Qg5MuasjKsBs25aVyZlvWAuKPzvOZhwlL2EG1Zzy5fghoYNp32pl9S9zFz4LE1K2L2clRG-9zU2pFESdJOZLk54F89-SWjsdRce7lcpYDF_0D2V790VyqLKEzpJx8acgC9NqF7feYCfZeEkybH9mOQ5SIxs0GCY5S0_9RnIKifNbmykwqhWwxnqLbHdlpEN9StvFIRDX4uHbHqZ8XwH-JMfhgakTt7tuppKHswPRY6GvlAkPN7J-RxieEJxdaiZeiIvRnFM_DV7hISSAsgish_fQ0xf4cj1Dn9UbmlclN2-38fG0w9YIS_oH-R_YqS5aLuSPXLE1mRwfaaFARsSKpATAuIO1uLxrGEBZAs5e_nvSgeaS_aq-yzzsb_xCMD4broeIgIDSDkEV7eeX2pQDIGLcczfxD-MiK0-HdpeZRyhN4i9uIGvo-See_pPSW6gao3AQY_w2-cZ_yu67VOJLFbAmaHURhAyFmGyPPLgx8g65NlJgDUmLL_draTB5m3SpGPzFNeQc4-HmelNcz4PraZH7wEC-2z05OUbFw3yUE866BaycHdWj32czhwirw=\",\"id\":\"rs_070bddc1473a5e39006b314f74e9b487d28f8d2badc0d139a7\",\"summary\":[],\"type\":\"reasoning\"},{\"role\":\"assistant\",\"type\":\"message\",\"content\":\"Nice to meet you, Wilhelm Tell.\",\"phase\":\"final_answer\"},{\"role\":\"user\",\"content\":\"What time is it?\"}],\"instructions\":\"You are a helpful assistant. Answer in one sentence.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"id\": \"resp_070bddc1473a5e39006b314f75c7a487d2b50f437ca6f54d30\",\n  \"object\": \"response\",\n  \"created_at\": 1798393717,\n  \"status\": \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393718,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a helpful assistant. Answer in one sentence.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"output\": [\n    {\n      \"id\": \"fc_070bddc1473a5e39006b314f767bf487d2a9313af75a626009\",\n      \"type\": \"function_call\",\n      \"status\": \"completed\",\n      \"arguments\": \"{}\",\n      \"call_id\": \"call_ckYVWfcmFauwiwZZc6FPXIoV\",\n      \"name\": \"clock\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"type\": \"function\",\n      \"description\": \"Provides the current date and time.\",\n      \"name\": \"clock\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"type\": \"object\",\n        \"properties\": {},\n        \"required\": []\n      },\n      \"strict\": true\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 111,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 13,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 124\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        },
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "69fcb0e22900a4d8f6f0208961817875",
+                "signature_v2": "f40b22a389dc110ce072303ca6cc44ff",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"clock\",\"description\":\"Provides the current date and time.\"}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"My name is Wilhelm Tell.\"},{\"content\":[],\"encrypted_content\":\"gAAAAABrMU90nANv-fTs8qBVW_3g6DFFPxDZsMMNajna4Sh7MkBKtVSIYlnrRu9qDisi3ZaZACe4r8crNcMJn36Q31PXBENpaFXx-zvtG5XIZgd29F83dYe3xBFvY5x5-VZ-9e-n-jzaUQAbMI0YPBOEooVcCoN7MCdYvsq34FQH_VGHO_QfzxAsaT9SO1Ske5vQorAtLnWHfqLYH7PtrDBy2fKv_GSnUOOwmB3YkLi0jEIBRth6XPv0-wVq2MYGGKObHEgHdKsu0yT1SomcYD9ikrooyGHPxt68LiHGo5253zaCw49hrZoqoxV3TpkTw6pHKOn-mh4QIttZW54McjBRIry3oT-pAKa59OE_N3wnXP80UqJwCgYA-ey7rHYsBHQfHR_ID8RY-FD_gP48im0RrlCLP_3yuKUmU8diPDsQOYO0exfCVygXuUWmqi_OK93SIM4JYCJpwhs1napK9mc9xgCRi0rOl2rIv2Nu-UMUsQQ-kfVtRTW40DkknrWR0e-isFIat8z4SXtehvZTZRP9FOgJqq5Asxmll2xqpP6wLbaSSdwGC_xaKlp0ZXfDSDmcpZjW3l8pXa2ONL3tcxHy40lH5-6Up2bK_lK6jt47G1lZ4HyeugkzuGyYxznGzqYbcng14ZyWNls4EDxmovBGKSYPlhGNpF9Y8cd5MI_W3YkS033KEeV1hJURR58qetC6AJbZURjOfA9BHr8GuwAwoEx55cs2JWt4-L382S4vrNIHDyuecvRAIS3OhRgRRb3TLDAAVkOrmKt37333xLQIh2bzF0T-QKXA1-wpw1S5wiW7ZrffmPz0DkJHB1vMvOJxrZpItWVT7YyFGQK1VRFuAUvuTAAbZ-Z20VwwbeK1dABTXgOivqnweC_NTrPlNkqLt3JPYS3ZnnmOzBY7tPwIzjCiav7sNBfQTG8I-Sqt_mQ3mXze5VWl-Cn2glFoE2cDIsMbij68-Uu4iR6aU973RQuE1KVAEWRydW701OYE_AwOkSADEuuERDPp_6sL9IgFdyGkRJiRmcfMEaZokYwOi9C6YzcifLdB35XZkql39rAPPo8UwCB3Snnubd7r3ybLBO8N2tQstfzoUTU29q2H0UYclHvA4dN-5PuPsiK7u7NComNqwrS3hvl_1v92m7XDxB2EZiQKa9J4X6Ol1TmbrxfSYGAQLL_17jskvOTVDiNl70hS50c4ZdNPkqIzHUVKfPt0Tp66K_j87LEzh2njFfHDyRNOFxnvlLYiNYR058B0z0w2ps_kY65G2aeiKP-wi11M6a1iELn54qI-In7avZ8xSkP3j-dNf4N4RS-jQz4kTXwbqOZIkivWNN7zi-s_I20iaJ3QwNnNvo0U2px-kDrqBj7zN1Xdhe5BSjmikCT8AgzhMVC_rxaWL-20jOXJ4AGanAvBSI6W965Zg74suQkP8pGZUIrDsMBtao1S3e4jHV3QtaKiQW-rDRdzCsETVb9sIT8aZuj8OGaolhKWlUNROOqj5DWrR0UmF2GnbVKWCOJRq6D33gXHmu7zoNyTf0rroiANSkVNDMQK9fKJu_2xNN9HKmsE7pGYRPUKUu70foiCNUO0X-yUjpEFu4774vDzgWMseH_32NEkdZTvYzxbi-KBuTQvapTCv_2-zo3xqK72akXRVkRLp1WY32LVhI_xg3Hs3-qv8faYvrkM7-BszPNQNcGJZTQKhqcL8-qTmc9_0L5x-_2iCEpfsBMUc_diwfSRKQJFd7psOCEsasn4fgyUzbMDIkgequ4HNha-wSq65MKpLIKT9X1qyL6GhgKvgd4n7XFttHmmukSEfQ-En_YlHbYxG39KujlGDLr5mxqRtHKd5psc8-ZdNFuX-ygaxLpbY09BdIxa5mzUF65GHS62d7geGjKUU3zeLOlwrSfcDnjpGVaGI9mdHSnsMoMBCw4gWCrZSu13Y6yYsa6_UlKWuBJxzRvZc4G7yBufGSvQ0hEk1EMyA9QIZ8z-LwbmFQlHhXMOXllJWy2Wa-CkkR1mk7ljcjvZwgJHxMIk3FPm97UkGJAKaU_T7Nwwf67St8bhsWW-rbepFoJkYMjbvpb0G5VmvaIEZ4wtFH1FVTRM7SStntR19V-hoqe-G237HEUzX12RXAi2M6DYUCf5Fuua8hFh_Lg5TqtRO8i35ieTerVbUpIASTeGCknhgK4KR_UvzdqP6JdnPtaDTFbLqjRKPGgLHd_YkXaoLDRcl4AofDXcwDSsxKcraIsEHahLSR3JRtioZJoAMb-qXwoZlcWbOfzPFLoob2dAWaJG0kqj3KNkk7Qg5MuasjKsBs25aVyZlvWAuKPzvOZhwlL2EG1Zzy5fghoYNp32pl9S9zFz4LE1K2L2clRG-9zU2pFESdJOZLk54F89-SWjsdRce7lcpYDF_0D2V790VyqLKEzpJx8acgC9NqF7feYCfZeEkybH9mOQ5SIxs0GCY5S0_9RnIKifNbmykwqhWwxnqLbHdlpEN9StvFIRDX4uHbHqZ8XwH-JMfhgakTt7tuppKHswPRY6GvlAkPN7J-RxieEJxdaiZeiIvRnFM_DV7hISSAsgish_fQ0xf4cj1Dn9UbmlclN2-38fG0w9YIS_oH-R_YqS5aLuSPXLE1mRwfaaFARsSKpATAuIO1uLxrGEBZAs5e_nvSgeaS_aq-yzzsb_xCMD4broeIgIDSDkEV7eeX2pQDIGLcczfxD-MiK0-HdpeZRyhN4i9uIGvo-See_pPSW6gao3AQY_w2-cZ_yu67VOJLFbAmaHURhAyFmGyPPLgx8g65NlJgDUmLL_draTB5m3SpGPzFNeQc4-HmelNcz4PraZH7wEC-2z05OUbFw3yUE866BaycHdWj32czhwirw=\",\"id\":\"rs_070bddc1473a5e39006b314f74e9b487d28f8d2badc0d139a7\",\"summary\":[],\"type\":\"reasoning\"},{\"role\":\"assistant\",\"type\":\"message\",\"content\":\"Nice to meet you, Wilhelm Tell.\",\"phase\":\"final_answer\"},{\"role\":\"user\",\"content\":\"What time is it?\"},{\"arguments\":\"{}\",\"call_id\":\"call_ckYVWfcmFauwiwZZc6FPXIoV\",\"name\":\"clock\",\"type\":\"function_call\"},{\"type\":\"function_call_output\",\"call_id\":\"call_ckYVWfcmFauwiwZZc6FPXIoV\",\"output\":\"Current date is 2026-12-27 (YYYY-MM-DD) and the time is 17:48:36 (HH:MM:SS).\"}],\"instructions\":\"You are a helpful assistant. Answer in one sentence.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"id\": \"resp_070bddc1473a5e39006b314f77b1e887d2b6439ef49cdf42d4\",\n  \"object\": \"response\",\n  \"created_at\": 1798393719,\n  \"status\": \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393720,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a helpful assistant. Answer in one sentence.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"output\": [\n    {\n      \"id\": \"msg_070bddc1473a5e39006b314f78282887d292d770afa83d71c9\",\n      \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\": [\n        {\n          \"type\": \"output_text\",\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"It\\u2019s 17:48 UTC.\"\n        }\n      ],\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"type\": \"function\",\n      \"description\": \"Provides the current date and time.\",\n      \"name\": \"clock\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"type\": \"object\",\n        \"properties\": {},\n        \"required\": []\n      },\n      \"strict\": true\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 166,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 12,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 178\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        },
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "9da17d61bf6c57ae5309d8b1fa329963",
+                "signature_v2": "1b3dcca573014f31c0dfc078079d48f2",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"tools\":[{\"type\":\"function\",\"name\":\"clock\",\"description\":\"Provides the current date and time.\"}],\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"My name is Wilhelm Tell.\"},{\"content\":[],\"encrypted_content\":\"gAAAAABrMU90nANv-fTs8qBVW_3g6DFFPxDZsMMNajna4Sh7MkBKtVSIYlnrRu9qDisi3ZaZACe4r8crNcMJn36Q31PXBENpaFXx-zvtG5XIZgd29F83dYe3xBFvY5x5-VZ-9e-n-jzaUQAbMI0YPBOEooVcCoN7MCdYvsq34FQH_VGHO_QfzxAsaT9SO1Ske5vQorAtLnWHfqLYH7PtrDBy2fKv_GSnUOOwmB3YkLi0jEIBRth6XPv0-wVq2MYGGKObHEgHdKsu0yT1SomcYD9ikrooyGHPxt68LiHGo5253zaCw49hrZoqoxV3TpkTw6pHKOn-mh4QIttZW54McjBRIry3oT-pAKa59OE_N3wnXP80UqJwCgYA-ey7rHYsBHQfHR_ID8RY-FD_gP48im0RrlCLP_3yuKUmU8diPDsQOYO0exfCVygXuUWmqi_OK93SIM4JYCJpwhs1napK9mc9xgCRi0rOl2rIv2Nu-UMUsQQ-kfVtRTW40DkknrWR0e-isFIat8z4SXtehvZTZRP9FOgJqq5Asxmll2xqpP6wLbaSSdwGC_xaKlp0ZXfDSDmcpZjW3l8pXa2ONL3tcxHy40lH5-6Up2bK_lK6jt47G1lZ4HyeugkzuGyYxznGzqYbcng14ZyWNls4EDxmovBGKSYPlhGNpF9Y8cd5MI_W3YkS033KEeV1hJURR58qetC6AJbZURjOfA9BHr8GuwAwoEx55cs2JWt4-L382S4vrNIHDyuecvRAIS3OhRgRRb3TLDAAVkOrmKt37333xLQIh2bzF0T-QKXA1-wpw1S5wiW7ZrffmPz0DkJHB1vMvOJxrZpItWVT7YyFGQK1VRFuAUvuTAAbZ-Z20VwwbeK1dABTXgOivqnweC_NTrPlNkqLt3JPYS3ZnnmOzBY7tPwIzjCiav7sNBfQTG8I-Sqt_mQ3mXze5VWl-Cn2glFoE2cDIsMbij68-Uu4iR6aU973RQuE1KVAEWRydW701OYE_AwOkSADEuuERDPp_6sL9IgFdyGkRJiRmcfMEaZokYwOi9C6YzcifLdB35XZkql39rAPPo8UwCB3Snnubd7r3ybLBO8N2tQstfzoUTU29q2H0UYclHvA4dN-5PuPsiK7u7NComNqwrS3hvl_1v92m7XDxB2EZiQKa9J4X6Ol1TmbrxfSYGAQLL_17jskvOTVDiNl70hS50c4ZdNPkqIzHUVKfPt0Tp66K_j87LEzh2njFfHDyRNOFxnvlLYiNYR058B0z0w2ps_kY65G2aeiKP-wi11M6a1iELn54qI-In7avZ8xSkP3j-dNf4N4RS-jQz4kTXwbqOZIkivWNN7zi-s_I20iaJ3QwNnNvo0U2px-kDrqBj7zN1Xdhe5BSjmikCT8AgzhMVC_rxaWL-20jOXJ4AGanAvBSI6W965Zg74suQkP8pGZUIrDsMBtao1S3e4jHV3QtaKiQW-rDRdzCsETVb9sIT8aZuj8OGaolhKWlUNROOqj5DWrR0UmF2GnbVKWCOJRq6D33gXHmu7zoNyTf0rroiANSkVNDMQK9fKJu_2xNN9HKmsE7pGYRPUKUu70foiCNUO0X-yUjpEFu4774vDzgWMseH_32NEkdZTvYzxbi-KBuTQvapTCv_2-zo3xqK72akXRVkRLp1WY32LVhI_xg3Hs3-qv8faYvrkM7-BszPNQNcGJZTQKhqcL8-qTmc9_0L5x-_2iCEpfsBMUc_diwfSRKQJFd7psOCEsasn4fgyUzbMDIkgequ4HNha-wSq65MKpLIKT9X1qyL6GhgKvgd4n7XFttHmmukSEfQ-En_YlHbYxG39KujlGDLr5mxqRtHKd5psc8-ZdNFuX-ygaxLpbY09BdIxa5mzUF65GHS62d7geGjKUU3zeLOlwrSfcDnjpGVaGI9mdHSnsMoMBCw4gWCrZSu13Y6yYsa6_UlKWuBJxzRvZc4G7yBufGSvQ0hEk1EMyA9QIZ8z-LwbmFQlHhXMOXllJWy2Wa-CkkR1mk7ljcjvZwgJHxMIk3FPm97UkGJAKaU_T7Nwwf67St8bhsWW-rbepFoJkYMjbvpb0G5VmvaIEZ4wtFH1FVTRM7SStntR19V-hoqe-G237HEUzX12RXAi2M6DYUCf5Fuua8hFh_Lg5TqtRO8i35ieTerVbUpIASTeGCknhgK4KR_UvzdqP6JdnPtaDTFbLqjRKPGgLHd_YkXaoLDRcl4AofDXcwDSsxKcraIsEHahLSR3JRtioZJoAMb-qXwoZlcWbOfzPFLoob2dAWaJG0kqj3KNkk7Qg5MuasjKsBs25aVyZlvWAuKPzvOZhwlL2EG1Zzy5fghoYNp32pl9S9zFz4LE1K2L2clRG-9zU2pFESdJOZLk54F89-SWjsdRce7lcpYDF_0D2V790VyqLKEzpJx8acgC9NqF7feYCfZeEkybH9mOQ5SIxs0GCY5S0_9RnIKifNbmykwqhWwxnqLbHdlpEN9StvFIRDX4uHbHqZ8XwH-JMfhgakTt7tuppKHswPRY6GvlAkPN7J-RxieEJxdaiZeiIvRnFM_DV7hISSAsgish_fQ0xf4cj1Dn9UbmlclN2-38fG0w9YIS_oH-R_YqS5aLuSPXLE1mRwfaaFARsSKpATAuIO1uLxrGEBZAs5e_nvSgeaS_aq-yzzsb_xCMD4broeIgIDSDkEV7eeX2pQDIGLcczfxD-MiK0-HdpeZRyhN4i9uIGvo-See_pPSW6gao3AQY_w2-cZ_yu67VOJLFbAmaHURhAyFmGyPPLgx8g65NlJgDUmLL_draTB5m3SpGPzFNeQc4-HmelNcz4PraZH7wEC-2z05OUbFw3yUE866BaycHdWj32czhwirw=\",\"id\":\"rs_070bddc1473a5e39006b314f74e9b487d28f8d2badc0d139a7\",\"summary\":[],\"type\":\"reasoning\"},{\"role\":\"assistant\",\"type\":\"message\",\"content\":\"Nice to meet you, Wilhelm Tell.\",\"phase\":\"final_answer\"},{\"role\":\"user\",\"content\":\"What time is it?\"},{\"arguments\":\"{}\",\"call_id\":\"call_ckYVWfcmFauwiwZZc6FPXIoV\",\"name\":\"clock\",\"type\":\"function_call\"},{\"type\":\"function_call_output\",\"call_id\":\"call_ckYVWfcmFauwiwZZc6FPXIoV\",\"output\":\"Current date is 2026-12-27 (YYYY-MM-DD) and the time is 17:48:36 (HH:MM:SS).\"},{\"role\":\"assistant\",\"type\":\"message\",\"content\":\"It\\u2019s 17:48 UTC.\",\"phase\":\"final_answer\"},{\"role\":\"user\",\"content\":\"What is my name, and what did you tell me about the time?\"}],\"instructions\":\"You are a helpful assistant. Answer in one sentence.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"id\": \"resp_070bddc1473a5e39006b314f78f4e887d2b343146bf6e08aa5\",\n  \"object\": \"response\",\n  \"created_at\": 1798393721,\n  \"status\": \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393721,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a helpful assistant. Answer in one sentence.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"output\": [\n    {\n      \"id\": \"rs_070bddc1473a5e39006b314f796a9c87d2b85366ac5f790e2b\",\n      \"type\": \"reasoning\",\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABrMU96v85_uCO2LV-hdPwJPpAA4_u3kg_ovu7VXr4dKwozitmHB3bjB_YfW1fzllhRrkF1bcdx3Ry32Njw9CbrYj62oxgRNe9xMwddsCPVyuwQ9gkoD0btKWKysgIK1eSZf6hxFg4YRvreSoxic6p2gQMSCyTchdKx81zEipWDA59tOVpbNAPjznSIAWE_YJOk-U6cesEGdVl3Kbt1nuhxSCQTmo9UsHzj7EYe6MH3b3kSQHCAr_OOyi5qEFS8LsjmFgmtf-RC9uQrZqFaMVgvkucXDwFdNmGOFtJHjlifevlIl2CBe-1u9kdbV_Sxc8_DiaHGyNYpdSEjsC1g7RliKyp5m_X2kfHSMcdNL9FhPUVRZj8zRCdQvd1M9BSdexk8GH6bxvK5pP1TQZF-Mmvo7O4sQhOhXwo2EXbB2ng5xk4dPMMohR8pHiSJ_4BVQYBJxyJjyshhZC1CS7uOvKUuTDp9JhuSWi-ADBwBqEJ17koOLZnJ4lJntJ7fgwh7-mScFD-HDlaVbbzK_c8sXLVWc5iIiyBqb9bZAIETEOyCyYrV1JfVIi2kKrC67YZr4wOfXGpbN2B2KGOxk99Ks1c-x2N0PVsmFSOrX0g29GLuwp465bDHEqfGSZquO3libEbxyAfenY9MfndgzdSY7GGLL_gTcwy1z9tSc87cBf4B6xbb2QDLS_ae0RMIZVlIVtL9ZM83UwNrOwvshUimzMhP15ttxeFAPqyP2F-T-83Igk0L7bfWDAtveQvuI5KTEB7aBOthAJHpau1-6NkxqA4IRGTKabr4GjTdK7SnM8hwShRcF8XhJ1RPw-bQOaTIN6F3TnXUEZZLi6MdxWVdTcO-pHnci97dXmyYa8DiC0hMy49wSYMIfjPksMZCOkAXTPgoauBnWrY92c5Nxje63iU-39WqeyXPz1pnr6HA4zc5q7ctbh4W-sJjnG4ifIZGNmIZfpMDrUQzI2VldDZip6-is-e9jBpZzLVR68yBFq8pxTI9BaKu1lgAcMr8Zuli_KRDfcqVmY-TyJT-GB__iJy1OgR53yzym1CS0OwQM4-7tPJP8Qwo2A42kpIYp65SnFPYjk-FfS3DLHc513V3-u-Zs98u59C6U_dUpihaW7ncYniqHAGip2U8GcQatpxQ_PM88NVhnJYSQZ4XEecummQ8eC0LXthOIbbbFB-WU4ol36H238MGUXMkh-Cc_D_3kTGKxOeQdauj1bD_uBqz9ezQa4BBRFaHccruPUqnWAZ26TicImCsx0LPEI4zo2prvWxltNMoX2eJsGvQbtAugXYsV2xpms2Ez0fH7xEuYpxPztuUWej14ipPGGnVh0aLE8NKPm7cTqOUb5CPVkOvUnwJ6oHiQD3c1m5BYlC2o_v077pPjshBXmzwNHekLvLaM2rSVQMaIj_puYMMq5jMvB6rrFwoV07FErDOvKBA9XUfStLYRtTdcKB6c16TJJ9ydvSYKPFVoqCdL2KSU94oE4dNRbCdVcLw-WV1reo-YE-8sCzdaUXkF4YLbxUGvSji53oWOgmQ2EH4SfpZ51wTeU8LdINI49dGo321USUavRtJYUClnyAXOiKM7hRHoPOxFQGo1TbM4RyXM9D-jjEp6Q5glT5dnCxRB6pMTM8S2IRrxAO9TUyYt1hU9_dImB4mYBrI0pzReweAYtjC6OJLU7oU5iuPsaib0rmf086VukfOzuWT4jYIlwc-HKPJpVM-rjlXFl91hzUhjSKkbDAwXWzhhpjU5TYg1Euot78awxHwb9SuYij0sqHWKPPjMnSA7TK9HDTNaA0QwfzCqwPY_wq6vr4_IXb-oqdi20dq4OI972XFGwYdK69U_CyJkYhREcdYYYCne1kZ4A9r9gxojF5bwx4w6Qy4JbOjOQePr_55ttGJvxW7CXYss9kZ5edyen2cuHA1rOMvzI1SRuWblcW42of0Hff5xdeGmrr_HGD2gqR7rsjYpf2gVN7iixjePYNHWU7pDjir0PhUiQjFDovEA8WKr_nGM0U43zPvWRQfIP5zzX7s7Dc7UVuNvgHfiuaGin031VyYQ3LiM9bMHVC-OioyGQ0VK0h5VcQKmIAJbswsAIyqDl0KYV8LJLWJqrl8GMf5WSSEwW3nTYbq1n74cWTuYmxdPuOIs04H1kD7nFvkDGyfIGgkkf8KD_POmS6E63RSX2TUsqSwK7jGjlore57mTWibnMd28ic5cWwcEa_7tNMjhIrnofqyosyjIjCmgXOjqVUiN-zJ2o5Gp5JvirQvCTQJ-tHmMlZZmrNAb3nUSoregNOL7igRUfUcgFSzJyIa5kDQk7YoocWbCoPsaLc4ETbcRfhAG6fKjx04Z_XKMP0VVGXjVbMt8uPXfb3ZsIv9m1_FacDsvrGsMAsnZHvshE7xUBE6tbsOOQZGymudV6b37IkAsXIAnjEUQ6hXPEy7cdFkX17nhAMpnt7OENJvTwkgJXA2Rm2onTXGCChBKLbpXn3E18WL9Cql8q2Ba5-J5Pt4pkqC7rvF4quaJIZXB4YgYkAtfT544O85H5p-kHXVHtfT7i5xVDJtVOeWox9uP0oP-T5EWblp1IDfE9AKvj6dVA-Qkm13J6F5BZq1V52v6GY4GoIS25syscN3edqyhuO79bXU45VlWYHQu7ox1EgLB9QddfXjpH4qhLd2jV9M7ExKc1nANh4fy2v1vILbs8_LiTw3oBZ3VxAn9TPoY0Ce-6TZ9k2Q5xDMsk7MxIkDvG5C1bUnYdgp7mPo48ssUSfZUDBs-trY3mzTeSlGpV4dUB-oEErMcr0Zn811P3eAXTQo2_ZXgP0q8QUzauybEQOUEKjwjF_bsq07-NxN7Abrsi4WRafc8aa4MIslSQ6i60spUR4FI0HKGdmkjY3iuU3QvfG3VKzm-FirtN9qSjj5ov_JFwY5SwD6WppPUxXMbgKN_Y47LszhObBWar9715rrC53dCdfxjThlrPP2NgW_zG-GNt67fA1Qt2ItW3V-Ic9fidjGa4jZrXe3rB4ST0BPXp_GnfWwF6L5sgjwcJQbIdRnbkDonecbZ9dr9lmNMxR4htCBRUO6ZH_gm2wFVRN5-sSBsCOsqbi2H5nN5VtaFT7ObONCkvvWljq8iScLoTF9EPue-FuVtJ6Z-xg4Nv-JtZApXA4CJYgKVymVKTsujqRN_DCf3kY-e4dpjY7u6LXzAX6tW5S_LVI4K04LIyLzKty96LJZPNsr8GnEDFXajV1VGSehtIQX4nA9nzIZ7sxeiYPPhSSlQyq_KlNjEn6dH7cwQLe7a5P2ObbPh-S3m_lJLCdrg5oSh1jURr1SaiSt9vyeNxY8qXzCN6L5iUv9uoms6REEj8PS1fg7-1yf3URu3pILkwK5WmCOuUURGMPdwTMoZ04HS6KmaOeTN83wMJmJknn-_ip-v4ZHAbXrEl--ohhTWaA8QnbTiwZxWcHrvAT-dnjv6Y4u33MB\",\n      \"summary\": []\n    },\n    {\n      \"id\": \"msg_070bddc1473a5e39006b314f79904087d2897bc9e608b095c0\",\n      \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\": [\n        {\n          \"type\": \"output_text\",\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Your name is Wilhelm Tell, and I told you it was 17:48 UTC.\"\n        }\n      ],\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"type\": \"function\",\n      \"description\": \"Provides the current date and time.\",\n      \"name\": \"clock\",\n      \"output_schema\": null,\n      \"parameters\": {\n        \"additionalProperties\": false,\n        \"type\": \"object\",\n        \"properties\": {},\n        \"required\": []\n      },\n      \"strict\": true\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 199,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 59,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 35\n    },\n    \"total_tokens\": 258\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        }
+    ]
+}

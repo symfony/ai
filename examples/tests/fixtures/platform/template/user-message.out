@@ -1,21 +1,21 @@
-UserMessage with template
-=========================
+**PHP** is a programming language commonly used to build websites and web applications. It runs on the server: when someone visits a page, PHP can fetch data, apply logic, and generate the HTML sent to their browser.
 
-UserMessage template: Tell me about {topic}
-Variables: ['topic' => 'PHP']
-Response: **PHP** is a programming language most commonly used to build websites and web applications. Its name originally stood for “Personal Home Page,” but it now stands for **PHP: Hypertext Preprocessor**.
-
-PHP typically runs on a web server. It can process requests, work with databases, manage logins, and generate HTML that a browser displays. A small example:
+For example, a PHP file can mix code with HTML:
 
 ```php
 <?php
 $name = "Sam";
-echo "Hello, " . htmlspecialchars($name);
 ?>
+<h1>Hello, <?= htmlspecialchars($name) ?>!</h1>
 ```
 
-PHP is widely used in systems such as **WordPress**, **Drupal**, and **Wikipedia**, and in frameworks such as **Laravel** and **Symfony**. It’s free and open source, works on many hosting platforms, and has a large ecosystem.
+PHP is used by **WordPress** and platforms such as **Drupal**, as well as frameworks like **Laravel** and **Symfony**. It can also power APIs, command-line tools, and background jobs.
 
-Its main drawback is that PHP projects can vary greatly in quality and style, especially older ones. Modern PHP has features that support more structured, maintainable applications, but choosing good tools and practices matters.
+A few things to know:
 
-In short: PHP remains a practical choice for building and maintaining websites, particularly when working with its substantial existing ecosystem.
+- It’s relatively easy to get a basic website running, and many hosting providers support it.
+- **Composer** is the standard tool for installing PHP libraries and managing projects.
+- Modern PHP supports features such as classes, type declarations, exceptions, and database access.
+- Like any server-side language, PHP applications need careful security practices—especially when handling user input, passwords, and database queries.
+
+In short, PHP is a practical, widely used choice for building server-rendered websites and web backends.

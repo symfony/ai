@@ -29,9 +29,6 @@ $eventDispatcher->addSubscriber($templateListener);
 
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client(), eventDispatcher: $eventDispatcher);
 
-echo "UserMessage with template\n";
-echo "=========================\n\n";
-
 $messages = new MessageBag(
     Message::forSystem('You are a helpful assistant.'),
     Message::ofUser(Template::string('Tell me about {topic}'))
@@ -41,6 +38,4 @@ $result = $platform->invoke('gpt-6-luna', $messages, [
     'template_vars' => ['topic' => 'PHP'],
 ]);
 
-echo "UserMessage template: Tell me about {topic}\n";
-echo "Variables: ['topic' => 'PHP']\n";
-echo 'Response: '.$result->asText()."\n";
+echo $result->asText().\PHP_EOL;

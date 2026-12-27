@@ -58,6 +58,25 @@ Uses `@dev` versions:
 - Demonstrates both sync and async patterns
 - Platform-specific client configurations
 
+## Writing Examples
+
+An example demonstrates one feature. The reader should see that feature and the component it
+builds on, for example the agent or the store, without reading past helper code.
+
+- Keep code inline if removing it would hide the feature, like a `SchemaProviderInterface`
+  implementation in the schema provider example. Everything else is a prop.
+- Don't write a class for a prop. Reuse the `Clock` tool, or the tools and data in `../fixtures/`
+  like `TemperatureTool`, `EuropeanCapitalsTool`, `ServiceCheckTool` and `Movies::documents()`.
+  Add a new fixture only if none of them fits, and prefer one that several examples can share.
+- Use the public API instead of rebuilding it: `asText()`, `asTextStream()`, `asMultiPart()`,
+  `asObject()`, `MessageBag::forId()`, or the document loaders. Don't add a `print_*` helper to
+  `bootstrap.php` for something the result object offers, the example should show how to use it.
+- Print the result and nothing else: no banners, no introduction, no summary of what was shown.
+- Comment only what the code can't say, like a provider quirk, not what the output will be.
+- Before adding an example, check whether an existing one already shows the feature. Extend or
+  replace it instead of adding a variation.
+- Run the example and read its output: it has to show the feature, not only exit without an error.
+
 ## Record & replay (offline integration tests)
 
 `bootstrap.php`'s `http_client()` is record/replay aware via the `CASSETTE` environment

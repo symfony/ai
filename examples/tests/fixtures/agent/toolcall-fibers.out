@@ -1,0 +1,10 @@
+- Symfony PHP framework: what it is, architecture, key use cases, strengths and current ecosystem: request sent
+- Laravel PHP framework: what it is, architecture, key use cases, strengths and current ecosystem: request sent
+- Drupal content management system and framework: what it is, key use cases, strengths and current ecosystem: request sent
+- Symfony PHP framework: what it is, architecture, key use cases, strengths and current ecosystem: answer received
+- Laravel PHP framework: what it is, architecture, key use cases, strengths and current ecosystem: answer received
+- Drupal content management system and framework: what it is, key use cases, strengths and current ecosystem: answer received
+
+- **Symfony** is a modular PHP framework and component library for building web applications and APIs, from small services to large enterprise systems. It emphasizes flexibility, reusable components, dependency injection, and long-term maintainability, with a broad ecosystem that includes tools such as Twig, Doctrine, and API Platform.
+- **Laravel** is a PHP framework geared toward productive web and API development, using familiar MVC-style conventions and built-in tools such as routing, the Eloquent ORM, Blade templates, and queues. It’s popular for SaaS products, e-commerce, and content-driven sites, and has a large ecosystem of packages and developer tools.
+- **Drupal** is an open-source content management system and PHP framework suited to complex publishing platforms, multilingual sites, commerce, intranets, and API-driven applications. It stands out for flexible content modeling and detailed permissions; Drupal 11 is its current major version, with Drupal CMS offering a more ready-to-use option.

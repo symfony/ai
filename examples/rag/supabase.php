@@ -17,13 +17,10 @@ use Symfony\AI\Platform\Bridge\Ollama\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Store\Bridge\Supabase\StoreFactory;
-use Symfony\AI\Store\Document\Metadata;
-use Symfony\AI\Store\Document\TextDocument;
 use Symfony\AI\Store\Document\Vectorizer;
 use Symfony\AI\Store\Indexer\DocumentIndexer;
 use Symfony\AI\Store\Indexer\DocumentProcessor;
 use Symfony\AI\Store\Retriever;
-use Symfony\Component\Uid\Uuid;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -37,21 +34,11 @@ $store = StoreFactory::create(
     functionName: 'match_documents',
 );
 
-$documents = [];
-
-foreach (Movies::all() as $movie) {
-    $documents[] = new TextDocument(
-        id: Uuid::v4(),
-        content: 'Title: '.$movie['title'].\PHP_EOL.'Director: '.$movie['director'].\PHP_EOL.'Description: '.$movie['description'],
-        metadata: new Metadata($movie),
-    );
-}
-
 $platform = Factory::createPlatform('http://localhost:11434', httpClient: http_client());
 
 $vectorizer = new Vectorizer($platform, 'nomic-embed-text');
 $indexer = new DocumentIndexer(new DocumentProcessor($vectorizer, $store, logger: logger()));
-$indexer->index($documents);
+$indexer->index(Movies::documents());
 
 $retriever = new Retriever($store, $vectorizer);
 $similaritySearch = new SimilaritySearch($retriever);

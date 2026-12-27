@@ -13,7 +13,6 @@ use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\FileSearchResult;
-use Symfony\AI\Platform\Result\MultiPartResult;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -37,10 +36,7 @@ $result = $platform->invoke('gpt-4o-mini', $messages, [
 echo $result->asText().\PHP_EOL;
 
 // The performed queries and the matched file chunks are surfaced as a FileSearchResult.
-$converted = $result->getResult();
-$parts = $converted instanceof MultiPartResult ? $converted->getContent() : [$converted];
-
-foreach ($parts as $part) {
+foreach ($result->asMultiPart() as $part) {
     if ($part instanceof FileSearchResult) {
         echo \PHP_EOL.'File search ran '.count($part->getQueries()).' query/-ies and matched '.count($part->getContent()).' chunk(s).'.\PHP_EOL;
     }

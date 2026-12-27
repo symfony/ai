@@ -1,13 +1,1 @@
-UserMessage with mixed content
-==============================
-
-UserMessage: 'Plain text' + Template('{task}')
-Variables: ['task' => 'debugging']
-Response: Sure—share the code or command you’re debugging, along with:
-
-- The error message or unexpected behavior
-- What you expected to happen
-- What actually happened
-- Your language, framework, and relevant environment details
-
-If the code is long, send the smallest snippet that reproduces the issue.
+Sure—share the code or command you’re running, the exact error or unexpected behavior, and what you expected to happen. If you can, include a small reproducible example and your language/runtime version.

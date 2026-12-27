@@ -1,0 +1,18 @@
+User: My name is Wilhelm Tell.
+Assistant: Nice to meet you, Wilhelm Tell.
+User: What time is it?
+Assistant: It’s 17:48 UTC.
+User: What is my name, and what did you tell me about the time?
+Assistant: Your name is Wilhelm Tell, and I told you it was 17:48 UTC.
++---+------ Conversation Shape -----------+
+| # | Role      | Content parts           |
++---+-----------+-------------------------+
+| 0 | user      | Text                    |
+| 1 | assistant | Thinking(signed) + Text |
+| 2 | user      | Text                    |
+| 3 | assistant | ToolCall(clock)         |
+| 4 | tool      | ToolResult(clock)       |
+| 5 | assistant | Text                    |
+| 6 | user      | Text                    |
+| 7 | assistant | Thinking(signed) + Text |
++---+-----------+-------------------------+

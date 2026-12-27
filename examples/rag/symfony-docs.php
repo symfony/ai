@@ -19,10 +19,6 @@ use Symfony\AI\Store\Retriever;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
-echo "=== Symfony Docs RAG with RstToctreeLoader ===\n\n";
-echo "This example demonstrates loading the Symfony documentation from RST files,\n";
-echo "indexing them into a vector store, and retrieving relevant sections for a question.\n\n";
-
 // 1. Clone or update Symfony docs
 $docsDir = __DIR__.'/.symfony-docs';
 if (!is_dir($docsDir.'/.git')) {

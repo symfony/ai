@@ -10,25 +10,13 @@
  */
 
 use Symfony\AI\Agent\Agent;
-use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Toolbox;
+use Symfony\AI\Fixtures\EuropeanCapitalsTool;
 use Symfony\AI\Platform\Bridge\Gemini\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 
 require_once dirname(__DIR__).'/bootstrap.php';
-
-#[AsTool('list_european_capitals', 'Returns the capitals of a few European countries.')]
-final class EuropeanCapitalsTool
-{
-    /**
-     * @return list<string>
-     */
-    public function __invoke(): array
-    {
-        return ['Paris', 'Berlin', 'Madrid', 'Rome'];
-    }
-}
 
 $platform = Factory::createPlatform(env('GEMINI_API_KEY'), http_client());
 

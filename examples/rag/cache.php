@@ -17,8 +17,6 @@ use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Store\Bridge\Cache\StoreFactory;
-use Symfony\AI\Store\Document\Metadata;
-use Symfony\AI\Store\Document\TextDocument;
 use Symfony\AI\Store\Document\Vectorizer;
 use Symfony\AI\Store\Indexer\DocumentIndexer;
 use Symfony\AI\Store\Indexer\DocumentProcessor;
@@ -30,21 +28,11 @@ require_once dirname(__DIR__).'/bootstrap.php';
 // initialize the store
 $store = StoreFactory::create(new ArrayAdapter(), 'movies');
 
-// create embeddings and documents
-$documents = [];
-foreach (Movies::all() as $i => $movie) {
-    $documents[] = new TextDocument(
-        id: 'movie-'.$i,
-        content: 'Title: '.$movie['title'].\PHP_EOL.'Director: '.$movie['director'].\PHP_EOL.'Description: '.$movie['description'],
-        metadata: new Metadata($movie),
-    );
-}
-
 // create embeddings for documents
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 $vectorizer = new Vectorizer($platform, 'text-embedding-3-small?dimensions=256', logger());
 $indexer = new DocumentIndexer(new DocumentProcessor($vectorizer, $store, logger: logger()));
-$indexer->index($documents);
+$indexer->index(Movies::documents());
 
 $retriever = new Retriever($store, $vectorizer);
 $similaritySearch = new SimilaritySearch($retriever);

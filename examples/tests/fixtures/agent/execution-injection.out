@@ -1,5 +1,5 @@
-Tool call: search_hotels({"city":"Berlin"})
-Injected:  Sorry, I meant Hamburg, not Berlin.
-Tool call: search_hotels({"city":"Hamburg"})
+Tool call: get_temperature({"city":"Berlin"})
+Injected:  Sorry, I meant Rome, not Berlin.
+Tool call: get_temperature({"city":"Rome"})
 
-The cheapest option in Hamburg is Hafen Hostel at €60 per night.
+It’s 19°C in Rome.

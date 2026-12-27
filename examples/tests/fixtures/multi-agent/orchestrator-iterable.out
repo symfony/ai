@@ -1,0 +1,6 @@
+>> Invoking model.
+>> Routing to agent "technical".
+   Reason: The user is asking about a PHP runtime error and a likely programming bug, which is within the technical agent’s capabilities.
+>> Invoking model.
+
+`User` does not define or inherit a `getName()` method, or the object isn’t the `User` class you expect. Check the class for the correct accessor, or add `getName()` if that’s the intended API.

@@ -29,9 +29,6 @@ $eventDispatcher->addSubscriber($templateListener);
 
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client(), eventDispatcher: $eventDispatcher);
 
-echo "UserMessage with mixed content\n";
-echo "==============================\n\n";
-
 $messages = new MessageBag(
     Message::forSystem('You are a helpful assistant.'),
     Message::ofUser('I need help with', Template::string(' {task}'))
@@ -41,6 +38,4 @@ $result = $platform->invoke('gpt-6-luna', $messages, [
     'template_vars' => ['task' => 'debugging'],
 ]);
 
-echo "UserMessage: 'Plain text' + Template('{task}')\n";
-echo "Variables: ['task' => 'debugging']\n";
-echo 'Response: '.$result->asText()."\n";
+echo $result->asText().\PHP_EOL;

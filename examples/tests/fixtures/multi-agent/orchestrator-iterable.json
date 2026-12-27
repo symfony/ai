@@ -1,0 +1,152 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "7980a0198636d88631080507b4aca4ee",
+                "signature_v2": "cc6e57f0c7b1d0d3cb6cd875f9a06152",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"text\":{\"format\":{\"name\":\"Decision\",\"schema\":{\"type\":\"object\",\"properties\":{\"agentName\":{\"type\":\"string\",\"description\":\"The name of the selected agent, or empty string if no specific agent is selected\"},\"reasoning\":{\"type\":\"string\",\"description\":\"The reasoning behind the selection\"}},\"required\":[\"agentName\",\"reasoning\"],\"additionalProperties\":false},\"strict\":true,\"type\":\"json_schema\"}},\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"You are an intelligent agent orchestrator. Based on the user\\u0027s question, determine which specialized agent should handle the request.\\n\\nUser question: \\u0022PHP says \\u0022Call to undefined method User::getName()\\u0022, what is wrong?\\u0022\\n\\nAvailable agents and their capabilities:\\n- technical: bug, problem, technical, error\\n- fallback: fallback agent for general\\/unmatched queries\\n\\nAnalyze the user\\u0027s question and select the most appropriate agent to handle this request.\\nReturn an empty string (\\u0022\\u0022) for agentName if no specific agent matches the request criteria.\\n\\nAvailable agent names: technical\\u0022, \\u0022fallback\\n\\nProvide your selection and explain your reasoning.\"}],\"instructions\":\"You route user questions to specialized agents.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798391452,\n  \"created_at\": 1798391451,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_0465cbc61fc1b6f3006b31469bbfc087d299ab3bd3d2c438a1\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You route user questions to specialized agents.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABrMUacswnvXD2DehAtAD-p1NAAeXorPinMPAAQByxEg5xsOn9qotcUTJes8xGLBB_xGW8XpQ60vNQfBHORSrzpJBa7fc3rtcB0lEAQfgnmWbpCIk3hNsTz1hCskjbu4imoS-bKGrsETutgSyDq_PUFz-J6aRuVZzkfa_Ij5BmwZVHc6ntsRjqud0iQCGTf1P6GFkOOgVBkzAeqenZDb48ggIiVzue6Of7h-EYK4WN49_r4YqMN8A8WpcVzp8U_teXxqWs7h95kRa5CwVtfW1mPrxPsf63HsjWrVRfbJHNhUzVjzGqx2HA5SUzTbQXZx_Ff3uBWJ0A_crSgOM-qp3gjF0YOVQfBpUMj3MYNCw918FOQWyON14qzpPlfUW_RYsK4wJW9H07X9J3lZko0xAsv24FvYjX1ElR3qTYPCQjhednA3BKBfCM4p2GYzcqFL1TDVFddyYmeiWuLYLxnL2caTw-BLIxZZFbQOMiC0yLtAUJhcw7wJqQk6P8XJNxY9Z3UAku3mhaJJ2uA3ekbulYcjnoNsInPZRdB-duvpsWAQI9B7eEWfqHWnD9CPC5m-ApXLOr5kjO6H_UYtcC30DGoRJ-MuJfbCocdzDFoc2RkwWpuJuyCAMcuZwBODh8gWqiy4rycUIPG479haAttR2HY4bvj51e_3hYAfwlCciHVp_kZj0uyV9eLVIr5BpZHlSTvZED0oZWQOUsz3f2Z-bVnvuKzvQJGOjljn0_6kfq9ovhTa0boF54mcIOv-M3C3UI4hGV7zurC5-OEGmgcZX-xQwgN4xkFm5Y_Tw5f0r-MCGKrZxGurPOpiZNRdQfiUfFS-rDudLQpK9PjeT0WACVc8wANLPf_dqH5-ByECT7UWnv0GjU_OwvjebyCBA8smY3twD7DKYTVE6DsdS4xB4WORa1JPQvnB_ro0mdnR59DQJ-a-TPj4DQAxpYC1RgdRiVfcGRPmfJOS0YSiznhhKRP3Agcn3kdXUsLPQEqJgBBibWPiIul0b3zSYxRtfDq8Hf0Ki1l6jo3wj7ONUWL6AEChl0TjpSlh_G6c4L6Cku990l8z9D3CRHssozcrfqzUaJtwr0V1KOWOQZq8bbfrZbh_iinaggmMKKM5HgJRicJmH9WTnc3ITCoN6n2NPmvP4ZChDfsig3RAGl7IFg0G01YuA7ifsWmRcZ4TFFQbmC2xUweg7sGhkCBb4zD9jqzlEI2dEvV15gF0bjcirbI53GHVc36Ydpmd2S1VTQIcIXPCvYBoFBY8XPOXvneZQT6G73Sg9BEtmQEbo3DkIzX8epx0ETZTSwqhO73-clG9HUAu_zEHHX-fTcVuvAxP8KPR0qd6E-84uXt09xLBNV_O6FI1aCZF1eGGrgFHWv-C1FnIPnLrcRopdeJO-lA-c2RUz81npsS9z_mDW38CUhllhrMgJkAWonjsudPboOXLxAFrj3lxUppRU1t2hh6qpvvqOzKHcexshdXZF5ebwqxwnE2EH8NzCELUUBq4tUPZbsU-GE6bpndvqs9agAOY_nXAuJf-X6iXMFpQB3jRq44tkc1Zjb_fm9qhdwkLEd6P3A-r4Rd7X8K0ii7LpsmpXsTl_4bxjTbaW9XEnZIQ8IiKntmAAGzwQrPVff5mAXPAG1H56pdLfalPcTfMuPb7pFL8z6NLdp9zpkHOBYS3YreOHPIDZqWzH8HrjwMlRvtC3tSRjWRgcIW42JPfs9yjVEYmCO0sFkXmDZ1ViSurVRlgd9u6ephRbZu8bvgFYIvIuXZINQ2YaxVS6CyzjeQCeZn8yEluF5nXHWuR1KVCvAXXnwkLkGuA02d7fVgHntYkJVZpubqQcZjfD20AvQ69MXmHlFUEG9aujS8eRAxTIimHjtZeaaVExujxUNT1ticlxMMbsaE05cgY8ebDDtJVzS7EeSak6Zmy0qMEo4JXLufUdbJXtyxq_M4Mw9Z0oDSmfOHBGfA7AS-CVbnSE9L7zohP_KQQi3tXQTO-bKgKMGuG2PYa4FbqC7Mpv96HfPm6TybOh2YEUY8wn41-HODUP-mNr3lxNGnr2S2gsP2ixG7bVN6rd0-rDUq_AXFNnZgFzgX6C7esUYxsRXOaTVWsGutut5pp4RhLA9mLoaTLWjpVSOEmeekc1du3PFRT2Kh7LgvH-NGsKXVzUxir9RF8fgAU97-YHM_rld4Cl85F0sJ92u8h8B6zd3XRYJow-JxRfxOsvf5C8pwDomGWK5dkTY9p0Nlf6mV-s-Om8Y5abuux8s3CgmVGIzaVlp0RXYY34Rg4oVUbDKAPrLmt56OLcTvUudJZhxP8g3BeDdC2s6YDBKlPuMnI_jtLt10HwQvgc8FFV-D3iHGCFtIwYTbSaWXNgIpcS-KAFysZrS5W7gRDqmjHf5jFsjo-M_HKoW9osrneKnv-71wr5SACWLf8rZcHh3Y2l-gKrkwusvsYqg7-x0JQeeDo3e9s9yVCVzcWGak4GfhtqGKaFWQUNG1AZlw7sBZ_VyP7I7gpibrtqHnDjxMzRzCE8-IYdk-J7DPGiWLJqa0MQviL8mjx7DjOK0aODDX_7ILKTOgHKmjaSFAJUDHsrCZbXck9CqldZ7sI3JDco-5yc0wPLzz-JuOCLG6k-8_g6dWDNt6z4WOvms_y40lQzq1Xw==\",\n      \"id\": \"rs_0465cbc61fc1b6f3006b31469c1f8487d2aeb98d94e945b2dc\",\n      \"summary\": [],\n      \"type\": \"reasoning\"\n    },\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"{\\\"agentName\\\":\\\"technical\\\",\\\"reasoning\\\":\\\"The user is asking about a PHP runtime error and a likely programming bug, which is within the technical agent’s capabilities.\\\"}\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0465cbc61fc1b6f3006b31469c277c87d299ec66f7c7b269b0\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"description\": null,\n      \"name\": \"Decision\",\n      \"schema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"agentName\": {\n            \"type\": \"string\",\n            \"description\": \"The name of the selected agent, or empty string if no specific agent is selected\"\n          },\n          \"reasoning\": {\n            \"type\": \"string\",\n            \"description\": \"The reasoning behind the selection\"\n          }\n        },\n        \"required\": [\n          \"agentName\",\n          \"reasoning\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"strict\": true,\n      \"type\": \"json_schema\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 196,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 55,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 12\n    },\n    \"total_tokens\": 251\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        },
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "ad70a88699bbb91ec5f496be5157a880",
+                "signature_v2": "802154450573d8573bd774c2265feb73",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"PHP says \\u0022Call to undefined method User::getName()\\u0022, what is wrong?\"}],\"instructions\":\"You are a technical support specialist. Answer in one or two sentences.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798391453,\n  \"created_at\": 1798391452,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_083c98cb091d67d6006b31469cded887d286e64d0c59866c8f\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a technical support specialist. Answer in one or two sentences.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABrMUaduCipZCrEPJU_9lZ0ksj6V8qpQs9CLhzJqcK0oPi77otbbKBWo_9Dm7-QIyZ1thoxKAx3hshtptIRVcBpVs5aN7mIMYHJN_WF4gPpMRn4yxZuHKDdGpbeCDaK-BB1z_TyhRL6ZjN_-YTwG2Y92n_q1eqllnKOACxR9h2Akd3dygi98852dS4ZHGHqjZ1qmjj1bFqR_4lNh2jQ7E-GPjJuh41loGjTYb28DH1j8KzAh2maVREPnT46zCplxIWVuhEgvTTKqWsMbRaPgRk9scttgA2K3EMfNmfMyBN5xQNWTalbXnVxTa2KrI7MNDJQ6kMzits12kXToxUFJdvsHuiVGFa2Z1M-0V3gNiiacMunH-1TV1Fn5QoM4PKyNMmgabhQ3EF_ERDvB3JDli977SosFOZrtOQxR_GMjpTCUZmyrcJZjwj95tB4UvknOKtF-9juv936xqlh6vguHqUCwoykizexMOQ8-MaAjRxdUqd1EbqWSfRTn3Jrd8jwX5fnQsNJsSUp2myVNt5LS8RSrKI_oPAjhLTfAgs96-vgM24oCVUr2zgcbLyG8imIIGR5d8MECBu9-C6GbyiDKFTepwwOzN2KqZ6xV3193xPLrJe_pD8qYNcTO85tQX-_8MKpeibuY1Cbn8uYO-ic3WBiMoekl6ubmV-s1wT6ekrTSXj8Lz4LtpQA5Hivre9TE5kGRYF9TAaK1YSy8v0zXRkddyShdITRt0ya2Q2Ty7IgIodwpNtEzoWpS-9EEJmMd4JlR7AwFbEVGlpPguJ-JHK5pRoSVC5fKFk0A0WqfVJKU85TCol85Trd1yzRruhEQe7LTE9Z82G5Z6nWXoeolp0gKUiYOvBSGhmfKZwKM3Slz0gQuhf9aXaU3VU7ph6JOI0eKaJxKRhqvgUhyegpn2ynfYiSwgbb1Nha66RuBTxFnMYdPdUZFF1E5c2kBLFXzm-WCwxm-gKti1N95S2a8LgcJR23KIHxVXHs1tKH-QITFMVKQgjggJeJ3hH3QGYRGabtN8hYq73IyqLCkQp4CRF1xxJKjv9JCKz2AtHAv4HJ-UznSkq68AfexzflujjqXsn3ffnokcjZybympCJg9k9YfE_IjGebpFmJ5pj-Ou0Zxxt04L0UjzrkAAc4l6I4faLr3iLkaPeS6Buyhyk9QO84v9DxnF0e43rxK4TG9oRmkQCLfVzn823KX3tzmGzE1wiFXXrpExbutjBO6vJ-hfqdXkcjjMOO2Rli9kXTWN5KGUeqWPhfb-2g30MmKs4jZB555YRrSwSURoAXX0-oTxOVsNxKNSwiWMBS4M1VVCiiGTQPguwgaJk9fyUWNGPZYWh9kiRwSuj15wpLmDhiOtGgZyp93Tb-HakLIGnwlOjZ3a5mn5ttAZybGwwkW1HfqBOgY_pwWrpsXztyudg0ubTLFYKewke52JxC6Tm7FvzOdvwDeOtxj4GlmPkgQEUBSAE3JHq4fDYnrxtIrFeIxUiIXh0HkcxYK1aNqF_hvD6LAiJy9iLQ2D-asl-65PIrdmQ_Y8BOWVQsaXEf5161SDyesnzT0MTI9B9sfWXbsi7MP2LYOi75_eyjQt8egAxRDPHXoIS2eed5ltTfg0CCtIBcbRGn30XxMmagod-uO8kSJZ1YUuLU6A-2wbVPGPu7dOUtxKHszpEr034y9giNos3YEZihZ4VG07QoK3VRQ6NOPyI-V1YVsBhIx68R4KuD7HhsdrLmD9Dtxgz_H2z_5fWmtbn5nP4_QAbVpwXW9dZBH9Z9aH-_Edo5LQDwyoUm_EZGC-koS4WMjB93_nf-jagngRjZpqBMB9Y43bjvS6q4gjtUsjCwU-TvkhT5l33XBG1lXcAAetHd-3pxxtHA-k99T2GjGtoTNOJql7N7WJrBSXc94-wlHMwqc3hRVF1pwULW-lH984aOh33gdY62riV9Q3AX9seChRPHeHCSc_EgWL_6r8ofAK92_ENiqsHHERLvB0MXm6lt9UPHdshvlRIEWNz3nFGfHQAsTdLJS6xngNQGjTxOSVAQLL2RkXixuYuh4uGg5BpW2kmeZMk0xbu8gsvpRDh4hASjGFSUs33XxLgEhQGQNPQ-17Z6R1C74HtDHRfAAGXSYu6kTARxITSiz10-GmwrpZ7KQpPVIM-SFaPz4MbBRzOUCJAPMPGqcr8gDQK1-a4Kuhu8II0XKb9l03EudMIaaGEkFFkxWyl-mjuiH1z3EY9WntJMTX1Br65PLtJOoi9XTBwsjckbcZDvbdJl73uc8IbP1HlvP5myW_RppPOhaMdlobQoTnpUqrbQGzMGM_fFl2DqsI54HPdgrQL2PHDkXVqRQLtEkntXRQ43x4j8s-DB57XbLRqgxJEUcvbCqd6Lum4e6JEHMvpWFE5Qo7ePLaT3m2qplAl3Ch5HgCDssh3LXG572k1Ett0dx8kNWdLRdn3nX-n3f0CyxtlNgQZgbPVEEXtJFvybNuV3j08QlclZlLg6vo4O_d6KtSJ35CgNxR3a3HQ9lREUTTmmyifx4ZaaaeMAjYcpGtkJAu2yRTW80Rd0jMCECnnzM9bLYG5GSsF2wypr3fZPDnNk450cd0U0nlDMDRX_gmw0DoLLpBUPCK6hpFmDlQrS5GvsubidFS1LOaUWtE0eF2e1QL0pSWvF-EJf8rqyU6U6_rWQ1_l6b2VdPZfhV1NNKs5RgAEim0vdIOXB-L1FgpppVdYwWdewgQ7suiY7KwqS0EHIaq461YJ8mIEg6M4N-szZprKovsWxaO824tXeXQljitDWhcX-WS2k7vbQ_Ft-_jhMUFhysdN837EPOM-CsvHObaxvJWDo76Ztcxf_9SP09Il24nJrsQLfSVwPzAhPovPvp42NYhyPhyJ6t3UHb_qvCKBuq8bI-pLbUqqRJq2TGQ803YaEFisNVN27-tg-Duc-gEocq3YtW3A5QkCMcRXFuRVb1MaLmAFSU7hOASGZydj-fWV2eilcVoY18-RGD0xMTTScauk2wEM9EUN-cflGADmYVjtgpiH_hD5tNpV_mic8XTg2WW062aVnG0qDEXW1BRRfIid_zI4pTEFuXYecY5oIo19Rnlmt8JFj3WbSHTdZ85FB3j36f_evW0NXlbTW_QCQhkijc3yf6d-mpbfHIPF0uQjfPFIA_V_T_vso-93E3zSmFiOl0pDVGQ7kcGd_G--4KapGJokmygk3DY9rIJXLejkui4eL-lo8W9zOS-Yo8Gegfk7DLt8C4o4qst41Fgq1HTRrFZI5rk71rOWBsTRGkII2EKkx2Zkvi7XBSDv1FsUnbHmu9g1XOe1skY3-YiFF07sPkdDn-5vra_3dE1L59-3H0LsUoyu3ZiatbuekbYsnVUPUJVO1cGunwhZbm5KE19lBEZvJOcvBrWgolZG7tjobGV1F-zWL1C0wXg5k7Lb8wKfp8vkmHQa6kgw8tnsAUqJOf7Ksw0VzN09RKNiPsE1yMLcjowT4ZMLd4zq8JAm_JOFBynAjIp6xM0W5WoGIEco0Y9lVLh_t7NpY2nG9-sfxoIvE46w-Dy_KoNM2Hm71QzZO5HdBdKuZJhNLcXs1vw4TcGdbYmHNh8pnMX4a7dmFx0AxnpsC0dLZ6Q==\",\n      \"id\": \"rs_083c98cb091d67d6006b31469d717487d291ba5393273b0932\",\n      \"summary\": [],\n      \"type\": \"reasoning\"\n    },\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"`User` does not define or inherit a `getName()` method, or the object isn’t the `User` class you expect. Check the class for the correct accessor, or add `getName()` if that’s the intended API.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_083c98cb091d67d6006b31469d73a487d2b02e01742cfec644\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 40,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 141,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 86\n    },\n    \"total_tokens\": 181\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        }
+    ]
+}

@@ -1,0 +1,78 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "f8d75394bd8d3e73edf9d9102397fe5b",
+                "signature_v2": "1e165ee234c4c1b5e326800cd38e8999",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"tools\":[{\"type\":\"mcp\",\"server_label\":\"deepwiki\",\"server_url\":\"https:\\/\\/mcp.deepwiki.com\\/mcp\",\"require_approval\":\"never\"}],\"model\":\"gpt-4o-mini\",\"input\":[{\"role\":\"user\",\"content\":\"What transport protocols does the MCP specification in the modelcontextprotocol\\/modelcontextprotocol repository support?\"}]}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "9999593"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "2ms"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"id\": \"resp_045ce35802aad8db006b314f7473e487d286e282fc10ab8a58\",\n  \"object\": \"response\",\n  \"created_at\": 1798393716,\n  \"status\": \"completed\",\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393728,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": null,\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-4o-mini-2024-07-18\",\n  \"moderation\": null,\n  \"output\": [\n    {\n      \"id\": \"mcpl_045ce35802aad8db006b314f74865087d2ac1a246011c12aee\",\n      \"type\": \"mcp_list_tools\",\n      \"server_label\": \"deepwiki\",\n      \"tools\": [\n        {\n          \"annotations\": {\n            \"read_only\": false\n          },\n          \"description\": \"Ask any question about a GitHub repository's codebase and get an AI-powered answer\\ngrounded in its DeepWiki.\",\n          \"input_schema\": {\n            \"type\": \"object\",\n            \"additionalProperties\": false,\n            \"properties\": {\n              \"repoName\": {\n                \"anyOf\": [\n                  {\n                    \"type\": \"string\"\n                  },\n                  {\n                    \"items\": {\n                      \"type\": \"string\"\n                    },\n                    \"type\": \"array\"\n                  }\n                ],\n                \"description\": \"GitHub repository or list of repositories (max 10) in owner/repo format.\"\n              },\n              \"question\": {\n                \"description\": \"The question to ask about the repository.\",\n                \"type\": \"string\"\n              }\n            },\n            \"required\": [\n              \"repoName\",\n              \"question\"\n            ]\n          },\n          \"name\": \"ask_wiki_question\"\n        },\n        {\n          \"annotations\": {\n            \"read_only\": false\n          },\n          \"description\": \"View documentation about a GitHub repository.\",\n          \"input_schema\": {\n            \"type\": \"object\",\n            \"additionalProperties\": false,\n            \"properties\": {\n              \"repoName\": {\n                \"description\": \"GitHub repository in owner/repo format (e.g. \\\"facebook/react\\\").\",\n                \"type\": \"string\"\n              }\n            },\n            \"required\": [\n              \"repoName\"\n            ]\n          },\n          \"name\": \"read_wiki_contents\"\n        },\n        {\n          \"annotations\": {\n            \"read_only\": false\n          },\n          \"description\": \"Get a list of documentation topics for a GitHub repository.\",\n          \"input_schema\": {\n            \"type\": \"object\",\n            \"additionalProperties\": false,\n            \"properties\": {\n              \"repoName\": {\n                \"description\": \"GitHub repository in owner/repo format (e.g. \\\"facebook/react\\\").\",\n                \"type\": \"string\"\n              }\n            },\n            \"required\": [\n              \"repoName\"\n            ]\n          },\n          \"name\": \"read_wiki_structure\"\n        }\n      ]\n    },\n    {\n      \"id\": \"mcp_045ce35802aad8db006b314f75cd0087d2882372ad52264f64\",\n      \"type\": \"mcp_call\",\n      \"status\": \"completed\",\n      \"approval_request_id\": null,\n      \"arguments\": \"{\\\"repoName\\\":\\\"modelcontextprotocol/modelcontextprotocol\\\",\\\"question\\\":\\\"What transport protocols does the MCP specification support?\\\"}\",\n      \"error\": null,\n      \"name\": \"ask_wiki_question\",\n      \"output\": \"The specification defines two standard transports: **stdio** for newline-delimited messages over a client-launched subprocess, and **Streamable HTTP** for messages sent via HTTP POST, with responses that can use SSE streams. \\n\\nClients and servers may also implement **custom transports**, provided they preserve MCP\\u2019s protocol requirements. \\n\\nThe older **HTTP+SSE** transport is deprecated; new implementations should use Streamable HTTP instead. \\n\\nView this search on DeepWiki: https://deepwiki.com/search/d272d41d-757f-4f31-8995-2ca499719d0c\\n\",\n      \"server_label\": \"deepwiki\"\n    },\n    {\n      \"id\": \"msg_045ce35802aad8db006b314f7ef47c87d28263f34e1c441744\",\n      \"type\": \"message\",\n      \"status\": \"completed\",\n      \"content\": [\n        {\n          \"type\": \"output_text\",\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"The MCP specification in the modelcontextprotocol/modelcontextprotocol repository supports the following transport protocols:\\n\\n1. **Standard Transports**:\\n   - **stdio**: For newline-delimited messages over a client-launched subprocess.\\n   - **Streamable HTTP**: For messages sent via HTTP POST, supporting responses through SSE streams.\\n\\n2. **Custom Transports**: Clients and servers can implement their own custom transports, provided they adhere to MCP's protocol requirements.\\n\\nAdditionally, the older **HTTP+SSE** transport is deprecated, and new implementations should use Streamable HTTP instead.\"\n        }\n      ],\n      \"role\": \"assistant\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"in_memory\",\n  \"reasoning\": {\n    \"context\": null,\n    \"effort\": null,\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [\n    {\n      \"type\": \"mcp\",\n      \"allowed_tools\": null,\n      \"headers\": null,\n      \"require_approval\": \"never\",\n      \"server_description\": null,\n      \"server_label\": \"deepwiki\",\n      \"server_url\": \"https://mcp.deepwiki.com/mcp\"\n    }\n  ],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 388,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 156,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 544\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        }
+    ]
+}
