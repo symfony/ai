@@ -12,6 +12,7 @@
 namespace Symfony\AI\Agent\Bridge\Session;
 
 use Symfony\AI\Agent\MessageStore\ConflictDetector;
+use Symfony\AI\Agent\MessageStore\ConversationChain;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -49,7 +50,9 @@ final class MessageStore implements MessageStoreInterface
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
         $messages = $this->all();
-        unset($messages[$id->toRfc4122()]);
+        foreach (ConversationChain::ids($this, $id) as $conversationId) {
+            unset($messages[$conversationId->toRfc4122()]);
+        }
 
         $this->requestStack->getSession()->set($this->sessionKey, $messages);
     }

@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Uid\Uuid;
 
 final class MessageStoreTest extends TestCase
@@ -70,6 +71,26 @@ final class MessageStoreTest extends TestCase
         $this->assertTrue($cache->hasItem('chat.'.$messages->getId()->toRfc4122()));
     }
 
+    public function testSavingABranchKeepsItsParentsFromExpiring()
+    {
+        $clock = new MockClock('now');
+        $store = new MessageStore(new ArrayAdapter(0, true, 0, 0, $clock), 'chat', 60);
+        $first = new MessageBag(Message::ofUser('Hello'));
+        $second = $first->branch(null, Message::ofUser('Summary'));
+        $third = $second->branch(null, Message::ofUser('Summary of the summary'));
+        $store->save($first = $first->withContinuation($second->getId()));
+        $store->save($second = $second->withContinuation($third->getId()));
+        $store->save($third);
+
+        $clock->sleep(40);
+        $store->save($third->with(Message::ofUser('Bonjour')));
+        $clock->sleep(40);
+
+        $this->assertTrue($second->getId()->equals($store->load($first->getId())->getContinuation()));
+        $this->assertTrue($third->getId()->equals($store->load($second->getId())->getContinuation()));
+        $this->assertCount(2, $store->load($third->getId()));
+    }
+
     public function testDeleteRemovesOnlyTheGivenConversation()
     {
         $store = new MessageStore(new ArrayAdapter());
@@ -82,6 +103,21 @@ final class MessageStoreTest extends TestCase
 
         $this->assertCount(0, $store->load($first->getId()));
         $this->assertCount(1, $store->load($second->getId()));
+    }
+
+    public function testDeleteRemovesTheBranchOfTheConversationToo()
+    {
+        $store = new MessageStore(new ArrayAdapter());
+        $messages = new MessageBag(Message::ofUser('Hello'));
+        $branch = $messages->branch($messages->getMessages()[0]->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
+        $store->save($branch);
+        $store->save($messages);
+
+        $store->delete($messages->getId());
+
+        $this->assertCount(0, $store->load($messages->getId()));
+        $this->assertCount(0, $store->load($branch->getId()));
     }
 
     public function testDecidedToolCallIsSavedOverItsSuspendedCopy()

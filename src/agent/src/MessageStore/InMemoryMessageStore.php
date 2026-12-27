@@ -40,7 +40,9 @@ final class InMemoryMessageStore implements MessageStoreInterface, ResetInterfac
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
-        unset($this->messages[$id->toRfc4122()]);
+        foreach (ConversationChain::ids($this, $id) as $conversationId) {
+            unset($this->messages[$conversationId->toRfc4122()]);
+        }
     }
 
     public function reset(): void

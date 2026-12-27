@@ -30,6 +30,37 @@ use Symfony\AI\Platform\Result\ToolCallState;
 final class StoredConversation
 {
     /**
+     * Loads the conversation of the given messages, or the branch that took it over, and continues it with them.
+     *
+     * @throws InvalidArgumentException see {@see self::continue()}
+     */
+    public static function load(MessageStoreInterface $store, MessageBag $input): MessageBag
+    {
+        $stored = $store->load($input->getId());
+        $leftBehind = [];
+        while (null !== $continuation = $stored->getContinuation()) {
+            foreach ($stored->getMessages() as $message) {
+                $leftBehind[$message->getId()->toRfc4122()] = true;
+            }
+
+            $stored = $store->load($continuation);
+        }
+
+        if ([] !== $leftBehind) {
+            // the branch replaced these messages, e.g. with a summary, so a caller passing them again must not bring them back
+            $keptIds = array_flip(array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $stored->getMessages()));
+            $messages = MessageBag::forId($stored->getId(), ...array_filter(
+                $input->getMessages(),
+                static fn (MessageInterface $message): bool => !isset($leftBehind[$id = $message->getId()->toRfc4122()]) || isset($keptIds[$id]),
+            ));
+            $messages->getMetadata()->set($input->getMetadata()->all());
+            $input = $messages;
+        }
+
+        return self::continue($stored, $input);
+    }
+
+    /**
      * Returns the stored conversation with the decisions on its tool calls, followed by the given messages it doesn't
      * have yet.
      *
@@ -53,6 +84,10 @@ final class StoredConversation
             static fn (MessageInterface $message): bool => !isset($storedIds[$message->getId()->toRfc4122()]),
         )));
         $messages->getMetadata()->set(array_replace($stored->getMetadata()->all(), $input->getMetadata()->all()));
+
+        if (null === $messages->getParent() && null !== $parent = $input->getParent()) {
+            $messages = $messages->withParent($parent);
+        }
 
         self::assertNoNewDecisions($messages, $storedIds);
 

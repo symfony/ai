@@ -89,6 +89,21 @@ final class MessageStoreTest extends TestCase
         $this->assertCount(1, $store->load($second->getId()));
     }
 
+    public function testDeleteRemovesTheBranchOfTheConversationToo()
+    {
+        $store = new MessageStore($this->requestStack);
+        $messages = new MessageBag(Message::ofUser('Hello'));
+        $branch = $messages->branch($messages->getMessages()[0]->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
+        $store->save($branch);
+        $store->save($messages);
+
+        $store->delete($messages->getId());
+
+        $this->assertCount(0, $store->load($messages->getId()));
+        $this->assertCount(0, $store->load($branch->getId()));
+    }
+
     public function testDecidedToolCallIsSavedOverItsSuspendedCopy()
     {
         $store = new MessageStore($this->requestStack);

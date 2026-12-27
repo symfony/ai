@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Bridge\Meilisearch;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\MessageStore\ConflictDetector;
+use Symfony\AI\Agent\MessageStore\ConversationChain;
 use Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
@@ -66,7 +67,9 @@ final class MessageStore implements ManagedMessageStoreInterface, MessageStoreIn
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
-        $this->assertSucceeded($this->request('DELETE', \sprintf('indexes/%s/documents/%s', $this->indexName, $id->toRfc4122())));
+        foreach (ConversationChain::ids($this, $id) as $conversationId) {
+            $this->assertSucceeded($this->request('DELETE', \sprintf('indexes/%s/documents/%s', $this->indexName, $conversationId->toRfc4122())));
+        }
     }
 
     public function load(AbstractUid&TimeBasedUidInterface $id): MessageBag

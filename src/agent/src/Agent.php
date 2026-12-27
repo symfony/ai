@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent;
 
+use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Cancellation;
@@ -28,6 +29,8 @@ use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Exception\ExceptionInterface;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\MessageInterface;
+use Symfony\AI\Platform\Message\SystemMessage;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlatformInterface;
@@ -110,7 +113,7 @@ final class Agent implements AgentInterface
         $factory = function () use ($input, $options, $cancellation, $injections): \Generator {
             $input = InputNormalizer::toMessageBag($input);
             if (null !== $this->messageStore) {
-                $input = StoredConversation::continue($this->messageStore->load($input->getId()), $input);
+                $input = StoredConversation::load($this->messageStore, $input);
             }
 
             // a new message leaves the undecided tool calls of the last round behind, and platforms reject unanswered calls
@@ -134,17 +137,42 @@ final class Agent implements AgentInterface
             }
 
             $model = $request->getModel();
-            $messages = $request->getMessageBag();
+            // input processors may have created a new bag
+            $messages = $request->getMessageBag()->withId($input->getId());
             $processedOptions = $request->getOptions();
 
             $result = null;
             $resultUpdate = null;
             $onToolRound = null;
             $onStart = null;
+            // the runner appends to the processed request, the stored conversation only gets the new messages
+            $toConversation = static function (MessageBag $round) use (&$input, &$messages): MessageBag {
+                return $input->merge(new MessageBag(...\array_slice($round->getMessages(), \count($messages))));
+            };
+            $onBranch = function (MessageBag $round, MessageBag $branch) use (&$input, &$messages, $toConversation): void {
+                $parent = $toConversation($round)->withContinuation($branch->getId());
+                $conversation = self::withoutProcessed($branch, $messages, $input);
+
+                if (null !== $this->messageStore) {
+                    // the branch first, so the parent never points to a conversation that is not stored
+                    $this->messageStore->save($conversation);
+                    try {
+                        $this->messageStore->save($parent);
+                    } catch (ConflictException $exception) {
+                        // nothing points to the branch, so deleting the conversation would leave it behind
+                        $this->messageStore->delete($conversation->getId());
+
+                        throw $exception;
+                    }
+                }
+
+                $input = $conversation;
+                $messages = $branch;
+            };
             if (null !== $this->messageStore) {
                 $store = $this->messageStore;
-                $onToolRound = static function (MessageBag $round) use ($store, &$input, $messages): void {
-                    $store->save($input->merge(new MessageBag(...\array_slice($round->getMessages(), \count($messages)))));
+                $onToolRound = static function (MessageBag $round) use ($store, $toConversation): void {
+                    $store->save($toConversation($round));
                 };
                 // saved before the tools run, so the start token conflicts for any other agent call resuming the same calls
                 $onStart = static function (array $toolCalls) use ($store, &$input): void {
@@ -156,7 +184,7 @@ final class Agent implements AgentInterface
                 };
             }
 
-            foreach ($this->runner->run($model, $messages, $processedOptions, $cancellation, $onToolRound, $onStart, $injections) as $update) {
+            foreach ($this->runner->run($model, $messages, $processedOptions, $cancellation, $onToolRound, $onStart, $injections, $onBranch) as $update) {
                 if ($update instanceof ResultUpdate) {
                     $result = $update->getResult();
                     $resultUpdate = $update;
@@ -205,5 +233,74 @@ final class Agent implements AgentInterface
         };
 
         return new Execution($factory, true === ($options['stream'] ?? false), $cancellation, $injections);
+    }
+
+    /**
+     * The branch without the messages that input processors added to the request, since they add them to every request.
+     */
+    private static function withoutProcessed(MessageBag $branch, MessageBag $request, MessageBag $input): MessageBag
+    {
+        $id = static fn (MessageInterface $message): string => $message->getId()->toRfc4122();
+        $added = array_diff(array_map($id, $request->getMessages()), array_map($id, $input->getMessages()));
+
+        $originals = self::originals($request, $input);
+        $requestIds = array_map($id, $request->getMessages());
+        // input processors may merge several system messages into one
+        $systemMessages = array_filter($input->getMessages(), static fn (MessageInterface $message): bool => $message instanceof SystemMessage && !\in_array($id($message), $requestIds, true));
+
+        $messages = [];
+        foreach ($branch->getMessages() as $message) {
+            if (isset($originals[$id($message)])) {
+                $messages[] = $originals[$id($message)];
+            } elseif (!\in_array($id($message), $added, true)) {
+                $messages[] = $message;
+            } elseif ($message instanceof SystemMessage) {
+                array_push($messages, ...$systemMessages);
+                $systemMessages = [];
+            }
+        }
+
+        $conversation = MessageBag::forId($branch->getId(), ...$messages);
+        $conversation->getMetadata()->set($branch->getMetadata()->all());
+
+        return null === $branch->getParent() ? $conversation : $conversation->withParent($branch->getParent());
+    }
+
+    /**
+     * The messages of the input that input processors replaced, keyed by the id of the replacement.
+     *
+     * @return array<string, MessageInterface>
+     */
+    private static function originals(MessageBag $request, MessageBag $input): array
+    {
+        $id = static fn (MessageInterface $message): string => $message->getId()->toRfc4122();
+        $requestIds = array_map($id, $request->getMessages());
+        $rest = $input->getMessages();
+
+        $originals = [];
+        foreach (array_reverse($request->getMessages()) as $message) {
+            $position = array_search($id($message), array_map($id, $rest), true);
+            if (false === $position) {
+                if ($message instanceof SystemMessage) {
+                    continue;
+                }
+
+                $last = array_key_last($rest);
+                // an added message has no counterpart, a replaced one takes the place of a message of the same role
+                if (null === $last || $rest[$last]->getRole() !== $message->getRole() || \in_array($id($rest[$last]), $requestIds, true)) {
+                    continue;
+                }
+
+                $position = $last;
+            }
+
+            if ($rest[$position] !== $message) {
+                $originals[$id($message)] = $rest[$position];
+            }
+
+            $rest = \array_slice($rest, 0, $position);
+        }
+
+        return $originals;
     }
 }

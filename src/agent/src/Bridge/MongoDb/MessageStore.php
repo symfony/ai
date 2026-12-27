@@ -16,6 +16,7 @@ use MongoDB\Collection;
 use MongoDB\Driver\Exception\BulkWriteException;
 use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Agent\MessageStore\ConflictDetector;
+use Symfony\AI\Agent\MessageStore\ConversationChain;
 use Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
@@ -60,7 +61,9 @@ final class MessageStore implements ManagedMessageStoreInterface, MessageStoreIn
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
-        $this->collection()->deleteOne(['_id' => $id->toRfc4122()]);
+        foreach (ConversationChain::ids($this, $id) as $conversationId) {
+            $this->collection()->deleteOne(['_id' => $conversationId->toRfc4122()]);
+        }
     }
 
     public function load(AbstractUid&TimeBasedUidInterface $id): MessageBag

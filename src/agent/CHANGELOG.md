@@ -8,6 +8,9 @@ CHANGELOG
  * Add `TraceableAgent::getModel()` to expose the configured model of its inner agent, throwing a `LogicException` if it has none
  * Add `SpeechAgent::STAGE_TRANSCRIPTION`, reported with the transcript as soon as the audio input is transcribed
  * [BC BREAK] Move `Progress::STAGE_HANDOFF` to `MultiAgent::STAGE_HANDOFF`
+ * Add `Execution\Event\PreModelRequest`, dispatched before every request of an agent to its model, whose listeners can continue the execution in a branch of its conversation, e.g. to compact it; the `Agent` stores the branch, sets it as continuation of its parent and follows the continuations when loading a conversation
+ * Make `MessageStore\ConflictDetector` refuse other messages for a conversation that a branch continues
+ * Add `MessageStore\ConversationChain`, whose `latest()` loads the branch a compacted conversation continues in, and make `MessageStoreInterface::delete()` remove the conversations continuing the given one, and the ones it continues, too
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the default denormalizer of `ToolCallArgumentResolver`
  * [BC BREAK] `ValidateToolCallArgumentsListener` validates scalar and array tool parameters against their `#[JsonSchemaConstraint]` attribute instead of `#[Schema]`
  * Add `Toolbox\Event\ToolCallsRequested`, dispatched before the tool calls of a model round are executed, whose listeners can suspend or reject tool calls; a suspended call ends the execution waiting for input

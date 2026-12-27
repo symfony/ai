@@ -563,23 +563,32 @@ final class MessageStoreTest extends TestCase
         (new MessageStore($httpClient, 'foo', 'bar', 'random'))->save($messages->with(Message::ofAssistant('Hey')));
     }
 
-    public function testDeleteRemovesTheConversationKey()
+    public function testDeleteRemovesTheKeysOfTheConversationAndItsBranch()
     {
-        $id = Uuid::v7();
+        $messages = new MessageBag(Message::ofUser('Hello'));
+        $branch = $messages->branch($messages->getMessages()[0]->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
+        $stored = fn (MessageBag $bag): JsonMockResponse => new JsonMockResponse(['result' => ['values' => [
+            $bag->getId()->toRfc4122() => $this->serializer()->serialize($bag, 'json'),
+        ]], 'success' => true]);
         $httpClient = new MockHttpClient([
             $this->namespaces(),
-            function (string $method, string $url, array $options) use ($id): JsonMockResponse {
+            $stored($messages),
+            $this->namespaces(),
+            $stored($branch),
+            $this->namespaces(),
+            function (string $method, string $url, array $options) use ($messages, $branch): JsonMockResponse {
                 $this->assertSame('POST', $method);
                 $this->assertSame('https://api.cloudflare.com/client/v4/accounts/bar/storage/kv/namespaces/ns/bulk/delete', $url);
-                $this->assertSame([$id->toRfc4122()], json_decode($options['body'], true));
+                $this->assertSame([$branch->getId()->toRfc4122(), $messages->getId()->toRfc4122()], json_decode($options['body'], true));
 
-                return new JsonMockResponse(['result' => ['successful_key_count' => 1, 'unsuccessful_keys' => []], 'success' => true]);
+                return new JsonMockResponse(['result' => ['successful_key_count' => 2, 'unsuccessful_keys' => []], 'success' => true]);
             },
         ]);
 
-        (new MessageStore($httpClient, 'foo', 'bar', 'random'))->delete($id);
+        (new MessageStore($httpClient, 'foo', 'bar', 'random'))->delete($messages->getId());
 
-        $this->assertSame(2, $httpClient->getRequestsCount());
+        $this->assertSame(6, $httpClient->getRequestsCount());
     }
 
     public function testLoadKeepsTheStateOfTheToolCalls()

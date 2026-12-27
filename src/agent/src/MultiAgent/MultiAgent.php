@@ -29,6 +29,7 @@ use Symfony\AI\Agent\MultiAgent\Handoff\Decision;
 use Symfony\AI\Platform\Exception\InvalidArgumentException as PlatformInvalidArgumentException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
@@ -222,8 +223,18 @@ final class MultiAgent implements AgentInterface
                 return null;
             }
 
-            // the agent may have been called with a part of the input only
-            return $input->merge(new MessageBag(...\array_slice($agentMessages->getMessages(), \count($messages))));
+            // an agent that got the whole input and continued in a branch of it takes the conversation over
+            if ($messages === $input && null !== $agentMessages->getParent() && !$agentMessages->getId()->equals($input->getId())) {
+                return $agentMessages;
+            }
+
+            // the agent may have been called with a part of the input only, and may have continued in a branch of it
+            $ids = array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $messages->getMessages());
+
+            return $input->merge(new MessageBag(...array_filter(
+                $agentMessages->getMessages(),
+                static fn (MessageInterface $message): bool => !\in_array($message->getId()->toRfc4122(), $ids, true),
+            )));
         });
     }
 

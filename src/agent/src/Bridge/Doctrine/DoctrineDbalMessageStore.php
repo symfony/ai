@@ -24,6 +24,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\MessageStore\ConflictDetector;
+use Symfony\AI\Agent\MessageStore\ConversationChain;
 use Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
@@ -93,11 +94,13 @@ final class DoctrineDbalMessageStore implements ManagedMessageStoreInterface, Me
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
-        $this->dbalConnection->createQueryBuilder()
-            ->delete($this->tableName)
-            ->where('id = ?')
-            ->setParameter(0, $id->toRfc4122())
-            ->executeStatement();
+        foreach (ConversationChain::ids($this, $id) as $conversationId) {
+            $this->dbalConnection->createQueryBuilder()
+                ->delete($this->tableName)
+                ->where('id = ?')
+                ->setParameter(0, $conversationId->toRfc4122())
+                ->executeStatement();
+        }
     }
 
     public function load(AbstractUid&TimeBasedUidInterface $id): MessageBag

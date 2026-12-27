@@ -253,7 +253,63 @@ first conversation, and ``drop()`` to remove the store with all its conversation
 To use another backend, implement :class:`Symfony\\AI\\Agent\\MessageStore\\MessageStoreInterface` with its
 ``load()``, ``save()`` and ``delete()`` methods. The ``save()`` method must throw a :class:`Symfony\\AI\\Agent\\Exception\\ConflictException` when the stored
 conversation doesn't continue in the given messages. The
-:class:`Symfony\\AI\\Agent\\MessageStore\\ConflictDetector` checks this for you.
+:class:`Symfony\\AI\\Agent\\MessageStore\\ConflictDetector` checks this for you. The ``delete()`` method must remove all
+conversations whose IDs ``ids()`` of :class:`Symfony\\AI\\Agent\\MessageStore\\ConversationChain` returns.
+
+Store more than the messages: ``load()`` must return the :class:`Symfony\\AI\\Platform\\Message\\MessageBag` with the same
+``getParent()``, ``getContinuation()`` and metadata. Without the continuation, the agent doesn't find the branch of a
+compacted conversation again (see `Compacting a Conversation`_), and its answers are lost. The
+:class:`Symfony\\AI\\Platform\\Serializer\\MessageBagNormalizer` keeps all of them.
+
+Compacting a Conversation
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A long conversation can exceed the context window of the model. To shorten it, listen to
+:class:`Symfony\\AI\\Agent\\Execution\\Event\\PreModelRequest` and continue in a branch. The agent dispatches this event
+before every request to its model: at the start of a turn, after tool calls and after injected messages. A branch is a
+new conversation with its own ID that references its parent::
+
+    use Symfony\AI\Agent\Execution\Event\PreModelRequest;
+    use Symfony\AI\Platform\Message\Message;
+
+    $eventDispatcher->addListener(PreModelRequest::class, function (PreModelRequest $event): void {
+        $messages = $event->getMessages();
+        if (\count($messages) < 50) {
+            return;
+        }
+
+        $all = $messages->getMessages();
+        $summary = '...'; // e.g. written by a small model
+
+        $event->continueIn($messages->branch($all[array_key_last($all)]->getId(), ...array_filter([
+            $messages->getSystemMessage(),
+            Message::ofUser('Summary of the work so far: '.$summary),
+        ])));
+    });
+
+The request has exactly the messages of the branch, so add the system message again. If you keep
+some of the latest messages, keep each assistant message together with the answers to its tool calls. The summary is a
+normal message of the conversation, so you may want to display it differently in a chat.
+
+With a message store, the agent saves the branch and marks it as the continuation of its parent. The parent keeps all
+its messages, but takes no new ones. You can still call the agent with the ID of the parent, it loads the branch.
+When you delete one of them, the store deletes the parent and the branch together.
+
+The ``load()`` method of the store returns exactly the conversation with the given ID, so the parent stays readable. To
+display or change the current conversation, load the latest branch instead::
+
+    use Symfony\AI\Agent\MessageStore\ConversationChain;
+
+    $conversation = ConversationChain::latest($messageStore, $conversationId);
+
+Other events fit better if you don't want to replace a part of the conversation:
+
+* To shorten a single tool result, listen to :class:`Symfony\\AI\\Agent\\Toolbox\\Event\\ToolResultsConverted`. The
+  conversation then only has the shortened result.
+* To change a single request, listen to :class:`Symfony\\AI\\Platform\\Event\\InvocationEvent`. The agent doesn't store
+  this change, and the next request starts with the full conversation again.
+
+See the `coding agent of the demo`_ for a listener that counts tokens and keeps the last rounds.
 
 Streaming
 ~~~~~~~~~
@@ -1288,7 +1344,8 @@ authorization still apply.
 Deciding Later
 ..............
 
-Often the decision comes later, for example when a user clicks a button. Load the stored conversation then.
+Often the decision comes later, for example when a user clicks a button. Load the stored
+conversation then, with ``ConversationChain::latest()`` in case it was compacted.
 
 ``getToolCalls()`` of the :class:`Symfony\\AI\\Platform\\Message\\MessageBag` returns the calls of the round the
 conversation ends with. Pass one or more statuses of :class:`Symfony\\AI\\Platform\\Message\\ToolCallStatus` to get
@@ -1322,10 +1379,11 @@ after the last one. If another decision was saved in the meantime, the message s
 :class:`Symfony\\AI\\Agent\\Exception\\ConflictException`. Load the conversation again and retry::
 
     use Symfony\AI\Agent\Exception\ConflictException;
+    use Symfony\AI\Agent\MessageStore\ConversationChain;
     use Symfony\AI\Platform\Message\ToolCallStatus;
 
     for ($attempt = 1; ; ++$attempt) {
-        $conversation = $messageStore->load($conversationId);
+        $conversation = ConversationChain::latest($messageStore, $conversationId);
         $toolCall = null;
         foreach ($conversation->getToolCalls(ToolCallStatus::AwaitingDecision) as $awaiting) {
             if ($toolCallId === $awaiting->getId()) {
@@ -2082,3 +2140,4 @@ Code Examples
 .. _`SurrealDB`: https://surrealdb.com/
 .. _`SurrealDB example`: https://github.com/symfony/ai/blob/main/examples/agent/message-store-surrealdb.php
 .. _`Revolt`: https://revolt.run/
+.. _`coding agent of the demo`: https://github.com/symfony/ai/blob/main/demo/src/CodingAgent/Compaction.php

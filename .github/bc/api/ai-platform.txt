@@ -313,6 +313,10 @@ Symfony\AI\Platform\Message\AssistantMessage::hasThinking(): public function has
 Symfony\AI\Platform\Message\AssistantMessage::hasToolCalls(): public function hasToolCalls(): bool
 Symfony\AI\Platform\Message\AssistantMessage::withToolCalls(): public function withToolCalls(Symfony\AI\Platform\Result\ToolCall ...$toolCalls): self
 Symfony\AI\Platform\Message\AssistantMessage::withToolRound(): public function withToolRound(int $toolRound): self
+Symfony\AI\Platform\Message\BranchPoint: final class
+Symfony\AI\Platform\Message\BranchPoint::__construct(): public function __construct(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $conversationId, (Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface)|null $messageId)
+Symfony\AI\Platform\Message\BranchPoint::getConversationId(): public function getConversationId(): Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface
+Symfony\AI\Platform\Message\BranchPoint::getMessageId(): public function getMessageId(): (Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface)|null
 Symfony\AI\Platform\Message\Content\Audio: final class extends Symfony\AI\Platform\Message\Content\File
 Symfony\AI\Platform\Message\Content\CodeExecution: final class implements Symfony\AI\Platform\Message\Content\ContentInterface
 Symfony\AI\Platform\Message\Content\CodeExecution::__construct(): public function __construct(bool $succeeded, null|string $output = null, null|string $id = null)
@@ -424,13 +428,16 @@ Symfony\AI\Platform\Message\Message::ofUser(): public static function ofUser(Str
 Symfony\AI\Platform\Message\MessageBag: class implements Countable, IteratorAggregate uses Symfony\AI\Platform\Metadata\MetadataAwareTrait
 Symfony\AI\Platform\Message\MessageBag::__clone(): public function __clone()
 Symfony\AI\Platform\Message\MessageBag::__construct(): public function __construct(Symfony\AI\Platform\Message\MessageInterface ...$messages)
+Symfony\AI\Platform\Message\MessageBag::branch(): public function branch((Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface)|null $after, Symfony\AI\Platform\Message\MessageInterface ...$messages): self
 Symfony\AI\Platform\Message\MessageBag::containsAudio(): public function containsAudio(): bool
 Symfony\AI\Platform\Message\MessageBag::containsImage(): public function containsImage(): bool
 Symfony\AI\Platform\Message\MessageBag::count(): public function count(): int
 Symfony\AI\Platform\Message\MessageBag::forId(): public static function forId(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id, Symfony\AI\Platform\Message\MessageInterface|string ...$messages): self
+Symfony\AI\Platform\Message\MessageBag::getContinuation(): public function getContinuation(): (Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface)|null
 Symfony\AI\Platform\Message\MessageBag::getId(): public function getId(): Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface
 Symfony\AI\Platform\Message\MessageBag::getIterator(): public function getIterator(): ArrayIterator
 Symfony\AI\Platform\Message\MessageBag::getMessages(): public function getMessages(): array
+Symfony\AI\Platform\Message\MessageBag::getParent(): public function getParent(): Symfony\AI\Platform\Message\BranchPoint|null
 Symfony\AI\Platform\Message\MessageBag::getSystemMessage(): public function getSystemMessage(string $separator = \PHP_EOL . \PHP_EOL): Symfony\AI\Platform\Message\SystemMessage|null
 Symfony\AI\Platform\Message\MessageBag::getToolCallRound(): public function getToolCallRound(): Symfony\AI\Platform\Message\ToolCallRound|null
 Symfony\AI\Platform\Message\MessageBag::getToolCalls(): public function getToolCalls(Symfony\AI\Platform\Message\ToolCallStatus ...$statuses): array
@@ -441,9 +448,11 @@ Symfony\AI\Platform\Message\MessageBag::merge(): public function merge(self $mes
 Symfony\AI\Platform\Message\MessageBag::replace(): public function replace(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $uuid, Symfony\AI\Platform\Message\MessageInterface $newMessage): self
 Symfony\AI\Platform\Message\MessageBag::with(): public function with(Symfony\AI\Platform\Message\MessageInterface $message): self
 Symfony\AI\Platform\Message\MessageBag::withAnsweredToolCalls(): public function withAnsweredToolCalls(): self
+Symfony\AI\Platform\Message\MessageBag::withContinuation(): public function withContinuation(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): self
 Symfony\AI\Platform\Message\MessageBag::withId(): public function withId(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): static
 Symfony\AI\Platform\Message\MessageBag::withoutSystemMessage(): public function withoutSystemMessage(): self
 Symfony\AI\Platform\Message\MessageBag::withoutToolMessages(): public function withoutToolMessages(): self
+Symfony\AI\Platform\Message\MessageBag::withParent(): public function withParent(Symfony\AI\Platform\Message\BranchPoint $parent): self
 Symfony\AI\Platform\Message\MessageBag::withSystemMessage(): public function withSystemMessage(Symfony\AI\Platform\Message\SystemMessage $message): self
 Symfony\AI\Platform\Message\MessageBag::withToolCall(): public function withToolCall(Symfony\AI\Platform\Result\ToolCall $toolCall): self
 Symfony\AI\Platform\Message\MessageInterface: interface

@@ -15,6 +15,7 @@ use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\MessageStore\ConflictDetector;
+use Symfony\AI\Agent\MessageStore\ConversationChain;
 use Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
@@ -67,7 +68,9 @@ final class MessageStore implements ManagedMessageStoreInterface, MessageStoreIn
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
-        $this->query(\sprintf('DELETE %s;', $this->thing($id)));
+        foreach (ConversationChain::ids($this, $id) as $conversationId) {
+            $this->query(\sprintf('DELETE %s;', $this->thing($conversationId)));
+        }
     }
 
     public function load(AbstractUid&TimeBasedUidInterface $id): MessageBag

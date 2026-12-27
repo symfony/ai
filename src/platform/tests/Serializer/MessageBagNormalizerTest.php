@@ -90,4 +90,31 @@ final class MessageBagNormalizerTest extends TestCase
 
         (new MessageBagNormalizer())->denormalize(['messages' => []], MessageBag::class);
     }
+
+    public function testRoundTripKeepsTheParentAndTheContinuation()
+    {
+        $messages = new MessageBag($message = Message::ofUser('First'));
+        $branch = $messages->branch($message->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
+        $serializer = new Serializer([new MessageBagNormalizer()], [new JsonEncoder()]);
+
+        $restoredParent = $serializer->deserialize($serializer->serialize($messages, 'json'), MessageBag::class, 'json');
+        $restoredBranch = $serializer->deserialize($serializer->serialize($branch, 'json'), MessageBag::class, 'json');
+
+        $this->assertTrue($branch->getId()->equals($restoredParent->getContinuation()));
+        $this->assertNull($restoredParent->getParent());
+        $this->assertEquals($branch->getParent(), $restoredBranch->getParent());
+        $this->assertNull($restoredBranch->getContinuation());
+    }
+
+    public function testRoundTripKeepsAParentBranchedBeforeItsFirstMessage()
+    {
+        $branch = (new MessageBag(Message::ofUser('First')))->branch(null, Message::ofUser('First, but edited'));
+        $serializer = new Serializer([new MessageBagNormalizer()], [new JsonEncoder()]);
+
+        $restored = $serializer->deserialize($serializer->serialize($branch, 'json'), MessageBag::class, 'json');
+
+        $this->assertNotNull($restored->getParent());
+        $this->assertEquals($branch->getParent(), $restored->getParent());
+    }
 }

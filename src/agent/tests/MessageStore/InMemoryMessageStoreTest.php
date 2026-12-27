@@ -93,6 +93,21 @@ final class InMemoryMessageStoreTest extends TestCase
         $this->assertCount(1, $store->load($second->getId()));
     }
 
+    public function testDeleteRemovesTheBranchOfTheConversationToo()
+    {
+        $store = new InMemoryMessageStore();
+        $messages = new MessageBag(Message::ofUser('Hello'));
+        $branch = $messages->branch($messages->getMessages()[0]->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
+        $store->save($branch);
+        $store->save($messages);
+
+        $store->delete($messages->getId());
+
+        $this->assertCount(0, $store->load($messages->getId()));
+        $this->assertCount(0, $store->load($branch->getId()));
+    }
+
     public function testDecidedToolCallIsSavedOverItsSuspendedCopy()
     {
         $store = new InMemoryMessageStore();

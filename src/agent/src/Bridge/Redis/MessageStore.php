@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Bridge\Redis;
 use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\MessageStore\ConflictDetector;
+use Symfony\AI\Agent\MessageStore\ConversationChain;
 use Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
@@ -111,7 +112,7 @@ final class MessageStore implements ManagedMessageStoreInterface, MessageStoreIn
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
-        $this->redis->del($this->key($id));
+        $this->redis->del(array_map($this->key(...), ConversationChain::ids($this, $id)));
     }
 
     private function key(AbstractUid $id): string

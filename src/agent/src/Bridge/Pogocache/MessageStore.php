@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Pogocache;
 
 use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Agent\MessageStore\ConflictDetector;
+use Symfony\AI\Agent\MessageStore\ConversationChain;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -69,10 +70,12 @@ final class MessageStore implements MessageStoreInterface
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
-        $response = $this->request('DELETE', $this->conversationKey($id));
+        foreach (ConversationChain::ids($this, $id) as $conversationId) {
+            $response = $this->request('DELETE', $this->conversationKey($conversationId));
 
-        if (404 !== $response->getStatusCode()) {
-            $response->getContent();
+            if (404 !== $response->getStatusCode()) {
+                $response->getContent();
+            }
         }
     }
 

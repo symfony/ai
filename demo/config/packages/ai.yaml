@@ -192,6 +192,34 @@ ai:
                 - { mcp_server: 'remotes.livescore' }
                 - { mcp_server: 'remotes.transit' }
                 - { mcp_server: 'remotes.weather' }
+        # runs in the terminal, see App\CodingAgent\CodingAgentCommand
+        coding:
+            platform: 'ai.platform.openai'
+            model: 'gpt-6-luna'
+            message_store: 'ai.message_store.cache.shared_conversations'
+            prompt: |
+                You are a coding agent working on the files of the current directory, use relative paths. Your other
+                tools look things up: the Symfony blog, Wikipedia, YouTube, documents, a movie collection, live football,
+                the New York City subway and the weather. Answer briefly and in plain text.
+            tools:
+                execution_strategy: 'amp'
+                services:
+                    - 'Symfony\AI\Agent\Bridge\Filesystem\Filesystem'
+                    - 'Symfony\AI\Agent\Bridge\Clock\Clock'
+                    - 'Symfony\AI\Agent\Bridge\SimilaritySearch\SimilaritySearch'
+                    - 'Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia'
+                    - 'Symfony\AI\Agent\Bridge\Youtube\YoutubeTranscriber'
+                    - 'App\Knowledge\YouTube\VideoSearch'
+                    - 'App\Knowledge\Document\DocumentReader'
+                    - 'App\Structured\Movies\MovieFilter'
+                    - service: 'app.movies.similarity_search'
+                      name: 'movie_search'
+                      description: 'Search the movie collection by meaning: a title, theme or mood.'
+                    - { mcp_server: 'remotes.livescore' }
+                    - { mcp_server: 'remotes.transit' }
+                    - { mcp_server: 'remotes.weather' }
+            # suspends the calls of every tool that is not read-only
+            require_approval: true
         # Multi-agent setup
         orchestrator:
             platform: 'ai.platform.openai'
@@ -275,6 +303,15 @@ services:
     _defaults:
         autowire: true
         autoconfigure: true
+
+    Symfony\AI\Agent\Bridge\Filesystem\Filesystem:
+        $basePath: '.'
+        $allowDelete: true
+        $deniedExtensions: []
+
+    # requests of the agent and its tools don't block the event loop of the coding agent's terminal UI
+    http_client.transport:
+        class: 'Symfony\Component\HttpClient\AmpHttpClient'
 
     Symfony\AI\Agent\Bridge\SimilaritySearch\SimilaritySearch:
         $retriever: '@ai.retriever.blog'

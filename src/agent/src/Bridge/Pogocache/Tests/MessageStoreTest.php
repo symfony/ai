@@ -118,28 +118,39 @@ final class MessageStoreTest extends TestCase
         $this->store($httpClient)->save($messages->with(Message::ofAssistant('Hey')));
     }
 
-    public function testDeleteRemovesTheConversationKey()
+    public function testDeleteRemovesTheKeysOfTheConversationAndItsBranch()
     {
-        $id = Uuid::v7();
-        $httpClient = new MockHttpClient(static function (string $method, string $url) use ($id): MockResponse {
-            self::assertSame('DELETE', $method);
-            self::assertSame('http://127.0.0.1:9401/chat:'.$id->toRfc4122(), $url);
+        $messages = new MessageBag(Message::ofUser('Hello'));
+        $branch = $messages->branch($messages->getMessages()[0]->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
+        $requests = [];
+        $httpClient = new MockHttpClient(function (string $method, string $url) use (&$requests, $messages, $branch): MockResponse {
+            $requests[] = $method.' '.$url;
 
-            return new MockResponse('Deleted');
+            return new MockResponse(match (\count($requests)) {
+                1 => $this->serializer()->serialize($messages, 'json'),
+                2 => $this->serializer()->serialize($branch, 'json'),
+                default => 'Deleted',
+            });
         });
 
-        $this->store($httpClient)->delete($id);
+        $this->store($httpClient)->delete($messages->getId());
 
-        $this->assertSame(1, $httpClient->getRequestsCount());
+        $url = 'http://127.0.0.1:9401/chat:'.$messages->getId()->toRfc4122();
+        $branchUrl = 'http://127.0.0.1:9401/chat:'.$branch->getId()->toRfc4122();
+        $this->assertSame(['GET '.$url, 'GET '.$branchUrl, 'DELETE '.$branchUrl, 'DELETE '.$url], $requests);
     }
 
     public function testDeletingAMissingConversationSucceeds()
     {
-        $httpClient = new MockHttpClient([new MockResponse('Not Found', ['http_code' => 404])]);
+        $httpClient = new MockHttpClient([
+            new MockResponse('Not Found', ['http_code' => 404]),
+            new MockResponse('Not Found', ['http_code' => 404]),
+        ]);
 
         $this->store($httpClient)->delete(Uuid::v7());
 
-        $this->assertSame(1, $httpClient->getRequestsCount());
+        $this->assertSame(2, $httpClient->getRequestsCount());
     }
 
     #[DataProvider('providePasswords')]

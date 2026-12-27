@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Serializer;
 
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Message\BranchPoint;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\Component\Serializer\Normalizer\DenormalizerAwareInterface;
@@ -54,7 +55,7 @@ final class MessageBagNormalizer implements NormalizerInterface, DenormalizerInt
     /**
      * @param array<string, mixed> $context
      *
-     * @return array{id: string, metadata: array<string, mixed>, messages: list<NormalizedMessage>}
+     * @return array{id: string, metadata: array<string, mixed>, messages: list<NormalizedMessage>, parent?: array{conversation: string, message: string|null}, continuation?: string}
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
@@ -62,7 +63,7 @@ final class MessageBagNormalizer implements NormalizerInterface, DenormalizerInt
             throw new InvalidArgumentException(\sprintf('Expected an instance of "%s", "%s" given.', MessageBag::class, get_debug_type($data)));
         }
 
-        return [
+        $normalized = [
             'id' => $data->getId()->toRfc4122(),
             'metadata' => $this->metadataNormalizer->normalize($data->getMetadata()->all(), $format, $context),
             'messages' => array_map(
@@ -70,6 +71,19 @@ final class MessageBagNormalizer implements NormalizerInterface, DenormalizerInt
                 $data->getMessages(),
             ),
         ];
+
+        if (null !== $parent = $data->getParent()) {
+            $normalized['parent'] = [
+                'conversation' => $parent->getConversationId()->toRfc4122(),
+                'message' => $parent->getMessageId()?->toRfc4122(),
+            ];
+        }
+
+        if (null !== $continuation = $data->getContinuation()) {
+            $normalized['continuation'] = $continuation->toRfc4122();
+        }
+
+        return $normalized;
     }
 
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
@@ -86,16 +100,22 @@ final class MessageBagNormalizer implements NormalizerInterface, DenormalizerInt
             throw new InvalidArgumentException('The normalized message bag must be an array with an "id" and a "messages" key.');
         }
 
-        /** @var AbstractUid&TimeBasedUidInterface&Uuid $id */
-        $id = Uuid::fromString($data['id']);
-
-        $messages = MessageBag::forId($id, ...array_map(
+        $messages = MessageBag::forId(self::uuid($data['id']), ...array_map(
             fn (array $message): MessageInterface => $this->messageNormalizer->denormalize($message, MessageInterface::class, $format, $context),
             $data['messages'],
         ));
 
         if ([] !== ($data['metadata'] ?? [])) {
             $messages->getMetadata()->set($this->metadataNormalizer->denormalize($data['metadata'], $format, $context));
+        }
+
+        if (isset($data['parent']['conversation'])) {
+            $messageId = isset($data['parent']['message']) ? self::uuid($data['parent']['message']) : null;
+            $messages = $messages->withParent(new BranchPoint(self::uuid($data['parent']['conversation']), $messageId));
+        }
+
+        if (isset($data['continuation'])) {
+            $messages = $messages->withContinuation(self::uuid($data['continuation']));
         }
 
         return $messages;
@@ -111,5 +131,13 @@ final class MessageBagNormalizer implements NormalizerInterface, DenormalizerInt
         return [
             MessageBag::class => true,
         ];
+    }
+
+    private static function uuid(string $id): AbstractUid&TimeBasedUidInterface
+    {
+        /** @var AbstractUid&TimeBasedUidInterface&Uuid $uuid */
+        $uuid = Uuid::fromString($id);
+
+        return $uuid;
     }
 }

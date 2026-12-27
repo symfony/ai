@@ -84,7 +84,8 @@ final class PendingInjections
      */
     public function confirm(MessageBag $conversation): void
     {
-        $this->received = self::ids($conversation);
+        // a branch of the conversation doesn't have all of the received messages anymore
+        $this->received += self::ids($conversation);
         $this->pending = array_diff_key($this->pending, $this->received);
     }
 

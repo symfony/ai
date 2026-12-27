@@ -15,8 +15,9 @@ Agent
    of the rounds of a single call. A conversation that ends with tool calling rounds leaves fewer rounds to the call.
 
  * `MessageStore\ConflictDetector::version()` returns a hash of 36 characters instead of the id of the last message
-   once a tool call of the conversation is suspended, approved, rejected or fulfilled, since deciding on a tool call
-   changes a stored message in place. Don't rely on the version being a message id; compare it as an opaque string.
+   once a tool call of the conversation is suspended, approved, rejected or fulfilled, or a branch continues the
+   conversation, since both change the stored conversation in place. Don't rely on the version being a message id;
+   compare it as an opaque string.
 
  * The default serializer of `Toolbox\ToolResultConverter` includes `BackedEnumNormalizer`, so a backed enum in a tool
    result is serialized as its value (`"open"`) instead of an object with name and value (`{"name":"Open","value":"open"}`).
@@ -464,6 +465,10 @@ Chat
    +use Symfony\AI\Agent\Bridge\Redis\MessageStore;
    ```
 
+   A custom store must keep `getParent()` and `getContinuation()` of the `MessageBag` in `save()` and `load()`, as the
+   `MessageBagNormalizer` does, otherwise the agent loses the branch of a compacted conversation. Its `delete()` method
+   must delete all conversations whose IDs `Symfony\AI\Agent\MessageStore\ConversationChain::ids()` returns.
+
  * `Command\SetupStoreCommand`, `Command\DropStoreCommand` and `TraceableMessageStore` have moved to the Agent
    component, use `Symfony\AI\Agent\Command\SetupMessageStoreCommand`, `Symfony\AI\Agent\Command\DropMessageStoreCommand`
    and `Symfony\AI\Agent\MessageStore\TraceableMessageStore` instead.
@@ -480,7 +485,7 @@ Chat
    ```
 
  * The `Cache`, `Pogocache` and `Session` message stores no longer implement `ManagedMessageStoreInterface`, they have
-   nothing to set up. Their `drop()` method has been removed, use `delete()` to remove a single conversation.
+   nothing to set up. Their `drop()` method has been removed, use `delete()` to remove a single conversation with its branches.
 
  * The message stores keep the type of objects in the message metadata. Their default serializer throws a
    `NotNormalizableValueException` for an object it has no normalizer for, e.g. a `DateTimeImmutable`. Pass a
