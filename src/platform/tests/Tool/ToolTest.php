@@ -94,7 +94,8 @@ final class ToolTest extends TestCase
     {
         $tool = new Tool(new ExecutionReference('MyClass'), 'tool', 'description');
 
-        $this->assertSame([], $tool->getEffects());
+        $this->assertNull($tool->getEffects());
+        $this->assertFalse($tool->isReadOnly());
         $this->assertFalse($tool->isReadOnly());
     }
 

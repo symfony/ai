@@ -1038,7 +1038,7 @@ Platform
    -$result->getMetadata()->get('carbon')['kWh']['min'];
    +$result->getMetadata()->get('impacts')['kWh'];
    ```
-   
+
  * The Anthropic, Generic Completions and OpenResponses result converters throw `Exception\MaxOutputTokensException`
    when the output token limit cuts a tool call, both for buffered and streamed results. Before:
 

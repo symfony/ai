@@ -39,4 +39,10 @@ final class ToolWithEffects
     {
         return '1';
     }
+
+    #[AsTool('touch', 'Touches', effects: [])]
+    public function touch(): string
+    {
+        return 'touched';
+    }
 }

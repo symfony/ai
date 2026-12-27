@@ -568,12 +568,12 @@ an ``InvalidArgumentException``.
 A ``ReadOnly`` tool is idempotent as well, without declaring it. So a call can be repeated if the tool declares
 ``ReadOnly`` or ``Idempotent``.
 
-Declare neither ``ReadOnly`` nor ``Destructive`` for a tool that only adds something. A tool that does not declare its
-effects at all looks the same, so a missing ``Destructive`` does not mean that a tool is safe. To decide whether a call
-needs approval, use ``Tool::isReadOnly()``.
+Declare neither ``ReadOnly`` nor ``Destructive`` for a tool that only adds something. If no other effect applies either,
+declare an empty list with ``effects: []``. This differs from leaving out the argument, which means that nothing is known
+about the tool.
 
-``Tool::getEffects()`` returns the declared effects. ``Tool::isReadOnly()`` returns ``true`` only if the tool declares
-``Effect::ReadOnly``.
+``Tool::getEffects()`` returns the declared effects, or ``null`` if the tool declares none. ``Tool::isReadOnly()``
+returns ``true`` only if the tool declares ``Effect::ReadOnly``.
 
 The effects are a declaration, not a guarantee. Symfony AI does not check them, and does not send them to the model. A
 listener can use them to decide whether a call needs approval, see :ref:`agent-suspending-tool-calls`.
@@ -1221,6 +1221,8 @@ The :class:`Symfony\\AI\\Agent\\Toolbox\\EventListener\\SuspendToolCallsListener
     // suspends the calls of destructive tools and of "send_mail", only in the rounds of the "assistant" agent
     $policy = new ApprovalPolicy([Effect::Destructive], ['send_mail']);
     $eventDispatcher->addListener(ToolCallsRequested::class, new SuspendToolCallsListener($policy, 'assistant'));
+
+A policy with effects also suspends the calls of tools that declare no effects at all, unless they are excepted.
 
 .. _agent-approval-policy:
 

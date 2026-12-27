@@ -36,6 +36,6 @@ final class MemoryToolFactoryTest extends TestCase
         $factory->addTool(ToolNoParams::class, 'tool', 'description');
         $tools = iterator_to_array($factory->getTool(ToolNoParams::class));
 
-        $this->assertSame([], $tools[0]->getEffects());
+        $this->assertNull($tools[0]->getEffects());
     }
 }

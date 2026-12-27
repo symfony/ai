@@ -33,7 +33,8 @@ final class ApprovalPolicyTest extends TestCase
         $tools = [
             'read' => [Effect::ReadOnly],
             'search' => [Effect::ReadOnly, Effect::OpenWorld],
-            'append' => [],
+            'append' => null,
+            'mkdir' => [],
             'delete' => [Effect::Destructive],
         ];
 
@@ -58,12 +59,13 @@ final class ApprovalPolicyTest extends TestCase
      */
     public static function providePolicies(): iterable
     {
-        yield 'default' => [new ApprovalPolicy(), ['append', 'delete', 'unknown']];
-        yield 'default with exception' => [new ApprovalPolicy([], [], ['append']), ['delete', 'unknown']];
-        yield 'one effect' => [new ApprovalPolicy([Effect::Destructive]), ['delete']];
-        yield 'several effects' => [new ApprovalPolicy([Effect::Destructive, Effect::OpenWorld]), ['search', 'delete']];
-        yield 'effect with exception' => [new ApprovalPolicy([Effect::Destructive, Effect::OpenWorld], [], ['delete']), ['search']];
+        yield 'default' => [new ApprovalPolicy(), ['append', 'mkdir', 'delete', 'unknown']];
+        yield 'default with exception' => [new ApprovalPolicy([], [], ['append']), ['mkdir', 'delete', 'unknown']];
+        yield 'one effect' => [new ApprovalPolicy([Effect::Destructive]), ['append', 'delete', 'unknown']];
+        yield 'several effects' => [new ApprovalPolicy([Effect::Destructive, Effect::OpenWorld]), ['search', 'append', 'delete', 'unknown']];
+        yield 'effect with exception' => [new ApprovalPolicy([Effect::Destructive, Effect::OpenWorld], [], ['delete']), ['search', 'append', 'unknown']];
+        yield 'effect with excepted undeclared tool' => [new ApprovalPolicy([Effect::Destructive], [], ['append']), ['delete', 'unknown']];
         yield 'names' => [new ApprovalPolicy([], ['read', 'unknown']), ['read', 'unknown']];
-        yield 'effect and names' => [new ApprovalPolicy([Effect::Destructive], ['append']), ['append', 'delete']];
+        yield 'effect and names' => [new ApprovalPolicy([Effect::Destructive], ['append']), ['append', 'delete', 'unknown']];
     }
 }

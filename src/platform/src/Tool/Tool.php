@@ -22,14 +22,14 @@ use Symfony\AI\Platform\Exception\InvalidArgumentException;
 final class Tool
 {
     /**
-     * @var list<Effect>
+     * @var list<Effect>|null
      */
-    private readonly array $effects;
+    private readonly ?array $effects;
 
     /**
-     * @param JsonSchema|null      $parameters
-     * @param array<string, mixed> $metadata   Arbitrary custom data attached to the tool
-     * @param Effect|list<Effect>  $effects
+     * @param JsonSchema|null          $parameters
+     * @param array<string, mixed>     $metadata   Arbitrary custom data attached to the tool
+     * @param Effect|list<Effect>|null $effects    null if the effects are undeclared, an empty list if none applies
      */
     public function __construct(
         private readonly ExecutionReference $reference,
@@ -37,11 +37,11 @@ final class Tool
         private readonly string $description,
         private readonly ?array $parameters = null,
         private readonly array $metadata = [],
-        Effect|array $effects = [],
+        Effect|array|null $effects = null,
     ) {
         $effects = $effects instanceof Effect ? [$effects] : $effects;
 
-        if (\in_array(Effect::ReadOnly, $effects, true) && \in_array(Effect::Destructive, $effects, true)) {
+        if (null !== $effects && \in_array(Effect::ReadOnly, $effects, true) && \in_array(Effect::Destructive, $effects, true)) {
             throw new InvalidArgumentException(\sprintf('The tool "%s" cannot be read-only and destructive.', $name));
         }
 
@@ -72,16 +72,16 @@ final class Tool
     }
 
     /**
-     * @return list<Effect>
+     * @return list<Effect>|null null if the effects are undeclared
      */
-    public function getEffects(): array
+    public function getEffects(): ?array
     {
         return $this->effects;
     }
 
     public function isReadOnly(): bool
     {
-        return \in_array(Effect::ReadOnly, $this->effects, true);
+        return \in_array(Effect::ReadOnly, $this->effects ?? [], true);
     }
 
     /**

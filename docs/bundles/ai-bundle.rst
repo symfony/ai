@@ -1365,7 +1365,9 @@ To choose the tools yourself, use a list of names or a map:
         service: 'App\Agent\RefundApprovalPolicy'
 
 The effects are ``read_only``, ``destructive``, ``idempotent`` and ``open_world``. With ``effects``, a tool that declares
-none of them runs without approval, so make sure that your tools declare their effects.
+no effects at all needs approval as well. A tool that declares effects, but none of the listed ones, runs without
+approval. That includes a tool that declares an empty list because it only adds something, see
+:ref:`agent-tool-effects`. Add a tool to ``except`` to run it without declaring its effects.
 
 If a name in ``tools`` or ``except`` matches no tool of the agent, the bundle logs a warning in the first tool calling round of the
 agent. The calls of a tool misspelled in ``tools`` run without approval.

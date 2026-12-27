@@ -29,11 +29,11 @@ use Symfony\Component\Finder\Finder;
  */
 #[AsTool('filesystem_read', description: 'Read the content of a file.', method: 'read', effects: Effect::ReadOnly)]
 #[AsTool('filesystem_write', description: 'Write content to a file (creates or overwrites).', method: 'write', effects: Effect::Destructive)]
-#[AsTool('filesystem_append', description: 'Append content to a file.', method: 'append')]
+#[AsTool('filesystem_append', description: 'Append content to a file.', method: 'append', effects: [])]
 #[AsTool('filesystem_copy', description: 'Copy a file to a new location.', method: 'copy', effects: Effect::Destructive)]
 #[AsTool('filesystem_move', description: 'Move or rename a file or directory.', method: 'move', effects: Effect::Destructive)]
 #[AsTool('filesystem_delete', description: 'Delete a file or directory.', method: 'delete', effects: Effect::Destructive)]
-#[AsTool('filesystem_mkdir', description: 'Create a directory.', method: 'mkdir')]
+#[AsTool('filesystem_mkdir', description: 'Create a directory.', method: 'mkdir', effects: [])]
 #[AsTool('filesystem_exists', description: 'Check if a file or directory exists.', method: 'exists', effects: Effect::ReadOnly)]
 #[AsTool('filesystem_info', description: 'Get file metadata (size, modified time, permissions).', method: 'info', effects: Effect::ReadOnly)]
 #[AsTool('filesystem_list', description: 'List contents of a directory.', method: 'list', effects: Effect::ReadOnly)]
