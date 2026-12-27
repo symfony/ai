@@ -16,7 +16,6 @@ use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\ToolCallRound;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
 
@@ -112,7 +111,11 @@ final class StoredConversation
             return;
         }
 
-        foreach ($round->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Ready, ToolCallStatus::Unfinished) as $toolCall) {
+        foreach ($round->getOpenToolCalls() as $toolCall) {
+            if (ToolCallState::Requested === $toolCall->getState()) {
+                continue;
+            }
+
             throw new InvalidArgumentException(\sprintf('The tool call "%s" with id "%s" is "%s", but not part of the stored conversation, only a stored suspended tool call can be decided.', $toolCall->getName(), $toolCall->getId(), $toolCall->getState()->value));
         }
     }
@@ -143,13 +146,13 @@ final class StoredConversation
             $storedToolCall = $storedToolCalls[$position];
 
             // only the decisions within the conversation of the subagent count, never the state the given call claims
-            if ($storedToolCall->isSuspended() && null !== $storedToolCall->getDelegation() && null !== $toolCall->getDelegation() && ($toolCall->isSuspended() || $toolCall->isApproved())) {
+            if ($storedToolCall->isSuspended() && null !== $storedToolCall->getDelegation() && null !== $toolCall->getDelegation() && ($toolCall->isSuspended() || $toolCall->isApproved() || $toolCall->isStarted())) {
                 $delegation = self::takeOverDecisions($storedToolCall->getDelegation(), $toolCall->getDelegation());
                 if ($delegation === $storedToolCall->getDelegation()) {
                     continue;
                 }
 
-                if (!$isStoredRound || ToolCallStatus::AwaitingDecision !== $storedRound->getStatus($position)) {
+                if (!$isStoredRound || $storedRound->isAnswered($position)) {
                     throw self::undecidable($toolCall);
                 }
 
@@ -164,9 +167,12 @@ final class StoredConversation
                 continue;
             }
 
-            // an unfinished call may or may not have run, so it can only be answered, never run again
-            $status = $isStoredRound ? $storedRound->getStatus($position) : ToolCallStatus::Answered;
-            $isDecidable = ToolCallStatus::AwaitingDecision === $status || (ToolCallStatus::Unfinished === $status && !$toolCall->isApproved());
+            // the approval that led to the start, given again
+            if ($storedToolCall->isStarted() && $toolCall->isApproved()) {
+                continue;
+            }
+
+            $isDecidable = $isStoredRound && !$storedRound->isAnswered($position) && ($storedToolCall->isSuspended() || $storedToolCall->isStarted());
 
             if ($toolCall->isApproved() && (null !== $storedToolCall->getDelegation() || null !== $toolCall->getDelegation())) {
                 $isDecidable = false;

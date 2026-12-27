@@ -34,12 +34,12 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\Role;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\AI\Platform\Test\MockPlatformFactory;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Uid\Uuid;
@@ -313,7 +313,7 @@ final class BranchTest extends TestCase
         $agent->call(MessageBag::forId($id, 'First'))->getResult();
 
         $conversation = ConversationChain::latest($this->store, $id);
-        [$toolCall] = $conversation->getToolCalls(ToolCallStatus::AwaitingDecision);
+        [$toolCall] = $conversation->getOpenToolCalls(ToolCallState::Suspended);
         $this->store->save($conversation->withToolCall($toolCall->approve()));
 
         $this->assertSame('Answer 2', $agent->call(MessageBag::forId($id))->getContent());

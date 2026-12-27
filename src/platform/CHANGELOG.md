@@ -6,7 +6,7 @@ CHANGELOG
 
  * Add `MessageBag::branch()`, `getParent()`, `withParent()`, `getContinuation()` and `withContinuation()`, and `Message\BranchPoint`, to continue a conversation in a new one, kept by the `MessageBagNormalizer`
  * Add `ToolCall::delegate()`, `withDelegation()` and `getDelegation()` for a tool call that waits for the suspended tool calls of a subagent, kept by the `MessageNormalizer`
- * Add `MessageBag::withDecidedToolCalls()`, deciding with a callback on the suspended and unfinished tool calls of a conversation and of its subagents
+ * Add `MessageBag::withDecidedToolCalls()`, deciding with a callback on the suspended and started tool calls of a conversation and of its subagents
  * Add `AssistantMessage::getToolRound()` and `withToolRound()` for the number of the tool calling round within its turn, kept by the `MessageNormalizer`
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the JSON Schema `Factory` and the structured output `Serializer`
  * [BC BREAK] Remove the `#[Schema]` attribute in favor of `#[JsonSchemaConstraint]` of `symfony/json-schema`, `#[JsonSchemaProvider]` and `#[JsonSchemaFile]`
@@ -20,8 +20,8 @@ CHANGELOG
  * Add `Capability::OUTPUT_VIDEO`
  * Add `Result\ToolCallState` and the state of a `Result\ToolCall`, with `suspend()`, `approve()`, `reject()` and `fulfill()` returning a copy in the new state, kept by `Serializer\MessageNormalizer`; a tool call without an id cannot be suspended
  * Add `ToolCall::getRequestedArguments()`, keeping the arguments of the model when `approve()` replaces them
- * Add `ToolCall::start()`, `isStarted()` and `getStartToken()`, marking an approved tool call before it gets executed; a started call can only be rejected or fulfilled
- * Add `Message\ToolCallRound` and `Message\ToolCallStatus`, telling where each tool call of an assistant message stands with its answers, and `MessageBag::getToolCallRound()` and `getToolCalls()` to find the tool calls a stored conversation waits for
+ * Add `ToolCall::start()`, `isStarted()` and `getStartToken()`, moving an approved tool call to `ToolCallState::Started` before it gets executed; a started call can only be rejected or fulfilled
+ * Add `Message\ToolCallRound`, telling which tool calls of an assistant message are answered, and `MessageBag::getToolCallRound()` and `getOpenToolCalls()` to find the tool calls a stored conversation waits for
  * Add `MessageBag::withToolCall()`, replacing a tool call by its id, and `AssistantMessage::withToolCalls()`, replacing the tool calls by their position
  * Add `MessageBag::withAnsweredToolCalls()` answering tool calls a later message left behind with a text telling their state
  * Add the status code and the request URL, without its query and credentials, to the message of the exceptions `HttpStatusErrorHandlingTrait` throws

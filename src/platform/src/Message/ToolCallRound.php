@@ -16,7 +16,7 @@ use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
 
 /**
- * The tool calls of an assistant message, each with its status from the tool call messages answering them.
+ * The tool calls of an assistant message, together with the tool call messages answering them.
  *
  * An answer belongs to the first unanswered tool call with its id, so a reused id answers one call at a time.
  *
@@ -53,13 +53,21 @@ final class ToolCallRound
     }
 
     /**
-     * @return list<ToolCall> the tool calls with one of the given statuses, or all of them, in the order of the message
+     * @return list<ToolCall> all tool calls, answered or not, in the order of the message
      */
-    public function getToolCalls(ToolCallStatus ...$statuses): array
+    public function getToolCalls(): array
+    {
+        return array_values($this->message->getToolCalls());
+    }
+
+    /**
+     * @return list<ToolCall> the tool calls without an answer that have one of the given states, or all of them, in the order of the message
+     */
+    public function getOpenToolCalls(ToolCallState ...$states): array
     {
         $toolCalls = [];
-        foreach (array_values($this->message->getToolCalls()) as $position => $toolCall) {
-            if ([] === $statuses || \in_array($this->getStatus($position), $statuses, true)) {
+        foreach ($this->getToolCalls() as $position => $toolCall) {
+            if (!$this->isAnswered($position) && ([] === $states || \in_array($toolCall->getState(), $states, true))) {
                 $toolCalls[] = $toolCall;
             }
         }
@@ -70,29 +78,12 @@ final class ToolCallRound
     /**
      * @throws InvalidArgumentException if the message has no tool call at the position
      */
-    public function getStatus(int $position): ToolCallStatus
+    public function isAnswered(int $position): bool
     {
-        $toolCall = array_values($this->message->getToolCalls())[$position] ?? null;
-        if (null === $toolCall) {
+        if (!isset($this->message->getToolCalls()[$position])) {
             throw new InvalidArgumentException(\sprintf('The message has no tool call at position %d.', $position));
         }
 
-        if (isset($this->answered[$position])) {
-            return ToolCallStatus::Answered;
-        }
-
-        if ($toolCall->isSuspended()) {
-            return ToolCallStatus::AwaitingDecision;
-        }
-
-        if ($toolCall->isStarted()) {
-            return ToolCallStatus::Unfinished;
-        }
-
-        if (ToolCallState::Requested === $toolCall->getState()) {
-            return ToolCallStatus::Open;
-        }
-
-        return ToolCallStatus::Ready;
+        return isset($this->answered[$position]);
     }
 }

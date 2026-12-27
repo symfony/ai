@@ -25,7 +25,6 @@ use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Message\SystemMessage;
 use Symfony\AI\Platform\Message\ToolCallMessage;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Metadata\MetadataAwareTrait;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -642,7 +641,7 @@ final class MessageBagTest extends TestCase
         (new MessageBag(Message::ofUser('Hello'), new AssistantMessage(new ToolCall('', 'clock'), new ToolCall('', 'delete'))))->withToolCall((new ToolCall('', 'delete'))->reject());
     }
 
-    public function testToolCallsAreTheCallsOfTheRoundTheConversationEndsWith()
+    public function testOpenToolCallsAreTheOnesOfTheRoundTheConversationEndsWith()
     {
         $answered = new ToolCall('id1', 'tool1');
         $suspended = (new ToolCall('id2', 'tool2'))->suspend();
@@ -651,9 +650,8 @@ final class MessageBagTest extends TestCase
         $messages = new MessageBag(Message::ofUser('Hello'), $assistantMessage = new AssistantMessage($answered, $suspended, $approved), Message::ofToolCall($answered, 'Done'));
 
         $this->assertSame($assistantMessage, $messages->getToolCallRound()?->getAssistantMessage());
-        $this->assertSame([$answered, $suspended, $approved], $messages->getToolCalls());
-        $this->assertSame([$answered], $messages->getToolCalls(ToolCallStatus::Answered));
-        $this->assertSame([$suspended, $approved], $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Ready));
+        $this->assertSame([$suspended, $approved], $messages->getOpenToolCalls());
+        $this->assertSame([$approved], $messages->getOpenToolCalls(ToolCallState::Approved));
     }
 
     public function testConversationWithoutToolCallsAtTheEndHasNoRound()
@@ -661,7 +659,7 @@ final class MessageBagTest extends TestCase
         $this->assertNull((new MessageBag(Message::ofUser('Hello')))->getToolCallRound());
         $this->assertNull((new MessageBag(Message::ofUser('Hello'), Message::ofAssistant('Hi')))->getToolCallRound());
         $this->assertNull((new MessageBag(Message::ofUser('Hello'), new AssistantMessage(new ToolCall('id1', 'tool1')), Message::ofUser('Never mind')))->getToolCallRound());
-        $this->assertSame([], (new MessageBag(Message::ofUser('Hello')))->getToolCalls());
+        $this->assertSame([], (new MessageBag(Message::ofUser('Hello')))->getOpenToolCalls());
     }
 
     public function testToolCallsLeftBehindByALaterMessageAreAnsweredByTheirState()
@@ -833,15 +831,15 @@ final class MessageBagTest extends TestCase
         });
 
         $this->assertSame([['delete', 'janitor'], ['refund', null], ['mail', null]], $asked);
-        [$manager, $refund, $clock, $mail] = $decided->getToolCalls();
+        [$manager, $refund, $clock, $mail] = $decided->getOpenToolCalls();
         $this->assertTrue($manager->isApproved());
-        [$janitor] = $manager->getDelegation()->getToolCalls();
+        [$janitor] = $manager->getDelegation()->getOpenToolCalls();
         $this->assertTrue($janitor->isApproved());
-        $this->assertTrue($janitor->getDelegation()->getToolCalls()[0]->isApproved());
+        $this->assertTrue($janitor->getDelegation()->getOpenToolCalls()[0]->isApproved());
         $this->assertTrue($refund->isApproved());
         $this->assertSame(ToolCallState::Requested, $clock->getState());
         $this->assertTrue($mail->isRejected());
-        $this->assertTrue($messages->getToolCalls()[0]->isSuspended());
+        $this->assertTrue($messages->getOpenToolCalls()[0]->isSuspended());
     }
 
     public function testToolCallReturnedUnchangedStaysUndecided()
@@ -851,11 +849,11 @@ final class MessageBagTest extends TestCase
 
         $decided = $messages->withDecidedToolCalls(static fn (ToolCall $toolCall): ToolCall => 'a' === $toolCall->getId() ? $toolCall->approve() : $toolCall);
 
-        [$janitor] = $decided->getToolCalls();
+        [$janitor] = $decided->getOpenToolCalls();
         $this->assertTrue($janitor->isSuspended());
-        $this->assertCount(1, $janitor->getDelegation()->getToolCalls(ToolCallStatus::AwaitingDecision));
+        $this->assertCount(1, $janitor->getDelegation()->getOpenToolCalls(ToolCallState::Suspended));
 
-        $this->assertTrue($decided->withDecidedToolCalls(static fn (ToolCall $toolCall): ToolCall => $toolCall->reject())->getToolCalls()[0]->isApproved());
+        $this->assertTrue($decided->withDecidedToolCalls(static fn (ToolCall $toolCall): ToolCall => $toolCall->reject())->getOpenToolCalls()[0]->isApproved());
     }
 
     public function testAnsweredToolCallsNeedNoDecision()

@@ -215,13 +215,13 @@ class MessageBag implements \Countable, \IteratorAggregate
     }
 
     /**
-     * The tool calls of the round the conversation ends with, see {@see self::getToolCallRound()}.
+     * The open tool calls, so the ones without an answer, of the round the conversation ends with, see {@see self::getToolCallRound()}.
      *
-     * @return list<ToolCall> the tool calls with one of the given statuses, or all of them
+     * @return list<ToolCall> the tool calls with one of the given states, or all of them
      */
-    public function getToolCalls(ToolCallStatus ...$statuses): array
+    public function getOpenToolCalls(ToolCallState ...$states): array
     {
-        return $this->getToolCallRound()?->getToolCalls(...$statuses) ?? [];
+        return $this->getToolCallRound()?->getOpenToolCalls(...$states) ?? [];
     }
 
     /**
@@ -243,7 +243,7 @@ class MessageBag implements \Countable, \IteratorAggregate
 
             if (null !== $assistantMessage) {
                 $round = new ToolCallRound($assistantMessage, ...$answers);
-                foreach ($round->getToolCalls(ToolCallStatus::Open, ToolCallStatus::AwaitingDecision, ToolCallStatus::Ready, ToolCallStatus::Unfinished) as $toolCall) {
+                foreach ($round->getOpenToolCalls() as $toolCall) {
                     $messages[] = Message::ofToolCall($toolCall, self::leftBehindAnswer($toolCall));
                 }
             }
@@ -297,7 +297,7 @@ class MessageBag implements \Countable, \IteratorAggregate
      * A copy of this bag with decisions on the tool calls the conversation waits for, also in the conversations of
      * its subagents.
      *
-     * The callback gets each suspended or unfinished tool call and the call of the subagent it belongs to, if any. It
+     * The callback gets each suspended or started tool call and the call of the subagent it belongs to, if any. It
      * returns the approved, rejected or fulfilled tool call, or the unchanged one to leave it undecided.
      *
      * @param callable(ToolCall, ToolCall|null): ToolCall $decide
@@ -451,7 +451,8 @@ class MessageBag implements \Countable, \IteratorAggregate
         return match ($toolCall->getState()) {
             ToolCallState::Requested => 'The tool call was not answered.',
             ToolCallState::Suspended => 'The tool call was suspended and neither approved nor rejected.',
-            ToolCallState::Approved => $toolCall->isStarted() ? 'The tool call was started, but its result is unknown.' : 'The tool call was approved, but not executed.',
+            ToolCallState::Approved => 'The tool call was approved, but not executed.',
+            ToolCallState::Started => 'The tool call was started, but its result is unknown.',
             ToolCallState::Rejected => $toolCall->getReason() ?? 'The tool call was rejected.',
             ToolCallState::Fulfilled => $toolCall->getContent() ?? '',
         };
@@ -471,7 +472,7 @@ class MessageBag implements \Countable, \IteratorAggregate
         // by position, since ids can repeat
         $toolCalls = array_values($message->getToolCalls());
         foreach ($toolCalls as $position => $toolCall) {
-            if (!\in_array($round->getStatus($position), [ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished], true)) {
+            if ($round->isAnswered($position) || !($toolCall->isSuspended() || $toolCall->isStarted())) {
                 continue;
             }
 

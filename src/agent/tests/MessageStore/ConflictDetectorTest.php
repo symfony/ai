@@ -64,6 +64,16 @@ final class ConflictDetectorTest extends TestCase
         $this->addToAssertionCount(4);
     }
 
+    public function testStartingASuspendedToolCallApprovedInTheSameSaveContinuesTheStoredMessages()
+    {
+        $suspended = (new ToolCall('id1', 'tool1'))->suspend();
+        $stored = new MessageBag(Message::ofUser('Hello'), new AssistantMessage($suspended));
+
+        ConflictDetector::assertContinues($stored, $stored->withToolCall($suspended->approve()->start()));
+
+        $this->addToAssertionCount(1);
+    }
+
     public function testStartingAnApprovedToolCallAndAnsweringAStartedOneContinuesTheStoredMessages()
     {
         $approved = (new ToolCall('id1', 'tool1'))->suspend()->approve();
@@ -225,6 +235,18 @@ final class ConflictDetectorTest extends TestCase
         // another decision on the same call was stored in the meantime
         $this->expectException(ConflictException::class);
         ConflictDetector::assertContinues($decided, $stored->withToolCall($outer->withDelegation($delegation->withToolCall($inner->reject()))));
+    }
+
+    public function testStartingAToolCallOfASubagentDecidedInTheSameSaveContinuesTheStoredMessages()
+    {
+        $inner = (new ToolCall('inner', 'delete'))->suspend();
+        $delegation = new MessageBag(new AssistantMessage($inner));
+        $outer = (new ToolCall('outer', 'janitor'))->delegate($delegation);
+        $stored = new MessageBag(Message::ofUser('Clean up'), new AssistantMessage($outer));
+
+        ConflictDetector::assertContinues($stored, $stored->withToolCall($outer->withDelegation($delegation->withToolCall($inner->approve()))->start()));
+
+        $this->addToAssertionCount(1);
     }
 
     public function testStartingADelegatedToolCallWithAnotherConversationConflicts()

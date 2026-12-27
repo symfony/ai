@@ -16,8 +16,8 @@ use App\Conversation\ConversationTrait;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\Role;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -75,7 +75,7 @@ final class TwigComponent
     {
         $messages = $this->conversations->load(self::CHAT);
 
-        if (!$this->conversations->isReplying(self::CHAT) || [] === $messages->getToolCalls(ToolCallStatus::Ready)) {
+        if (!$this->conversations->isReplying(self::CHAT) || [] === $messages->getOpenToolCalls(ToolCallState::Approved, ToolCallState::Rejected, ToolCallState::Fulfilled)) {
             return [];
         }
 

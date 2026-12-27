@@ -615,9 +615,59 @@ final class AgentTest extends TestCase
         $stored = $store->load($execution->getMessages()->getId())->getMessages();
         $this->assertCount(5, $stored);
         $this->assertInstanceOf(AssistantMessage::class, $stored[1]);
-        $this->assertSame(ToolCallState::Approved, $stored[1]->getToolCalls()[1]->getState());
+        $this->assertSame(ToolCallState::Started, $stored[1]->getToolCalls()[1]->getState());
         $this->assertInstanceOf(ToolCallMessage::class, $stored[3]);
         $this->assertSame('tool2 done', $stored[3]->asText());
+    }
+
+    public function testExecutedToolCallIsStartedInTheMessagesWithoutAMessageStore()
+    {
+        $toolCall = (new ToolCall('id1', 'tool1'))->suspend()->approve();
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturn(new ToolResult($toolCall, 'Done'));
+
+        $agent = new Agent(MockPlatformFactory::createPlatform('Deleted notes.txt.'), 'gpt-4', [], [], 'agent', $toolbox);
+
+        $execution = $agent->call(new MessageBag(Message::ofUser('Delete notes.txt'), new AssistantMessage($toolCall)));
+        $execution->getResult();
+
+        $messages = $execution->getMessages()->getMessages();
+        $this->assertInstanceOf(AssistantMessage::class, $messages[1]);
+        $this->assertInstanceOf(ToolCallMessage::class, $messages[2]);
+        $this->assertTrue($messages[1]->getToolCalls()[0]->isStarted());
+        $this->assertSame($messages[1]->getToolCalls()[0]->getStartToken(), $messages[2]->getToolCall()->getStartToken());
+    }
+
+    public function testApprovedToolCallOfAnInputProcessorIsExecutedWithoutAMessageStore()
+    {
+        $approved = (new ToolCall('id1', 'tool1'))->suspend()->approve();
+        $answered = (new ToolCall('id1', 'tool1'))->suspend()->approve()->start();
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->expects($this->once())->method('execute')->willReturn(new ToolResult($approved, 'Done'));
+
+        $agent = new Agent(MockPlatformFactory::createPlatform('Deleted notes.txt.'), 'gpt-4', [$this->addingToolCall($approved)], [], 'agent', $toolbox);
+
+        $input = new MessageBag(new AssistantMessage($answered), Message::ofToolCall($answered, 'Done'), Message::ofUser('Delete notes.txt'));
+        $execution = $agent->call($input);
+
+        $this->assertSame('Deleted notes.txt.', $execution->getContent());
+        $this->assertSame($input->getMessages(), \array_slice($execution->getMessages()->getMessages(), 0, 3));
+    }
+
+    public function testApprovedToolCallOfAnInputProcessorIsNotExecutedWithAMessageStore()
+    {
+        $toolbox = $this->createMock(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->expects($this->never())->method('execute');
+
+        $agent = new Agent(MockPlatformFactory::createPlatform('Deleted notes.txt.'), 'gpt-4', [$this->addingToolCall((new ToolCall('id1', 'tool1'))->suspend()->approve())], [], 'agent', $toolbox, null, 50, false, null, new ToolResultConverter(), new InMemoryMessageStore());
+
+        $this->expectException(PlatformInvalidArgumentException::class);
+        $this->expectExceptionMessage('No assistant message has a tool call with id "id1".');
+
+        $agent->call('Delete notes.txt')->getResult();
     }
 
     public function testToolCallsRequestedCarriesTheNameOfTheAgent()
@@ -815,6 +865,21 @@ final class AgentTest extends TestCase
         $messages = $execution->getMessages()->getMessages();
         $this->assertInstanceOf(ToolCallMessage::class, $messages[2]);
         $this->assertSame('The tool call was not answered.', $messages[2]->asText());
+    }
+
+    private function addingToolCall(ToolCall $toolCall): InputProcessorInterface
+    {
+        return new class($toolCall) implements InputProcessorInterface {
+            public function __construct(
+                private readonly ToolCall $toolCall,
+            ) {
+            }
+
+            public function processInput(Input $input): void
+            {
+                $input->setMessageBag($input->getMessageBag()->with(new AssistantMessage($this->toolCall)));
+            }
+        };
     }
 
     private function suspending(string $toolName): EventDispatcher

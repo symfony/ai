@@ -32,6 +32,11 @@ enum ToolCallState: string
     case Approved = 'approved';
 
     /**
+     * The agent started the approved tool call. Without an answer, it waits to be rejected or fulfilled.
+     */
+    case Started = 'started';
+
+    /**
      * The tool call got rejected. The agent answers it with the reason and doesn't execute it.
      */
     case Rejected = 'rejected';

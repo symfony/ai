@@ -165,11 +165,12 @@ final class ToolCallTest extends TestCase
         $this->assertSame(['order' => 'A1', 'amount' => 800], $toolCall->suspend()->approve()->getRequestedArguments());
     }
 
-    public function testStartedToolCallStaysApprovedAndCanOnlyBeAnswered()
+    public function testStartedToolCallCanOnlyBeAnswered()
     {
         $started = (new ToolCall('id', 'name'))->suspend()->approve()->start();
 
-        $this->assertTrue($started->isApproved());
+        $this->assertSame(ToolCallState::Started, $started->getState());
+        $this->assertFalse($started->isApproved());
         $this->assertTrue($started->isStarted());
         $this->assertNotNull($started->getStartToken());
         $this->assertTrue($started->reject('It may have run.')->isRejected());
@@ -180,7 +181,7 @@ final class ToolCallTest extends TestCase
     public function testStartedToolCallCannotBeStartedAgain()
     {
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('Only an approved tool call that is not started yet can be started, the tool call "name" with id "id" is "started".');
+        $this->expectExceptionMessage('Only an approved tool call can be started, the tool call "name" with id "id" is "started".');
 
         (new ToolCall('id', 'name'))->suspend()->approve()->start()->start();
     }
@@ -188,7 +189,7 @@ final class ToolCallTest extends TestCase
     public function testOnlyAnApprovedToolCallCanBeStarted()
     {
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('Only an approved tool call that is not started yet can be started, the tool call "name" with id "id" is "suspended".');
+        $this->expectExceptionMessage('Only an approved tool call can be started, the tool call "name" with id "id" is "suspended".');
 
         (new ToolCall('id', 'name'))->suspend()->start();
     }

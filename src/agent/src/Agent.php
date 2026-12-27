@@ -35,6 +35,7 @@ use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -144,7 +145,6 @@ final class Agent implements AgentInterface
             $result = null;
             $resultUpdate = null;
             $onToolRound = null;
-            $onStart = null;
             // the runner appends to the processed request, the stored conversation only gets the new messages
             $toConversation = static function (MessageBag $round) use (&$input, &$messages): MessageBag {
                 return $input->merge(new MessageBag(...\array_slice($round->getMessages(), \count($messages))));
@@ -174,24 +174,27 @@ final class Agent implements AgentInterface
                 $onToolRound = static function (MessageBag $round) use ($store, $toConversation): void {
                     $store->save($toConversation($round));
                 };
-                // saved before the tools run, so the start token conflicts for any other agent call resuming the same calls
-                $onStart = static function (array $toolCalls) use ($store, &$input): void {
-                    foreach ($toolCalls as $toolCall) {
-                        $input = $input->withToolCall($toolCall);
-                    }
-
-                    $store->save($input);
-                };
             }
 
             // changes a message of the input, which the messages of the run don't include
-            $onDelegate = static function (array $toolCalls) use (&$input): void {
+            $updateInput = function (array $toolCalls) use (&$input): void {
+                $openIds = array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $input->getOpenToolCalls());
                 foreach ($toolCalls as $toolCall) {
-                    $input = $input->withToolCall($toolCall);
+                    // the call can come from an input processor, but with a store it must not run without its start being saved
+                    if (null !== $this->messageStore || \in_array($toolCall->getId(), $openIds, true)) {
+                        $input = $input->withToolCall($toolCall);
+                    }
                 }
             };
 
-            foreach ($this->runner->run($model, $messages, $processedOptions, $cancellation, $onToolRound, $onStart, $injections, $onBranch, $onDelegate) as $update) {
+            // saved before the tools run, so the start token conflicts for any other agent call resuming the same calls
+            $onStart = function (array $toolCalls) use (&$input, $updateInput): void {
+                $updateInput($toolCalls);
+
+                $this->messageStore?->save($input);
+            };
+
+            foreach ($this->runner->run($model, $messages, $processedOptions, $cancellation, $onToolRound, $onStart, $injections, $onBranch, $updateInput) as $update) {
                 if ($update instanceof ResultUpdate) {
                     $result = $update->getResult();
                     $resultUpdate = $update;
