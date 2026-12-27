@@ -124,17 +124,14 @@ class ResultConverter implements ResultConverterInterface
             throw self::refusalException();
         }
 
-        if (!isset($data['content']) || [] === $data['content']) {
-            throw new RuntimeException('Response does not contain any content.');
+        // A cut tool call or thinking block still looks complete, and text before it may only announce the next step
+        $blockTypes = array_column($data['content'] ?? [], 'type');
+        if ('max_tokens' === ($data['stop_reason'] ?? null) && 'text' !== end($blockTypes)) {
+            throw self::maxOutputTokensException($data['usage']['output_tokens'] ?? null);
         }
 
-        // A cut tool call or thinking block still looks complete, and a cut before any text leaves nothing to return
-        $lastBlock = $data['content'][array_key_last($data['content'])];
-        if ('max_tokens' === ($data['stop_reason'] ?? null) && (
-            \in_array($lastBlock['type'] ?? null, ['tool_use', 'server_tool_use', 'thinking'], true)
-            || !\in_array('text', array_column($data['content'], 'type'), true)
-        )) {
-            throw self::maxOutputTokensException($data['usage']['output_tokens'] ?? null);
+        if (!isset($data['content']) || [] === $data['content']) {
+            throw new RuntimeException('Response does not contain any content.');
         }
 
         $results = [];
@@ -280,9 +277,10 @@ class ResultConverter implements ResultConverterInterface
 
     private static function maxOutputTokensException(mixed $outputTokens): MaxOutputTokensException
     {
-        $limit = \is_int($outputTokens) ? \sprintf('the maximum of %d output tokens', $outputTokens) : 'the output token limit';
+        // Server tools make Anthropic apply max_tokens several times per response, so the usage can exceed it
+        $usage = \is_int($outputTokens) ? \sprintf(' (%d output tokens used)', $outputTokens) : '';
 
-        return new MaxOutputTokensException(\sprintf('Anthropic truncated the response after reaching %s. Raise the output token budget (max_tokens) or reduce the request scope.', $limit));
+        return new MaxOutputTokensException(\sprintf('Anthropic truncated the response after reaching the output token limit%s. Raise the output token budget (max_tokens) or reduce the request scope.', $usage));
     }
 
     /**
