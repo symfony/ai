@@ -29,6 +29,10 @@ deptrac:
       collectors:
         - type: classLike
           value: Symfony\\AI\\Agent\\Bridge\\Firecrawl\\.*
+    - name: KeenableTool
+      collectors:
+        - type: classLike
+          value: Symfony\\AI\\Agent\\Bridge\\Keenable\\.*
     - name: MapboxTool
       collectors:
         - type: classLike
@@ -416,6 +420,9 @@ deptrac:
       - AgentComponent
       - PlatformComponent
     FirecrawlTool:
+      - AgentComponent
+      - PlatformComponent
+    KeenableTool:
       - AgentComponent
       - PlatformComponent
     MapboxTool:

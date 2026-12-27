@@ -82,6 +82,44 @@ Searches the web and scrapes, crawls, and maps websites using the `Firecrawl`_ s
 
 `Firecrawl Search Example`_ | `Firecrawl Scrape Example`_ | `Firecrawl Crawl Example`_ | `Firecrawl Map Example`_
 
+Keenable
+~~~~~~~~
+
+Searches the web and fetches pages as markdown using the `Keenable`_ service. An API key is optional.
+
+.. code-block:: terminal
+
+    $ composer require symfony/ai-keenable-tool
+
+Without an API key, the tools use the public endpoints of Keenable, which are limited per IP address
+and identify your application by its title. With an API key, the limits and the balance of your
+organization apply::
+
+    use Symfony\AI\Agent\Bridge\Keenable\Keenable;
+
+    // public endpoints
+    $keenable = new Keenable($httpClient, appTitle: 'My App');
+
+    // with API key
+    $keenable = new Keenable($httpClient, $apiKey);
+
+By default, a search snippet has up to 1,000 characters and a fetched page up to 20,000. The model can
+fetch up to 10 pages with one tool call, so lower the limit per page if the result gets too large for
+its context.
+
+Use the ``searchOptions`` and ``fetchOptions`` arguments to change these limits or to set other
+parameters of the `Keenable Search API`_ and the `Keenable Fetch API`_. They are merged into the
+defaults, so the limits stay in place unless you change them::
+
+    $keenable = new Keenable(
+        $httpClient,
+        $apiKey,
+        searchOptions: ['site' => 'symfony.com', 'snippet_max_length' => 500],
+        fetchOptions: ['content' => ['max_chars' => 5000], 'retrieval' => ['max_age_hours' => 24]],
+    );
+
+`Keenable Example`_
+
 Wikipedia
 ~~~~~~~~~
 
@@ -258,6 +296,10 @@ See :doc:`/components/agent` for a full RAG integration example.
 .. _`Firecrawl Scrape Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/firecrawl-scrape.php
 .. _`Firecrawl Crawl Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/firecrawl-crawl.php
 .. _`Firecrawl Map Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/firecrawl-map.php
+.. _`Keenable`: https://keenable.ai/
+.. _`Keenable Search API`: https://docs.keenable.ai/api-reference/search
+.. _`Keenable Fetch API`: https://docs.keenable.ai/api-reference/fetch-post
+.. _`Keenable Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/keenable.php
 .. _`Mapbox Geocoding API`: https://docs.mapbox.com/api/search/geocoding/
 .. _`Mapbox Geocode Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/mapbox-geocode.php
 .. _`Mapbox Reverse Geocode Example`: https://github.com/symfony/ai/blob/main/examples/toolbox/mapbox-reverse-geocode.php

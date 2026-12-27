@@ -1,0 +1,34 @@
+{
+  "id": "fch_search-scape-item-spy-idea-urban-memory-phony-john-nid",
+  "status": "partial",
+  "results": [
+    {
+      "id": "fch_search-scape-item-spy-idea-urban-memory-phony-john-nid.1",
+      "url": "https://symfony.com/doc/current/ai/index.html",
+      "title": "Symfony AI Documentation",
+      "content": "# Symfony AI Documentation\n\n[ Edit this page ](https://github.com/symfony/ai/edit/main//docs/index.rst)\n\nSymfony AI is a set of components that integrate AI capabilities into PHP applications, providing a unified interface to work with various AI platforms like OpenAI, Anthropic, Google Gemini, A...",
+      "description": "",
+      "author": "Symfony",
+      "image": null,
+      "favicon": "https://symfony.com/favicon.ico",
+      "truncated": true,
+      "total_chars": 3288,
+      "status": "ok"
+    },
+    {
+      "id": "fch_search-scape-item-spy-idea-urban-memory-phony-john-nid.2",
+      "url": "https://symfony.com/nope-404-xyz",
+      "status": "no_content",
+      "error": {
+        "status": 404,
+        "error": "Not found",
+        "message": "The page does not exist at this URL. Check that the URL is correct.",
+        "type": "target_error",
+        "code": "page_not_found",
+        "fix": "The site says the page does not exist. Retrying the same URL returns the same 404: check the URL, or use another search result.",
+        "docs_url": "https://docs.keenable.ai/errors#page-not-found",
+        "retryable": false
+      }
+    }
+  ]
+}

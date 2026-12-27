@@ -1620,6 +1620,7 @@ Code Examples (with built-in tools)
 * `Brave Tool`_
 * `Clock Tool`_
 * `Crawler Tool`_
+* `Keenable Tool`_
 * `Mapbox Geocode Tool`_
 * `Mapbox Reverse Geocode Tool`_
 * `SerpAPI Tool`_
@@ -2047,6 +2048,7 @@ Code Examples
 .. _`Brave Tool`: https://github.com/symfony/ai/blob/main/examples/toolbox/brave.php
 .. _`Clock Tool`: https://github.com/symfony/ai/blob/main/examples/toolbox/clock.php
 .. _`Crawler Tool`: https://github.com/symfony/ai/blob/main/examples/toolbox/firecrawl-crawl.php
+.. _`Keenable Tool`: https://github.com/symfony/ai/blob/main/examples/toolbox/keenable.php
 .. _`Mapbox Geocode Tool`: https://github.com/symfony/ai/blob/main/examples/toolbox/mapbox-geocode.php
 .. _`Mapbox Reverse Geocode Tool`: https://github.com/symfony/ai/blob/main/examples/toolbox/mapbox-reverse-geocode.php
 .. _`SerpAPI Tool`: https://github.com/symfony/ai/blob/main/examples/toolbox/serpapi.php
