@@ -16,6 +16,7 @@
 namespace Symfony\AI\AiBundle\Tests\Command;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
@@ -23,8 +24,12 @@ use Symfony\AI\Agent\MockAgent;
 use Symfony\AI\AiBundle\Command\AgentCallCommand;
 use Symfony\AI\AiBundle\Exception\RuntimeException;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ThinkingResult;
+use Symfony\AI\Platform\Test\MockPlatformFactory;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -90,6 +95,27 @@ final class AgentCallCommandTest extends TestCase
         $this->assertStringContainsString('You sent 3 messages.', $output);
         $this->assertStringNotContainsString('Error', $output);
         $this->assertStringContainsString('Goodbye!', $output);
+    }
+
+    public function testCommandPrintsOnlyTheTextOfAnAnswerWithThinking()
+    {
+        $platform = MockPlatformFactory::createPlatform(static fn (Model $model, array $payload): MultiPartResult => new MultiPartResult([
+            new ThinkingResult('Let me count.'),
+            new TextResult(\sprintf('You sent %d messages.', \count($payload['messages']))),
+        ]));
+
+        $command = new AgentCallCommand($this->createServiceLocator(['test' => new Agent($platform, 'mock')]));
+        $application = self::createApplication($command);
+
+        $commandTester = new CommandTester($command);
+        $commandTester->setInputs(['Hello', 'Thanks', 'exit']);
+        $commandTester->execute(['agent' => 'test']);
+
+        $output = $commandTester->getDisplay();
+        $this->assertStringContainsString('You sent 1 messages.', $output);
+        $this->assertStringContainsString('You sent 3 messages.', $output);
+        $this->assertStringNotContainsString('Let me count.', $output);
+        $this->assertStringNotContainsString('[ERROR]', $output);
     }
 
     public function testCommandPrintsTheAnswerAsPlainText()

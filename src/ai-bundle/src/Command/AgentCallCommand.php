@@ -15,7 +15,6 @@ use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\AiBundle\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
-use Symfony\AI\Platform\Result\TextResult;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Completion\CompletionInput;
@@ -147,18 +146,14 @@ final class AgentCallCommand extends Command
 
             try {
                 $execution = $agent->call($messages->with(Message::ofUser($userInput)));
-                $result = $execution->getResult();
+                $answer = $execution->asText();
 
-                if ($result instanceof TextResult) {
-                    $io->write('<fg=yellow>Assistant</>:');
-                    $io->writeln('');
-                    $io->writeln(ConsoleText::toPlainText($result->getContent()));
-                    $io->newLine();
+                $io->write('<fg=yellow>Assistant</>:');
+                $io->writeln('');
+                $io->writeln(ConsoleText::toPlainText($answer));
+                $io->newLine();
 
-                    $messages = $execution->getMessages();
-                } else {
-                    $io->error('Unexpected response type from agent');
-                }
+                $messages = $execution->getMessages();
             } catch (\Exception $e) {
                 $io->error(\sprintf('Error: %s', ConsoleText::stripControlCharacters($e->getMessage())));
 
