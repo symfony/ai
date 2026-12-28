@@ -95,12 +95,17 @@ use Symfony\AI\Store\Command\DropStoreCommand;
 use Symfony\AI\Store\Command\IndexCommand;
 use Symfony\AI\Store\Command\RetrieveCommand;
 use Symfony\AI\Store\Command\SetupStoreCommand;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\ExpressionLanguage\ExpressionLanguage;
 use Symfony\Component\JsonSchema\ClassSchemaResolver\NativeClassSchemaResolver;
 use Symfony\Component\JsonSchema\PropertySchemaEnricher\AttributePropertySchemaEnricher;
 
 return static function (ContainerConfigurator $container): void {
     $container->services()
+        ->set('ai.platform_locator', ServiceLocator::class)
+            ->args([tagged_iterator('ai.platform', 'name')])
+            ->tag('container.service_locator')
+
         // contract
         ->set('ai.platform.contract.openai', Contract::class)
             ->factory([OpenAiContract::class, 'create'])

@@ -225,6 +225,61 @@ The flat form is recognized by its option keys, or by a scalar value, so a typo 
 as an unrecognized option. For that reason an instance must not be named like an option of the platform, for
 example ``http_client`` or ``api_key``.
 
+Selecting a Platform at Runtime
+-------------------------------
+
+To run the same agent or vectorizer with different platforms, set its ``platform``
+option to an environment variable. Use the name from the ``ai.platform`` tag,
+such as ``gemini`` or ``gemini.secondary``. A literal ``platform`` value is
+still a service ID, such as ``ai.platform.gemini``.
+
+.. code-block:: yaml
+
+    # config/packages/ai.yaml
+    ai:
+        platform:
+            gemini:
+                api_key: '%env(GEMINI_API_KEY)%'
+            mock:
+                responses: 'app.mock_responses'
+        agent:
+            assistant:
+                platform: '%env(AI_PLATFORM)%'
+                model: 'gemini-2.5-flash'
+
+Set ``AI_PLATFORM=gemini`` in ``.env`` as the default, and ``AI_PLATFORM=mock`` in
+``.env.test`` to use scripted responses without a Gemini API key. The
+``responses`` service must return a closure. For example, use a static factory
+to create it:
+
+.. code-block:: yaml
+
+    # config/services.yaml
+    services:
+        app.mock_responses:
+            class: Closure
+            factory: ['App\MockResponses', 'create']
+
+.. code-block:: php
+
+    // src/MockResponses.php
+    namespace App;
+
+    use Symfony\AI\Platform\Model;
+
+    final class MockResponses
+    {
+        public static function create(): \Closure
+        {
+            return static fn (Model $model, array|string $input, array $options): string => 'Hello!';
+        }
+    }
+
+The closure receives the model, the request payload and the options. It can
+return a string or a result object, such as a ``VectorResult`` for embeddings.
+The mock uses the application's event dispatcher, so calls remain visible to
+the profiler and ``AiAssertionsTrait`` in debug mode.
+
 Generic Platform
 ----------------
 
