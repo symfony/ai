@@ -8,6 +8,7 @@ Mistral Documentation
 
  * [API reference](https://docs.mistral.ai/api/)
  * [Chat completions](https://docs.mistral.ai/api/endpoint/chat)
+ * [Batch](https://docs.mistral.ai/api/endpoint/batch)
  * [OCR](https://docs.mistral.ai/api/endpoint/ocr)
  * [Moderation](https://docs.mistral.ai/studio/safety-moderation)
  * [Moderation endpoints](https://docs.mistral.ai/api/endpoint/classifiers)
