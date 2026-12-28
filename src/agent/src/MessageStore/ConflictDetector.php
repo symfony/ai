@@ -24,7 +24,8 @@ use Symfony\AI\Platform\Result\ToolCallState;
  *
  * Approving or rejecting a suspended tool call changes a stored message in place, so the version also covers the
  * state and the decision of the tool calls, and a tool call decided in the meantime conflicts. The same goes for the
- * branch that continues the conversation, after which it takes no other messages.
+ * branch that continues the conversation, after which it takes no other messages, and for the tool calls of a subagent,
+ * whose conversation is part of the tool call that waits for it.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
@@ -33,43 +34,12 @@ final class ConflictDetector
     /**
      * @throws ConflictException if the messages don't start with the stored ones, or change a stored tool call other
      *                           than by approving, rejecting or fulfilling a suspended one, starting an approved one,
-     *                           or rejecting or fulfilling a started one, each only while it is unanswered in the round
-     *                           the stored messages end with
+     *                           rejecting or fulfilling a started one, or continuing the conversation of its
+     *                           subagent, each only while it is unanswered in the round the stored messages end with
      */
     public static function assertContinues(MessageBag $stored, MessageBag $messages): void
     {
-        $storedIds = array_map(self::id(...), $stored->getMessages());
-        $ids = array_map(self::id(...), \array_slice($messages->getMessages(), 0, \count($storedIds)));
-
-        if ($storedIds !== $ids) {
-            throw ConflictException::forMessages($messages);
-        }
-
-        $continuation = $stored->getContinuation();
-        if (null !== $continuation && (!$continuation->equals($messages->getContinuation()) || \count($stored) !== \count($messages))) {
-            throw ConflictException::forMessages($messages);
-        }
-
-        $round = $stored->getToolCallRound();
-        $toolCalls = self::toolCalls($messages, true);
-        foreach ($stored->getMessages() as $message) {
-            if (!$message instanceof AssistantMessage) {
-                continue;
-            }
-
-            foreach ($message->getToolCalls() as $position => $storedToolCall) {
-                $toolCall = $toolCalls[self::id($message).'#'.$position] ?? $storedToolCall;
-                if (self::decision($toolCall) === self::decision($storedToolCall)) {
-                    continue;
-                }
-
-                // an answered tool call, or one of an earlier round, is history
-                if (null === $round || $message !== $round->getAssistantMessage() || ToolCallStatus::Answered === $round->getStatus($position)
-                    || !self::isTransition($storedToolCall, $toolCall)) {
-                    throw ConflictException::forMessages($messages);
-                }
-            }
-        }
+        self::assertContinuesConversation($stored, $messages, false);
     }
 
     /**
@@ -99,20 +69,84 @@ final class ConflictDetector
         return substr(hash('sha256', $fingerprint), 0, 36);
     }
 
-    private static function isTransition(ToolCall $stored, ToolCall $toolCall): bool
+    /**
+     * @param bool $resumed whether a started call continues the conversation of its subagent, which doesn't store the start of its own calls
+     */
+    private static function assertContinuesConversation(MessageBag $stored, MessageBag $messages, bool $resumed): void
     {
-        if ($toolCall->getState() === $stored->getState() && $toolCall->getStartToken() === $stored->getStartToken()) {
-            return false;
+        $storedIds = array_map(self::id(...), $stored->getMessages());
+        $ids = array_map(self::id(...), \array_slice($messages->getMessages(), 0, \count($storedIds)));
+
+        if ($storedIds !== $ids) {
+            throw ConflictException::forMessages($messages);
         }
 
+        $continuation = $stored->getContinuation();
+        if (null !== $continuation && (!$continuation->equals($messages->getContinuation()) || \count($stored) !== \count($messages))) {
+            throw ConflictException::forMessages($messages);
+        }
+
+        $round = $stored->getToolCallRound();
+        $toolCalls = self::toolCalls($messages, true);
+        foreach ($stored->getMessages() as $message) {
+            if (!$message instanceof AssistantMessage) {
+                continue;
+            }
+
+            foreach ($message->getToolCalls() as $position => $storedToolCall) {
+                $toolCall = $toolCalls[self::id($message).'#'.$position] ?? $storedToolCall;
+                if (self::decision($toolCall) === self::decision($storedToolCall)) {
+                    continue;
+                }
+
+                // an answered tool call, or one of an earlier round, is history
+                if (null === $round || $message !== $round->getAssistantMessage() || ToolCallStatus::Answered === $round->getStatus($position)
+                    || !self::isTransition($storedToolCall, $toolCall, $resumed)) {
+                    throw ConflictException::forMessages($messages);
+                }
+            }
+        }
+    }
+
+    private static function isTransition(ToolCall $stored, ToolCall $toolCall, bool $resumed): bool
+    {
         $answered = \in_array($toolCall->getState(), [ToolCallState::Rejected, ToolCallState::Fulfilled], true);
 
         return match (true) {
-            $stored->isSuspended() => $toolCall->isApproved() || $answered,
-            $stored->isStarted() => $answered,
-            $stored->isApproved() => $toolCall->isStarted() && $toolCall->getArguments() === $stored->getArguments(),
+            $answered => $stored->isSuspended() || $stored->isStarted(),
+            $stored->isStarted() || ($resumed && $stored->isApproved() && $toolCall->isSuspended()) => $toolCall->isSuspended() && $toolCall->getArguments() === $stored->getArguments() && self::continuesDelegation($stored, $toolCall, true),
+            $stored->isSuspended() && null !== $stored->getDelegation() => ($toolCall->isSuspended() || $toolCall->isApproved()) && self::continuesDelegation($stored, $toolCall, false),
+            $stored->isSuspended() => $toolCall->isApproved() && null === $toolCall->getDelegation(),
+            $stored->isApproved() => $toolCall->isStarted() && $toolCall->getArguments() === $stored->getArguments() && self::delegationVersion($toolCall) === self::delegationVersion($stored),
             default => false,
         };
+    }
+
+    private static function continuesDelegation(ToolCall $stored, ToolCall $toolCall, bool $resumed): bool
+    {
+        $delegation = $toolCall->getDelegation();
+        if (null === $delegation) {
+            return false;
+        }
+
+        $storedDelegation = $stored->getDelegation();
+        if (null === $storedDelegation) {
+            return true;
+        }
+
+        // a resumed subagent can continue in a branch, which replaces its messages
+        if ($resumed && null !== $delegation->getParent() && !$delegation->getId()->equals($storedDelegation->getId())) {
+            return true;
+        }
+
+        self::assertContinuesConversation($storedDelegation, $delegation, $resumed);
+
+        return true;
+    }
+
+    private static function delegationVersion(ToolCall $toolCall): ?string
+    {
+        return null === $toolCall->getDelegation() ? null : self::version($toolCall->getDelegation());
     }
 
     /**
@@ -139,7 +173,7 @@ final class ConflictDetector
 
     private static function decision(ToolCall $toolCall): string
     {
-        return $toolCall->getState()->value.':'.$toolCall->getStartToken().':'.hash('xxh128', serialize([$toolCall->getArguments(), $toolCall->getReason(), $toolCall->getContent()]));
+        return $toolCall->getState()->value.':'.$toolCall->getStartToken().':'.hash('xxh128', serialize([$toolCall->getArguments(), $toolCall->getReason(), $toolCall->getContent()])).self::delegationVersion($toolCall);
     }
 
     private static function id(MessageInterface $message): string

@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\ToolCallRound;
 use Symfony\AI\Platform\Message\ToolCallStatus;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
 
 /**
@@ -71,15 +72,7 @@ final class StoredConversation
     {
         $storedIds = array_flip(array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $stored->getMessages()));
 
-        $storedRound = $stored->getToolCallRound();
-        $messages = $stored;
-        foreach ($input->getMessages() as $message) {
-            if ($message instanceof AssistantMessage && isset($storedIds[$message->getId()->toRfc4122()])) {
-                $messages = self::withDecisions($messages, $message, $storedRound);
-            }
-        }
-
-        $messages = $messages->merge(new MessageBag(...array_filter(
+        $messages = self::takeOverDecisions($stored, $input)->merge(new MessageBag(...array_filter(
             $input->getMessages(),
             static fn (MessageInterface $message): bool => !isset($storedIds[$message->getId()->toRfc4122()]),
         )));
@@ -90,6 +83,19 @@ final class StoredConversation
         }
 
         self::assertNoNewDecisions($messages, $storedIds);
+
+        return $messages;
+    }
+
+    private static function takeOverDecisions(MessageBag $stored, MessageBag $input): MessageBag
+    {
+        $storedRound = $stored->getToolCallRound();
+        $messages = $stored;
+        foreach ($input->getMessages() as $message) {
+            if ($message instanceof AssistantMessage) {
+                $messages = self::withDecisions($messages, $message, $storedRound);
+            }
+        }
 
         return $messages;
     }
@@ -135,6 +141,23 @@ final class StoredConversation
         $decided = $storedToolCalls;
         foreach ($toolCalls as $position => $toolCall) {
             $storedToolCall = $storedToolCalls[$position];
+
+            // only the decisions within the conversation of the subagent count, never the state the given call claims
+            if ($storedToolCall->isSuspended() && null !== $storedToolCall->getDelegation() && null !== $toolCall->getDelegation() && ($toolCall->isSuspended() || $toolCall->isApproved())) {
+                $delegation = self::takeOverDecisions($storedToolCall->getDelegation(), $toolCall->getDelegation());
+                if ($delegation === $storedToolCall->getDelegation()) {
+                    continue;
+                }
+
+                if (!$isStoredRound || ToolCallStatus::AwaitingDecision !== $storedRound->getStatus($position)) {
+                    throw self::undecidable($toolCall);
+                }
+
+                $decided[$position] = $storedToolCall->withDelegation($delegation);
+
+                continue;
+            }
+
             $isDecision = \in_array($toolCall->getState(), [ToolCallState::Approved, ToolCallState::Rejected, ToolCallState::Fulfilled], true);
 
             if ($storedToolCall->getState() === $toolCall->getState() || !$isDecision) {
@@ -145,13 +168,22 @@ final class StoredConversation
             $status = $isStoredRound ? $storedRound->getStatus($position) : ToolCallStatus::Answered;
             $isDecidable = ToolCallStatus::AwaitingDecision === $status || (ToolCallStatus::Unfinished === $status && !$toolCall->isApproved());
 
+            if ($toolCall->isApproved() && (null !== $storedToolCall->getDelegation() || null !== $toolCall->getDelegation())) {
+                $isDecidable = false;
+            }
+
             if (!$isDecidable || $storedToolCall->getName() !== $toolCall->getName() || $storedToolCall->getId() !== $toolCall->getId()) {
-                throw new InvalidArgumentException(\sprintf('The tool call "%s" with id "%s" can only be approved, rejected or fulfilled while it is suspended.', $toolCall->getName(), $toolCall->getId()));
+                throw self::undecidable($toolCall);
             }
 
             $decided[$position] = $toolCall;
         }
 
         return $decided === $storedToolCalls ? $stored : $stored->replace($storedMessage->getId(), $storedMessage->withToolCalls(...$decided));
+    }
+
+    private static function undecidable(ToolCall $toolCall): InvalidArgumentException
+    {
+        return new InvalidArgumentException(\sprintf('The tool call "%s" with id "%s" can only be approved, rejected or fulfilled while it is suspended.', $toolCall->getName(), $toolCall->getId()));
     }
 }

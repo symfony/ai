@@ -35,6 +35,7 @@ use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Message\Content\Video;
 use Symfony\AI\Platform\Message\Content\WebSearch;
+use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\SystemMessage;
 use Symfony\AI\Platform\Message\Template;
@@ -153,8 +154,8 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
         $message = match ($data['type']) {
             SystemMessage::class => new SystemMessage($parts[0] ?? $data['content'] ?? ''),
             UserMessage::class => new UserMessage(...$parts),
-            AssistantMessage::class => new AssistantMessage(...([] !== $parts ? $parts : $this->denormalizeLegacyAssistantParts($data))),
-            ToolCallMessage::class => $this->denormalizeToolCallMessage($data, $parts),
+            AssistantMessage::class => new AssistantMessage(...([] !== $parts ? $parts : $this->denormalizeLegacyAssistantParts($data, $context))),
+            ToolCallMessage::class => $this->denormalizeToolCallMessage($data, $parts, $context),
             default => throw new InvalidArgumentException(\sprintf('Unknown message type "%s".', $data['type'])),
         };
 
@@ -193,7 +194,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
             $part instanceof Text => ['text' => $part->getText(), 'signature' => $part->getSignature(), 'phase' => $part->getPhase()],
             $part instanceof Thinking => ['content' => $part->getContent(), 'signature' => $part->getSignature()],
             $part instanceof Commentary => ['content' => $part->getContent()],
-            $part instanceof ToolCall => ['id' => $part->getId(), 'name' => $part->getName(), 'arguments' => $part->getArguments(), 'signature' => $part->getSignature(), 'state' => $part->getState()->value, 'reason' => $part->getReason(), 'content' => $part->getContent(), 'requestedArguments' => $part->getArguments() !== $part->getRequestedArguments() ? $part->getRequestedArguments() : null, 'startToken' => $part->getStartToken()],
+            $part instanceof ToolCall => $this->normalizeToolCall($part),
             $part instanceof Template => ['template' => $part->getTemplate(), 'templateType' => $part->getType()],
             $part instanceof File => ['data' => $part->asDataUrl()],
             $part instanceof ImageUrl, $part instanceof DocumentUrl => ['url' => $part->getUrl()],
@@ -213,6 +214,34 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    private function normalizeToolCall(ToolCall $toolCall): array
+    {
+        $normalized = [
+            'id' => $toolCall->getId(),
+            'name' => $toolCall->getName(),
+            'arguments' => $toolCall->getArguments(),
+            'signature' => $toolCall->getSignature(),
+            'state' => $toolCall->getState()->value,
+            'reason' => $toolCall->getReason(),
+            'content' => $toolCall->getContent(),
+            'requestedArguments' => $toolCall->getArguments() !== $toolCall->getRequestedArguments() ? $toolCall->getRequestedArguments() : null,
+            'startToken' => $toolCall->getStartToken(),
+        ];
+
+        $delegation = $toolCall->getDelegation();
+        if (null !== $delegation) {
+            $normalized['delegation'] = [
+                'id' => $delegation->getId()->toRfc4122(),
+                'messages' => array_map(fn (MessageInterface $message): array => $this->normalize($message), $delegation->getMessages()),
+            ];
+        }
+
+        return $normalized;
+    }
+
+    /**
      * @param array<string, mixed> $part
      * @param array<string, mixed> $context
      */
@@ -226,7 +255,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
             Text::class => new Text($part['text'] ?? $part['content'], $part['signature'] ?? null, $part['phase'] ?? null),
             Thinking::class => new Thinking($part['content'] ?? '', $part['signature'] ?? null),
             Commentary::class => new Commentary($part['content'] ?? ''),
-            ToolCall::class => $this->denormalizeToolCall($part['toolCall'] ?? $part, $part['signature'] ?? null),
+            ToolCall::class => $this->denormalizeToolCall($part['toolCall'] ?? $part, $context, $part['signature'] ?? null),
             Template::class => new Template($part['template'], $part['templateType']),
             File::class, Document::class, Image::class, Audio::class, Video::class => $part['type']::fromDataUrl($part['data'] ?? $part['content']),
             ImageUrl::class => new ImageUrl($part['url'] ?? $part['content']),
@@ -250,8 +279,9 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
      * Supports the current shape and the legacy one with a "function" key holding JSON encoded arguments.
      *
      * @param array<string, mixed> $toolCall
+     * @param array<string, mixed> $context
      */
-    private function denormalizeToolCall(array $toolCall, ?string $signature = null): ToolCall
+    private function denormalizeToolCall(array $toolCall, array $context, ?string $signature = null): ToolCall
     {
         if (isset($toolCall['function'])) {
             return new ToolCall(
@@ -272,21 +302,40 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
             $toolCall['content'] ?? null,
             $toolCall['requestedArguments'] ?? null,
             $toolCall['startToken'] ?? null,
+            isset($toolCall['delegation']) ? $this->denormalizeDelegation($toolCall['delegation'], $context) : null,
         );
+    }
+
+    /**
+     * @param array{id: string, messages: list<array<string, mixed>>} $delegation
+     * @param array<string, mixed>                                    $context
+     */
+    private function denormalizeDelegation(array $delegation, array $context): MessageBag
+    {
+        unset($context['identifier']);
+
+        /** @var AbstractUid&TimeBasedUidInterface&Uuid $id */
+        $id = Uuid::fromString($delegation['id']);
+
+        return MessageBag::forId($id, ...array_map(
+            fn (array $message): MessageInterface => $this->denormalize($message, MessageInterface::class, null, $context),
+            $delegation['messages'],
+        ));
     }
 
     /**
      * @param array<string, mixed>   $data
      * @param list<ContentInterface> $parts
+     * @param array<string, mixed>   $context
      */
-    private function denormalizeToolCallMessage(array $data, array $parts): ToolCallMessage
+    private function denormalizeToolCallMessage(array $data, array $parts, array $context): ToolCallMessage
     {
         if (isset($data['toolCall'])) {
-            return new ToolCallMessage($this->denormalizeToolCall($data['toolCall']), ...$parts);
+            return new ToolCallMessage($this->denormalizeToolCall($data['toolCall'], $context), ...$parts);
         }
 
         return new ToolCallMessage(
-            $this->denormalizeToolCall($data['toolsCalls']),
+            $this->denormalizeToolCall($data['toolsCalls'], $context),
             ...([] !== $parts ? $parts : [new Text($data['content'] ?? '')]),
         );
     }
@@ -295,10 +344,11 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
      * Messages stored without parts only kept the text and the tool calls, without their order.
      *
      * @param array<string, mixed> $data
+     * @param array<string, mixed> $context
      *
      * @return list<ContentInterface>
      */
-    private function denormalizeLegacyAssistantParts(array $data): array
+    private function denormalizeLegacyAssistantParts(array $data, array $context): array
     {
         $parts = [];
         if ('' !== ($data['content'] ?? '')) {
@@ -306,7 +356,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
         }
 
         foreach ($data['toolsCalls'] ?? [] as $toolCall) {
-            $parts[] = $this->denormalizeToolCall($toolCall);
+            $parts[] = $this->denormalizeToolCall($toolCall, $context);
         }
 
         return $parts;

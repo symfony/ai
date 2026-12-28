@@ -94,6 +94,11 @@ final class Message
 
     public static function ofToolCall(ToolCall $toolCall, \Stringable|string|ContentInterface ...$content): ToolCallMessage
     {
+        // the assistant message keeps the conversation of the subagent
+        if (null !== $toolCall->getDelegation()) {
+            $toolCall = new ToolCall($toolCall->getId(), $toolCall->getName(), $toolCall->getArguments(), $toolCall->getSignature(), $toolCall->getState(), $toolCall->getReason(), $toolCall->getContent(), $toolCall->getRequestedArguments(), $toolCall->getStartToken());
+        }
+
         $content = array_map(
             static fn (\Stringable|string|ContentInterface $entry) => match (true) {
                 $entry instanceof ContentInterface => $entry,

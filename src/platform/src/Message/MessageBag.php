@@ -293,6 +293,20 @@ class MessageBag implements \Countable, \IteratorAggregate
         throw new InvalidArgumentException(\sprintf('No assistant message has a tool call with id "%s".', $toolCall->getId()));
     }
 
+    /**
+     * A copy of this bag with decisions on the tool calls the conversation waits for, also in the conversations of
+     * its subagents.
+     *
+     * The callback gets each suspended or unfinished tool call and the call of the subagent it belongs to, if any. It
+     * returns the approved, rejected or fulfilled tool call, or the unchanged one to leave it undecided.
+     *
+     * @param callable(ToolCall, ToolCall|null): ToolCall $decide
+     */
+    public function withDecidedToolCalls(callable $decide): self
+    {
+        return $this->decideToolCalls($decide, null);
+    }
+
     public function replace(AbstractUid&TimeBasedUidInterface $uuid, MessageInterface $newMessage): self
     {
         $position = null;
@@ -441,5 +455,32 @@ class MessageBag implements \Countable, \IteratorAggregate
             ToolCallState::Rejected => $toolCall->getReason() ?? 'The tool call was rejected.',
             ToolCallState::Fulfilled => $toolCall->getContent() ?? '',
         };
+    }
+
+    /**
+     * @param callable(ToolCall, ToolCall|null): ToolCall $decide
+     */
+    private function decideToolCalls(callable $decide, ?ToolCall $parent): self
+    {
+        $round = $this->getToolCallRound();
+        if (null === $round) {
+            return $this;
+        }
+
+        $message = $round->getAssistantMessage();
+        // by position, since ids can repeat
+        $toolCalls = array_values($message->getToolCalls());
+        foreach ($toolCalls as $position => $toolCall) {
+            if (!\in_array($round->getStatus($position), [ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished], true)) {
+                continue;
+            }
+
+            $delegation = $toolCall->getDelegation();
+            $toolCalls[$position] = $toolCall->isSuspended() && null !== $delegation
+                ? $toolCall->withDelegation($delegation->decideToolCalls($decide, $toolCall))
+                : $decide($toolCall, $parent);
+        }
+
+        return $this->replace($message->getId(), $message->withToolCalls(...$toolCalls));
     }
 }

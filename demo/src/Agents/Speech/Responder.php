@@ -15,6 +15,7 @@ use App\Audio\RecordingFactory;
 use App\Conversation\ResponderInterface;
 use App\Conversation\Turn;
 use Symfony\AI\Agent\AgentInterface;
+use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\SpeechAgent;
 use Symfony\AI\Platform\Message\Content\Audio;
@@ -50,31 +51,13 @@ final class Responder implements ResponderInterface
         try {
             // Whisper reads the recording from a file
             $messages = $turn->messages->replace($question->getId(), Message::ofUser($this->recordingFactory->toFile($recording))->withId($question->getId()));
-            $execution = $this->agent->call($messages);
             $toolCalls = [];
-            $transcribed = false;
+            $execution = $this->call($messages, $turn, $toolCalls);
 
-            foreach ($execution as $update) {
-                if (!$update instanceof Progress) {
-                    continue;
-                }
-
-                $payload = $update->getPayload();
-
-                if (SpeechAgent::STAGE_TRANSCRIPTION === $update->getStage()) {
-                    $transcribed = true;
-                    $turn->publish('transcribed', ['transcript' => $payload]);
-                }
-
-                // The first model request is the one that transcribes the recording
-                if ($transcribed && Progress::STAGE_MODEL_REQUEST === $update->getStage()) {
-                    $turn->publish('status_updated', ['status' => 'Looking for an answer ...']);
-                }
-
-                if ($payload instanceof ToolCall) {
-                    $toolCalls[] = $payload->getName();
-                    $turn->publish('status_updated', ['status' => \sprintf('Asking the "%s" subagent ...', $payload->getName())]);
-                }
+            // there is no way to approve a call in a spoken conversation, e.g. to add a movie to the watchlist
+            while ($execution->isSuspended()) {
+                $messages = $execution->getMessages()->withDecidedToolCalls(static fn (ToolCall $toolCall): ToolCall => $toolCall->reject('This needs the approval of the user, which is not possible in a spoken conversation.'));
+                $execution = $this->call($messages, $turn, $toolCalls);
             }
 
             $result = $execution->getResult();
@@ -96,5 +79,39 @@ final class Responder implements ResponderInterface
         $response->getMetadata()->add('tool_calls', array_values(array_unique($toolCalls)));
 
         return $messages;
+    }
+
+    /**
+     * @param list<string> $toolCalls the names of the called tools are added
+     */
+    private function call(MessageBag $messages, Turn $turn, array &$toolCalls): ExecutionInterface
+    {
+        $execution = $this->agent->call($messages);
+        $transcribed = !$messages->latestAs(Role::User)->hasAudioContent();
+
+        foreach ($execution as $update) {
+            if (!$update instanceof Progress) {
+                continue;
+            }
+
+            $payload = $update->getPayload();
+
+            if (SpeechAgent::STAGE_TRANSCRIPTION === $update->getStage()) {
+                $transcribed = true;
+                $turn->publish('transcribed', ['transcript' => $payload]);
+            }
+
+            // The first model request is the one that transcribes the recording
+            if ($transcribed && Progress::STAGE_MODEL_REQUEST === $update->getStage()) {
+                $turn->publish('status_updated', ['status' => 'Looking for an answer ...']);
+            }
+
+            if ($payload instanceof ToolCall) {
+                $toolCalls[] = $payload->getName();
+                $turn->publish('status_updated', ['status' => \sprintf('Asking the "%s" subagent ...', $payload->getName())]);
+            }
+        }
+
+        return $execution;
     }
 }

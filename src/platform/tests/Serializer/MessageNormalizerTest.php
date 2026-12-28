@@ -37,6 +37,7 @@ use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Message\Content\WebSearch;
 use Symfony\AI\Platform\Message\Message;
+use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\SystemMessage;
 use Symfony\AI\Platform\Message\Template;
@@ -94,6 +95,16 @@ final class MessageNormalizerTest extends TestCase
             (new ToolCall('call_4', 'send_mail'))->reject('Not allowed.'),
             (new ToolCall('call_5', 'locate_user'))->suspend()->fulfill('{"lat":47.35,"lon":-3.21}'),
             (new ToolCall('call_6', 'refund', ['order' => 'A1']))->suspend()->approve(['order' => 'Z9'])->start(),
+        )];
+        $delegation = new MessageBag(
+            Message::ofUser('Clean up'),
+            new AssistantMessage((new ToolCall('call_2', 'delete_file', ['path' => 'notes.txt']))->suspend('Needs approval.')),
+        );
+        foreach ($delegation->getMessages() as $message) {
+            $message->getMetadata()->add('source', 'subagent');
+        }
+        yield 'assistant with delegated tool call' => [new AssistantMessage(
+            (new ToolCall('call_1', 'janitor', ['message' => 'Clean up']))->delegate($delegation, 'Waits for a decision.'),
         )];
         yield 'assistant with tool round' => [(new AssistantMessage(new ToolCall('call_1', 'clock')))->withToolRound(3)];
         yield 'assistant with text signature' => [new AssistantMessage(new Text('Hi', 'text-signature'))];

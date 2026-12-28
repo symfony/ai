@@ -184,7 +184,14 @@ final class Agent implements AgentInterface
                 };
             }
 
-            foreach ($this->runner->run($model, $messages, $processedOptions, $cancellation, $onToolRound, $onStart, $injections, $onBranch) as $update) {
+            // changes a message of the input, which the messages of the run don't include
+            $onDelegate = static function (array $toolCalls) use (&$input): void {
+                foreach ($toolCalls as $toolCall) {
+                    $input = $input->withToolCall($toolCall);
+                }
+            };
+
+            foreach ($this->runner->run($model, $messages, $processedOptions, $cancellation, $onToolRound, $onStart, $injections, $onBranch, $onDelegate) as $update) {
                 if ($update instanceof ResultUpdate) {
                     $result = $update->getResult();
                     $resultUpdate = $update;

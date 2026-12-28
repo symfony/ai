@@ -18,6 +18,7 @@ use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
+use Symfony\AI\Agent\Toolbox\Tool\Subagent;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\Tool;
@@ -93,6 +94,10 @@ final class Toolbox extends AbstractToolbox
 
         $this->eventDispatcher?->dispatch(new ToolCallArgumentsResolved($tool, $metadata, $arguments));
 
+        if ($tool instanceof Subagent && null !== $toolCall->getDelegation()) {
+            $arguments['delegation'] = $toolCall->getDelegation();
+        }
+
         return $arguments;
     }
 
@@ -101,6 +106,10 @@ final class Toolbox extends AbstractToolbox
      */
     protected function invoke(object $tool, Tool $metadata, array $arguments): mixed
     {
+        if ($tool instanceof Subagent) {
+            return $tool->run(...$arguments);
+        }
+
         return $tool->{$metadata->getReference()->getMethod()}(...$arguments);
     }
 

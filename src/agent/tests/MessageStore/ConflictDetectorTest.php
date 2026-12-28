@@ -209,4 +209,73 @@ final class ConflictDetectorTest extends TestCase
         $this->assertNotSame(ConflictDetector::version($messages), $version);
         $this->assertSame(36, \strlen($version));
     }
+
+    public function testDecisionsWithinTheConversationOfASubagentContinueTheStoredMessages()
+    {
+        $inner = (new ToolCall('inner', 'delete'))->suspend();
+        $delegation = new MessageBag(new AssistantMessage($inner, (new ToolCall('inner2', 'delete'))->suspend()));
+        $outer = (new ToolCall('outer', 'janitor'))->delegate($delegation);
+        $stored = new MessageBag(Message::ofUser('Clean up'), new AssistantMessage($outer));
+
+        $decided = $stored->withToolCall($outer->withDelegation($delegation->withToolCall($inner->approve())));
+
+        ConflictDetector::assertContinues($stored, $decided);
+        $this->assertNotSame(ConflictDetector::version($stored), ConflictDetector::version($decided));
+
+        // another decision on the same call was stored in the meantime
+        $this->expectException(ConflictException::class);
+        ConflictDetector::assertContinues($decided, $stored->withToolCall($outer->withDelegation($delegation->withToolCall($inner->reject()))));
+    }
+
+    public function testStartingADelegatedToolCallWithAnotherConversationConflicts()
+    {
+        $delegation = new MessageBag(Message::ofUser('Delete a.txt'));
+        $approved = (new ToolCall('outer', 'janitor'))->delegate($delegation)->withDelegation($delegation);
+        $stored = new MessageBag(new AssistantMessage($approved));
+
+        ConflictDetector::assertContinues($stored, $stored->withToolCall($approved->start()));
+
+        $other = (new ToolCall('outer', 'janitor'))->delegate($delegation)->withDelegation(new MessageBag(Message::ofUser('Delete /')));
+
+        $this->expectException(ConflictException::class);
+        ConflictDetector::assertContinues($stored, $stored->withToolCall($other->start()));
+    }
+
+    public function testApprovedToolCallOfASubagentCanOnlySuspendAgainOnceTheSubagentWasResumed()
+    {
+        $messages = new MessageBag(Message::ofUser('Delete a.txt'));
+        $middle = (new ToolCall('middle', 'janitor'))->suspend()->approve();
+        $undecided = (new ToolCall('other', 'delete'))->suspend();
+        $suspended = (new ToolCall('middle', 'janitor'))->delegate($messages);
+
+        $approved = new MessageBag(new AssistantMessage($middle));
+        $started = (new ToolCall('outer', 'manager'))->delegate($approved)->withDelegation($approved)->start();
+        $stored = new MessageBag(new AssistantMessage($started));
+        ConflictDetector::assertContinues($stored, $stored->withToolCall($started->delegate($approved->withToolCall($suspended))));
+
+        $partlyDecided = new MessageBag(new AssistantMessage($middle, $undecided));
+        $waiting = (new ToolCall('outer', 'manager'))->delegate($partlyDecided);
+        $stored = new MessageBag(new AssistantMessage($waiting));
+
+        $this->expectException(ConflictException::class);
+        ConflictDetector::assertContinues($stored, $stored->withToolCall($waiting->withDelegation($partlyDecided->withToolCall($suspended))));
+    }
+
+    public function testOnlyAResumedSubagentCanContinueInABranch()
+    {
+        $toolCall = (new ToolCall('inner', 'delete'))->suspend();
+        $delegation = new MessageBag($message = new AssistantMessage($toolCall));
+        $branch = $delegation->branch($message->getId(), new AssistantMessage($toolCall));
+        $waiting = (new ToolCall('outer', 'janitor'))->delegate($delegation);
+
+        $decided = $delegation->withToolCall($toolCall->approve());
+        $started = $waiting->withDelegation($decided)->start();
+        $stored = new MessageBag(new AssistantMessage($started));
+        ConflictDetector::assertContinues($stored, $stored->withToolCall($started->delegate($branch)));
+
+        $stored = new MessageBag(new AssistantMessage($waiting));
+
+        $this->expectException(ConflictException::class);
+        ConflictDetector::assertContinues($stored, $stored->withToolCall($waiting->withDelegation($branch)));
+    }
 }

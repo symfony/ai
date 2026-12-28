@@ -15,7 +15,7 @@ CHANGELOG
  * [BC BREAK] `ValidateToolCallArgumentsListener` validates scalar and array tool parameters against their `#[JsonSchemaConstraint]` attribute instead of `#[Schema]`
  * Add `Toolbox\Event\ToolCallsRequested`, dispatched before the tool calls of a model round are executed, whose listeners can suspend or reject tool calls; a suspended call ends the execution waiting for input
  * Dispatch `Toolbox\Event\ToolCallsExecuted` for the rounds suspending and resuming tool calls too, add its `getPendingToolCalls()`, and refuse `setResult()` while calls are suspended
- * Fail the call of a `Toolbox\Tool\Subagent` whose agent suspended tool calls with a `ToolErrorException`
+ * Suspend the call of a `Toolbox\Tool\Subagent` whose agent suspended tool calls, and continue the conversation of the subagent once they are decided
  * Add `Toolbox\EventListener\SuspendToolCallsListener` suspending the calls that need approval according to a `Toolbox\Approval\ApprovalPolicyInterface`, by default of every tool that is not read-only, `Toolbox\Approval\ApprovalPolicy` to choose the tools by effect or name, and `ToolCallsRequested::getAgentName()` and `getDefinitions()`
  * Execute the approved and answer the rejected and fulfilled tool calls a conversation ends with before invoking the model, taking a decision over from a given conversation only for a call that is suspended in the stored one
  * Mark approved tool calls as started and save them before executing them, so a call whose result got lost, e.g. by a crash, waits to be rejected or fulfilled instead of being executed again
