@@ -1,0 +1,9 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-27T22:34:44Z
+
+Thanks for the review @wachterjohannes , will push the fixes in a second and adapt #3277 after merging this one.
+
+> On naming: branch() sounds like a fork next to the original, while here the new conversation takes over. Is there a name that says that?
+
+the `branch` is coming from the `MessageBag` perspective - on its own it really is just a fork next to the original. The taking over is a separate step with `PreModelRequest::continueIn()`, which sets the continuation on the parent. So we could ship an `edit` as follow up, which basically branches on the message before the one you want to edit, without taking over 🤔
