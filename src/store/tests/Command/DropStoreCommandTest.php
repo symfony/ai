@@ -12,10 +12,14 @@
 namespace Symfony\AI\Store\Tests\Command;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Command\DropStoreCommand;
+use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Exception\RuntimeException;
+use Symfony\AI\Store\InMemory\Store;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\TraceableStore;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
@@ -91,6 +95,25 @@ final class DropStoreCommandTest extends TestCase
         ]);
     }
 
+    public function testCommandCannotDropInvalidStoreDecoratedWithTraceableStore()
+    {
+        $store = new TraceableStore($this->createStub(StoreInterface::class));
+
+        $command = new DropStoreCommand(new ServiceLocator([
+            'foo' => static fn (): object => $store,
+        ]));
+
+        $tester = new CommandTester($command);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The "foo" store does not support to be dropped.');
+        $this->expectExceptionCode(0);
+        $tester->execute([
+            'store' => 'foo',
+            '--force' => true,
+        ]);
+    }
+
     public function testCommandCannotDropStoreWithException()
     {
         $store = $this->createMock(ManagedStoreInterface::class);
@@ -145,6 +168,26 @@ final class DropStoreCommandTest extends TestCase
             '--force' => true,
         ]);
 
+        $this->assertStringContainsString('The "foo" store was dropped successfully.', $tester->getDisplay());
+    }
+
+    public function testCommandCanDropStoreDecoratedWithTraceableStore()
+    {
+        $store = new Store();
+        $store->add(new VectorDocument('1', new Vector([0.1, 0.2])));
+
+        $command = new DropStoreCommand(new ServiceLocator([
+            'foo' => static fn (): object => new TraceableStore($store),
+        ]));
+
+        $tester = new CommandTester($command);
+
+        $tester->execute([
+            'store' => 'foo',
+            '--force' => true,
+        ]);
+
+        $this->assertCount(0, $store);
         $this->assertStringContainsString('The "foo" store was dropped successfully.', $tester->getDisplay());
     }
 

@@ -13,6 +13,7 @@ namespace Symfony\AI\Store\Command;
 
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\ManagedStoreInterface;
+use Symfony\AI\Store\TraceableStore;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Completion\CompletionInput;
@@ -87,6 +88,9 @@ EOF
         $storeName = $this->resolveServiceName($input->getArgument('store'), 'store', $this->getStoreNames());
 
         $store = $this->stores->get($storeName);
+        if ($store instanceof TraceableStore) {
+            $store = $store->getDecoratedStore();
+        }
         if (!$store instanceof ManagedStoreInterface) {
             throw new RuntimeException(\sprintf('The "%s" store does not support to be dropped.', $storeName));
         }
