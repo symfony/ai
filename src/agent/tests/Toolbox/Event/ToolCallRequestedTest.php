@@ -13,95 +13,98 @@ namespace Symfony\AI\Agent\Tests\Toolbox\Event;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
-use Symfony\AI\Agent\Toolbox\ToolResult;
+use Symfony\AI\Platform\Message\AssistantMessage;
+use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\ToolCallRound;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
 
 final class ToolCallRequestedTest extends TestCase
 {
-    private ToolCall $toolCall;
-    private Tool $metadata;
-
-    protected function setUp(): void
+    public function testAccessors()
     {
-        $this->toolCall = new ToolCall('call_123', 'my_tool', ['arg' => 'value']);
-        $this->metadata = new Tool(new ExecutionReference(self::class, '__invoke'), 'my_tool', 'A test tool');
+        $toolCall = new ToolCall('id1', 'tool1');
+        $tool = new Tool(new ExecutionReference(self::class, '__invoke'), 'tool1', 'A test tool');
+        $round = new ToolCallRound(new AssistantMessage($toolCall));
+        $messages = new MessageBag();
+        $event = new ToolCallRequested($toolCall, ['tool1' => $tool], $round, $messages, 'assistant');
+
+        $this->assertSame($toolCall, $event->getToolCall());
+        $this->assertSame($tool, $event->getDefinition());
+        $this->assertSame(['tool1' => $tool], $event->getDefinitions());
+        $this->assertSame($round, $event->getRound());
+        $this->assertSame($messages, $event->getMessages());
+        $this->assertSame('assistant', $event->getAgentName());
     }
 
-    public function testGetToolCall()
+    public function testDefinitionOfAnUnregisteredToolIsNull()
     {
-        $event = new ToolCallRequested($this->toolCall, $this->metadata);
+        $event = $this->event(new ToolCall('id1', 'tool1'));
 
-        $this->assertSame($this->toolCall, $event->getToolCall());
+        $this->assertNull($event->getDefinition());
+        $this->assertNull($event->getAgentName());
     }
 
-    public function testGetDefinition()
+    public function testSuspend()
     {
-        $event = new ToolCallRequested($this->toolCall, $this->metadata);
+        $event = $this->event(new ToolCall('id1', 'tool1'));
 
-        $this->assertSame($this->metadata, $event->getDefinition());
+        $event->suspend('Needs approval.');
+
+        $this->assertSame(ToolCallState::Suspended, $event->getToolCall()->getState());
+        $this->assertSame('Needs approval.', $event->getToolCall()->getReason());
     }
 
-    public function testInitialStateIsNotDenied()
+    public function testReject()
     {
-        $event = new ToolCallRequested($this->toolCall, $this->metadata);
+        $event = $this->event(new ToolCall('id1', 'tool1'));
 
-        $this->assertFalse($event->isDenied());
-        $this->assertNull($event->getDenialReason());
+        $event->reject('Not allowed.');
+
+        $this->assertSame(ToolCallState::Rejected, $event->getToolCall()->getState());
+        $this->assertSame('Not allowed.', $event->getToolCall()->getReason());
     }
 
-    public function testDeny()
+    public function testRoundHoldsTheDecidedToolCall()
     {
-        $event = new ToolCallRequested($this->toolCall, $this->metadata);
+        $toolCall = new ToolCall('id2', 'tool1');
+        $other = new ToolCall('id1', 'tool1');
+        $event = new ToolCallRequested($toolCall, [], new ToolCallRound(new AssistantMessage($other, $toolCall)), new MessageBag());
 
-        $event->deny('Not allowed');
+        $event->suspend('Needs approval.');
+        $this->assertSame([$other, $event->getToolCall()], $event->getRound()->getToolCalls());
 
-        $this->assertTrue($event->isDenied());
-        $this->assertSame('Not allowed', $event->getDenialReason());
+        $event->reject('Not allowed.');
+        $this->assertSame([$other, $event->getToolCall()], $event->getRound()->getToolCalls());
     }
 
-    public function testInitialStateHasNoResult()
+    public function testRoundHoldsTheRejectedToolCallWithoutId()
     {
-        $event = new ToolCallRequested($this->toolCall, $this->metadata);
+        $toolCall = new ToolCall('', 'tool1');
+        $other = new ToolCall('', 'tool1');
+        $event = new ToolCallRequested($toolCall, [], new ToolCallRound(new AssistantMessage($other, $toolCall)), new MessageBag());
 
-        $this->assertFalse($event->hasResult());
-        $this->assertNull($event->getResult());
+        $event->reject('Not allowed.');
+
+        $this->assertSame([$other, $event->getToolCall()], $event->getRound()->getToolCalls());
     }
 
-    public function testSetResult()
+    public function testRejectionWinsOverSuspension()
     {
-        $event = new ToolCallRequested($this->toolCall, $this->metadata);
-        $result = new ToolResult($this->toolCall, 'custom result');
+        $event = $this->event(new ToolCall('id1', 'tool1'));
 
-        $event->setResult($result);
+        $event->suspend('Needs approval.');
+        $event->reject('Not allowed.');
+        $event->suspend('Needs approval.');
 
-        $this->assertTrue($event->hasResult());
-        $this->assertSame($result, $event->getResult());
+        $this->assertSame(ToolCallState::Rejected, $event->getToolCall()->getState());
+        $this->assertSame('Not allowed.', $event->getToolCall()->getReason());
     }
 
-    public function testPropagationNotStoppedInitially()
+    private function event(ToolCall $toolCall): ToolCallRequested
     {
-        $event = new ToolCallRequested($this->toolCall, $this->metadata);
-
-        $this->assertFalse($event->isPropagationStopped());
-    }
-
-    public function testPropagationStoppedWhenDenied()
-    {
-        $event = new ToolCallRequested($this->toolCall, $this->metadata);
-
-        $event->deny('Denied');
-
-        $this->assertTrue($event->isPropagationStopped());
-    }
-
-    public function testPropagationStoppedWhenResultSet()
-    {
-        $event = new ToolCallRequested($this->toolCall, $this->metadata);
-
-        $event->setResult(new ToolResult($this->toolCall, 'result'));
-
-        $this->assertTrue($event->isPropagationStopped());
+        return new ToolCallRequested($toolCall, [], new ToolCallRound(new AssistantMessage($toolCall)), new MessageBag());
     }
 }

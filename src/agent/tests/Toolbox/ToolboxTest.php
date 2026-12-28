@@ -24,7 +24,7 @@ use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolNoParams;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolOptionalParam;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolRequiredParams;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolSources;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
@@ -401,7 +401,7 @@ final class ToolboxTest extends TestCase
         $dispatcher
             ->method('dispatch')
             ->willReturnCallback(static function (object $event, ?string $eventName = null) {
-                \assert($event instanceof ToolCallRequested);
+                \assert($event instanceof ToolExecutionStarting);
                 $event->deny('You shall not pass!');
 
                 return $event;
@@ -420,7 +420,7 @@ final class ToolboxTest extends TestCase
         $dispatcher
             ->method('dispatch')
             ->willReturnCallback(static function (object $event, ?string $eventName = null) {
-                \assert($event instanceof ToolCallRequested);
+                \assert($event instanceof ToolExecutionStarting);
                 $event->setResult(new ToolResult(new ToolCall('ABC', 'XYZ'), ['foo' => 'bar']));
 
                 return $event;

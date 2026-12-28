@@ -14,7 +14,7 @@ namespace Symfony\AI\Agent\Toolbox\EventListener;
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy;
 use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicyInterface;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 
 /**
  * Suspends the tool calls that need approval according to the given policy, by default the calls of every tool that is
@@ -38,7 +38,7 @@ final class SuspendToolCallsListener
     ) {
     }
 
-    public function __invoke(ToolCallsRequested $event): void
+    public function __invoke(ToolCallRequested $event): void
     {
         if (null !== $this->agentName && $this->agentName !== $event->getAgentName()) {
             return;
@@ -56,19 +56,18 @@ final class SuspendToolCallsListener
             }
         }
 
-        foreach ($event->getToolCalls() as $toolCall) {
-            if (!$this->policy->needsApproval($toolCall, $event->getDefinition($toolCall))) {
-                continue;
-            }
-
-            // a call without id can't be approved later, so it gets rejected
-            if ('' === $toolCall->getId()) {
-                $event->reject($toolCall, 'The tool call needs approval, but has no id to approve it by.');
-
-                continue;
-            }
-
-            $event->suspend($toolCall, $this->reason);
+        $toolCall = $event->getToolCall();
+        if (!$this->policy->needsApproval($toolCall, $event->getDefinition())) {
+            return;
         }
+
+        // a call without id can't be approved later, so it gets rejected
+        if ('' === $toolCall->getId()) {
+            $event->reject('The tool call needs approval, but has no id to approve it by.');
+
+            return;
+        }
+
+        $event->suspend($this->reason);
     }
 }

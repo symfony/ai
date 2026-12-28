@@ -20,6 +20,7 @@ use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
+use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\ToolCallMessage;
@@ -46,7 +47,7 @@ final class ToolCallRunnerTest extends TestCase
 
         [$messages] = $this->runRound($this->round($executed), [new ToolCall('', 'tool1'), new ToolCall('', 'tool2')]);
 
-        $this->assertSame(['tool1 done', 'tool2 done'], array_map(static fn (MessageInterface $message): ?string => $message instanceof ToolCallMessage ? $message->asText() : null, $messages->getMessages()));
+        $this->assertSame(['tool1 done', 'tool2 done'], array_map(static fn (MessageInterface $message): ?string => $message instanceof ToolCallMessage ? $message->asText() : null, \array_slice($messages->getMessages(), 1)));
     }
 
     public function testRejectedToolCallIsAnsweredWithItsReasonInsteadOfBeingExecuted()
@@ -84,7 +85,7 @@ final class ToolCallRunnerTest extends TestCase
         $fulfilled = (new ToolCall('id3', 'tool3'))->suspend()->fulfill('Reserved mooring B4.');
         $suspended = (new ToolCall('id4', 'tool4'))->suspend();
 
-        $updates = iterator_to_array($this->round($executed)->run(new MessageBag(), new SourceCollection(), [$requested, $rejected, $fulfilled, $suspended]), false);
+        $updates = iterator_to_array($this->round($executed)->run(new MessageBag(new AssistantMessage($requested, $rejected, $fulfilled, $suspended)), new SourceCollection(), [$requested, $rejected, $fulfilled, $suspended]), false);
         $results = array_values(array_filter($updates, static fn (UpdateInterface $update): bool => $update instanceof Progress && Progress::STAGE_TOOL_RESULT === $update->getStage()));
 
         $answers = array_map(static function (Progress $update): string {
@@ -141,7 +142,7 @@ final class ToolCallRunnerTest extends TestCase
      */
     private function runRound(ToolCallRunner $round, array $toolCalls): array
     {
-        $generator = $round->run(new MessageBag(), new SourceCollection(), $toolCalls);
+        $generator = $round->run(new MessageBag(new AssistantMessage(...$toolCalls)), new SourceCollection(), $toolCalls);
         iterator_to_array($generator, false);
 
         return $generator->getReturn();
@@ -153,7 +154,7 @@ final class ToolCallRunnerTest extends TestCase
     private function answers(MessageBag $messages): array
     {
         $answers = [];
-        foreach ($messages->getMessages() as $message) {
+        foreach (\array_slice($messages->getMessages(), 1) as $message) {
             $this->assertInstanceOf(ToolCallMessage::class, $message);
             $answers[$message->getToolCall()->getId()] = $message->asText();
         }

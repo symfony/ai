@@ -12,7 +12,7 @@
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\Bridge\Filesystem\Filesystem;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\Message\Message;
@@ -30,13 +30,9 @@ $filesystem->dumpFile($workspace.'/notes.txt', 'Some notes.');
 $filesystem->dumpFile($workspace.'/todo.txt', 'Buy milk.');
 
 $eventDispatcher = new EventDispatcher();
-$eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event): void {
-    foreach ($event->getToolCalls() as $toolCall) {
-        if (true === $event->getDefinition($toolCall)?->isReadOnly()) {
-            continue;
-        }
-
-        $event->suspend($toolCall, 'Changes the workspace.');
+$eventDispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event): void {
+    if (true !== $event->getDefinition()?->isReadOnly()) {
+        $event->suspend('Changes the workspace.');
     }
 });
 

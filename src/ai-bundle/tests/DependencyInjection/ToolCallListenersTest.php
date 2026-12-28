@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener;
 use Symfony\AI\AiBundle\AiBundle;
 use Symfony\AI\AiBundle\Exception\InvalidArgumentException;
@@ -23,6 +23,7 @@ use Symfony\AI\AiBundle\Exception\RuntimeException;
 use Symfony\AI\AiBundle\Security\EventListener\IsGrantedToolAttributeListener;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithIsGrantedOnClass;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithIsGrantedOnMethod;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Component\DependencyInjection\Compiler\PassConfig;
@@ -42,10 +43,22 @@ final class ToolCallListenersTest extends TestCase
         $container = $this->buildContainer();
         $container->compile();
 
-        $listeners = array_map(static fn (array $listener): string => $listener[0]::class, $container->get('event_dispatcher')->getListeners(ToolCallArgumentsResolved::class));
+        $listeners = array_map(static fn (array $listener): string => $listener[0]::class, $container->get('event_dispatcher')->getListeners(ToolArgumentsResolved::class));
         sort($listeners);
 
         $this->assertSame([ValidateToolCallArgumentsListener::class, IsGrantedToolAttributeListener::class], $listeners);
+    }
+
+    public function testListenerOfARemovedToolEventFailsTheBuild()
+    {
+        $container = $this->buildContainer();
+        $container->register('app.listener', \stdClass::class)
+            ->addTag('kernel.event_listener', ['event' => 'Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded', 'method' => 'onSuccess']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The service "app.listener" listens to the event "Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded", which does not exist anymore.');
+
+        $container->compile();
     }
 
     public function testIsGrantedToolFailsWithoutSecurityBundleForToolsRegisteredWithoutAutoconfiguration()
@@ -60,7 +73,8 @@ final class ToolCallListenersTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Using #[IsGrantedTool] attribute requires the SecurityBundle.');
 
-        $container->get('event_dispatcher')->dispatch(new ToolCallArgumentsResolved(
+        $container->get('event_dispatcher')->dispatch(new ToolArgumentsResolved(
+            new ToolCall('call_123', 'simple'),
             $container->get(ToolWithIsGrantedOnMethod::class),
             new Tool(new ExecutionReference(ToolWithIsGrantedOnMethod::class, 'simple'), 'simple', 'simple'),
             [],
@@ -98,7 +112,8 @@ final class ToolCallListenersTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Using #[IsGrantedTool] attribute requires the SecurityBundle.');
 
-        $container->get('event_dispatcher')->dispatch(new ToolCallArgumentsResolved(
+        $container->get('event_dispatcher')->dispatch(new ToolArgumentsResolved(
+            new ToolCall('call_123', 'simple'),
             $container->get(ToolWithIsGrantedOnMethod::class),
             new Tool(new ExecutionReference(ToolWithIsGrantedOnMethod::class, 'simple'), 'simple', 'simple'),
             [],

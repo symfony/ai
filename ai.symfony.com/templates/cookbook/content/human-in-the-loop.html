@@ -3,7 +3,7 @@
 
 <p>When AI agents execute tools, some actions — like deleting files, sending emails, or modifying
 data — should require human approval. This guide shows how to build a confirmation system using the
-<a href="https://github.com/symfony/ai/blob/main/src/agent/src/Toolbox/Event/ToolCallRequested.php" class="reference external" title="Symfony\AI\Agent\Toolbox\Event\ToolCallRequested" rel="external noopener noreferrer" target="_blank">ToolCallRequested</a> event.</p>
+<a href="https://github.com/symfony/ai/blob/main/src/agent/src/Toolbox/Event/ToolExecutionStarting.php" class="reference external" title="Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting" rel="external noopener noreferrer" target="_blank">ToolExecutionStarting</a> event.</p>
 <div class="section">
 <h2 id="prerequisites">
     Prerequisites
@@ -46,7 +46,7 @@ data — should require human approval. This guide shows how to build a confirma
     
 </h2>
 <p>The <a href="https://github.com/symfony/ai/blob/main/src/agent/src/Toolbox/Toolbox.php" class="reference external" title="Symfony\AI\Agent\Toolbox\Toolbox" rel="external noopener noreferrer" target="_blank">Toolbox</a> dispatches a
-<a href="https://github.com/symfony/ai/blob/main/src/agent/src/Toolbox/Event/ToolCallRequested.php" class="reference external" title="Symfony\AI\Agent\Toolbox\Event\ToolCallRequested" rel="external noopener noreferrer" target="_blank">ToolCallRequested</a> event before each tool execution.
+<a href="https://github.com/symfony/ai/blob/main/src/agent/src/Toolbox/Event/ToolExecutionStarting.php" class="reference external" title="Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting" rel="external noopener noreferrer" target="_blank">ToolExecutionStarting</a> event before each tool execution.
 An event listener can inspect the tool call and either:</p>
 <ul>
     <li><strong>Allow it</strong> — do nothing, the tool executes normally</li>
@@ -83,11 +83,11 @@ An event listener can inspect the tool call and either:</p>
                 </td>
                 <td class="code">
                     <div class="highlight">
-                        <pre class="hljs php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">Event</span>\<span class="hljs-title">ToolCallRequested</span>;
+                        <pre class="hljs php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">Event</span>\<span class="hljs-title">ToolExecutionStarting</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">Component</span>\<span class="hljs-title">EventDispatcher</span>\<span class="hljs-title">EventDispatcher</span>;
 
 <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>dispatcher</span> = <span class="hljs-keyword">new</span> <span class="hljs-title invoke__">EventDispatcher</span>();
-<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>dispatcher</span>-&gt;<span class="hljs-title invoke__">addListener</span>(ToolCallRequested::<span class="hljs-variable language_">class</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-params">(ToolCallRequested <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>)</span>: <span class="hljs-title">void</span> </span>{
+<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>dispatcher</span>-&gt;<span class="hljs-title invoke__">addListener</span>(ToolExecutionStarting::<span class="hljs-variable language_">class</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-params">(ToolExecutionStarting <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>)</span>: <span class="hljs-title">void</span> </span>{
     <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>toolCall</span> = <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>-&gt;<span class="hljs-title invoke__">getToolCall</span>();
 
     echo \<span class="hljs-title invoke__">sprintf</span>(
@@ -332,12 +332,12 @@ description and parameter schema. Use it to show the user more context before th
                 </td>
                 <td class="code">
                     <div class="highlight">
-                        <pre class="hljs php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">Event</span>\<span class="hljs-title">ToolCallRequested</span>;
+                        <pre class="hljs php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">Event</span>\<span class="hljs-title">ToolExecutionStarting</span>;
 
 <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>policy</span> = <span class="hljs-keyword">new</span> <span class="hljs-title invoke__">ReadAllowPolicy</span>();
 <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>handler</span> = <span class="hljs-keyword">new</span> <span class="hljs-title invoke__">CliConfirmationHandler</span>();
 
-<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>dispatcher</span>-&gt;<span class="hljs-title invoke__">addListener</span>(ToolCallRequested::<span class="hljs-variable language_">class</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-params">(ToolCallRequested <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>)</span> <span class="hljs-keyword">use</span> <span class="hljs-params">(<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>policy</span>, <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>handler</span>)</span>: <span class="hljs-title">void</span> </span>{
+<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>dispatcher</span>-&gt;<span class="hljs-title invoke__">addListener</span>(ToolExecutionStarting::<span class="hljs-variable language_">class</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-params">(ToolExecutionStarting <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>)</span> <span class="hljs-keyword">use</span> <span class="hljs-params">(<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>policy</span>, <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>handler</span>)</span>: <span class="hljs-title">void</span> </span>{
     <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>decision</span> = <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>policy</span>-&gt;<span class="hljs-title invoke__">decide</span>(<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>-&gt;<span class="hljs-title invoke__">getToolCall</span>());
 
     if (PolicyDecision::<span class="hljs-variable constant_">Allow</span> === <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>decision</span>) {
@@ -410,11 +410,11 @@ description and parameter schema. Use it to show the user more context before th
                 </td>
                 <td class="code">
                     <div class="highlight">
-                        <pre class="hljs php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">Event</span>\<span class="hljs-title">ToolCallRequested</span>;
+                        <pre class="hljs php"><span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">Event</span>\<span class="hljs-title">ToolExecutionStarting</span>;
 
 <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>decisions</span> = [];
 
-<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>dispatcher</span>-&gt;<span class="hljs-title invoke__">addListener</span>(ToolCallRequested::<span class="hljs-variable language_">class</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-params">(ToolCallRequested <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>)</span> <span class="hljs-keyword">use</span> <span class="hljs-params">(&amp;<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>decisions</span>)</span>: <span class="hljs-title">void</span> </span>{
+<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>dispatcher</span>-&gt;<span class="hljs-title invoke__">addListener</span>(ToolExecutionStarting::<span class="hljs-variable language_">class</span>, <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-params">(ToolExecutionStarting <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>)</span> <span class="hljs-keyword">use</span> <span class="hljs-params">(&amp;<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>decisions</span>)</span>: <span class="hljs-title">void</span> </span>{
     <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>toolName</span> = <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>-&gt;<span class="hljs-title invoke__">getToolCall</span>()-&gt;<span class="hljs-title invoke__">getName</span>();
 
     if (isset(<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>decisions</span>[<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>toolName</span>])) {
@@ -483,13 +483,13 @@ listener automatically — no service configuration needed. The event is inferre
                     <div class="highlight">
                         <pre class="hljs php"><span class="hljs-keyword">namespace</span> <span class="hljs-title">App</span>\<span class="hljs-title">EventListener</span>;
 
-<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">Event</span>\<span class="hljs-title">ToolCallRequested</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">Event</span>\<span class="hljs-title">ToolExecutionStarting</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">Component</span>\<span class="hljs-title">EventDispatcher</span>\<span class="hljs-title">Attribute</span>\<span class="hljs-title">AsEventListener</span>;
 
 <span class="hljs-meta">#[AsEventListener]</span>
 <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ToolConfirmationListener</span>
 </span>{
-    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__invoke</span><span class="hljs-params">(ToolCallRequested <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>)</span>: <span class="hljs-title">void</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">__invoke</span><span class="hljs-params">(ToolExecutionStarting <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>event</span>)</span>: <span class="hljs-title">void</span>
     </span>{
         <span class="hljs-comment">// Your confirmation logic here</span>
     }

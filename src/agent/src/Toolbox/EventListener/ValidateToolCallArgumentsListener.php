@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\Agent\Toolbox\EventListener;
 
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException;
 use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaFile;
 use Symfony\AI\Platform\Contract\JsonSchema\Attribute\JsonSchemaProvider;
@@ -30,7 +30,7 @@ final class ValidateToolCallArgumentsListener
         $this->validator = $validator ?? Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator();
     }
 
-    public function __invoke(ToolCallArgumentsResolved $event): void
+    public function __invoke(ToolArgumentsResolved $event): void
     {
         $method = new \ReflectionMethod($event->getDefinition()->getReference()->getClass(), $event->getDefinition()->getReference()->getMethod());
 

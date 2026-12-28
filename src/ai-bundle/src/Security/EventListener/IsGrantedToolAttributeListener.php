@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\AiBundle\Security\EventListener;
 
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\AiBundle\Exception\RuntimeException as BundleRuntimeException;
 use Symfony\AI\AiBundle\Security\Attribute\IsGrantedTool;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -35,7 +35,7 @@ class IsGrantedToolAttributeListener
     ) {
     }
 
-    public function __invoke(ToolCallArgumentsResolved $event): void
+    public function __invoke(ToolArgumentsResolved $event): void
     {
         $tool = $event->getTool();
         if ($tool instanceof LazyObjectInterface) {

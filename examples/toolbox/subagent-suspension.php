@@ -13,7 +13,7 @@ use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\Bridge\Filesystem\Filesystem;
 use Symfony\AI\Agent\InputProcessor\SystemPromptInputProcessor;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
 use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\Tool\Subagent;
@@ -37,7 +37,7 @@ $filesystem->dumpFile($workspace.'/todo.txt', 'Buy milk.');
 
 // only the calls of the subagent need approval, and only those of tools that are not read-only
 $eventDispatcher = new EventDispatcher();
-$eventDispatcher->addListener(ToolCallsRequested::class, new SuspendToolCallsListener(agentName: 'archivist'));
+$eventDispatcher->addListener(ToolCallRequested::class, new SuspendToolCallsListener(agentName: 'archivist'));
 
 $archivist = new Subagent(new Agent(
     $platform,

@@ -12,12 +12,12 @@
 namespace Symfony\AI\Agent\Tests\Toolbox\Event;
 
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallFailed;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
 
-final class ToolCallFailedTest extends TestCase
+final class ToolExecutionFailedTest extends TestCase
 {
     private ToolCall $toolCall;
     private Tool $tool;
@@ -28,30 +28,31 @@ final class ToolCallFailedTest extends TestCase
         $this->tool = new Tool(new ExecutionReference(self::class, '__invoke'), 'my_tool', 'A test tool');
     }
 
-    public function testGetTool()
+    public function testGetToolCallAndTool()
     {
-        $event = new ToolCallFailed($this->toolCall, $this->tool, [], new \Exception('Unexpected error!'));
+        $event = new ToolExecutionFailed($this->toolCall, $this, $this->tool, [], new \Exception('Unexpected error!'));
 
-        $this->assertSame($this->toolCall, $event->getTool());
+        $this->assertSame($this->toolCall, $event->getToolCall());
+        $this->assertSame($this, $event->getTool());
     }
 
     public function testGetDefinition()
     {
-        $event = new ToolCallFailed($this->toolCall, $this->tool, [], new \Exception('Unexpected error!'));
+        $event = new ToolExecutionFailed($this->toolCall, $this, $this->tool, [], new \Exception('Unexpected error!'));
 
         $this->assertSame($this->tool, $event->getDefinition());
     }
 
     public function testGetArguments()
     {
-        $event = new ToolCallFailed($this->toolCall, $this->tool, ['arg1' => 'value1', 'arg2' => 2], new \Exception('Unexpected error!'));
+        $event = new ToolExecutionFailed($this->toolCall, $this, $this->tool, ['arg1' => 'value1', 'arg2' => 2], new \Exception('Unexpected error!'));
 
         $this->assertEqualsCanonicalizing(['arg1' => 'value1', 'arg2' => 2], $event->getArguments());
     }
 
     public function testGetException()
     {
-        $event = new ToolCallFailed($this->toolCall, $this->tool, [], new \Exception('Unexpected error!'));
+        $event = new ToolExecutionFailed($this->toolCall, $this, $this->tool, [], new \Exception('Unexpected error!'));
 
         $this->assertInstanceOf(\Exception::class, $event->getException());
         $this->assertSame('Unexpected error!', $event->getException()->getMessage());

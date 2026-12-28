@@ -72,7 +72,7 @@ final class Agent implements AgentInterface
 
         $this->runner = new Runner(
             $platform,
-            null === $toolExecutor ? null : new ToolCallRunner($toolExecutor, $toolResultConverter, $includeSources, $eventDispatcher),
+            null === $toolExecutor ? null : new ToolCallRunner($toolExecutor, $toolResultConverter, $includeSources, $eventDispatcher, $name),
             $toolbox,
             $maxToolCalls,
             $includeSources,

@@ -25,7 +25,7 @@ use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithMappedArguments;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithNullableMappedArguments;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithPlainMappedArguments;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithScalarMappedArguments;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener;
 use Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
@@ -206,7 +206,7 @@ class MapToolArgumentsTest extends TestCase
         ]));
 
         $listener = new ValidateToolCallArgumentsListener(Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator());
-        $event = new ToolCallArgumentsResolved(new ToolWithMappedArguments(), $metadata, $arguments);
+        $event = new ToolArgumentsResolved(new ToolCall('1', 'tool_with_mapped_arguments'), new ToolWithMappedArguments(), $metadata, $arguments);
 
         $this->expectException(InvalidToolCallArgumentsException::class);
         $listener($event);
@@ -216,7 +216,7 @@ class MapToolArgumentsTest extends TestCase
     {
         $dispatcher = new EventDispatcher();
         $resolved = null;
-        $dispatcher->addListener(ToolCallArgumentsResolved::class, static function (ToolCallArgumentsResolved $event) use (&$resolved) {
+        $dispatcher->addListener(ToolArgumentsResolved::class, static function (ToolArgumentsResolved $event) use (&$resolved) {
             $resolved = $event;
         });
 
@@ -234,7 +234,7 @@ class MapToolArgumentsTest extends TestCase
         ]));
 
         $this->assertSame('Ingredient: sugar', $result->getResult());
-        $this->assertInstanceOf(ToolCallArgumentsResolved::class, $resolved);
+        $this->assertInstanceOf(ToolArgumentsResolved::class, $resolved);
         $this->assertInstanceOf(MappedRecipe::class, $resolved->getArguments()['recipe']);
         $this->assertSame(3, $resolved->getArguments()['recipe']->servingSize);
     }

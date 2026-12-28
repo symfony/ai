@@ -11,7 +11,7 @@
 
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\Bridge\OpenMeteo\OpenMeteo;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\Message\Message;
@@ -29,7 +29,7 @@ $eventDispatcher = new EventDispatcher();
 $agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, eventDispatcher: $eventDispatcher);
 
 // Add tool call result listener to enforce chain exits direct with structured response for weather tools
-$eventDispatcher->addListener(ToolCallsExecuted::class, static function (ToolCallsExecuted $event): void {
+$eventDispatcher->addListener(ToolCallRoundExecuted::class, static function (ToolCallRoundExecuted $event): void {
     foreach ($event->getToolResults() as $toolCallResult) {
         if (str_starts_with($toolCallResult->getToolCall()->getName(), 'weather_')) {
             $event->setResult(new ObjectResult($toolCallResult->getResult()));

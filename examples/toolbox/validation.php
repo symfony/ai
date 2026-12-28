@@ -11,7 +11,7 @@
 
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener;
 use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\Toolbox;
@@ -53,7 +53,7 @@ final class ShippingAddress
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 
 $eventDispatcher = new EventDispatcher();
-$eventDispatcher->addListener(ToolCallArgumentsResolved::class, new ValidateToolCallArgumentsListener());
+$eventDispatcher->addListener(ToolArgumentsResolved::class, new ValidateToolCallArgumentsListener());
 
 // FaultTolerantToolbox turns the InvalidToolCallArgumentsException thrown for a rejected call into a
 // readable error message returned to the LLM, instead of an uncaught exception.

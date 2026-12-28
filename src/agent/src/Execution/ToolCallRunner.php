@@ -12,7 +12,7 @@
 namespace Symfony\AI\Agent\Execution;
 
 use Symfony\AI\Agent\Execution\Update\Progress;
-use Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted;
+use Symfony\AI\Agent\Toolbox\Event\ToolResultConverted;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\Tool\SuspendedDelegation;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
@@ -20,6 +20,7 @@ use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\ToolCallRound;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -40,11 +41,13 @@ final class ToolCallRunner
         private readonly ToolResultConverter $resultConverter = new ToolResultConverter(),
         private readonly bool $includeSources = false,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
+        private readonly ?string $agentName = null,
     ) {
     }
 
     /**
-     * @param list<ToolCall> $toolCalls
+     * @param MessageBag     $messages  the conversation, ending with the round
+     * @param list<ToolCall> $toolCalls the tool calls of the round to handle
      *
      * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolResult>, list<ToolCall>}> with the answers appended, and the calls that wait for their subagent
      */
@@ -80,10 +83,13 @@ final class ToolCallRunner
             }
         }
 
-        $converted = $this->convert($answered);
-        foreach ($answered as $toolResult) {
+        $round = $messages->getToolCallRound();
+        \assert($round instanceof ToolCallRound);
+
+        $contents = array_map(fn (ToolResult $toolResult): string => $this->convert($toolResult, $round), $answered);
+        foreach ($answered as $i => $toolResult) {
             $toolCall = $toolResult->getToolCall();
-            $answer = Message::ofToolCall($toolCall, $converted->getContent($toolResult));
+            $answer = Message::ofToolCall($toolCall, $contents[$i]);
 
             if (null !== $toolResult->getSources()) {
                 $sources = $sources->merge($toolResult->getSources());
@@ -118,20 +124,13 @@ final class ToolCallRunner
         return $messages->replace($message->getId(), $message->withToolCalls(...$toolCalls));
     }
 
-    /**
-     * @param list<ToolResult> $toolResults
-     */
-    private function convert(array $toolResults): ToolResultsConverted
+    private function convert(ToolResult $toolResult, ToolCallRound $round): string
     {
         // a tool returning nothing still has to answer its call
-        $contents = array_map(fn (ToolResult $toolResult): string => $this->resultConverter->convert($toolResult) ?? '', $toolResults);
-        $converted = new ToolResultsConverted($toolResults, $contents);
+        $event = new ToolResultConverted($toolResult, $this->resultConverter->convert($toolResult) ?? '', $round, $this->agentName);
+        $this->eventDispatcher?->dispatch($event);
 
-        if ([] !== $toolResults) {
-            $this->eventDispatcher?->dispatch($converted);
-        }
-
-        return $converted;
+        return $event->getContent();
     }
 
     /**

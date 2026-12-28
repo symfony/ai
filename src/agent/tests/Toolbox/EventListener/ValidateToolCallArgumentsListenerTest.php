@@ -25,9 +25,10 @@ use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolMultipleOf;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithConstraints;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithExternalRef;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolWithScalarConstraints;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener;
 use Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Component\Validator\ConstraintViolation;
@@ -44,7 +45,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolWithConstraints();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'get_recipe', 'Get one-ingredient recipe'),
             ['recipe' => new Recipe('sugar')],
@@ -60,7 +62,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $crayon = new ToolCrayon();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $crayon,
             new Tool(new ExecutionReference($crayon::class), 'get_crayon', 'Get a crayon'),
             ['color' => 'blue'],
@@ -78,7 +81,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolWithConstraints();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'get_recipe', 'Get one-ingredient recipe'),
             ['recipe' => new Recipe('salt')],
@@ -106,7 +110,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolWithScalarConstraints();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters'),
             ['reference' => 'ORD-2026-0042', 'quantity' => 5, 'ratings' => [1, 2, 3]],
@@ -122,7 +127,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolWithScalarConstraints();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters'),
             ['reference' => 'not-a-valid-reference', 'quantity' => 5, 'ratings' => [1, 2, 3]],
@@ -140,7 +146,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolWithScalarConstraints();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters'),
             ['reference' => 'ORD-2026-0042', 'quantity' => 42, 'ratings' => [1, 2, 3]],
@@ -157,7 +164,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolWithScalarConstraints();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters'),
             ['reference' => 'ORD-2026-0042', 'quantity' => 5, 'ratings' => [1, 2, 3, 4]],
@@ -174,7 +182,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolWithScalarConstraints();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'tool_with_scalar_constraints', 'A tool with #[JsonSchemaConstraint] constraints on scalar parameters'),
             ['reference' => 'ORD-2026-0042', 'quantity' => 5, 'ratings' => [1, 1, 2]],
@@ -191,7 +200,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolExclusiveMinimum();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'invoke', 'Tool with exclusive minimum'),
             ['value' => 5],
@@ -208,7 +218,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolExclusiveMaximum();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'invoke', 'Tool with exclusive maximum'),
             ['value' => 10],
@@ -225,7 +236,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolMinLength();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'invoke', 'Tool with min length'),
             ['text' => 'hi'],
@@ -242,7 +254,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolMaxLength();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'invoke', 'Tool with max length'),
             ['text' => 'this is too long'],
@@ -259,7 +272,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolMultipleOf();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'invoke', 'Tool with multiple of'),
             ['value' => 7],
@@ -276,7 +290,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolEnum();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'invoke', 'Tool with enum'),
             ['color' => 'purple'],
@@ -293,7 +308,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolConst();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'invoke', 'Tool with const'),
             ['version' => '2.0'],
@@ -310,7 +326,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolCrayon();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'get_crayon', 'Get a crayon'),
             ['color' => 'blue', 'extraParam' => 'should be ignored'],
@@ -328,7 +345,8 @@ class ValidateToolCallArgumentsListenerTest extends TestCase
 
         $tool = new ToolWithExternalRef();
 
-        $event = new ToolCallArgumentsResolved(
+        $event = new ToolArgumentsResolved(
+            new ToolCall('call_123', 'get_recipe'),
             $tool,
             new Tool(new ExecutionReference($tool::class), 'invoke', 'Tool with external ref'),
             ['data' => 'any value'],

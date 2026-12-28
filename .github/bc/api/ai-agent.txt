@@ -271,59 +271,72 @@ Symfony\AI\Agent\Toolbox\ChainToolbox::execute(): public function execute(Symfon
 Symfony\AI\Agent\Toolbox\ChainToolbox::getTools(): public function getTools(): array
 Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener: final class
 Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicyInterface $policy = new \Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy(), null|string $agentName = null, Psr\Log\LoggerInterface|null $logger = null, string $reason = 'The tool call needs approval.')
-Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener::__invoke(): public function __invoke(Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested $event): void
+Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener::__invoke(): public function __invoke(Symfony\AI\Agent\Toolbox\Event\ToolCallRequested $event): void
 Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener: final class
 Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener::__construct(): public function __construct(Symfony\Component\Validator\Validator\ValidatorInterface|null $validator = null)
-Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener::__invoke(): public function __invoke(Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved $event): void
-Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved: final class
-Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved::__construct(): public function __construct(object $tool, Symfony\AI\Platform\Tool\Tool $definition, array $arguments)
-Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved::getArguments(): public function getArguments(): array
-Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved::getDefinition(): public function getDefinition(): Symfony\AI\Platform\Tool\Tool
-Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved::getTool(): public function getTool(): object
-Symfony\AI\Agent\Toolbox\Event\ToolCallFailed: final class
-Symfony\AI\Agent\Toolbox\Event\ToolCallFailed::__construct(): public function __construct(object $tool, Symfony\AI\Platform\Tool\Tool $definition, array $arguments, Throwable $exception)
-Symfony\AI\Agent\Toolbox\Event\ToolCallFailed::getArguments(): public function getArguments(): array
-Symfony\AI\Agent\Toolbox\Event\ToolCallFailed::getDefinition(): public function getDefinition(): Symfony\AI\Platform\Tool\Tool
-Symfony\AI\Agent\Toolbox\Event\ToolCallFailed::getException(): public function getException(): Throwable
-Symfony\AI\Agent\Toolbox\Event\ToolCallFailed::getTool(): public function getTool(): object
-Symfony\AI\Agent\Toolbox\Event\ToolCallRequested: final class implements Psr\EventDispatcher\StoppableEventInterface
-Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Platform\Tool\Tool $definition)
-Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::deny(): public function deny(null|string $reason = null): void
-Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::getDefinition(): public function getDefinition(): Symfony\AI\Platform\Tool\Tool
-Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::getDenialReason(): public function getDenialReason(): null|string
-Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::getResult(): public function getResult(): Symfony\AI\Agent\Toolbox\ToolResult|null
+Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener::__invoke(): public function __invoke(Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved $event): void
+Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved: final class
+Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, object $tool, Symfony\AI\Platform\Tool\Tool $definition, array $arguments)
+Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved::getArguments(): public function getArguments(): array
+Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved::getDefinition(): public function getDefinition(): Symfony\AI\Platform\Tool\Tool
+Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved::getTool(): public function getTool(): object
+Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
+Symfony\AI\Agent\Toolbox\Event\ToolCallRequested: final class
+Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, array $definitions, Symfony\AI\Platform\Message\ToolCallRound $round, Symfony\AI\Platform\Message\MessageBag $messages, null|string $agentName = null)
+Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::getAgentName(): public function getAgentName(): null|string
+Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::getDefinition(): public function getDefinition(): Symfony\AI\Platform\Tool\Tool|null
+Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::getDefinitions(): public function getDefinitions(): array
+Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
+Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::getRound(): public function getRound(): Symfony\AI\Platform\Message\ToolCallRound
 Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
-Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::hasResult(): public function hasResult(): bool
-Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::isDenied(): public function isDenied(): bool
-Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::isPropagationStopped(): public function isPropagationStopped(): bool
-Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::setResult(): public function setResult(Symfony\AI\Agent\Toolbox\ToolResult $result): void
-Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded: final class
-Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::__construct(): public function __construct(object $tool, Symfony\AI\Platform\Tool\Tool $definition, array $arguments, Symfony\AI\Agent\Toolbox\ToolResult $result)
-Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::getArguments(): public function getArguments(): array
-Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::getDefinition(): public function getDefinition(): Symfony\AI\Platform\Tool\Tool
-Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::getResult(): public function getResult(): Symfony\AI\Agent\Toolbox\ToolResult
-Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded::getTool(): public function getTool(): object
-Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted: final class
-Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::__construct(): public function __construct(array $toolResults, array $pendingToolCalls = [])
-Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getPendingToolCalls(): public function getPendingToolCalls(): array
-Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getResult(): public function getResult(): Symfony\AI\Platform\Result\ResultInterface
-Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::getToolResults(): public function getToolResults(): array
-Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::hasResult(): public function hasResult(): bool
-Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted::setResult(): public function setResult(Symfony\AI\Platform\Result\ResultInterface $result): void
-Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested: final class
-Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested::__construct(): public function __construct(array $toolCalls, array $definitions, Symfony\AI\Platform\Message\MessageBag $messages, null|string $agentName = null)
-Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested::getAgentName(): public function getAgentName(): null|string
-Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested::getDefinition(): public function getDefinition(Symfony\AI\Platform\Result\ToolCall $toolCall): Symfony\AI\Platform\Tool\Tool|null
-Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested::getDefinitions(): public function getDefinitions(): array
-Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
-Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested::getToolCalls(): public function getToolCalls(): array
-Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested::reject(): public function reject(Symfony\AI\Platform\Result\ToolCall $toolCall, null|string $reason = null): void
-Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested::suspend(): public function suspend(Symfony\AI\Platform\Result\ToolCall $toolCall, null|string $reason = null): void
-Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted: final class
-Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::__construct(): public function __construct(array $toolResults, array $contents)
-Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::getContent(): public function getContent(Symfony\AI\Agent\Toolbox\ToolResult $toolResult): string
-Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::getToolResults(): public function getToolResults(): array
-Symfony\AI\Agent\Toolbox\Event\ToolResultsConverted::setContent(): public function setContent(Symfony\AI\Agent\Toolbox\ToolResult $toolResult, string $content): void
+Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::reject(): public function reject(null|string $reason = null): void
+Symfony\AI\Agent\Toolbox\Event\ToolCallRequested::suspend(): public function suspend(null|string $reason = null): void
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted: final class
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted::__construct(): public function __construct(array $toolResults, Symfony\AI\Platform\Message\ToolCallRound $round, array $pendingToolCalls = [], null|string $agentName = null)
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted::getAgentName(): public function getAgentName(): null|string
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted::getPendingToolCalls(): public function getPendingToolCalls(): array
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted::getResult(): public function getResult(): Symfony\AI\Platform\Result\ResultInterface
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted::getRound(): public function getRound(): Symfony\AI\Platform\Message\ToolCallRound
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted::getToolResults(): public function getToolResults(): array
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted::hasResult(): public function hasResult(): bool
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted::setResult(): public function setResult(Symfony\AI\Platform\Result\ResultInterface $result): void
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundStarting: final class
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundStarting::__construct(): public function __construct(Symfony\AI\Platform\Message\ToolCallRound $round, Symfony\AI\Platform\Message\MessageBag $messages, null|string $agentName = null)
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundStarting::getAgentName(): public function getAgentName(): null|string
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundStarting::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
+Symfony\AI\Agent\Toolbox\Event\ToolCallRoundStarting::getRound(): public function getRound(): Symfony\AI\Platform\Message\ToolCallRound
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed: final class
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, object $tool, Symfony\AI\Platform\Tool\Tool $definition, array $arguments, Throwable $exception)
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed::getArguments(): public function getArguments(): array
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed::getDefinition(): public function getDefinition(): Symfony\AI\Platform\Tool\Tool
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed::getException(): public function getException(): Throwable
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed::getTool(): public function getTool(): object
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting: final class implements Psr\EventDispatcher\StoppableEventInterface
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Platform\Tool\Tool $definition)
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting::deny(): public function deny(null|string $reason = null): void
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting::getDefinition(): public function getDefinition(): Symfony\AI\Platform\Tool\Tool
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting::getDenialReason(): public function getDenialReason(): null|string
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting::getResult(): public function getResult(): Symfony\AI\Agent\Toolbox\ToolResult|null
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting::hasResult(): public function hasResult(): bool
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting::isDenied(): public function isDenied(): bool
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting::isPropagationStopped(): public function isPropagationStopped(): bool
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting::setResult(): public function setResult(Symfony\AI\Agent\Toolbox\ToolResult $result): void
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded: final class
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, object $tool, Symfony\AI\Platform\Tool\Tool $definition, array $arguments, Symfony\AI\Agent\Toolbox\ToolResult $result)
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded::getArguments(): public function getArguments(): array
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded::getDefinition(): public function getDefinition(): Symfony\AI\Platform\Tool\Tool
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded::getResult(): public function getResult(): Symfony\AI\Agent\Toolbox\ToolResult
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded::getTool(): public function getTool(): object
+Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
+Symfony\AI\Agent\Toolbox\Event\ToolResultConverted: final class
+Symfony\AI\Agent\Toolbox\Event\ToolResultConverted::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolResult $toolResult, string $content, Symfony\AI\Platform\Message\ToolCallRound $round, null|string $agentName = null)
+Symfony\AI\Agent\Toolbox\Event\ToolResultConverted::getAgentName(): public function getAgentName(): null|string
+Symfony\AI\Agent\Toolbox\Event\ToolResultConverted::getContent(): public function getContent(): string
+Symfony\AI\Agent\Toolbox\Event\ToolResultConverted::getRound(): public function getRound(): Symfony\AI\Platform\Message\ToolCallRound
+Symfony\AI\Agent\Toolbox\Event\ToolResultConverted::getToolResult(): public function getToolResult(): Symfony\AI\Agent\Toolbox\ToolResult
+Symfony\AI\Agent\Toolbox\Event\ToolResultConverted::setContent(): public function setContent(string $content): void
 Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface: interface extends Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException::__construct(): public function __construct(string $message = 'Invalid tool call arguments', int $code = 0, Throwable|null $previous = null, mixed $toolCallResult = null)

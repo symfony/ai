@@ -26,8 +26,8 @@ use Symfony\AI\Agent\Bridge\Mcp\Exception\ToolErrorException;
 use Symfony\AI\Agent\Bridge\Mcp\McpToolbox;
 use Symfony\AI\Agent\Bridge\Mcp\Tests\Double\StaticToolset;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\ToolResult;
@@ -375,7 +375,7 @@ final class McpToolboxTest extends TestCase
     {
         $dispatcher = new EventDispatcher();
         $succeeded = null;
-        $dispatcher->addListener(ToolCallSucceeded::class, static function (ToolCallSucceeded $event) use (&$succeeded): void {
+        $dispatcher->addListener(ToolExecutionSucceeded::class, static function (ToolExecutionSucceeded $event) use (&$succeeded): void {
             $succeeded = $event;
         });
 
@@ -384,7 +384,7 @@ final class McpToolboxTest extends TestCase
 
         $toolbox->execute(new ToolCall('call_8', 'demo_echo', ['msg' => 'hi']));
 
-        $this->assertInstanceOf(ToolCallSucceeded::class, $succeeded);
+        $this->assertInstanceOf(ToolExecutionSucceeded::class, $succeeded);
         $this->assertSame($toolbox, $succeeded->getTool());
         $this->assertSame('demo_echo', $succeeded->getDefinition()->getName());
         $this->assertSame(['msg' => 'hi'], $succeeded->getArguments());
@@ -393,7 +393,7 @@ final class McpToolboxTest extends TestCase
     public function testADeniedToolCallIsNotForwardedToTheServer()
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event): void {
+        $dispatcher->addListener(ToolExecutionStarting::class, static function (ToolExecutionStarting $event): void {
             $event->deny('not allowed');
         });
 
