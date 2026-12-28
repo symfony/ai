@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add a `type` argument to the `reverse_geocode` tool of `Bridge\Mapbox\Mapbox`, a `limit` greater than 1 requires it
  * [BC BREAK] Add `ExecutionInterface::getModels()` to report the models requested during an execution, including speech-to-text and text-to-speech requests
  * Add `TraceableAgent::getModel()` to expose the configured model of its inner agent, throwing a `LogicException` if it has none
  * Add `SpeechAgent::STAGE_TRANSCRIPTION`, reported with the transcript as soon as the audio input is transcribed
