@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by saifulferoz at 2026-12-28T08:38:10Z
+
+Thanks! Rebased on `main`, the materializer test now uses `materializeForExtensions()`, and `testReferencedSkillsUseTheirInstalledName` also fails for `mate-` references that name no existing skill.
