@@ -73,6 +73,10 @@ final class JsonFileLoader implements LoaderInterface
 
         $normalizedMetadata = $this->normalizeMetadata($crawler, $this->metadata);
         foreach ($ids as $index => $id) {
+            if ('' === trim((string) $contents[$index])) {
+                continue;
+            }
+
             $docMetadata = [];
 
             foreach ($normalizedMetadata as $key => $values) {

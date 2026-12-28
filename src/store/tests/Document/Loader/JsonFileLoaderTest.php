@@ -77,6 +77,24 @@ final class JsonFileLoaderTest extends TestCase
         $this->assertSame($source, $documents[1]->getMetadata()['_source']);
     }
 
+    public function testEntriesWithEmptyContentAreSkipped()
+    {
+        $file = tempnam(sys_get_temp_dir(), 'json_file_loader_test_');
+        file_put_contents($file, '[{"id": 1, "body": "First", "title": "One"}, {"id": 2, "body": "", "title": "Two"}, {"id": 3, "body": null, "title": "Three"}, {"id": 4, "body": " \n", "title": "Four"}, {"id": 5, "body": "0", "title": "Five"}]');
+
+        try {
+            $documents = iterator_to_array((new JsonFileLoader('$[*].id', '$[*].body', ['title' => '$[*].title']))->load($file));
+        } finally {
+            unlink($file);
+        }
+
+        $this->assertCount(2, $documents);
+        $this->assertSame('1', $documents[0]->getId());
+        $this->assertSame('5', $documents[1]->getId());
+        $this->assertSame('0', $documents[1]->getContent());
+        $this->assertSame('Five', $documents[1]->getMetadata()['title']);
+    }
+
     public function testLoadWithNullSource()
     {
         $loader = new JsonFileLoader(

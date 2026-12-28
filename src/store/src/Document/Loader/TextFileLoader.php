@@ -39,7 +39,13 @@ final class TextFileLoader implements LoaderInterface
             throw new RuntimeException(\sprintf('Unable to read file "%s"', $source));
         }
 
-        yield new TextDocument(Uuid::v4(), trim($content), new Metadata([
+        $content = trim($content);
+
+        if ('' === $content) {
+            return;
+        }
+
+        yield new TextDocument(Uuid::v4(), $content, new Metadata([
             Metadata::KEY_SOURCE => $source,
         ]));
     }

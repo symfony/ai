@@ -52,6 +52,20 @@ final class TextFileLoaderTest extends TestCase
         $this->assertSame(1500, \strlen($document->getContent()));
     }
 
+    public function testLoadEmptyFileYieldsNothing()
+    {
+        $file = tempnam(sys_get_temp_dir(), 'text_file_loader_test_');
+        file_put_contents($file, " \n");
+
+        try {
+            $documents = iterator_to_array((new TextFileLoader())->load($file));
+        } finally {
+            unlink($file);
+        }
+
+        $this->assertCount(0, $documents);
+    }
+
     public function testSourceIsPresentInMetadata()
     {
         $loader = new TextFileLoader();
