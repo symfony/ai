@@ -1,0 +1,13 @@
+---------------------------------------------------------------------------
+
+by tacman at 2026-12-13T00:30:29Z
+
+This looks like it overlaps with #2577 (Mistral batch requests on top of asynchronous jobs, by @chr-hertel), which is still open and has had merge conflicts since November. Linking the two so maintainers can pick one. I don't mind which one lands; it'd just be great to have Mistral batch support.
+
+---------------------------------------------------------------------------
+
+by anthonyhacart at 2026-12-13T12:15:37Z
+
+> This looks like it overlaps with [#2577](https://github.com/symfony/ai/pull/2577) (Mistral batch requests on top of asynchronous jobs, by [@chr-hertel](https://github.com/chr-hertel)), which is still open and has had merge conflicts since November. Linking the two so maintainers can pick one. I don't mind which one lands; it'd just be great to have Mistral batch support.
+
+Thanks, I hadn't seen #2577, my bad. This one is up to date with main, happy to go with whichever @chr-hertel prefers.
