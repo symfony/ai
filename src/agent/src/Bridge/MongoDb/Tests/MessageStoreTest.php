@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Bridge\MongoDb\Tests;
 use MongoDB\Client;
 use MongoDB\Collection;
 use MongoDB\Database;
+use MongoDB\DeleteResult;
 use MongoDB\InsertOneResult;
 use MongoDB\UpdateResult;
 use PHPUnit\Framework\TestCase;
@@ -133,13 +134,26 @@ final class MessageStoreTest extends TestCase
         (new MessageStore($this->client($collection), 'foo', 'bar'))->save($messages->with(Message::ofAssistant('Hey')));
     }
 
-    public function testDeleteRemovesTheConversationDocument()
+    public function testDeleteRemovesTheDocumentsOfTheConversationAndItsBranch()
     {
-        $id = Uuid::v7();
+        $messages = new MessageBag(Message::ofUser('Hello'));
+        $branch = $messages->branch($messages->getMessages()[0]->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
+        $deleted = [];
         $collection = $this->createMock(Collection::class);
-        $collection->expects($this->once())->method('deleteOne')->with(['_id' => $id->toRfc4122()]);
+        $collection->method('findOne')->willReturnOnConsecutiveCalls(
+            ['version' => '', 'messages' => $this->serializer()->serialize($messages, 'json')],
+            ['version' => '', 'messages' => $this->serializer()->serialize($branch, 'json')],
+        );
+        $collection->expects($this->exactly(2))->method('deleteOne')->willReturnCallback(function (array $filter) use (&$deleted): DeleteResult {
+            $deleted[] = $filter;
 
-        (new MessageStore($this->client($collection), 'foo', 'bar'))->delete($id);
+            return $this->createStub(DeleteResult::class);
+        });
+
+        (new MessageStore($this->client($collection), 'foo', 'bar'))->delete($messages->getId());
+
+        $this->assertSame([['_id' => $branch->getId()->toRfc4122()], ['_id' => $messages->getId()->toRfc4122()]], $deleted);
     }
 
     public function testLoadKeepsTheStateOfTheToolCalls()

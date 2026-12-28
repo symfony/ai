@@ -23,7 +23,8 @@ use Symfony\AI\Platform\Result\ToolCallState;
  * Detects messages that were saved in the meantime, using the id of the last stored message as version.
  *
  * Approving or rejecting a suspended tool call changes a stored message in place, so the version also covers the
- * state and the decision of the tool calls, and a tool call decided in the meantime conflicts.
+ * state and the decision of the tool calls, and a tool call decided in the meantime conflicts. The same goes for the
+ * branch that continues the conversation, after which it takes no other messages.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
@@ -41,6 +42,11 @@ final class ConflictDetector
         $ids = array_map(self::id(...), \array_slice($messages->getMessages(), 0, \count($storedIds)));
 
         if ($storedIds !== $ids) {
+            throw ConflictException::forMessages($messages);
+        }
+
+        $continuation = $stored->getContinuation();
+        if (null !== $continuation && (!$continuation->equals($messages->getContinuation()) || \count($stored) !== \count($messages))) {
             throw ConflictException::forMessages($messages);
         }
 
@@ -68,7 +74,7 @@ final class ConflictDetector
 
     /**
      * @return string the id of the last message, or an empty string without messages; a hash of 36 characters once
-     *                tool calls of the messages carry a state
+     *                tool calls of the messages carry a state or a branch continues them
      */
     public static function version(MessageBag $messages): string
     {
@@ -80,11 +86,12 @@ final class ConflictDetector
         $version = self::id($all[array_key_last($all)]);
 
         $toolCalls = self::toolCalls($messages);
-        if ([] === $toolCalls) {
+        $continuation = $messages->getContinuation();
+        if ([] === $toolCalls && null === $continuation) {
             return $version;
         }
 
-        $fingerprint = $version;
+        $fingerprint = $version.(null === $continuation ? '' : '>'.$continuation->toRfc4122());
         foreach ($toolCalls as $key => $toolCall) {
             $fingerprint .= '|'.$key.'='.self::decision($toolCall);
         }

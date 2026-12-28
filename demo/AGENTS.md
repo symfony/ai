@@ -4,7 +4,7 @@ AI agent guidance for the Symfony AI demo application.
 
 ## Project Overview
 
-Symfony 8.2 demo application showcasing the Symfony AI components: RAG over the Symfony blog, multi-agent orchestration, voice/speech with subagents, image cropping, image editing, webcam video captioning, a knowledge agent answering from the Symfony blog, Wikipedia, YouTube and documents with the tools of the sources switched on, a party game judged by a classification model, a chat drawing its tools from remote MCP servers, a demo MCP server, and the AI Mate development CLI.
+Symfony 8.2 demo application showcasing the Symfony AI components: RAG over the Symfony blog, multi-agent orchestration, voice/speech with subagents, image cropping, image editing, webcam video captioning, a knowledge agent answering from the Symfony blog, Wikipedia, YouTube and documents with the tools of the sources switched on, a party game judged by a classification model, a chat drawing its tools from remote MCP servers, a demo MCP server, a coding agent in the terminal, and the AI Mate development CLI.
 
 ## Development Commands
 
@@ -84,6 +84,9 @@ The `knowledge` and `blog` agents also attach `App\Knowledge\Blog\SymfonyVersion
 The `speech` agent demonstrates two composition features:
 - **Speech I/O block** on the agent config (`speech.speech_to_text_platform`, `stt_model`, `text_to_speech_platform`, `tts_model`, `tts_options`) turns an agent into a voice assistant.
 - **Subagents as tools**: the `blog`, `wikipedia`, `youtube_research`, `movies` and `recipe` agents are registered on `speech` as tools via `agent: '<name>'`. Delegate by declaring the subagent in YAML, not by calling another `Chat` class. `blog`, `wikipedia` and `youtube_research` serve as subagents of `speech`; the knowledge demo uses the combined `knowledge` agent instead. `Document\\DocumentReader` is the `document_read` tool, reading a linked PDF or image with Mistral OCR.
+
+### Coding Agent (terminal)
+`src/CodingAgent/` has no web UI: `symfony console app:coding-agent` runs the `coding` agent in a `symfony/tui` interface, on the files of the current directory. Everything shares the Revolt event loop, so the demo overrides `http_client.transport` with an `AmpHttpClient` and the agent uses the `amp` execution strategy - a blocking call freezes the terminal. It has the tools of the other agents as well, except the subagents and the watchlist, which belongs to the movie chat. Tools that only read declare `Effect::ReadOnly`, every other tool asks for approval. `CodingAgentCommand` follows the execution, injects messages and asks for approvals, `Screen` wraps the full-screen widgets with a `ScrollableWidget` for the conversation, and `Compaction` listens to `PreModelRequest` and continues a conversation above 30,000 tokens in a summarized branch.
 
 ### Tools vs. Memory vs. Subagents (all three appear in `ai.yaml`)
 - **Tool**: FQCN (e.g. `Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia`), or a `service:` + `method:` entry with `name`/`description`, or an `agent:` entry for a subagent, or an `mcp_server:` entry naming a `<client>.<server>` connection of `mcp.yaml`.

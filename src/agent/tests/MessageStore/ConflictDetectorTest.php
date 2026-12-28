@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
+use Symfony\Component\Uid\Uuid;
 
 final class ConflictDetectorTest extends TestCase
 {
@@ -197,5 +198,15 @@ final class ConflictDetectorTest extends TestCase
         foreach ($versions as $version) {
             $this->assertSame(36, \strlen($version));
         }
+    }
+
+    public function testVersionChangesWithTheContinuation()
+    {
+        $messages = new MessageBag(Message::ofUser('First'));
+
+        $version = ConflictDetector::version($messages->withContinuation(Uuid::v7()));
+
+        $this->assertNotSame(ConflictDetector::version($messages), $version);
+        $this->assertSame(36, \strlen($version));
     }
 }

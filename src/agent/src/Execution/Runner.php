@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Execution;
 
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
+use Symfony\AI\Agent\Execution\Event\PreModelRequest;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted;
@@ -72,15 +73,16 @@ final class Runner
     }
 
     /**
-     * @param non-empty-string|Model                $model
-     * @param array<string, mixed>                  $options
-     * @param (\Closure(MessageBag): void)|null     $onToolRound receives the messages after each completed round
-     * @param (\Closure(list<ToolCall>): void)|null $onStart     receives the approved tool calls once started, before they get executed
-     * @param PendingInjections|null                $injections  messages injected while running, handed to the model with its next request
+     * @param non-empty-string|Model                        $model
+     * @param array<string, mixed>                          $options
+     * @param (\Closure(MessageBag): void)|null             $onToolRound receives the messages after each completed round
+     * @param (\Closure(list<ToolCall>): void)|null         $onStart     receives the approved tool calls once started, before they get executed
+     * @param PendingInjections|null                        $injections  messages injected while running, handed to the model with its next request
+     * @param (\Closure(MessageBag, MessageBag): void)|null $onBranch    receives the messages and the branch continuing them
      *
      * @return \Generator<int, UpdateInterface, mixed, void>
      */
-    public function run(string|Model $model, MessageBag $messages, array $options, ?Cancellation $cancellation = null, ?\Closure $onToolRound = null, ?\Closure $onStart = null, ?PendingInjections $injections = null): \Generator
+    public function run(string|Model $model, MessageBag $messages, array $options, ?Cancellation $cancellation = null, ?\Closure $onToolRound = null, ?\Closure $onStart = null, ?PendingInjections $injections = null, ?\Closure $onBranch = null): \Generator
     {
         [$options, $allowedTools] = $this->exposeTools($options);
 
@@ -106,6 +108,13 @@ final class Runner
                 $messages = yield from $this->inject($messages, $injected, $onToolRound);
             }
 
+            // a branch can cover injected messages without having them itself
+            $conversation = $messages;
+            $messages = $this->continueInBranch($messages, $cancellation, $onBranch);
+            if ($cancellation?->isRequested()) {
+                return;
+            }
+
             $deferredResult = $this->platform->invoke($model, $messages, $options);
             $cancellation?->activate($deferredResult->getRawResult());
 
@@ -120,7 +129,7 @@ final class Runner
 
                 $assistantMessage = null;
                 if ($result instanceof StreamResult) {
-                    $streamedResult = yield from $this->consumeStream($result, $messages, $cancellation, $injections);
+                    $streamedResult = yield from $this->consumeStream($result, $conversation, $cancellation, $injections);
                     if (null === $streamedResult) {
                         return;
                     }
@@ -128,7 +137,7 @@ final class Runner
                     [$result, $assistantMessage] = $streamedResult;
                 }
 
-                $injections?->confirm($messages);
+                $injections?->confirm($conversation);
             } finally {
                 $cancellation?->deactivate();
             }
@@ -296,6 +305,25 @@ final class Runner
     }
 
     /**
+     * @param (\Closure(MessageBag, MessageBag): void)|null $onBranch
+     */
+    private function continueInBranch(MessageBag $messages, ?Cancellation $cancellation, ?\Closure $onBranch): MessageBag
+    {
+        $event = new PreModelRequest($messages, $this->agentName);
+        $this->eventDispatcher?->dispatch($event);
+
+        if (null === ($branch = $event->getBranch()) || $cancellation?->isRequested()) {
+            return $messages;
+        }
+
+        if (null !== $onBranch) {
+            $onBranch($messages, $branch);
+        }
+
+        return $branch;
+    }
+
+    /**
      * The suspended tool calls are the result, the assistant message asking for them is already part of the messages.
      *
      * @param non-empty-list<ToolCall> $toolCalls
@@ -370,14 +398,14 @@ final class Runner
      *
      * @return \Generator<int, UpdateInterface, mixed, array{ResultInterface, AssistantMessage}|null>
      */
-    private function consumeStream(StreamResult $stream, MessageBag $messages, ?Cancellation $cancellation, ?PendingInjections $injections): \Generator
+    private function consumeStream(StreamResult $stream, MessageBag $conversation, ?Cancellation $cancellation, ?PendingInjections $injections): \Generator
     {
         $text = '';
         $toolCalls = [];
 
         foreach ($stream->getContent() as $delta) {
             // a refused request can surface as late as with the first delta
-            $injections?->confirm($messages);
+            $injections?->confirm($conversation);
 
             if ($delta instanceof ToolCallComplete) {
                 $toolCalls = [...$toolCalls, ...$delta->getToolCalls()];

@@ -24,7 +24,9 @@ use Symfony\Component\Uid\TimeBasedUidInterface;
 interface MessageStoreInterface
 {
     /**
-     * @return MessageBag the stored messages, or an empty bag with the given id
+     * Loads exactly the given conversation, see {@see ConversationChain::latest()} for the one that takes new messages.
+     *
+     * @return MessageBag the stored messages with their parent and continuation, or an empty bag with the given id
      */
     public function load(AbstractUid&TimeBasedUidInterface $id): MessageBag;
 
@@ -33,5 +35,8 @@ interface MessageStoreInterface
      */
     public function save(MessageBag $messages): void;
 
+    /**
+     * Deletes the conversation with the ones it continues and the ones that continue it, see {@see ConversationChain}.
+     */
     public function delete(AbstractUid&TimeBasedUidInterface $id): void;
 }

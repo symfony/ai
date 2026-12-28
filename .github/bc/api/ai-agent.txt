@@ -38,6 +38,12 @@ Symfony\AI\Agent\Exception\MaxIterationsExceededException: final class extends S
 Symfony\AI\Agent\Exception\MaxIterationsExceededException::__construct(): public function __construct(int $maxToolCalls, Throwable|null $previous = null)
 Symfony\AI\Agent\Exception\OutOfBoundsException: class extends OutOfBoundsException implements Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\Agent\Exception\ExceptionInterface
+Symfony\AI\Agent\Execution\Event\PreModelRequest: final class
+Symfony\AI\Agent\Execution\Event\PreModelRequest::__construct(): public function __construct(Symfony\AI\Platform\Message\MessageBag $messages, null|string $agentName = null)
+Symfony\AI\Agent\Execution\Event\PreModelRequest::continueIn(): public function continueIn(Symfony\AI\Platform\Message\MessageBag $branch): void
+Symfony\AI\Agent\Execution\Event\PreModelRequest::getAgentName(): public function getAgentName(): null|string
+Symfony\AI\Agent\Execution\Event\PreModelRequest::getBranch(): public function getBranch(): Symfony\AI\Platform\Message\MessageBag|null
+Symfony\AI\Agent\Execution\Event\PreModelRequest::getMessages(): public function getMessages(): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\Execution\Execution: final class implements Symfony\AI\Agent\Execution\ExecutionInterface uses Symfony\AI\Platform\Result\TypedResultTrait
 Symfony\AI\Agent\Execution\Execution::__construct(): public function __construct(Closure $factory, bool $streamed = false, Symfony\AI\Agent\Execution\Cancellation|null $cancellation = null, Symfony\AI\Agent\Execution\PendingInjections|null $injections = null)
 Symfony\AI\Agent\Execution\Execution::asStream(): public function asStream(): Generator
@@ -150,6 +156,9 @@ Symfony\AI\Agent\Memory\StaticMemoryProvider::load(): public function load(Symfo
 Symfony\AI\Agent\MessageStore\ConflictDetector: final class
 Symfony\AI\Agent\MessageStore\ConflictDetector::assertContinues(): public static function assertContinues(Symfony\AI\Platform\Message\MessageBag $stored, Symfony\AI\Platform\Message\MessageBag $messages): void
 Symfony\AI\Agent\MessageStore\ConflictDetector::version(): public static function version(Symfony\AI\Platform\Message\MessageBag $messages): string
+Symfony\AI\Agent\MessageStore\ConversationChain: final class
+Symfony\AI\Agent\MessageStore\ConversationChain::ids(): public static function ids(Symfony\AI\Agent\MessageStore\MessageStoreInterface $store, Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): array
+Symfony\AI\Agent\MessageStore\ConversationChain::latest(): public static function latest(Symfony\AI\Agent\MessageStore\MessageStoreInterface $store, Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\MessageStore\InMemoryMessageStore: final class implements Symfony\AI\Agent\MessageStore\MessageStoreInterface, Symfony\Contracts\Service\ResetInterface
 Symfony\AI\Agent\MessageStore\InMemoryMessageStore::delete(): public function delete(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): void
 Symfony\AI\Agent\MessageStore\InMemoryMessageStore::load(): public function load(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): Symfony\AI\Platform\Message\MessageBag

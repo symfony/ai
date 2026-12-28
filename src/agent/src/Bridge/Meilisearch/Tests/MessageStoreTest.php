@@ -151,22 +151,29 @@ final class MessageStoreTest extends TestCase
         $this->assertSame(2, $httpClient->getRequestsCount());
     }
 
-    public function testDeleteRemovesTheConversationDocument()
+    public function testDeleteRemovesTheDocumentsOfTheConversationAndItsBranch()
     {
-        $id = Uuid::v7();
-        $httpClient = new MockHttpClient([
-            static function (string $method, string $url) use ($id): JsonMockResponse {
-                self::assertSame('DELETE', $method);
-                self::assertSame('http://127.0.0.1:7700/indexes/chat/documents/'.$id->toRfc4122(), $url);
+        $messages = new MessageBag(Message::ofUser('Hello'));
+        $branch = $messages->branch($messages->getMessages()[0]->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
+        $deletes = static fn (MessageBag $deleted, int $task): \Closure => static function (string $method, string $url) use ($deleted, $task): JsonMockResponse {
+            self::assertSame('DELETE', $method);
+            self::assertSame('http://127.0.0.1:7700/indexes/chat/documents/'.$deleted->getId()->toRfc4122(), $url);
 
-                return new JsonMockResponse(['taskUid' => 4, 'status' => 'enqueued'], ['http_code' => 202]);
-            },
+            return new JsonMockResponse(['taskUid' => $task, 'status' => 'enqueued'], ['http_code' => 202]);
+        };
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse(['messages' => $this->serializer()->serialize($messages, 'json')]),
+            new JsonMockResponse(['messages' => $this->serializer()->serialize($branch, 'json')]),
+            $deletes($branch, 4),
             new JsonMockResponse(['uid' => 4, 'status' => 'succeeded']),
+            $deletes($messages, 5),
+            new JsonMockResponse(['uid' => 5, 'status' => 'succeeded']),
         ]);
 
-        $this->store($httpClient)->delete($id);
+        $this->store($httpClient)->delete($messages->getId());
 
-        $this->assertSame(2, $httpClient->getRequestsCount());
+        $this->assertSame(6, $httpClient->getRequestsCount());
     }
 
     public function testLoadKeepsTheStateOfTheToolCalls()

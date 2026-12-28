@@ -35,6 +35,10 @@ class MessageBag implements \Countable, \IteratorAggregate
      */
     private array $messages;
 
+    private ?BranchPoint $parent = null;
+
+    private (AbstractUid&TimeBasedUidInterface)|null $continuation = null;
+
     public function __construct(MessageInterface ...$messages)
     {
         $this->messages = array_values($messages);
@@ -71,6 +75,57 @@ class MessageBag implements \Countable, \IteratorAggregate
     {
         $messages = clone $this;
         $messages->id = $id;
+
+        return $messages;
+    }
+
+    /**
+     * A new conversation with its own id and the given messages, continuing this one after the message with the given id,
+     * or starting before its first message with null.
+     *
+     * @throws InvalidArgumentException if no message has the given id
+     */
+    public function branch((AbstractUid&TimeBasedUidInterface)|null $after, MessageInterface ...$messages): self
+    {
+        $ids = array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $this->messages);
+        if (null !== $after && !\in_array($after->toRfc4122(), $ids, true)) {
+            throw new InvalidArgumentException(\sprintf('No message found for Uuid: "%s".', $after->toRfc4122()));
+        }
+
+        $branch = (new self(...$messages))->withParent(new BranchPoint($this->id, $after));
+        $branch->getMetadata()->set($this->getMetadata()->all());
+
+        return $branch;
+    }
+
+    /**
+     * Where this conversation branched from another one, null if it didn't.
+     */
+    public function getParent(): ?BranchPoint
+    {
+        return $this->parent;
+    }
+
+    public function withParent(BranchPoint $parent): self
+    {
+        $messages = clone $this;
+        $messages->parent = $parent;
+
+        return $messages;
+    }
+
+    /**
+     * The id of the branch that took over this conversation, null if none did.
+     */
+    public function getContinuation(): (AbstractUid&TimeBasedUidInterface)|null
+    {
+        return $this->continuation;
+    }
+
+    public function withContinuation(AbstractUid&TimeBasedUidInterface $id): self
+    {
+        $messages = clone $this;
+        $messages->continuation = $id;
 
         return $messages;
     }

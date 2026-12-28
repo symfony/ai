@@ -274,6 +274,22 @@ final class DoctrineDbalMessageStoreTest extends TestCase
         $this->assertCount(1, $messageStore->load($second->getId()));
     }
 
+    public function testDeleteRemovesTheBranchOfTheConversationToo()
+    {
+        $store = new DoctrineDbalMessageStore('foo', DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]));
+        $store->setup();
+        $messages = new MessageBag(Message::ofUser('Hello'));
+        $branch = $messages->branch($messages->getMessages()[0]->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
+        $store->save($branch);
+        $store->save($messages);
+
+        $store->delete($messages->getId());
+
+        $this->assertCount(0, $store->load($messages->getId()));
+        $this->assertCount(0, $store->load($branch->getId()));
+    }
+
     public function testDecidedToolCallIsSavedOverItsSuspendedCopy()
     {
         $store = new DoctrineDbalMessageStore('foo', DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]));

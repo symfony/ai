@@ -164,17 +164,22 @@ final class MessageStoreTest extends TestCase
         $this->store($httpClient)->load(Uuid::v7());
     }
 
-    public function testDeleteRemovesTheConversationRecord()
+    public function testDeleteRemovesTheRecordsOfTheConversationAndItsBranch()
     {
-        $id = Uuid::v7();
+        $messages = new MessageBag(Message::ofUser('Hello'));
+        $branch = $messages->branch($messages->getMessages()[0]->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
         $httpClient = new MockHttpClient([
             $this->signin(),
-            $this->expectQuery(\sprintf('DELETE type::thing("chat", "%s");', $id->toRfc4122()), 'OK', []),
+            new JsonMockResponse([['status' => 'OK', 'result' => ['version' => '', 'messages' => $this->serializer()->serialize($messages, 'json')]]]),
+            new JsonMockResponse([['status' => 'OK', 'result' => ['version' => '', 'messages' => $this->serializer()->serialize($branch, 'json')]]]),
+            $this->expectQuery(\sprintf('DELETE type::thing("chat", "%s");', $branch->getId()->toRfc4122()), 'OK', []),
+            $this->expectQuery(\sprintf('DELETE type::thing("chat", "%s");', $messages->getId()->toRfc4122()), 'OK', []),
         ]);
 
-        $this->store($httpClient)->delete($id);
+        $this->store($httpClient)->delete($messages->getId());
 
-        $this->assertSame(2, $httpClient->getRequestsCount());
+        $this->assertSame(5, $httpClient->getRequestsCount());
     }
 
     public function testLoadKeepsTheStateOfTheToolCalls()

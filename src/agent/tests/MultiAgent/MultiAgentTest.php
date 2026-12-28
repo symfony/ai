@@ -19,6 +19,7 @@ use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Exception\RuntimeException;
+use Symfony\AI\Agent\Execution\Event\PreModelRequest;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
@@ -31,6 +32,7 @@ use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\SystemMessage;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\PlatformInterface;
@@ -44,6 +46,8 @@ use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\Test\MockPlatformFactory;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
@@ -267,6 +271,28 @@ class MultiAgentTest extends TestCase
         $answer = $messages->getMessages()[2];
         $this->assertInstanceOf(AssistantMessage::class, $answer);
         $this->assertSame('Technical response', $answer->asText());
+    }
+
+    public function testGetMessagesReturnsTheBranchTheFallbackAgentContinuedIn()
+    {
+        $input = new MessageBag(Message::ofUser('First'), Message::ofAssistant('Answer'), Message::ofUser('Second'));
+        $multiAgent = new MultiAgent($this->decidingAgent(''), [new Handoff(new MockAgent([], 'technical'), ['technical'])], $this->compactingAgent('fallback'));
+
+        $messages = $multiAgent->call($input)->getMessages();
+
+        $this->assertTrue($input->getId()->equals($messages->getParent()?->getConversationId()));
+        $this->assertSame(['Summary', 'Compacted answer'], $this->texts($messages));
+    }
+
+    public function testGetMessagesKeepsTheInputWhenTheSelectedAgentContinuedInABranchOfItsPart()
+    {
+        $input = new MessageBag(Message::ofUser('First'), Message::ofAssistant('Answer'), Message::ofUser('Second'));
+        $multiAgent = new MultiAgent($this->decidingAgent('technical'), [new Handoff($this->compactingAgent('technical'), ['technical'])], new MockAgent([], 'fallback'));
+
+        $messages = $multiAgent->call($input)->getMessages();
+
+        $this->assertTrue($input->getId()->equals($messages->getId()));
+        $this->assertSame(['First', 'Answer', 'Second', 'Summary', 'Compacted answer'], $this->texts($messages));
     }
 
     public function testCallUsesOrchestratorWhenDecisionIsNotReturned()
@@ -696,6 +722,30 @@ class MultiAgentTest extends TestCase
     {
         yield 'no agent selected' => [new Decision('', 'No specific agent matches')];
         yield 'agent not found' => [new Decision('nonexistent', 'Selected non-existent agent')];
+    }
+
+    private function decidingAgent(string $agentName): Agent
+    {
+        return new Agent(MockPlatformFactory::createPlatform(static fn (): ObjectResult => new ObjectResult(new Decision($agentName, 'Because.'))), 'gpt-4', [], [], 'orchestrator');
+    }
+
+    private function compactingAgent(string $name): Agent
+    {
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener(PreModelRequest::class, static function (PreModelRequest $event): void {
+            $all = $event->getMessages()->getMessages();
+            $event->continueIn($event->getMessages()->branch($all[array_key_last($all)]->getId(), Message::ofUser('Summary')));
+        });
+
+        return new Agent(MockPlatformFactory::createPlatform(static fn (): TextResult => new TextResult('Compacted answer')), 'gpt-4', [], [], $name, null, null, 50, false, $eventDispatcher);
+    }
+
+    /**
+     * @return list<string|null>
+     */
+    private function texts(MessageBag $messages): array
+    {
+        return array_map(static fn (MessageInterface $message): ?string => $message instanceof UserMessage || $message instanceof AssistantMessage ? $message->asText() : null, $messages->getMessages());
     }
 
     private function execution(ResultInterface $result): Execution

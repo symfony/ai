@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Cache;
 
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\AI\Agent\MessageStore\ConflictDetector;
+use Symfony\AI\Agent\MessageStore\ConversationChain;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\Component\Uid\AbstractUid;
@@ -44,11 +45,24 @@ final class MessageStore implements MessageStoreInterface
         ConflictDetector::assertContinues($this->load($messages->getId()), $messages);
 
         $this->cache->save($this->cache->getItem($this->key($messages->getId()))->set($messages)->expiresAfter($this->ttl));
+
+        // the conversations it continues lead to it, so they must not expire earlier
+        while (null !== $parentId = $messages->getParent()?->getConversationId()) {
+            $item = $this->cache->getItem($this->key($parentId));
+            if (!$item->isHit() || !$messages->getId()->equals($item->get()->getContinuation())) {
+                break;
+            }
+
+            $messages = $item->get();
+            $this->cache->save($item->expiresAfter($this->ttl));
+        }
     }
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
-        $this->cache->deleteItem($this->key($id));
+        foreach (ConversationChain::ids($this, $id) as $conversationId) {
+            $this->cache->deleteItem($this->key($conversationId));
+        }
     }
 
     private function key(AbstractUid $id): string

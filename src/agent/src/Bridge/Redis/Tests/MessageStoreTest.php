@@ -184,13 +184,21 @@ final class MessageStoreTest extends TestCase
         (new MessageStore($redis, 'chat', $serializer))->save(new MessageBag(Message::ofUser('Hello')));
     }
 
-    public function testDeleteRemovesTheConversationKey()
+    public function testDeleteRemovesTheKeysOfTheConversationAndItsBranch()
     {
-        $id = Uuid::v7();
+        $messages = new MessageBag(Message::ofUser('Hello'));
+        $branch = $messages->branch($messages->getMessages()[0]->getId(), Message::ofUser('Summary'));
+        $messages = $messages->withContinuation($branch->getId());
+        $key = 'chat:'.$messages->getId()->toRfc4122();
+        $branchKey = 'chat:'.$branch->getId()->toRfc4122();
         $redis = $this->createMock(\Redis::class);
-        $redis->expects($this->once())->method('del')->with('chat:'.$id->toRfc4122());
+        $redis->method('get')->willReturnMap([
+            [$key, $this->serializer()->serialize($messages, 'json')],
+            [$branchKey, $this->serializer()->serialize($branch, 'json')],
+        ]);
+        $redis->expects($this->once())->method('del')->with([$branchKey, $key]);
 
-        (new MessageStore($redis, 'chat'))->delete($id);
+        (new MessageStore($redis, 'chat'))->delete($messages->getId());
     }
 
     public function testLoadKeepsTheStateOfTheToolCalls()

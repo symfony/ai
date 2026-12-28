@@ -12,6 +12,7 @@
 namespace Symfony\AI\Agent\Bridge\Cloudflare;
 
 use Symfony\AI\Agent\MessageStore\ConflictDetector;
+use Symfony\AI\Agent\MessageStore\ConversationChain;
 use Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
@@ -80,9 +81,10 @@ final class MessageStore implements ManagedMessageStoreInterface, MessageStoreIn
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
+        $keys = array_map(static fn (AbstractUid $id): string => $id->toRfc4122(), ConversationChain::ids($this, $id));
         $currentNamespace = $this->retrieveCurrentNamespace();
 
-        $this->request('POST', \sprintf('storage/kv/namespaces/%s/bulk/delete', $currentNamespace['id']), [$id->toRfc4122()]);
+        $this->request('POST', \sprintf('storage/kv/namespaces/%s/bulk/delete', $currentNamespace['id']), $keys);
     }
 
     public function load(AbstractUid&TimeBasedUidInterface $id): MessageBag

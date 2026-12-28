@@ -767,6 +767,41 @@ final class MessageBagTest extends TestCase
         $this->assertSame('Not allowed.', $messages->getMessages()[3]->asText());
     }
 
+    public function testBranchReferencesItsParentAndLeavesItUntouched()
+    {
+        $messages = new MessageBag($first = Message::ofUser('First'), $second = Message::ofUser('Second'));
+        $messages->getMetadata()->add('user', 'alice');
+
+        $branch = $messages->branch($first->getId(), Message::ofUser('Summary'), $second);
+
+        $this->assertFalse($messages->getId()->equals($branch->getId()));
+        $this->assertTrue($messages->getId()->equals($branch->getParent()?->getConversationId()));
+        $this->assertTrue($first->getId()->equals($branch->getParent()->getMessageId()));
+        $this->assertSame('alice', $branch->getMetadata()->get('user'));
+        $this->assertCount(2, $branch);
+        $this->assertCount(2, $messages);
+        $this->assertNull($messages->getParent());
+        $this->assertNull($messages->getContinuation());
+    }
+
+    public function testBranchBeforeTheFirstMessage()
+    {
+        $messages = new MessageBag(Message::ofUser('First'));
+
+        $branch = $messages->branch(null, Message::ofUser('First, but edited'));
+
+        $this->assertTrue($messages->getId()->equals($branch->getParent()?->getConversationId()));
+        $this->assertNull($branch->getParent()->getMessageId());
+        $this->assertCount(1, $branch);
+    }
+
+    public function testBranchAfterAnUnknownMessageThrows()
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new MessageBag())->branch(Message::ofUser('First')->getId());
+    }
+
     private function createCustomUserMessage(): MessageInterface
     {
         return new class implements MessageInterface {
