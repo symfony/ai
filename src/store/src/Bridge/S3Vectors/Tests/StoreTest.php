@@ -16,17 +16,22 @@ use AsyncAws\S3Vectors\Enum\DataType;
 use AsyncAws\S3Vectors\Enum\DistanceMetric;
 use AsyncAws\S3Vectors\Input\ListVectorsInput;
 use AsyncAws\S3Vectors\Result\DeleteVectorsOutput;
+use AsyncAws\S3Vectors\Result\GetVectorsOutput;
 use AsyncAws\S3Vectors\Result\ListVectorsOutput;
 use AsyncAws\S3Vectors\Result\QueryVectorsOutput;
 use AsyncAws\S3Vectors\S3VectorsClient;
+use AsyncAws\S3Vectors\ValueObject\GetOutputVector;
 use AsyncAws\S3Vectors\ValueObject\ListOutputVector;
 use AsyncAws\S3Vectors\ValueObject\QueryOutputVector;
+use AsyncAws\S3Vectors\ValueObject\VectorDataMemberFloat32;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\S3Vectors\Store;
 use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
+use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\Component\Uid\Uuid;
 
@@ -301,6 +306,88 @@ final class StoreTest extends TestCase
         self::createStore($client)->clear();
     }
 
+    public function testFindGetsTheVectorWithItsDataAndMetadata()
+    {
+        $client = $this->createMock(S3VectorsClient::class);
+
+        $client->expects($this->once())
+            ->method('getVectors')
+            ->with([
+                'vectorBucketName' => 'test-bucket',
+                'indexName' => 'test-index',
+                'keys' => ['vector-id'],
+                'returnData' => true,
+                'returnMetadata' => true,
+            ])
+            ->willReturn(ResultMockFactory::create(GetVectorsOutput::class, [
+                'vectors' => [
+                    new GetOutputVector([
+                        'key' => 'vector-id',
+                        'data' => new VectorDataMemberFloat32(['float32' => [0.1, 0.2, 0.3]]),
+                        'metadata' => ['title' => 'Test Document'],
+                    ]),
+                ],
+            ]));
+
+        $document = self::createStore($client)->find('vector-id');
+
+        $this->assertNotNull($document);
+        $this->assertSame('vector-id', $document->getId());
+        $this->assertSame([0.1, 0.2, 0.3], $document->getVector()->getData());
+        $this->assertSame(['title' => 'Test Document'], $document->getMetadata()->getArrayCopy());
+        $this->assertNull($document->getScore());
+    }
+
+    public function testFindReturnsNullForAnUnknownId()
+    {
+        $client = $this->createMock(S3VectorsClient::class);
+
+        $client->expects($this->once())
+            ->method('getVectors')
+            ->willReturn(ResultMockFactory::create(GetVectorsOutput::class, ['vectors' => []]));
+
+        $this->assertNull(self::createStore($client)->find('unknown-id'));
+    }
+
+    public function testSimilarQueryLeavesTheDocumentOut()
+    {
+        $client = $this->createMock(S3VectorsClient::class);
+
+        $client->expects($this->once())
+            ->method('getVectors')
+            ->willReturn(ResultMockFactory::create(GetVectorsOutput::class, [
+                'vectors' => [
+                    new GetOutputVector([
+                        'key' => 'vector-id',
+                        'data' => new VectorDataMemberFloat32(['float32' => [0.1, 0.2, 0.3]]),
+                    ]),
+                ],
+            ]));
+
+        $client->expects($this->once())
+            ->method('queryVectors')
+            ->with($this->callback(static function ($input) {
+                return [0.1, 0.2, 0.3] === $input['queryVector']->requestBody()['float32']
+                    && 2 === $input['topK'];
+            }))
+            ->willReturn(ResultMockFactory::create(QueryVectorsOutput::class, [
+                'vectors' => [
+                    new QueryOutputVector(['key' => 'vector-id', 'distance' => 0.0]),
+                    new QueryOutputVector(['key' => 'other-id', 'distance' => 0.1]),
+                ],
+                'distanceMetric' => DistanceMetric::COSINE,
+            ]));
+
+        $store = self::createStore($client);
+
+        $this->assertTrue($store->supports(SimilarQuery::class));
+
+        $results = iterator_to_array($store->query(new SimilarQuery('vector-id'), ['limit' => 1]), false);
+
+        $this->assertCount(1, $results);
+        $this->assertSame('other-id', $results[0]->getId());
+    }
+
     public function testQueryReturnsDocuments()
     {
         $client = $this->createMock(S3VectorsClient::class);
@@ -392,6 +479,29 @@ final class StoreTest extends TestCase
         $results = iterator_to_array(self::createStore($client)->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
 
         $this->assertCount(0, $results);
+    }
+
+    public function testQueryReadsAllThePages()
+    {
+        $client = $this->createMock(S3VectorsClient::class);
+
+        $tokens = [];
+        $client->expects($this->exactly(2))
+            ->method('queryVectors')
+            ->willReturnCallback(static function (array $input) use (&$tokens): QueryVectorsOutput {
+                $tokens[] = $input['nextToken'] ?? null;
+
+                return ResultMockFactory::create(QueryVectorsOutput::class, [
+                    'vectors' => [new QueryOutputVector(['key' => 'vector-'.\count($tokens), 'distance' => 0.1])],
+                    'distanceMetric' => DistanceMetric::COSINE,
+                    'nextToken' => 1 === \count($tokens) ? 'second-page' : null,
+                ]);
+            });
+
+        $results = iterator_to_array(self::createStore($client)->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), ['limit' => 100]), false);
+
+        $this->assertSame([null, 'second-page'], $tokens);
+        $this->assertSame(['vector-1', 'vector-2'], array_map(static fn (VectorDocumentInterface $document) => $document->getId(), $results));
     }
 
     public function testSetup()

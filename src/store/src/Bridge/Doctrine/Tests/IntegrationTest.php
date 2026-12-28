@@ -20,6 +20,7 @@ use Doctrine\ORM\Events;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Store\Bridge\Doctrine\Dbal\Metric;
 use Symfony\AI\Store\Bridge\Doctrine\Dbal\Types\VectorType;
@@ -30,6 +31,7 @@ use Symfony\AI\Store\Bridge\Doctrine\EntityVectorDocument;
 use Symfony\AI\Store\Bridge\Doctrine\OrmStore;
 use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\Article;
 use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\KeywordVectorizer;
+use Symfony\AI\Store\Bridge\Doctrine\Tests\Fixtures\Leaflet;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\Retriever;
 
@@ -127,6 +129,36 @@ final class IntegrationTest extends TestCase
         ]);
 
         $this->assertSame(['Cats and dogs'], array_map($this->titleOf(...), $documents));
+    }
+
+    /**
+     * @param class-string $entityClass
+     */
+    #[TestWith([Article::class, 'not-an-integer'])]
+    #[TestWith([Article::class, '2147483648'])]
+    #[TestWith([Leaflet::class, 'not-a-uuid'])]
+    public function testFindingAnIdTheColumnCannotHoldKeepsTheTransactionUsable(string $entityClass, string $id)
+    {
+        $leafletMetadata = [$this->entityManager->getClassMetadata(Leaflet::class)];
+        $schemaTool = new SchemaTool($this->entityManager);
+        $schemaTool->dropSchema($leafletMetadata);
+        $schemaTool->createSchema($leafletMetadata);
+
+        [$article] = $this->persist(new Article('Cats'));
+        $this->entityManager->persist($leaflet = new Leaflet('Cats'));
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $this->entityManager->beginTransaction();
+
+        try {
+            $this->assertNull((new OrmStore($this->entityManager, $entityClass))->find($id));
+            $this->assertNotNull((new OrmStore($this->entityManager, Article::class))->find((string) $article->getId()));
+            $this->assertNotNull((new OrmStore($this->entityManager, Leaflet::class))->find($leaflet->getId()));
+        } finally {
+            $this->entityManager->rollback();
+            $schemaTool->dropSchema($leafletMetadata);
+        }
     }
 
     public function testIndexesWhatIsMissing()

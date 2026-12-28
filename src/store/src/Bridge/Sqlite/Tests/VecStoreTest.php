@@ -24,6 +24,7 @@ use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\Query\HybridQuery;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 
@@ -47,6 +48,7 @@ final class VecStoreTest extends TestCase
         $store = new VecStore(new \PDO('sqlite::memory:'), 'test_vectors');
 
         $this->assertTrue($store->supports(VectorQuery::class));
+        $this->assertTrue($store->supports(SimilarQuery::class));
         $this->assertTrue($store->supports(TextQuery::class));
         $this->assertTrue($store->supports(HybridQuery::class));
     }
@@ -352,6 +354,71 @@ final class VecStoreTest extends TestCase
         $this->expectExceptionMessage('The stored metadata of the document "doc-1" is not a JSON object.');
 
         iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
+    }
+
+    public function testFindReturnsTheDocumentWithItsVector()
+    {
+        $pdo = $this->createPdo();
+
+        if (!VecStore::isExtensionAvailable($pdo)) {
+            $this->markTestSkipped('sqlite-vec extension is not available.');
+        }
+
+        $store = new VecStore($pdo, 'test_vectors', Metric::Cosine, 3);
+        $store->setup();
+
+        $store->add([
+            new VectorDocument('doc-1', new Vector([0.1, 0.2, 0.3]), new Metadata(['name' => 'first'])),
+            new VectorDocument('doc-2', new Vector([0.4, 0.5, 0.6]), new Metadata(['name' => 'second'])),
+        ]);
+
+        $document = $store->find('doc-2');
+
+        $this->assertNotNull($document);
+        $this->assertSame('doc-2', $document->getId());
+        // the vector is stored as float32
+        $this->assertEqualsWithDelta([0.4, 0.5, 0.6], $document->getVector()->getData(), 0.000001);
+        $this->assertSame(['name' => 'second'], $document->getMetadata()->getArrayCopy());
+        $this->assertNull($document->getScore());
+    }
+
+    public function testFindReturnsNullForAnUnknownId()
+    {
+        $pdo = $this->createPdo();
+
+        if (!VecStore::isExtensionAvailable($pdo)) {
+            $this->markTestSkipped('sqlite-vec extension is not available.');
+        }
+
+        $store = new VecStore($pdo, 'test_vectors', Metric::Cosine, 3);
+        $store->setup();
+
+        $store->add(new VectorDocument('doc-1', new Vector([0.1, 0.2, 0.3]), new Metadata(['name' => 'first'])));
+
+        $this->assertNull($store->find('unknown'));
+    }
+
+    public function testSimilarQueryLeavesTheDocumentOut()
+    {
+        $pdo = $this->createPdo();
+
+        if (!VecStore::isExtensionAvailable($pdo)) {
+            $this->markTestSkipped('sqlite-vec extension is not available.');
+        }
+
+        $store = new VecStore($pdo, 'test_vectors', Metric::Cosine, 3);
+        $store->setup();
+
+        $store->add([
+            new VectorDocument('doc-1', new Vector([1.0, 0.0, 0.0]), new Metadata(['name' => 'first'])),
+            new VectorDocument('doc-2', new Vector([0.9, 0.1, 0.0]), new Metadata(['name' => 'second'])),
+            new VectorDocument('doc-3', new Vector([0.0, 0.0, 1.0]), new Metadata(['name' => 'third'])),
+        ]);
+
+        $results = iterator_to_array($store->query(new SimilarQuery('doc-1'), ['limit' => 1]), false);
+
+        $this->assertCount(1, $results);
+        $this->assertSame('doc-2', $results[0]->getId());
     }
 
     public function testQueryVector()

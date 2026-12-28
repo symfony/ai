@@ -25,6 +25,7 @@ use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\Query\HybridQuery;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 
@@ -322,6 +323,52 @@ final class StoreTest extends TestCase
 
         $result = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='test_vectors_fts'");
         $this->assertSame('test_vectors_fts', $result->fetchColumn());
+    }
+
+    public function testFindReturnsTheDocumentWithItsVector()
+    {
+        $store = $this->createStore();
+        $store->setup();
+
+        $store->add([
+            new VectorDocument('doc-1', new Vector([0.1, 0.2, 0.3]), new Metadata(['name' => 'first'])),
+            new VectorDocument('doc-2', new Vector([0.4, 0.5, 0.6]), new Metadata(['name' => 'second'])),
+        ]);
+
+        $document = $store->find('doc-2');
+
+        $this->assertNotNull($document);
+        $this->assertSame('doc-2', $document->getId());
+        $this->assertSame([0.4, 0.5, 0.6], $document->getVector()->getData());
+        $this->assertSame(['name' => 'second'], $document->getMetadata()->getArrayCopy());
+        $this->assertNull($document->getScore());
+    }
+
+    public function testFindReturnsNullForAnUnknownId()
+    {
+        $store = $this->createStore();
+        $store->setup();
+
+        $store->add(new VectorDocument('doc-1', new Vector([0.1, 0.2, 0.3]), new Metadata(['name' => 'first'])));
+
+        $this->assertNull($store->find('unknown'));
+    }
+
+    public function testSimilarQueryLeavesTheDocumentOut()
+    {
+        $store = $this->createStore();
+        $store->setup();
+
+        $store->add([
+            new VectorDocument('doc-1', new Vector([1.0, 0.0, 0.0]), new Metadata(['name' => 'first'])),
+            new VectorDocument('doc-2', new Vector([0.9, 0.1, 0.0]), new Metadata(['name' => 'second'])),
+            new VectorDocument('doc-3', new Vector([0.0, 0.0, 1.0]), new Metadata(['name' => 'third'])),
+        ]);
+
+        $results = iterator_to_array($store->query(new SimilarQuery('doc-1'), ['limit' => 1]), false);
+
+        $this->assertCount(1, $results);
+        $this->assertSame('doc-2', $results[0]->getId());
     }
 
     public function testQueryVector()
@@ -761,6 +808,7 @@ final class StoreTest extends TestCase
         $store = $this->createStore();
 
         $this->assertTrue($store->supports(VectorQuery::class));
+        $this->assertTrue($store->supports(SimilarQuery::class));
         $this->assertTrue($store->supports(TextQuery::class));
         $this->assertTrue($store->supports(HybridQuery::class));
     }

@@ -24,7 +24,7 @@
     ],
     "require": {
         "php": ">=8.2",
-        "async-aws/s3-vectors": "^2.0",
+        "async-aws/s3-vectors": "^2.1",
         "symfony/ai-platform": "^1.0",
         "symfony/ai-store": "^1.0",
         "symfony/uid": "^7.4|^8.0"

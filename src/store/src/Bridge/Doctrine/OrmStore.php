@@ -13,7 +13,15 @@ namespace Symfony\AI\Store\Bridge\Doctrine;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
+use Doctrine\DBAL\Types\BigIntType;
+use Doctrine\DBAL\Types\ConversionException;
+use Doctrine\DBAL\Types\GuidType;
+use Doctrine\DBAL\Types\IntegerType;
+use Doctrine\DBAL\Types\SmallIntType;
+use Doctrine\DBAL\Types\Type;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\EntityNotFoundException;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Symfony\AI\Platform\Vector\VectorInterface;
 use Symfony\AI\Store\Bridge\Doctrine\Dbal\Metric;
@@ -25,7 +33,9 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 
 /**
@@ -37,6 +47,12 @@ use Symfony\AI\Store\StoreInterface;
  */
 final class OrmStore implements StoreInterface
 {
+    /** @use SimilarQueryTrait<EntityVectorDocument> */
+    use SimilarQueryTrait;
+
+    // The uuid input syntax of Postgres, keep in sync with Symfony\AI\Store\Bridge\Postgres\Store::UUID_PATTERN
+    private const UUID_PATTERN = '/^(\{)?[0-9a-f]{4}(?:-?[0-9a-f]{4}){7}(?(1)\})$/iD';
+
     private ?EmbeddingMapping $mapping = null;
 
     /**
@@ -67,7 +83,7 @@ final class OrmStore implements StoreInterface
         foreach ($documents as $document) {
             $entity = $document instanceof EntityVectorDocument && $document->getEntity() instanceof $this->entityClass && $this->entityManager->contains($document->getEntity())
                 ? $document->getEntity()
-                : $this->find($document->getId());
+                : $this->findEntity($document->getId());
             $this->mapping()->setVector($this->entityManager, $entity, $document->getVector());
         }
 
@@ -94,7 +110,7 @@ final class OrmStore implements StoreInterface
         }
 
         foreach ($ids as $id) {
-            $this->mapping()->setVector($this->entityManager, $this->find($id), null);
+            $this->mapping()->setVector($this->entityManager, $this->findEntity($id), null);
         }
 
         $this->entityManager->flush();
@@ -129,9 +145,42 @@ final class OrmStore implements StoreInterface
             ->getSingleScalarResult());
     }
 
+    /**
+     * Returns null as well for an entity without a vector.
+     *
+     * @param array{includeText?: bool} $options "includeText" set to false skips building the text of the document
+     */
+    public function find(string $id, array $options = []): ?EntityVectorDocument
+    {
+        if (!$this->isIdentifier($id)) {
+            return null;
+        }
+
+        $entity = $this->entityManager->find($this->entityClass, $id);
+
+        if (null === $entity) {
+            return null;
+        }
+
+        try {
+            // the entity manager returns a lazy entity as is, and its vector is read without triggering its loading
+            $this->entityManager->initializeObject($entity);
+        } catch (EntityNotFoundException) {
+            return null;
+        }
+
+        $vector = $this->classMetadata()->getFieldValue($entity, $this->mapping()->getRequiredVectorField());
+
+        if (!$vector instanceof VectorInterface) {
+            return null;
+        }
+
+        return $this->createDocument($entity, $vector, $options);
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     /**
@@ -149,6 +198,10 @@ final class OrmStore implements StoreInterface
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            return $this->querySimilar($query, $options);
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }
@@ -183,8 +236,6 @@ final class OrmStore implements StoreInterface
         $rows = $queryBuilder->getQuery()->getResult();
 
         $metadata = $this->classMetadata();
-        $identifierField = $metadata->getSingleIdentifierFieldName();
-        $includeText = $options['includeText'] ?? true;
 
         $documents = [];
         foreach ($rows as $row) {
@@ -199,19 +250,76 @@ final class OrmStore implements StoreInterface
             /** @var VectorInterface $vector */
             $vector = $metadata->getFieldValue($entity, $this->mapping()->getRequiredVectorField());
 
-            $documents[] = new EntityVectorDocument(
-                entity: $entity,
-                id: $this->identifierAsString($metadata->getIdentifierValues($entity)[$identifierField]),
-                vector: $vector,
-                metadata: new Metadata($includeText ? [Metadata::KEY_TEXT => $this->mapping()->getContent($entity)] : []),
-                score: $score,
-            );
+            $documents[] = $this->createDocument($entity, $vector, $options, $score);
         }
 
         return $documents;
     }
 
-    private function find(int|string $id): object
+    /**
+     * @param array{includeText?: bool} $options
+     */
+    private function createDocument(object $entity, VectorInterface $vector, array $options, ?float $score = null): EntityVectorDocument
+    {
+        $metadata = $this->classMetadata();
+
+        return new EntityVectorDocument(
+            entity: $entity,
+            id: $this->identifierAsString($metadata->getIdentifierValues($entity)[$metadata->getSingleIdentifierFieldName()]),
+            vector: $vector,
+            metadata: new Metadata(($options['includeText'] ?? true) ? [Metadata::KEY_TEXT => $this->mapping()->getContent($entity)] : []),
+            score: $score,
+        );
+    }
+
+    /**
+     * Checked before querying, since Postgres aborts the current transaction on an id its column type can't hold.
+     */
+    private function isIdentifier(string $id): bool
+    {
+        $metadata = $this->classMetadata();
+        $typeName = $metadata->getTypeOfField($metadata->getSingleIdentifierFieldName());
+
+        // the identifier is an association
+        if (null === $typeName) {
+            return true;
+        }
+
+        $type = Type::getType($typeName);
+        $platform = $this->entityManager->getConnection()->getDatabasePlatform();
+
+        try {
+            $type->convertToDatabaseValue($id, $platform);
+        } catch (ConversionException) {
+            return false;
+        }
+
+        $isPostgres = $platform instanceof PostgreSQLPlatform;
+
+        if ($type instanceof GuidType) {
+            return !$isPostgres || 1 === preg_match(self::UUID_PATTERN, $id);
+        }
+
+        $maxOnPostgres = match (true) {
+            $type instanceof SmallIntType => 0x7FFF,
+            $type instanceof IntegerType => 0x7FFFFFFF,
+            $type instanceof BigIntType => \PHP_INT_MAX,
+            default => null,
+        };
+
+        if (null === $maxOnPostgres) {
+            return true;
+        }
+
+        // an integer is bound with a cast, which would turn "5abc" into 5
+        if (1 !== preg_match('/^(?:0|-?[1-9]\d*)$/D', $id)) {
+            return false;
+        }
+
+        return !$isPostgres || false !== filter_var($id, \FILTER_VALIDATE_INT, ['options' => ['min_range' => -$maxOnPostgres - 1, 'max_range' => $maxOnPostgres]]);
+    }
+
+    private function findEntity(int|string $id): object
     {
         $entity = $this->entityManager->find($this->entityClass, $id);
 

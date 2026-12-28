@@ -23,6 +23,7 @@ use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Query\HybridQuery;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\Component\Uid\Uuid;
@@ -1001,6 +1002,7 @@ final class StoreTest extends TestCase
         $store = new Store($pdo, 'embeddings_table', 'embedding');
 
         $this->assertTrue($store->supports(VectorQuery::class));
+        $this->assertTrue($store->supports(SimilarQuery::class));
         $this->assertTrue($store->supports(TextQuery::class));
         $this->assertTrue($store->supports(HybridQuery::class));
     }
@@ -1298,6 +1300,151 @@ final class StoreTest extends TestCase
             ->willReturn('42');
 
         $this->assertSame(42, $store->count());
+    }
+
+    public function testFindReturnsTheDocument()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $statement = $this->createMock(\PDOStatement::class);
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $pdo->expects($this->once())
+            ->method('prepare')
+            ->with('SELECT id, "embedding" AS embedding, metadata FROM "embeddings_table" WHERE id = :id')
+            ->willReturn($statement);
+
+        $statement->expects($this->once())
+            ->method('bindValue')
+            ->with(':id', '123e4567-e89b-12d3-a456-426614174000');
+
+        $statement->expects($this->once())
+            ->method('fetch')
+            ->with(\PDO::FETCH_ASSOC)
+            ->willReturn([
+                'id' => '123e4567-e89b-12d3-a456-426614174000',
+                'embedding' => '[0.1,0.2,0.3]',
+                'metadata' => '{"title":"Test Document"}',
+            ]);
+
+        $document = $store->find('123e4567-e89b-12d3-a456-426614174000');
+
+        $this->assertNotNull($document);
+        $this->assertSame('123e4567-e89b-12d3-a456-426614174000', $document->getId());
+        $this->assertSame([0.1, 0.2, 0.3], $document->getVector()->getData());
+        $this->assertSame(['title' => 'Test Document'], $document->getMetadata()->getArrayCopy());
+        $this->assertNull($document->getScore());
+    }
+
+    public function testFindReturnsNullForAnUnknownId()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $statement = $this->createMock(\PDOStatement::class);
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $pdo->method('prepare')->willReturn($statement);
+        $statement->method('fetch')->willReturn(false);
+
+        $this->assertNull($store->find('123e4567-e89b-12d3-a456-426614174000'));
+    }
+
+    public function testFindReturnsNullForAnIdThatIsNotAUuid()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $pdo->expects($this->never())->method('prepare');
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $this->assertNull($store->find('foo'));
+    }
+
+    public function testFindAcceptsEveryUuidSpellingOfPostgres()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $statement = $this->createMock(\PDOStatement::class);
+
+        $pdo->expects($this->exactly(3))->method('prepare')->willReturn($statement);
+        $statement->method('fetch')->willReturn(false);
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $store->find('123E4567-E89B-12D3-A456-426614174000');
+        $store->find('{123e4567e89b12d3a456426614174000}');
+        $store->find('123e-4567-e89b-12d3-a456-4266-1417-4000');
+    }
+
+    public function testSimilarQueryReturnsNothingForAnIdThatIsNotAUuid()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $pdo->expects($this->never())->method('prepare');
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $this->assertSame([], iterator_to_array($store->query(new SimilarQuery('foo'))));
+    }
+
+    public function testSimilarQueryRanksByTheVectorOfTheDocumentInASingleQuery()
+    {
+        $pdo = $this->createMock(\PDO::class);
+        $statement = $this->createMock(\PDOStatement::class);
+
+        $store = new Store($pdo, 'embeddings_table', 'embedding');
+
+        $expectedQuery = 'SELECT id, "embedding" AS embedding, metadata, ("embedding" <-> (SELECT "embedding" FROM "embeddings_table" WHERE id = :_source_id)) AS score
+             FROM "embeddings_table"
+             WHERE (SELECT "embedding" FROM "embeddings_table" WHERE id = :_source_id) IS NOT NULL
+               AND id != :_source_id
+               AND ("embedding" <-> (SELECT "embedding" FROM "embeddings_table" WHERE id = :_source_id)) <= :maxScore
+               AND (metadata->>\'category\' = :source_id)
+             ORDER BY score ASC
+             LIMIT 2';
+
+        $pdo->expects($this->once())
+            ->method('prepare')
+            ->with($this->callback(function ($sql) use ($expectedQuery) {
+                $this->assertSame($this->normalizeQuery($expectedQuery), $this->normalizeQuery($sql));
+
+                return true;
+            }))
+            ->willReturn($statement);
+
+        $bound = [];
+        $statement->expects($this->exactly(3))
+            ->method('bindValue')
+            ->willReturnCallback(static function (string $param, mixed $value) use (&$bound): bool {
+                $bound[$param] = $value;
+
+                return true;
+            });
+
+        $statement->expects($this->once())
+            ->method('fetchAll')
+            ->with(\PDO::FETCH_ASSOC)
+            ->willReturn([
+                [
+                    'id' => 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+                    'embedding' => '[0.1,0.2,0.4]',
+                    'metadata' => '{"category":"books"}',
+                    'score' => 0.1,
+                ],
+            ]);
+
+        $results = iterator_to_array($store->query(new SimilarQuery('123e4567-e89b-12d3-a456-426614174000'), [
+            'limit' => 2,
+            'maxScore' => 0.8,
+            'where' => 'metadata->>\'category\' = :source_id',
+            'params' => ['source_id' => 'books'],
+        ]), false);
+
+        $this->assertSame([
+            ':_source_id' => '123e4567-e89b-12d3-a456-426614174000',
+            ':maxScore' => 0.8,
+            ':source_id' => 'books',
+        ], $bound);
+        $this->assertCount(1, $results);
+        $this->assertSame('f47ac10b-58cc-4372-a567-0e02b2c3d479', $results[0]->getId());
+        $this->assertSame(0.1, $results[0]->getScore());
     }
 
     public function testConnectsToTheDsnOnTheFirstQuery()

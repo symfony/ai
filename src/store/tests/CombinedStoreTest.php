@@ -23,6 +23,7 @@ use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\InMemory\Store as InMemoryStore;
 use Symfony\AI\Store\Query\HybridQuery;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\StoreInterface;
@@ -455,5 +456,53 @@ final class CombinedStoreTest extends TestCase
         $store = new CombinedStore($sharedStore, $sharedStore);
 
         $this->assertSame(4, $store->count());
+    }
+
+    public function testFindDelegatesToVectorStore()
+    {
+        $document = new VectorDocument('doc', new Vector([0.1, 0.2, 0.3]));
+
+        $vectorStore = $this->createMock(StoreInterface::class);
+        $vectorStore->expects($this->once())->method('find')->with($document->getId(), ['foo' => 'bar'])->willReturn($document);
+
+        $textStore = $this->createMock(StoreInterface::class);
+        $textStore->expects($this->never())->method('find');
+
+        $store = new CombinedStore($vectorStore, $textStore);
+
+        $this->assertSame($document, $store->find($document->getId(), ['foo' => 'bar']));
+    }
+
+    public function testSimilarQueryDelegatesToVectorStore()
+    {
+        $document = new VectorDocument('doc', new Vector([0.1, 0.2, 0.3]));
+
+        $query = new SimilarQuery('source');
+
+        $vectorStore = $this->createMock(StoreInterface::class);
+        $vectorStore->method('supports')->with(SimilarQuery::class)->willReturn(true);
+        $vectorStore->expects($this->once())->method('query')->with($query, ['limit' => 3])->willReturn([$document]);
+
+        $textStore = $this->createMock(StoreInterface::class);
+        $textStore->expects($this->never())->method('query');
+
+        $store = new CombinedStore($vectorStore, $textStore);
+
+        $this->assertTrue($store->supports(SimilarQuery::class));
+        $this->assertSame([$document], $store->query($query, ['limit' => 3]));
+    }
+
+    public function testSimilarQueryIsNotSupportedWhenOnlyTheTextStoreSupportsIt()
+    {
+        $vectorStore = $this->createMock(StoreInterface::class);
+        $vectorStore->method('supports')->willReturn(false);
+
+        $store = new CombinedStore($vectorStore, new InMemoryStore());
+
+        $this->assertFalse($store->supports(SimilarQuery::class));
+
+        $this->expectException(UnsupportedQueryTypeException::class);
+
+        $store->query(new SimilarQuery('source'));
     }
 }

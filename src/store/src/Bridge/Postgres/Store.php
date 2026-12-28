@@ -21,6 +21,7 @@ use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\StoreInterface;
@@ -37,6 +38,8 @@ final class Store implements ManagedStoreInterface, StoreInterface
     private const IDENTIFIER_BYTE_LIMIT = 63;
     private const SEARCH_TSV_COLUMN = 'search_tsv';
     private const TEXT_GIN_INDEX_SUFFIX = '_search_tsv_gin';
+    // The uuid input syntax of Postgres: querying with another id fails, and aborts the current transaction
+    private const UUID_PATTERN = '/^(\{)?[0-9a-f]{4}(?:-?[0-9a-f]{4}){7}(?(1)\})$/iD';
 
     private ?\PDO $connection = null;
     private string $dsn;
@@ -212,12 +215,40 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->getConnection()->exec(\sprintf('TRUNCATE TABLE "%s"', $this->tableName));
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        if (!preg_match(self::UUID_PATTERN, $id)) {
+            return null;
+        }
+
+        $statement = $this->getConnection()->prepare(\sprintf(
+            'SELECT id, "%s" AS embedding, metadata FROM "%s" WHERE id = :id',
+            $this->vectorFieldName,
+            $this->tableName,
+        ));
+        $statement->bindValue(':id', $id);
+        $statement->execute();
+
+        $result = $statement->fetch(\PDO::FETCH_ASSOC);
+
+        if (false === $result) {
+            return null;
+        }
+
+        return new VectorDocument(
+            id: $result['id'],
+            vector: new Vector($this->fromPgvector($result['embedding'])),
+            metadata: new Metadata(json_decode($result['metadata'] ?? '{}', true, 512, \JSON_THROW_ON_ERROR)),
+        );
+    }
+
     public function supports(string $queryClass): bool
     {
         return \in_array($queryClass, [
             VectorQuery::class,
             TextQuery::class,
             HybridQuery::class,
+            SimilarQuery::class,
         ], true);
     }
 
@@ -230,6 +261,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $query instanceof VectorQuery => $this->queryVector($query, $options),
             $query instanceof TextQuery => $this->queryText($query, $options),
             $query instanceof HybridQuery => $this->queryHybrid($query, $options),
+            $query instanceof SimilarQuery => $this->querySimilar($query, $options),
             default => throw new UnsupportedQueryTypeException($query::class, $this),
         };
     }
@@ -241,11 +273,39 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     private function queryVector(VectorQuery $query, array $options): iterable
     {
-        $whereClauses = [];
-        $params = ['embedding' => $this->toPgvector($query->getVector())];
+        return $this->queryNearest(':embedding', ['embedding' => $this->toPgvector($query->getVector())], [], $options);
+    }
 
+    /**
+     * Reads the vector of the document in the same query as its neighbors.
+     *
+     * @param array{limit?: positive-int, maxScore?: float, where?: string, params?: array<string, mixed>} $options
+     *
+     * @return iterable<VectorDocumentInterface>
+     */
+    private function querySimilar(SimilarQuery $query, array $options): iterable
+    {
+        if (!preg_match(self::UUID_PATTERN, $query->getId())) {
+            return [];
+        }
+
+        $vector = \sprintf('(SELECT "%s" FROM "%s" WHERE id = :_source_id)', $this->vectorFieldName, $this->tableName);
+
+        return $this->queryNearest($vector, ['_source_id' => $query->getId()], [$vector.' IS NOT NULL', 'id != :_source_id'], $options);
+    }
+
+    /**
+     * @param string                                                                                       $vector       the SQL expression of the vector to rank the documents by
+     * @param array<string, mixed>                                                                         $params
+     * @param list<string>                                                                                 $whereClauses
+     * @param array{limit?: positive-int, maxScore?: float, where?: string, params?: array<string, mixed>} $options
+     *
+     * @return iterable<VectorDocumentInterface>
+     */
+    private function queryNearest(string $vector, array $params, array $whereClauses, array $options): iterable
+    {
         if (isset($options['maxScore'])) {
-            $whereClauses[] = \sprintf('("%s" %s :embedding) <= :maxScore', $this->vectorFieldName, $this->metric->getComparisonSign());
+            $whereClauses[] = \sprintf('("%s" %s %s) <= :maxScore', $this->vectorFieldName, $this->metric->getComparisonSign(), $vector);
             $params['maxScore'] = $options['maxScore'];
         }
 
@@ -261,7 +321,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $where = [] !== $whereClauses ? 'WHERE '.implode(' AND ', $whereClauses) : '';
 
         $sql = \sprintf(<<<SQL
-            SELECT id, "%s" AS embedding, metadata, ("%s" %s :embedding) AS score
+            SELECT id, "%s" AS embedding, metadata, ("%s" %s %s) AS score
             FROM "%s"
             %s
             ORDER BY score ASC
@@ -270,6 +330,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $this->vectorFieldName,
             $this->vectorFieldName,
             $this->metric->getComparisonSign(),
+            $vector,
             $this->tableName,
             $where,
             $options['limit'] ?? 5,

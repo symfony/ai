@@ -21,8 +21,10 @@ use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 
 /**
@@ -36,6 +38,7 @@ final class VecStore implements ManagedStoreInterface, StoreInterface
 {
     use DocumentJsonTrait;
     use PdoConnectionTrait;
+    use SimilarQueryTrait;
 
     private const RRF_K = 60;
 
@@ -251,12 +254,18 @@ final class VecStore implements ManagedStoreInterface, StoreInterface
         }
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        return $this->loadDocumentsByIds([$id])[$id] ?? null;
+    }
+
     public function supports(string $queryClass): bool
     {
         return \in_array($queryClass, [
             VectorQuery::class,
             TextQuery::class,
             HybridQuery::class,
+            SimilarQuery::class,
         ], true);
     }
 
@@ -273,6 +282,7 @@ final class VecStore implements ManagedStoreInterface, StoreInterface
             $query instanceof VectorQuery => $this->queryVector($query, $options),
             $query instanceof TextQuery => $this->queryText($query, $options),
             $query instanceof HybridQuery => $this->queryHybrid($query, $options),
+            $query instanceof SimilarQuery => $this->querySimilar($query, $options),
             default => throw new UnsupportedQueryTypeException($query::class, $this),
         };
     }

@@ -21,7 +21,9 @@ use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 
 /**
@@ -29,6 +31,8 @@ use Symfony\AI\Store\StoreInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     /**
      * @param 'FLAT'|'HNSW' $indexMethod
      * @param list<string>  $extraSchema
@@ -179,9 +183,31 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        try {
+            $json = $this->redis->rawCommand('JSON.GET', $this->keyPrefix.$id, '$');
+        } catch (\RedisException $e) {
+            throw new RuntimeException(\sprintf('Failed to find document in Redis: "%s".', $e->getMessage()), 0, $e);
+        }
+
+        if (false === $json) {
+            return null;
+        }
+
+        // a JSONPath returns the matching values wrapped in an array
+        $data = json_decode($json, true, 512, \JSON_THROW_ON_ERROR)[0];
+
+        return new VectorDocument(
+            id: $data['id'],
+            vector: new Vector($data['embedding']),
+            metadata: new Metadata($data['metadata']),
+        );
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     /**
@@ -191,6 +217,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }

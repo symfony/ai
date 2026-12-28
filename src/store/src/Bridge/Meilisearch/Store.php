@@ -21,7 +21,9 @@ use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -30,6 +32,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     /**
      * @param string $embedder        The name of the embedder where vectors are stored
      * @param string $vectorFieldName The name of the field in the index that contains the vector
@@ -109,16 +113,36 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->request('DELETE', \sprintf('indexes/%s/documents', $this->indexName), []);
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $response = $this->httpClient->request('GET', \sprintf('indexes/%s/documents/%s', $this->indexName, rawurlencode($id)), [
+            'query' => ['retrieveVectors' => 'true'],
+        ]);
+
+        if (404 === $response->getStatusCode() && 'document_not_found' === ($response->toArray(false)['code'] ?? null)) {
+            return null;
+        }
+
+        return $this->convertToVectorDocument($response->toArray());
+    }
+
     public function supports(string $queryClass): bool
     {
         return \in_array($queryClass, [
             VectorQuery::class,
             HybridQuery::class,
+            SimilarQuery::class,
         ], true);
     }
 
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if ($query instanceof HybridQuery) {
             $vector = $query->getVector();
             $text = $query->getText();
@@ -205,9 +229,9 @@ final class Store implements ManagedStoreInterface, StoreInterface
     private function convertToVectorDocument(array $data): VectorDocumentInterface
     {
         $id = $data['id'] ?? throw new InvalidArgumentException('Missing "id" field in the document data.');
-        $vector = !\array_key_exists($this->vectorFieldName, $data) || null === $data[$this->vectorFieldName]
-            ? new NullVector()
-            : new Vector($data[$this->vectorFieldName][$this->embedder]['embeddings']);
+        // Meilisearch returns a list of embeddings per embedder, as a document may have none or several
+        $embedding = $data[$this->vectorFieldName][$this->embedder]['embeddings'][0] ?? null;
+        $vector = null === $embedding ? new NullVector() : new Vector($embedding);
 
         $score = $data['_rankingScore'] ?? null;
 

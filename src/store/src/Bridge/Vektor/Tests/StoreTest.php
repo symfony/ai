@@ -20,6 +20,7 @@ use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Uid\Uuid;
@@ -182,6 +183,9 @@ final class StoreTest extends TestCase
             $this->assertCount(1, $secondResults);
             $this->assertSame($firstId, $firstResults[0]->getId());
             $this->assertSame($secondId, $secondResults[0]->getId());
+            $this->assertSame([0.1, 0.2, 0.3], array_map(static fn (float $value): float => round($value, 1), $first->find($firstId)?->getVector()->getData() ?? []));
+            $this->assertNull($first->find($secondId));
+            $this->assertSame($secondId, $second->find($secondId)?->getId());
 
             $first->remove($firstId);
             $this->assertCount(0, $first);
@@ -195,6 +199,80 @@ final class StoreTest extends TestCase
         } finally {
             (new Filesystem())->remove($directory);
         }
+    }
+
+    public function testFindReturnsTheDocumentWithItsVectorAndMetadata()
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+
+        $id = Uuid::v4()->toRfc4122();
+
+        $store->add([
+            new VectorDocument(Uuid::v4(), new Vector([0.7, 0.8, 0.9])),
+            new VectorDocument($id, new Vector([0.1, 0.2, 0.3]), new Metadata(['title' => 'Found'])),
+        ]);
+
+        $document = $store->find($id);
+
+        $this->assertNotNull($document);
+        $this->assertSame($id, $document->getId());
+        $this->assertEqualsWithDelta([0.1, 0.2, 0.3], $document->getVector()->getData(), 0.0001);
+        $this->assertSame(['title' => 'Found'], $document->getMetadata()->getArrayCopy());
+        $this->assertNull($document->getScore());
+
+        $store->drop();
+    }
+
+    public function testFindReturnsNullForAnUnknownId()
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+
+        $store->add(new VectorDocument(Uuid::v4(), new Vector([0.1, 0.2, 0.3])));
+
+        $this->assertNull($store->find(Uuid::v4()->toRfc4122()));
+
+        $store->drop();
+    }
+
+    public function testFindReturnsNullForARemovedDocument()
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+
+        $id = Uuid::v4()->toRfc4122();
+
+        $store->add(new VectorDocument($id, new Vector([0.1, 0.2, 0.3])));
+        $store->remove($id);
+
+        $this->assertNull($store->find($id));
+
+        $store->drop();
+    }
+
+    public function testSimilarQueryLeavesTheDocumentOut()
+    {
+        $store = new Store(sys_get_temp_dir(), 3);
+        $store->setup();
+
+        $id = Uuid::v4()->toRfc4122();
+        $nearestId = Uuid::v4()->toRfc4122();
+
+        $store->add([
+            new VectorDocument($id, new Vector([0.1, 0.2, 0.3])),
+            new VectorDocument(Uuid::v4(), new Vector([0.9, -0.5, 0.0])),
+            new VectorDocument($nearestId, new Vector([0.1, 0.2, 0.35])),
+        ]);
+
+        $this->assertTrue($store->supports(SimilarQuery::class));
+
+        $results = iterator_to_array($store->query(new SimilarQuery($id), ['limit' => 1]), false);
+
+        $this->assertCount(1, $results);
+        $this->assertSame($nearestId, $results[0]->getId());
+
+        $store->drop();
     }
 
     public function testCountReturnsDocumentCount()

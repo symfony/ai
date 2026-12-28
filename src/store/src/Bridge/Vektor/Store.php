@@ -15,6 +15,8 @@ use Centamiv\Vektor\Core\Config;
 use Centamiv\Vektor\Services\Indexer;
 use Centamiv\Vektor\Services\Optimizer;
 use Centamiv\Vektor\Services\Searcher;
+use Centamiv\Vektor\Storage\Binary\MetaFile;
+use Centamiv\Vektor\Storage\Binary\PayloadFile;
 use Centamiv\Vektor\Storage\Binary\VectorFile;
 use Symfony\AI\Platform\Vector\NullVector;
 use Symfony\AI\Platform\Vector\Vector;
@@ -26,7 +28,9 @@ use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -35,6 +39,8 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     public function __construct(
         private readonly string $storagePath,
         private readonly int $dimensions = 1536,
@@ -132,8 +138,49 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->setup();
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $this->configure();
+
+        // Vektor has no get-by-id operation, so its files are read under the shared lock its Searcher takes
+        $lock = fopen(Config::getLockFile(), 'c');
+        if (false === $lock) {
+            throw new RuntimeException(\sprintf('Failed to open the Vektor lock file "%s".', Config::getLockFile()));
+        }
+
+        flock($lock, \LOCK_SH);
+
+        try {
+            $entry = (new MetaFile())->findEntry($id);
+
+            // a deleted document keeps its entry, with -1 as internal id
+            if (null === $entry || -1 === $entry['id']) {
+                return null;
+            }
+
+            $data = (new VectorFile())->read($entry['id']);
+
+            if (null === $data) {
+                return null;
+            }
+
+            $metadata = (new PayloadFile())->read($entry['payload_offset'], $entry['payload_length']);
+        } finally {
+            flock($lock, \LOCK_UN);
+            fclose($lock);
+        }
+
+        return $this->convertToVectorDocument($data + ['metadata' => $metadata]);
+    }
+
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }
@@ -150,7 +197,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     public function count(): int
@@ -196,7 +243,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
     /**
      * @param array{
      *     id: string,
-     *     score: float,
+     *     score?: float,
      *     vector: float[],
      *     metadata: mixed[]|null,
      * } $data

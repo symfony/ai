@@ -19,6 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\AI\Platform\Vector\NullVector;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\MongoDb\Metric;
 use Symfony\AI\Store\Bridge\MongoDb\Store;
@@ -26,6 +27,7 @@ use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Query\HybridQuery;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\Component\Uid\Uuid;
@@ -717,6 +719,7 @@ final class StoreTest extends TestCase
         $client = $this->createMock(Client::class);
         $store = new Store($client, 'test_db', 'test_collection', 'test_index');
         $this->assertTrue($store->supports(VectorQuery::class));
+        $this->assertTrue($store->supports(SimilarQuery::class));
     }
 
     public function testStoreDoesNotSupportTextQuery()
@@ -934,5 +937,146 @@ final class StoreTest extends TestCase
         );
 
         $store->clear();
+    }
+
+    public function testFindReturnsTheDocumentWithItsVector()
+    {
+        $collection = $this->createMock(Collection::class);
+        $client = $this->createMock(Client::class);
+
+        $client->expects($this->once())
+            ->method('getCollection')
+            ->with('test-db', 'test-collection')
+            ->willReturn($collection);
+
+        $collection->expects($this->once())
+            ->method('findOne')
+            ->with(
+                ['_id' => '123e4567-e89b-12d3-a456-426614174000'],
+                ['typeMap' => ['root' => 'array', 'document' => 'array', 'array' => 'array']],
+            )
+            ->willReturn([
+                '_id' => '123e4567-e89b-12d3-a456-426614174000',
+                'vector' => [0.1, 0.2, 0.3],
+                'metadata' => ['title' => 'First Document'],
+            ]);
+
+        $store = new Store(
+            $client,
+            'test-db',
+            'test-collection',
+            'test-index',
+        );
+
+        $document = $store->find('123e4567-e89b-12d3-a456-426614174000');
+
+        $this->assertNotNull($document);
+        $this->assertSame('123e4567-e89b-12d3-a456-426614174000', $document->getId());
+        $this->assertSame([0.1, 0.2, 0.3], $document->getVector()->getData());
+        $this->assertSame(['title' => 'First Document'], $document->getMetadata()->getArrayCopy());
+        $this->assertNull($document->getScore());
+    }
+
+    public function testFindReturnsNullForAnUnknownId()
+    {
+        $collection = $this->createMock(Collection::class);
+        $client = $this->createMock(Client::class);
+
+        $client->expects($this->once())
+            ->method('getCollection')
+            ->with('test-db', 'test-collection')
+            ->willReturn($collection);
+
+        $collection->expects($this->once())
+            ->method('findOne')
+            ->willReturn(null);
+
+        $store = new Store(
+            $client,
+            'test-db',
+            'test-collection',
+            'test-index',
+        );
+
+        $this->assertNull($store->find('unknown'));
+    }
+
+    public function testFindReturnsADocumentWithoutVector()
+    {
+        $collection = $this->createMock(Collection::class);
+        $collection->method('findOne')->willReturn(['_id' => 'without-vector', 'metadata' => []]);
+        $collection->expects($this->never())->method('aggregate');
+        $client = $this->createMock(Client::class);
+        $client->method('getCollection')->willReturn($collection);
+
+        $store = new Store($client, 'test-db', 'test-collection', 'test-index');
+
+        $this->assertInstanceOf(NullVector::class, $store->find('without-vector')?->getVector());
+        $this->assertSame([], iterator_to_array($store->query(new SimilarQuery('without-vector')), false));
+    }
+
+    public function testSimilarQueryLeavesTheDocumentOut()
+    {
+        $collection = $this->createMock(Collection::class);
+        $client = $this->createMock(Client::class);
+
+        $client->expects($this->exactly(2))
+            ->method('getCollection')
+            ->with('test-db', 'test-collection')
+            ->willReturn($collection);
+
+        $collection->expects($this->once())
+            ->method('findOne')
+            ->willReturn(['_id' => 'first', 'vector' => [0.1, 0.2, 0.3], 'metadata' => []]);
+
+        $results = [
+            ['_id' => 'first', 'vector' => [0.1, 0.2, 0.3], 'metadata' => [], 'score' => 1.0],
+            ['_id' => 'second', 'vector' => [0.1, 0.2, 0.4], 'metadata' => [], 'score' => 0.99],
+            ['_id' => 'third', 'vector' => [0.1, 0.3, 0.4], 'metadata' => [], 'score' => 0.98],
+        ];
+
+        $cursor = $this->createMock(CursorInterface::class);
+        $cursor->method('rewind'); // void return type
+        $cursor->method('valid')->willReturnOnConsecutiveCalls(true, true, true, false);
+        $cursor->method('current')->willReturnOnConsecutiveCalls(...$results);
+        $cursor->method('next'); // void return type
+        $cursor->method('key')->willReturnOnConsecutiveCalls(0, 1, 2);
+
+        $collection->expects($this->once())
+            ->method('aggregate')
+            ->with(
+                [
+                    [
+                        '$vectorSearch' => [
+                            'index' => 'test-index',
+                            'path' => 'vector',
+                            'queryVector' => [0.1, 0.2, 0.3],
+                            'numCandidates' => 3,
+                            'limit' => 3,
+                        ],
+                    ],
+                    [
+                        '$addFields' => [
+                            'score' => ['$meta' => 'vectorSearchScore'],
+                        ],
+                    ],
+                ],
+                ['typeMap' => ['root' => 'array', 'document' => 'array', 'array' => 'array']],
+            )
+            ->willReturn($cursor);
+
+        $store = new Store(
+            $client,
+            'test-db',
+            'test-collection',
+            'test-index',
+        );
+
+        $ids = [];
+        foreach ($store->query(new SimilarQuery('first'), ['limit' => 2, 'numCandidates' => 2]) as $document) {
+            $ids[] = $document->getId();
+        }
+
+        $this->assertSame(['second', 'third'], $ids);
     }
 }

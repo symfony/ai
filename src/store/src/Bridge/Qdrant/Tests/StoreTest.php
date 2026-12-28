@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Store\Bridge\Qdrant\Tests;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\Qdrant\Store;
@@ -18,6 +19,7 @@ use Symfony\AI\Store\Bridge\Qdrant\StoreFactory;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Query\HybridQuery;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\Component\HttpClient\Exception\ClientException;
@@ -377,10 +379,187 @@ final class StoreTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testStoreCanFind()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
+            $this->assertSame('POST', $method);
+            $this->assertSame('http://127.0.0.1:6333/collections/test/points', $url);
+            $this->assertSame([
+                'ids' => ['123e4567-e89b-12d3-a456-426614174000'],
+                'with_payload' => true,
+                'with_vector' => true,
+            ], json_decode($options['body'], true, 512, \JSON_THROW_ON_ERROR));
+
+            return new JsonMockResponse([
+                'status' => 'ok',
+                'result' => [
+                    [
+                        'id' => '123e4567-e89b-12d3-a456-426614174000',
+                        'vector' => [0.1, 0.2, 0.3],
+                        'payload' => ['foo' => 'bar'],
+                    ],
+                ],
+            ]);
+        }, 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+
+        $document = $store->find('123e4567-e89b-12d3-a456-426614174000');
+
+        $this->assertNotNull($document);
+        $this->assertSame('123e4567-e89b-12d3-a456-426614174000', $document->getId());
+        $this->assertSame([0.1, 0.2, 0.3], $document->getVector()->getData());
+        $this->assertSame(['foo' => 'bar'], $document->getMetadata()->getArrayCopy());
+        $this->assertNull($document->getScore());
+    }
+
+    public function testStoreReturnsNullWhenFindingAnUnknownDocument()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'status' => 'ok',
+                'result' => [],
+            ]),
+        ], 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+
+        $this->assertNull($store->find('123e4567-e89b-12d3-a456-426614174000'));
+    }
+
+    public function testStoreReturnsNullWhenFindingAnIdThatIsNotAPointId()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'status' => ['error' => 'Format error in JSON body: value not-a-uuid is not a valid point ID, valid values are either an unsigned integer or a UUID at line 1 column 22'],
+                'time' => 0.0,
+            ], [
+                'http_code' => 400,
+            ]),
+        ], 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+
+        $this->assertNull($store->find('not-a-uuid'));
+    }
+
+    public function testStoreCannotFindOnBadRequest()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'status' => ['error' => 'Bad request: something else went wrong'],
+                'time' => 0.0,
+            ], [
+                'http_code' => 400,
+            ]),
+        ], 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+
+        $this->expectException(ClientException::class);
+        $this->expectExceptionMessage('HTTP 400 returned for "http://127.0.0.1:6333/collections/test/points".');
+        $store->find('123e4567-e89b-12d3-a456-426614174000');
+    }
+
+    public function testStoreCannotFindOnInvalidResponse()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([], [
+                'http_code' => 404,
+            ]),
+        ], 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+
+        $this->expectException(ClientException::class);
+        $this->expectExceptionMessage('HTTP 404 returned for "http://127.0.0.1:6333/collections/test/points".');
+        $store->find('123e4567-e89b-12d3-a456-426614174000');
+    }
+
+    public function testStoreCanQuerySimilarDocuments()
+    {
+        $httpClient = new MockHttpClient([
+            function (string $method, string $url, array $options): JsonMockResponse {
+                $this->assertSame('http://127.0.0.1:6333/collections/test/points/query', $url);
+                $this->assertSame([
+                    'query' => '123e4567-e89b-12d3-a456-426614174000',
+                    'with_payload' => true,
+                    'with_vector' => true,
+                    'limit' => 1,
+                    'offset' => 1,
+                ], json_decode($options['body'], true, 512, \JSON_THROW_ON_ERROR));
+
+                return new JsonMockResponse([
+                    'result' => [
+                        'points' => [
+                            [
+                                'id' => 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+                                'vector' => [0.2, 0.1, 0.3],
+                                'payload' => [],
+                                'score' => 0.9,
+                            ],
+                        ],
+                    ],
+                ]);
+            },
+        ], 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+
+        $documents = iterator_to_array($store->query(new SimilarQuery('123e4567-e89b-12d3-a456-426614174000'), ['limit' => 1, 'offset' => 1]), false);
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+        $this->assertCount(1, $documents);
+        $this->assertSame('f47ac10b-58cc-4372-a567-0e02b2c3d479', $documents[0]->getId());
+    }
+
+    #[TestWith([404, 'Not found: No point with id 123e4567-e89b-12d3-a456-426614174000 found'])]
+    #[TestWith([400, 'Format error in JSON body: Expected some form of vector, id, or a type of query at line 1 column 22'])]
+    public function testStoreFindsNoSimilarDocumentsToAnUnknownDocument(int $statusCode, string $error)
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse(['status' => ['error' => $error]], ['http_code' => $statusCode]), 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+
+        $this->assertSame([], iterator_to_array($store->query(new SimilarQuery('123e4567-e89b-12d3-a456-426614174000')), false));
+    }
+
+    public function testSimilarQueryThrowsWhenTheCollectionDoesNotExist()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse(['status' => ['error' => 'Not found: Collection `test` doesn\'t exist!']], ['http_code' => 404]), 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+
+        $this->expectException(ClientException::class);
+
+        iterator_to_array($store->query(new SimilarQuery('123e4567-e89b-12d3-a456-426614174000')), false);
+    }
+
+    #[TestWith(['5', 5])]
+    #[TestWith(['05', '05'])]
+    #[TestWith(['18446744073709551615', '18446744073709551615'])]
+    public function testStoreSendsIntegerIdsAsIntegers(string $id, int|string $expectedId)
+    {
+        $bodies = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$bodies): JsonMockResponse {
+            $bodies[] = json_decode($options['body'], true, 512, \JSON_THROW_ON_ERROR);
+
+            return new JsonMockResponse(['result' => str_ends_with($url, '/query') ? ['points' => []] : []]);
+        }, 'http://127.0.0.1:6333');
+
+        $store = new Store($httpClient, 'test');
+        $store->find($id);
+        iterator_to_array($store->query(new SimilarQuery($id)), false);
+
+        $this->assertSame([$expectedId], $bodies[0]['ids']);
+        $this->assertSame($expectedId, $bodies[1]['query']);
+    }
+
     public function testStoreSupportsVectorQuery()
     {
         $store = StoreFactory::create('test', 'http://127.0.0.1:6333', 'test', new MockHttpClient());
         $this->assertTrue($store->supports(VectorQuery::class));
+        $this->assertTrue($store->supports(SimilarQuery::class));
     }
 
     public function testStoreDoesNotSupportTextQuery()

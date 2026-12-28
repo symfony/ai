@@ -23,6 +23,7 @@ use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\InMemory\Store;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\Component\Uid\Uuid;
@@ -379,6 +380,7 @@ final class StoreTest extends TestCase
         $store = new Store();
 
         $this->assertTrue($store->supports(VectorQuery::class));
+        $this->assertTrue($store->supports(SimilarQuery::class));
         $this->assertTrue($store->supports(TextQuery::class));
         $this->assertTrue($store->supports(HybridQuery::class));
     }
@@ -595,5 +597,110 @@ final class StoreTest extends TestCase
         $store->reset();
 
         $this->assertCount(0, iterator_to_array($store->query(new VectorQuery(new Vector([1.0, 2.0])))));
+    }
+
+    public function testFindReturnsTheDocument()
+    {
+        $store = new Store();
+        $store->add([
+            new VectorDocument('1', new Vector([1.0, 0.0]), new Metadata(['name' => 'first'])),
+            new VectorDocument('2', new Vector([0.0, 1.0]), new Metadata(['name' => 'second'])),
+        ]);
+
+        $document = $store->find('2');
+
+        $this->assertNotNull($document);
+        $this->assertSame('2', $document->getId());
+        $this->assertSame([0.0, 1.0], $document->getVector()->getData());
+        $this->assertSame('second', $document->getMetadata()['name']);
+    }
+
+    public function testFindReturnsNullForAnUnknownId()
+    {
+        $store = new Store();
+        $store->add(new VectorDocument('1', new Vector([1.0, 0.0])));
+
+        $this->assertNull($store->find('2'));
+    }
+
+    public function testFindReturnsTheDocumentAddedLastUnderAnId()
+    {
+        $store = new Store();
+        $store->add(new VectorDocument('1', new Vector([1.0, 0.0]), new Metadata(['name' => 'old'])));
+        $store->add(new VectorDocument('1', new Vector([0.0, 1.0]), new Metadata(['name' => 'new'])));
+
+        $this->assertSame('new', $store->find('1')?->getMetadata()['name']);
+    }
+
+    public function testSimilarQueryLeavesTheDocumentOut()
+    {
+        $store = new Store();
+        $store->add([
+            new VectorDocument('source', new Vector([1.0, 0.0])),
+            new VectorDocument('far', new Vector([0.0, 1.0])),
+            new VectorDocument('near', new Vector([0.9, 0.1])),
+            new VectorDocument('nearer', new Vector([0.99, 0.01])),
+        ]);
+
+        $ids = array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source'), ['limit' => 2]), false));
+
+        $this->assertSame(['nearer', 'near'], $ids);
+    }
+
+    public function testSimilarQueryGetsPastADocumentAddedSeveralTimes()
+    {
+        $store = new Store();
+        for ($i = 0; $i < 5; ++$i) {
+            $store->add(new VectorDocument('source', new Vector([1.0, 0.0])));
+        }
+        $store->add([
+            new VectorDocument('far', new Vector([0.0, 1.0])),
+            new VectorDocument('near', new Vector([0.9, 0.1])),
+        ]);
+
+        foreach ([1 => ['near'], 2 => ['near', 'far'], 3 => ['near', 'far']] as $limit => $expectedIds) {
+            $ids = array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source'), ['limit' => $limit]), false));
+
+            $this->assertSame($expectedIds, $ids);
+        }
+    }
+
+    public function testSimilarQueryWithoutLimitReturnsAllOtherDocuments()
+    {
+        $store = new Store();
+        $store->add([
+            new VectorDocument('source', new Vector([1.0, 0.0])),
+            new VectorDocument('far', new Vector([0.0, 1.0])),
+            new VectorDocument('near', new Vector([0.9, 0.1])),
+        ]);
+
+        $ids = array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source')), false));
+
+        $this->assertSame(['near', 'far'], $ids);
+    }
+
+    public function testSimilarQueryKeepsTheLimitWhenTheFilterLeavesTheDocumentOut()
+    {
+        $store = new Store();
+        $store->add([
+            new VectorDocument('source', new Vector([1.0, 0.0]), new Metadata(['category' => 'books'])),
+            new VectorDocument('far', new Vector([0.0, 1.0]), new Metadata(['category' => 'games'])),
+            new VectorDocument('near', new Vector([0.9, 0.1]), new Metadata(['category' => 'games'])),
+        ]);
+
+        $ids = array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source'), [
+            'limit' => 1,
+            'filter' => static fn (VectorDocumentInterface $document): bool => 'games' === $document->getMetadata()['category'],
+        ]), false));
+
+        $this->assertSame(['near'], $ids);
+    }
+
+    public function testSimilarQueryToAnUnknownDocumentReturnsNothing()
+    {
+        $store = new Store();
+        $store->add(new VectorDocument('1', new Vector([1.0, 0.0])));
+
+        $this->assertSame([], iterator_to_array($store->query(new SimilarQuery('2')), false));
     }
 }

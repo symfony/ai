@@ -21,7 +21,9 @@ use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -30,6 +32,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     private const API_VERSION = '2026-07';
 
     private ?string $resolvedIndexHost = null;
@@ -151,13 +155,43 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->deleteVectors(['deleteAll' => true]);
     }
 
+    /**
+     * @param array{namespace?: string} $options
+     */
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $query = ['ids' => $id];
+        if (null !== $namespace = $this->namespace($options)) {
+            $query['namespace'] = $namespace;
+        }
+
+        $result = $this->request('GET', $this->indexUrl().'/vectors/fetch', query: $query);
+
+        $vector = $result['vectors'][$id] ?? null;
+        if (null === $vector) {
+            return null;
+        }
+
+        return new VectorDocument(
+            id: $vector['id'],
+            vector: new Vector($vector['values']),
+            metadata: new Metadata($vector['metadata'] ?? []),
+        );
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }
@@ -169,8 +203,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             'includeValues' => $options['includeValues'] ?? false,
         ];
 
-        $namespace = $options['namespace'] ?? $this->namespace;
-        if (null !== $namespace && '' !== $namespace) {
+        if (null !== $namespace = $this->namespace($options)) {
             $payload['namespace'] = $namespace;
         }
 
@@ -226,13 +259,17 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->request('POST', $this->indexUrl().'/vectors/delete', $payload);
     }
 
-    private function namespace(): ?string
+    /**
+     * @param array{namespace?: string} $options
+     */
+    private function namespace(array $options = []): ?string
     {
-        if (null === $this->namespace || '' === $this->namespace) {
+        $namespace = $options['namespace'] ?? $this->namespace;
+        if (null === $namespace || '' === $namespace) {
             return null;
         }
 
-        return $this->namespace;
+        return $namespace;
     }
 
     private function controlPlaneUrl(): string
@@ -264,10 +301,11 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     /**
      * @param array<string, mixed>|\stdClass|null $payload
+     * @param array<string, string>               $query
      *
      * @return array<string, mixed>
      */
-    private function request(string $method, string $url, array|\stdClass|null $payload = null): array
+    private function request(string $method, string $url, array|\stdClass|null $payload = null, array $query = []): array
     {
         $options = [
             'headers' => [
@@ -278,6 +316,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
         if (null !== $payload) {
             $options['json'] = $payload;
+        }
+
+        if ([] !== $query) {
+            $options['query'] = $query;
         }
 
         $content = $this->httpClient->request($method, $url, $options)->getContent();

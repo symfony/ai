@@ -5,6 +5,8 @@ CHANGELOG
 ---
 
  * [BC BREAK] Rename the `embeddingsDimension` and `strategy` arguments of `Store` and `StoreFactory` to `dimensions` and `metric`
+ * Add `find` method
+ * Add support for `SimilarQuery`
 
 0.15
 ----

@@ -19,6 +19,9 @@ CHANGELOG
  * Add interactive selection of the store, indexer or retriever to the `ai:store:*` commands, proposing the closest matches for unknown names
  * Ask for confirmation in `ai:store:drop` and `ai:store:clear` when running interactively without `--force`
  * Add `Bridge\Doctrine\Mirror\MirrorListener` and `Bridge\Doctrine\Mirror\EntityRetriever`, mirroring entities with `#[Embedding]` on the class into any store and loading them for the hits
+ * [BC BREAK] Add `find` method to `StoreInterface`, returning a document by id
+ * Add `Query\SimilarQuery` to search for the documents nearest to a document of the store
+ * Add `SimilarQueryTrait` to answer a `SimilarQuery` with a vector query on the vector of the document
 
 0.14
 ----

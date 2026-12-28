@@ -21,7 +21,9 @@ use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -34,6 +36,8 @@ use Symfony\Component\Uid\Uuid;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     private ?\PDO $connection = null;
     private string $dsn;
 
@@ -212,9 +216,34 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->getConnection()->exec(\sprintf('TRUNCATE TABLE %s', $this->tableName));
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $statement = $this->getConnection()->prepare(
+            \sprintf(
+                'SELECT id, VEC_ToText(`%s`) embedding, metadata FROM %s WHERE id = :id',
+                $this->vectorFieldName,
+                $this->tableName,
+            ),
+        );
+        $statement->bindValue(':id', $id);
+        $statement->execute();
+
+        $result = $statement->fetch(\PDO::FETCH_ASSOC);
+
+        if (false === $result) {
+            return null;
+        }
+
+        return new VectorDocument(
+            id: Uuid::fromRfc4122($result['id']),
+            vector: new Vector(json_decode((string) $result['embedding'], true)),
+            metadata: new Metadata(json_decode($result['metadata'] ?? '{}', true)),
+        );
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     /**
@@ -227,6 +256,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }

@@ -5,6 +5,8 @@ CHANGELOG
 ---
 
  * [BC BREAK] Rename the `maxItems` option of `Store::query()` to `limit`
+ * Add `find` method
+ * Add support for `SimilarQuery`
 
 0.14
 ----

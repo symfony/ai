@@ -952,6 +952,21 @@ Store
    +$store = new Store($pdo, 'documents', metric: Metric::Cosine);
    ```
 
+ * `StoreInterface` has a new `find()` method, returning a document by id, or `null` when the store has none. Custom
+   stores have to implement it:
+
+   ```diff
+    final class MyStore implements StoreInterface
+    {
+        // ...
+   +
+   +    public function find(string $id, array $options = []): ?VectorDocumentInterface
+   +    {
+   +        return $this->connection->findDocument($id);
+   +    }
+    }
+   ```
+
 UPGRADE FROM 0.14 to 0.15
 =========================
 
