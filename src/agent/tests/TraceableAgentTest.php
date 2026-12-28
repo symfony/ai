@@ -25,6 +25,7 @@ use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\Agent\Toolbox\Tool\Subagent;
 use Symfony\AI\Agent\Toolbox\Toolbox;
+use Symfony\AI\Agent\Toolbox\ToolExecution;
 use Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory;
 use Symfony\AI\Agent\TraceableAgent;
 use Symfony\AI\Platform\CallerStack;
@@ -342,12 +343,13 @@ final class TraceableAgentTest extends TestCase
             $toolFactory->addTool($subagent, $name, 'A subagent');
         }
 
-        $executor = new $executorClass(new Toolbox($subagents, $toolFactory));
+        $toolbox = new Toolbox($subagents, $toolFactory);
+        $executor = new $executorClass();
         $afterTools = null;
-        $execution = new Execution(static function () use ($executor, $callerStack, &$afterTools): \Generator {
+        $execution = new Execution(static function () use ($executor, $toolbox, $callerStack, &$afterTools): \Generator {
             yield from $executor->execute([
-                new ToolCall('1', 'one', ['message' => 'Hello']),
-                new ToolCall('2', 'two', ['message' => 'Hello']),
+                new ToolExecution(new ToolCall('1', 'one', ['message' => 'Hello']), $toolbox->execute(...)),
+                new ToolExecution(new ToolCall('2', 'two', ['message' => 'Hello']), $toolbox->execute(...)),
             ]);
             $afterTools = array_column($callerStack->getCallers(), 'agent');
             yield new Result(new TextResult('done'));

@@ -1574,9 +1574,12 @@ argument of the :class:`Symfony\\AI\\Agent\\Agent`::
     use Symfony\AI\Agent\Toolbox\Toolbox;
 
     $toolbox = new Toolbox([$tool]);
-    $toolExecutor = new FiberToolExecutor($toolbox);
 
-    $agent = new Agent($platform, $model, toolbox: $toolbox, toolExecutor: $toolExecutor);
+    $agent = new Agent($platform, $model, toolbox: $toolbox, toolExecutor: new FiberToolExecutor());
+
+The agent runs the tool calls on its own toolbox. The executor decides when each of them runs. An agent
+with a ``toolExecutor`` but without a ``toolbox`` throws an
+:class:`Symfony\\AI\\Agent\\Exception\\InvalidArgumentException`.
 
 Three executors are available:
 
@@ -1608,8 +1611,7 @@ Select it explicitly instead of the fiber executor::
 
     use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
 
-    $toolExecutor = new AmpToolExecutor($toolbox);
-    $agent = new Agent($platform, $model, toolbox: $toolbox, toolExecutor: $toolExecutor);
+    $agent = new Agent($platform, $model, toolbox: $toolbox, toolExecutor: new AmpToolExecutor());
 
 Tools used with this executor must yield through Amp-compatible operations, such as ``Amp\delay()``
 or ``Amp\Future::await()``, or an HTTP client integrated with Amp. The executor also works inside an
@@ -1626,30 +1628,25 @@ You can implement your own executor by implementing
 
     use Symfony\AI\Agent\Execution\Update\Progress;
     use Symfony\AI\Agent\Execution\UpdateInterface;
-    use Symfony\AI\Agent\Toolbox\ToolboxInterface;
+    use Symfony\AI\Agent\Toolbox\ToolExecution;
     use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
     use Symfony\AI\Agent\Toolbox\ToolResult;
-    use Symfony\AI\Platform\Result\ToolCall;
 
     final class MyCustomExecutor implements ToolExecutorInterface
     {
-        public function __construct(
-            private readonly ToolboxInterface $toolbox,
-        ) {
-        }
-
         /**
-         * @param ToolCall[] $toolCalls
+         * @param ToolExecution[] $executions
          *
          * @return \Generator<int, UpdateInterface, mixed, ToolResult[]>
          */
-        public function execute(array $toolCalls): \Generator
+        public function execute(array $executions): \Generator
         {
             $results = [];
-            foreach ($toolCalls as $toolCall) {
+            foreach ($executions as $execution) {
+                $toolCall = $execution->getToolCall();
                 yield new Progress(Progress::STAGE_TOOL_CALL, sprintf('Executing tool "%s".', $toolCall->getName()), $toolCall);
 
-                $results[] = $this->toolbox->execute($toolCall);
+                $results[] = $execution->execute();
             }
 
             return $results;
@@ -1658,8 +1655,8 @@ You can implement your own executor by implementing
 
 The executor yields :class:`Symfony\\AI\\Agent\\Execution\\UpdateInterface` updates while the tool
 calls are running - they are passed through to whoever consumes the agent's
-:class:`Symfony\\AI\\Agent\\Execution\\Execution` - and returns the list of results, one per tool
-call and in the same order as the given calls.
+:class:`Symfony\\AI\\Agent\\Execution\\Execution` - and returns the list of results, one per
+:class:`Symfony\\AI\\Agent\\Toolbox\\ToolExecution` and in the same order as the given executions.
 
 .. _agent-event-loop:
 
@@ -1685,7 +1682,7 @@ Then start the agent with ``Amp\async()``::
     use function Amp\async;
 
     $platform = Factory::createPlatform($apiKey, new AmpHttpClient());
-    $agent = new Agent($platform, $model, toolbox: $toolbox, toolExecutor: new FiberToolExecutor($toolbox));
+    $agent = new Agent($platform, $model, toolbox: $toolbox, toolExecutor: new FiberToolExecutor());
 
     $future = async(static function () use ($agent, $messages): string {
         return $agent->call($messages)->asText();

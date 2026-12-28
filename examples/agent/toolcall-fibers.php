@@ -57,7 +57,7 @@ $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 // The output shows the overlap: all requests are sent before the first answer is read. With the
 // default SequentialToolExecutor, each request would wait for the previous answer.
 $toolbox = new Toolbox([new Researcher($platform)], logger: logger());
-$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, toolExecutor: new FiberToolExecutor($toolbox));
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, toolExecutor: new FiberToolExecutor());
 
 $messages = new MessageBag(
     Message::forSystem('Research every topic the user mentions with the research_topic tool, requesting all of them within the same turn, and report back with one short paragraph per topic.'),

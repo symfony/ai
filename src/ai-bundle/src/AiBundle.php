@@ -1780,7 +1780,7 @@ final class AiBundle extends AbstractBundle
                     default => null,
                 };
                 if (null !== $executorClass) {
-                    $executorDefinition = new Definition($executorClass, [new Reference('ai.toolbox.'.$name)]);
+                    $executorDefinition = new Definition($executorClass);
                     $container->setDefinition('ai.tool_executor.'.$name, $executorDefinition);
                     $agentDefinition->replaceArgument(6, new Reference('ai.tool_executor.'.$name));
                 } else {

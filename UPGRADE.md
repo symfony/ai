@@ -51,6 +51,37 @@ Agent
    +new ToolCallRoundExecuted($toolResults, $round);
    ```
 
+ * `Toolbox\ToolExecutorInterface::execute()` gets a list of `Toolbox\ToolExecution` instead of tool calls, and the tool
+   executors no longer take a toolbox in their constructor. The agent runs the tool calls on its own toolbox. Pass the
+   toolbox only to the agent, including decorators like `FaultTolerantToolbox`:
+
+   ```diff
+   -new Agent($platform, 'gpt-5', toolbox: $toolbox, toolExecutor: new FiberToolExecutor(new FaultTolerantToolbox($toolbox)));
+   +new Agent($platform, 'gpt-5', toolbox: new FaultTolerantToolbox($toolbox), toolExecutor: new FiberToolExecutor());
+   ```
+
+   Custom executors run the given executions instead of calling a toolbox:
+
+   ```diff
+    final class MyExecutor implements ToolExecutorInterface
+    {
+   -    public function __construct(private readonly ToolboxInterface $toolbox)
+   -    {
+   -    }
+   -
+   -    public function execute(array $toolCalls): \Generator
+   +    public function execute(array $executions): \Generator
+        {
+            // ...
+   -        foreach ($toolCalls as $toolCall) {
+   -            $results[] = $this->toolbox->execute($toolCall);
+   +        foreach ($executions as $execution) {
+   +            $results[] = $execution->execute();
+            }
+   ```
+
+   An `Agent` with a tool executor but without a toolbox throws an `InvalidArgumentException`.
+
  * `ToolCallArgumentResolver` honors the Serializer's `#[SerializedName]` attribute by default, so a DTO argument is
    mapped from the serialized name, which the generated tool schema uses as well. A property with `#[SerializedPath]`
    is nested under that path, and a constructor argument with `#[Ignore]` needs a default value.

@@ -13,8 +13,11 @@ namespace Symfony\AI\Agent\Execution;
 
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Toolbox\Event\ToolResultConverted;
+use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\Tool\SuspendedDelegation;
+use Symfony\AI\Agent\Toolbox\ToolboxInterface;
+use Symfony\AI\Agent\Toolbox\ToolExecution;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
@@ -37,7 +40,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final class ToolCallRunner
 {
     public function __construct(
-        private readonly ToolExecutorInterface $toolExecutor,
+        private readonly ToolboxInterface $toolbox,
+        private readonly ToolExecutorInterface $toolExecutor = new SequentialToolExecutor(),
         private readonly ToolResultConverter $resultConverter = new ToolResultConverter(),
         private readonly bool $includeSources = false,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
@@ -144,7 +148,10 @@ final class ToolCallRunner
             return [];
         }
 
-        $toolResults = yield from $this->toolExecutor->execute($toolCalls);
+        $toolResults = yield from $this->toolExecutor->execute(array_map(
+            fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $this->toolbox->execute(...)),
+            $toolCalls,
+        ));
 
         // not keyed by id, since providers like Gemini before 3.0 leave the ids empty
         $results = [];

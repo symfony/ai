@@ -15,7 +15,6 @@ use Amp\Future;
 use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\UpdateInterface;
-use Symfony\AI\Platform\Result\ToolCall;
 
 use function Amp\async;
 use function Amp\Future\awaitAll;
@@ -27,28 +26,28 @@ use function Amp\Future\awaitAll;
  */
 final class AmpToolExecutor implements ToolExecutorInterface
 {
-    public function __construct(
-        private readonly ToolboxInterface $toolbox,
-    ) {
+    public function __construct()
+    {
         if (!class_exists(Future::class)) {
             throw new LogicException('For using the Amp tool executor, the amphp/amp package is required. Try running "composer require amphp/amp:^3".');
         }
     }
 
     /**
-     * @param ToolCall[] $toolCalls
+     * @param ToolExecution[] $executions
      *
      * @return \Generator<int, UpdateInterface, mixed, ToolResult[]>
      */
-    public function execute(array $toolCalls): \Generator
+    public function execute(array $executions): \Generator
     {
-        foreach ($toolCalls as $toolCall) {
+        foreach ($executions as $execution) {
+            $toolCall = $execution->getToolCall();
             yield new Progress(Progress::STAGE_TOOL_CALL, \sprintf('Executing tool "%s".', $toolCall->getName()), $toolCall);
         }
 
         $futures = [];
-        foreach ($toolCalls as $toolCall) {
-            $futures[] = async(fn (): ToolResult => $this->toolbox->execute($toolCall));
+        foreach ($executions as $execution) {
+            $futures[] = async($execution->execute(...));
         }
 
         [$errors, $results] = awaitAll($futures);

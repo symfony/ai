@@ -13,7 +13,6 @@ namespace Symfony\AI\Agent\Toolbox;
 
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\UpdateInterface;
-use Symfony\AI\Platform\Result\ToolCall;
 
 /**
  * Executes the requested tool calls one after another.
@@ -22,23 +21,19 @@ use Symfony\AI\Platform\Result\ToolCall;
  */
 final class SequentialToolExecutor implements ToolExecutorInterface
 {
-    public function __construct(
-        private readonly ToolboxInterface $toolbox,
-    ) {
-    }
-
     /**
-     * @param ToolCall[] $toolCalls
+     * @param ToolExecution[] $executions
      *
      * @return \Generator<int, UpdateInterface, mixed, ToolResult[]>
      */
-    public function execute(array $toolCalls): \Generator
+    public function execute(array $executions): \Generator
     {
         $results = [];
-        foreach ($toolCalls as $toolCall) {
+        foreach ($executions as $execution) {
+            $toolCall = $execution->getToolCall();
             yield new Progress(Progress::STAGE_TOOL_CALL, \sprintf('Executing tool "%s".', $toolCall->getName()), $toolCall);
 
-            $results[] = $this->toolbox->execute($toolCall);
+            $results[] = $execution->execute();
         }
 
         return $results;

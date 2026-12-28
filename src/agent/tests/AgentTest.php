@@ -31,7 +31,10 @@ use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundStarting;
 use Symfony\AI\Agent\Toolbox\Event\ToolResultConverted;
+use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
+use Symfony\AI\Agent\Toolbox\ToolExecution;
+use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Exception\InvalidArgumentException as PlatformInvalidArgumentException;
@@ -875,6 +878,43 @@ final class AgentTest extends TestCase
         $messages = $execution->getMessages()->getMessages();
         $this->assertInstanceOf(ToolCallMessage::class, $messages[2]);
         $this->assertSame('The tool call was not answered.', $messages[2]->asText());
+    }
+
+    public function testToolExecutorRunsTheToolCallsOnTheToolboxOfTheAgent()
+    {
+        $toolCall = new ToolCall('id1', 'tool1');
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'Done'));
+        $executor = new class implements ToolExecutorInterface {
+            /** @var ToolResult[] */
+            public array $results = [];
+
+            public function execute(array $executions): \Generator
+            {
+                yield from [];
+
+                return $this->results = array_map(static fn (ToolExecution $execution): ToolResult => $execution->execute(), $executions);
+            }
+        };
+
+        $results = [new ToolCallResult([$toolCall]), new TextResult('Answer')];
+        $platform = MockPlatformFactory::createPlatform(static function () use (&$results): ResultInterface {
+            return array_shift($results);
+        });
+
+        $this->assertSame('Answer', (new Agent($platform, 'gpt-4', [], [], 'assistant', $toolbox, $executor))->call('Hello')->getContent());
+        $this->assertCount(1, $executor->results);
+        $this->assertSame($toolCall, $executor->results[0]->getToolCall());
+        $this->assertSame('Done', $executor->results[0]->getResult());
+    }
+
+    public function testToolExecutorRequiresAToolbox()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The agent "assistant" has a tool executor, but no toolbox.');
+
+        new Agent(MockPlatformFactory::createPlatform('Hello'), 'gpt-4', [], [], 'assistant', null, new SequentialToolExecutor());
     }
 
     private function addingToolCall(ToolCall $toolCall): InputProcessorInterface

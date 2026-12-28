@@ -49,6 +49,7 @@ final class Agent implements AgentInterface
      * @param InputProcessorInterface[]  $inputProcessors
      * @param OutputProcessorInterface[] $outputProcessors
      * @param non-empty-string|Model     $model
+     * @param ToolExecutorInterface|null $toolExecutor     runs the tool calls of the toolbox, one after another by default
      * @param bool                       $includeSources   exposes the sources collected during tool calling as `sources` result metadata
      * @param MessageStoreInterface|null $messageStore     continues the conversation stored under the id of the given messages and saves its progress
      */
@@ -66,13 +67,13 @@ final class Agent implements AgentInterface
         ToolResultConverter $toolResultConverter = new ToolResultConverter(),
         private readonly ?MessageStoreInterface $messageStore = null,
     ) {
-        if (null === $toolExecutor && $toolbox instanceof ToolboxInterface) {
-            $toolExecutor = new SequentialToolExecutor($toolbox);
+        if (null === $toolbox && null !== $toolExecutor) {
+            throw new InvalidArgumentException(\sprintf('The agent "%s" has a tool executor, but no toolbox.', $name));
         }
 
         $this->runner = new Runner(
             $platform,
-            null === $toolExecutor ? null : new ToolCallRunner($toolExecutor, $toolResultConverter, $includeSources, $eventDispatcher, $name),
+            null === $toolbox ? null : new ToolCallRunner($toolbox, $toolExecutor ?? new SequentialToolExecutor(), $toolResultConverter, $includeSources, $eventDispatcher, $name),
             $toolbox,
             $maxToolCalls,
             $includeSources,

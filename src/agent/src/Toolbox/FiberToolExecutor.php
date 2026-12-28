@@ -14,7 +14,6 @@ namespace Symfony\AI\Agent\Toolbox;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\UpdateInterface;
-use Symfony\AI\Platform\Result\ToolCall;
 
 /**
  * Executes the requested tool calls concurrently using PHP Fibers for cooperative multitasking.
@@ -37,36 +36,32 @@ use Symfony\AI\Platform\Result\ToolCall;
  */
 final class FiberToolExecutor implements ToolExecutorInterface
 {
-    public function __construct(
-        private readonly ToolboxInterface $toolbox,
-    ) {
-    }
-
     /**
-     * @param ToolCall[] $toolCalls
+     * @param ToolExecution[] $executions
      *
      * @return \Generator<int, UpdateInterface, mixed, ToolResult[]>
      */
-    public function execute(array $toolCalls): \Generator
+    public function execute(array $executions): \Generator
     {
-        foreach ($toolCalls as $toolCall) {
+        foreach ($executions as $execution) {
+            $toolCall = $execution->getToolCall();
             yield new Progress(Progress::STAGE_TOOL_CALL, \sprintf('Executing tool "%s".', $toolCall->getName()), $toolCall);
         }
 
         if (EventLoopScheduler::inLoopFiber()) {
             return array_values(EventLoopScheduler::all(array_map(
-                fn (ToolCall $toolCall): \Closure => fn (): ToolResult => $this->toolbox->execute($toolCall),
-                $toolCalls,
+                static fn (ToolExecution $execution): \Closure => $execution->execute(...),
+                $executions,
             )));
         }
 
         $fibers = [];
         $results = [];
         $errors = [];
-        foreach ($toolCalls as $index => $toolCall) {
-            $fibers[$index] = new \Fiber(function () use ($index, $toolCall, &$results, &$errors): void {
+        foreach ($executions as $index => $execution) {
+            $fibers[$index] = new \Fiber(static function () use ($index, $execution, &$results, &$errors): void {
                 try {
-                    $results[$index] = $this->toolbox->execute($toolCall);
+                    $results[$index] = $execution->execute();
                 } catch (\Throwable $e) {
                     // the event loop would wrap an error of a fiber it resumed
                     $errors[$index] = $e;
@@ -97,7 +92,7 @@ final class FiberToolExecutor implements ToolExecutorInterface
                 EventLoopScheduler::yield();
             } elseif (!EventLoopScheduler::wait($fibers)) {
                 foreach (array_keys($fibers) as $index) {
-                    $errors[$index] = new RuntimeException(\sprintf('Tool "%s" waits for the event loop, but nothing is left on it that could resume the tool.', $toolCalls[$index]->getName()));
+                    $errors[$index] = new RuntimeException(\sprintf('Tool "%s" waits for the event loop, but nothing is left on it that could resume the tool.', $executions[$index]->getToolCall()->getName()));
                 }
 
                 break;

@@ -17,6 +17,7 @@ use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
+use Symfony\AI\Agent\Toolbox\ToolExecution;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Platform\Result\ToolCall;
 
@@ -33,9 +34,9 @@ final class FiberToolExecutorTest extends TestCase
         $toolbox = $this->createMock(ToolboxInterface::class);
         $toolbox->expects($this->never())->method('execute');
 
-        $executor = new FiberToolExecutor($toolbox);
+        $executor = new FiberToolExecutor();
 
-        $this->assertSame([], $this->collect($executor->execute([])));
+        $this->assertSame([], $this->collect($executor->execute(self::createExecutions($toolbox, []))));
     }
 
     public function testExecuteCallsToolboxOncePerToolCall()
@@ -51,8 +52,8 @@ final class FiberToolExecutorTest extends TestCase
             ->method('execute')
             ->willReturnOnConsecutiveCalls($result1, $result2);
 
-        $executor = new FiberToolExecutor($toolbox);
-        $results = $this->collect($executor->execute([$toolCall1, $toolCall2]));
+        $executor = new FiberToolExecutor();
+        $results = $this->collect($executor->execute(self::createExecutions($toolbox, [$toolCall1, $toolCall2])));
 
         $this->assertCount(2, $results);
         $this->assertContains($result1, $results);
@@ -78,8 +79,8 @@ final class FiberToolExecutorTest extends TestCase
             ->method('execute')
             ->willReturnOnConsecutiveCalls(...$expectedResults);
 
-        $executor = new FiberToolExecutor($toolbox);
-        $results = $this->collect($executor->execute($toolCalls));
+        $executor = new FiberToolExecutor();
+        $results = $this->collect($executor->execute(self::createExecutions($toolbox, $toolCalls)));
 
         // The executor guarantees results are returned in the same order as the given tool calls,
         // regardless of the order in which the fibers terminate.
@@ -102,8 +103,8 @@ final class FiberToolExecutorTest extends TestCase
                 return $expectedResult;
             });
 
-        $executor = new FiberToolExecutor($toolbox);
-        $results = $this->collect($executor->execute([$toolCall]));
+        $executor = new FiberToolExecutor();
+        $results = $this->collect($executor->execute(self::createExecutions($toolbox, [$toolCall])));
 
         $this->assertCount(1, $results);
         $this->assertSame($expectedResult, $results[0]);
@@ -125,8 +126,8 @@ final class FiberToolExecutorTest extends TestCase
                 return $expectedResult;
             });
 
-        $executor = new FiberToolExecutor($toolbox);
-        $results = $this->collect($executor->execute([$toolCall]));
+        $executor = new FiberToolExecutor();
+        $results = $this->collect($executor->execute(self::createExecutions($toolbox, [$toolCall])));
 
         $this->assertCount(1, $results);
         $this->assertSame($expectedResult, $results[0]);
@@ -154,8 +155,8 @@ final class FiberToolExecutorTest extends TestCase
                 return new ToolResult($toolCall, $toolCall->getId().'_result');
             });
 
-        $executor = new FiberToolExecutor($toolbox);
-        $results = $this->collect($executor->execute($toolCalls));
+        $executor = new FiberToolExecutor();
+        $results = $this->collect($executor->execute(self::createExecutions($toolbox, $toolCalls)));
 
         // All starts must have happened before any end because all fibers are launched first.
         $this->assertSame(['fiber_a', 'fiber_b', 'fiber_c'], $startLog);
@@ -185,8 +186,8 @@ final class FiberToolExecutorTest extends TestCase
                 return new ToolResult($toolCall, $toolCall->getId().'_result');
             });
 
-        $executor = new FiberToolExecutor($toolbox);
-        $results = $this->collect($executor->execute([$toolCallA, $toolCallB]));
+        $executor = new FiberToolExecutor();
+        $results = $this->collect($executor->execute(self::createExecutions($toolbox, [$toolCallA, $toolCallB])));
 
         // Both fibers start first (during the start phase), then the round-robin
         // gives fiber_b a chance to complete while fiber_a is still suspended.
@@ -207,8 +208,8 @@ final class FiberToolExecutorTest extends TestCase
             ->method('execute')
             ->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'result'));
 
-        $executor = new FiberToolExecutor($toolbox);
-        $updates = iterator_to_array($executor->execute([$toolCall1, $toolCall2]));
+        $executor = new FiberToolExecutor();
+        $updates = iterator_to_array($executor->execute(self::createExecutions($toolbox, [$toolCall1, $toolCall2])));
 
         $this->assertCount(2, $updates);
         $this->assertContainsOnlyInstancesOf(Progress::class, $updates);
@@ -226,12 +227,12 @@ final class FiberToolExecutorTest extends TestCase
             ->method('execute')
             ->willThrowException(new \RuntimeException('Tool exploded.'));
 
-        $executor = new FiberToolExecutor($toolbox);
+        $executor = new FiberToolExecutor();
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Tool exploded.');
 
-        $this->collect($executor->execute([$toolCall]));
+        $this->collect($executor->execute(self::createExecutions($toolbox, [$toolCall])));
     }
 
     public function testExecuteInsideEventLoopLetsToolsAwaitTheLoop()
@@ -247,8 +248,8 @@ final class FiberToolExecutorTest extends TestCase
             return new ToolResult($toolCall, $toolCall->getName().' done');
         });
 
-        $executor = new FiberToolExecutor($toolbox);
-        $results = async(fn (): array => $this->collect($executor->execute($toolCalls)))->await();
+        $executor = new FiberToolExecutor();
+        $results = async(fn (): array => $this->collect($executor->execute(self::createExecutions($toolbox, $toolCalls))))->await();
 
         $this->assertSame(['slow done', 'fast done'], array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
         $this->assertSame(['fast', 'slow'], $finished);
@@ -259,12 +260,12 @@ final class FiberToolExecutorTest extends TestCase
         $toolbox = $this->createStub(ToolboxInterface::class);
         $toolbox->method('execute')->willThrowException(new \RuntimeException('Tool exploded.'));
 
-        $executor = new FiberToolExecutor($toolbox);
+        $executor = new FiberToolExecutor();
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Tool exploded.');
 
-        async(fn (): array => $this->collect($executor->execute([new ToolCall('id1', 'broken_tool')])))->await();
+        async(fn (): array => $this->collect($executor->execute(self::createExecutions($toolbox, [new ToolCall('id1', 'broken_tool')]))))->await();
     }
 
     public function testExecuteOutsideOfTheEventLoopWaitsForToolsAwaitingTheLoop()
@@ -284,7 +285,7 @@ final class FiberToolExecutorTest extends TestCase
             return new ToolResult($toolCall, $result);
         });
 
-        $results = $this->collect((new FiberToolExecutor($toolbox))->execute($toolCalls));
+        $results = $this->collect((new FiberToolExecutor())->execute(self::createExecutions($toolbox, $toolCalls)));
 
         $this->assertSame(['slow done', 'fast done'], array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
         $this->assertSame(['fast', 'slow'], $finished);
@@ -308,7 +309,7 @@ final class FiberToolExecutorTest extends TestCase
             return new ToolResult($toolCall, $result);
         });
 
-        $results = $this->collect((new FiberToolExecutor($toolbox))->execute([new ToolCall('id1', 'both'), new ToolCall('id2', 'plain')]));
+        $results = $this->collect((new FiberToolExecutor())->execute(self::createExecutions($toolbox, [new ToolCall('id1', 'both'), new ToolCall('id2', 'plain')])));
 
         $this->assertSame(['both done', 'plain done'], array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
     }
@@ -329,10 +330,10 @@ final class FiberToolExecutorTest extends TestCase
         $toolbox = $this->createStub(ToolboxInterface::class);
         $toolbox->method('execute')->willReturnCallback(fn (ToolCall $toolCall): ToolResult => new ToolResult(
             $toolCall,
-            $this->collect((new FiberToolExecutor($innerToolbox))->execute([$toolCall]))[0]->getResult(),
+            $this->collect((new FiberToolExecutor())->execute(self::createExecutions($innerToolbox, [$toolCall])))[0]->getResult(),
         ));
 
-        $results = $this->collect((new FiberToolExecutor($toolbox))->execute([new ToolCall('id1', 'subagent')]));
+        $results = $this->collect((new FiberToolExecutor())->execute(self::createExecutions($toolbox, [new ToolCall('id1', 'subagent')])));
 
         $this->assertSame('inner', $results[0]->getResult());
     }
@@ -355,7 +356,7 @@ final class FiberToolExecutorTest extends TestCase
         });
 
         try {
-            $this->collect((new FiberToolExecutor($toolbox))->execute($toolCalls));
+            $this->collect((new FiberToolExecutor())->execute(self::createExecutions($toolbox, $toolCalls)));
             $this->fail('Expected an exception.');
         } catch (\RuntimeException $e) {
             $this->assertSame('Tool "broken_late" exploded.', $e->getMessage());
@@ -381,7 +382,7 @@ final class FiberToolExecutorTest extends TestCase
         });
 
         try {
-            $this->collect((new FiberToolExecutor($toolbox))->execute([new ToolCall('id1', 'stuck'), new ToolCall('id2', 'slow')]));
+            $this->collect((new FiberToolExecutor())->execute(self::createExecutions($toolbox, [new ToolCall('id1', 'stuck'), new ToolCall('id2', 'slow')])));
             $this->fail('Expected an exception.');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString('Tool "stuck" waits for the event loop', $e->getMessage());
@@ -398,13 +399,13 @@ final class FiberToolExecutorTest extends TestCase
         $toolbox = $this->createStub(ToolboxInterface::class);
         $toolbox->method('execute')->willReturnCallback(fn (ToolCall $toolCall): ToolResult => new ToolResult(
             $toolCall,
-            $this->collect((new FiberToolExecutor($innerToolbox))->execute([new ToolCall('id2', 'stuck')])),
+            $this->collect((new FiberToolExecutor())->execute(self::createExecutions($innerToolbox, [new ToolCall('id2', 'stuck')]))),
         ));
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Tool "stuck" waits for the event loop');
 
-        $this->collect((new FiberToolExecutor($toolbox))->execute([new ToolCall('id1', 'subagent')]));
+        $this->collect((new FiberToolExecutor())->execute(self::createExecutions($toolbox, [new ToolCall('id1', 'subagent')])));
     }
 
     /**
@@ -417,5 +418,15 @@ final class FiberToolExecutorTest extends TestCase
         iterator_to_array($execution);
 
         return $execution->getReturn();
+    }
+
+    /**
+     * @param ToolCall[] $toolCalls
+     *
+     * @return ToolExecution[]
+     */
+    private static function createExecutions(ToolboxInterface $toolbox, array $toolCalls): array
+    {
+        return array_map(static fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $toolbox->execute(...)), $toolCalls);
     }
 }
