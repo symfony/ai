@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
 use Symfony\AI\Agent\Execution\Runner;
-use Symfony\AI\Agent\Execution\ToolCallRunner;
+use Symfony\AI\Agent\Execution\ToolCallHandler;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\Execution\UpdateInterface;
@@ -1527,7 +1527,7 @@ final class RunnerTest extends TestCase
     }
 
     #[DataProvider('decidedToolCalls')]
-    public function testResumingWithoutToolCallRunnerIsRejectedBeforeAnyToolCallIsStarted(ToolCall $toolCall)
+    public function testResumingWithoutToolCallHandlerIsRejectedBeforeAnyToolCallIsStarted(ToolCall $toolCall)
     {
         $started = [];
         $onStart = static function (array $toolCalls) use (&$started): void {
@@ -1556,7 +1556,7 @@ final class RunnerTest extends TestCase
         yield 'fulfilled' => [$suspended->fulfill('Reserved mooring B4.')];
     }
 
-    public function testToolCallsAreTheResultWithoutToolCallRunner()
+    public function testToolCallsAreTheResultWithoutToolCallHandler()
     {
         $toolCallResult = new ToolCallResult([new ToolCall('id1', 'tool1')]);
 
@@ -1991,7 +1991,7 @@ final class RunnerTest extends TestCase
     ): Runner {
         return new Runner(
             $platform,
-            new ToolCallRunner($toolbox, new SequentialToolExecutor(), new ToolResultConverter(), $includeSources, $eventDispatcher),
+            new ToolCallHandler($toolbox, new SequentialToolExecutor(), new ToolResultConverter(), $includeSources, $eventDispatcher),
             $toolbox,
             $maxToolCalls,
             $includeSources,

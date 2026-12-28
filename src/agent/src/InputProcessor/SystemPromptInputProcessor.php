@@ -108,7 +108,7 @@ final class SystemPromptInputProcessor implements InputProcessorInterface
     }
 
     /**
-     * Keep in sync with Runner::exposeTools().
+     * Keep in sync with ToolSelection::fromOptions().
      *
      * @param Tool[]               $tools
      * @param array<string, mixed> $options

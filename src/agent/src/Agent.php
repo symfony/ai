@@ -19,7 +19,7 @@ use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Execution\PendingInjections;
 use Symfony\AI\Agent\Execution\Runner;
-use Symfony\AI\Agent\Execution\ToolCallRunner;
+use Symfony\AI\Agent\Execution\ToolCallHandler;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\StoredConversation;
@@ -73,7 +73,7 @@ final class Agent implements AgentInterface
 
         $this->runner = new Runner(
             $platform,
-            null === $toolbox ? null : new ToolCallRunner($toolbox, $toolExecutor ?? new SequentialToolExecutor(), $toolResultConverter, $includeSources, $eventDispatcher, $name),
+            null === $toolbox ? null : new ToolCallHandler($toolbox, $toolExecutor ?? new SequentialToolExecutor(), $toolResultConverter, $includeSources, $eventDispatcher, $name),
             $toolbox,
             $maxToolCalls,
             $includeSources,

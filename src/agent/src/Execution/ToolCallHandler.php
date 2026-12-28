@@ -12,6 +12,7 @@
 namespace Symfony\AI\Agent\Execution;
 
 use Symfony\AI\Agent\Execution\Update\Progress;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\Event\ToolResultConverted;
 use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
@@ -21,23 +22,25 @@ use Symfony\AI\Agent\Toolbox\ToolExecution;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
+use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\ToolCallRound;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
+use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
- * Handles the tool calls of a round by their state. It executes the requested, approved and started calls, answers the
- * rejected and fulfilled ones with their reason or content, and leaves the suspended ones unanswered, as well as the
- * ones whose subagent waits for a decision.
+ * Handles the tool calls of a round. Listeners decide on them first, then they are handled by their state: it executes
+ * the requested, approved and started calls, answers the rejected and fulfilled ones with their reason or content, and
+ * leaves the suspended ones unanswered, as well as the ones whose subagent waits for a decision.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  *
  * @internal
  */
-final class ToolCallRunner
+final class ToolCallHandler
 {
     public function __construct(
         private readonly ToolboxInterface $toolbox,
@@ -50,12 +53,32 @@ final class ToolCallRunner
     }
 
     /**
+     * Lets listeners suspend or reject the tool calls of a new round, one by one in the order of the model.
+     */
+    public function decide(AssistantMessage $message, MessageBag $messages): AssistantMessage
+    {
+        if (null === $this->eventDispatcher) {
+            return $message;
+        }
+
+        $definitions = $this->definitions();
+        foreach ($message->getToolCalls() as $toolCall) {
+            $event = new ToolCallRequested($toolCall, $definitions, new ToolCallRound($message), $messages, $this->agentName);
+            $this->eventDispatcher->dispatch($event);
+
+            $message = $event->getRound()->getAssistantMessage();
+        }
+
+        return $message;
+    }
+
+    /**
      * @param MessageBag     $messages  the conversation, ending with the round
      * @param list<ToolCall> $toolCalls the tool calls of the round to handle
      *
      * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolResult>, list<ToolCall>}> with the answers appended, and the calls that wait for their subagent
      */
-    public function run(MessageBag $messages, SourceCollection $sources, array $toolCalls): \Generator
+    public function handle(MessageBag $messages, SourceCollection $sources, array $toolCalls): \Generator
     {
         $executable = array_values(array_filter($toolCalls, static fn (ToolCall $toolCall): bool => \in_array($toolCall->getState(), [ToolCallState::Requested, ToolCallState::Approved, ToolCallState::Started], true)));
         $toolResults = yield from $this->execute($executable);
@@ -113,6 +136,19 @@ final class ToolCallRunner
         }
 
         return [$messages, $sources, array_values($toolResults), array_values($delegated)];
+    }
+
+    /**
+     * @return array<string, Tool> keyed by tool name
+     */
+    private function definitions(): array
+    {
+        $definitions = [];
+        foreach ($this->toolbox->getTools() as $tool) {
+            $definitions[$tool->getName()] = $tool;
+        }
+
+        return $definitions;
     }
 
     /**
