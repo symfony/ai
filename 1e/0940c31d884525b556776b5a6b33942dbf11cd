@@ -1,0 +1,15 @@
+---------------------------------------------------------------------------
+
+by carsonbot at 2026-12-27T12:58:44Z
+
+It looks like you unchecked the "Allow edits from maintainer" box. That is fine, but please note that if you have multiple commits, you'll need to squash your commits into one before this can be merged. Or, you can check the "Allow edits from maintainers" box and the maintainer can squash for you.
+
+Cheers!
+
+Carsonbot
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-28T19:42:38Z
+
+@Steelsector `src/ai-bundle/CHANGELOG.md` conflicts with main, so CI does not run. Could you resolve it, or enable "Allow edits from maintainers"?
