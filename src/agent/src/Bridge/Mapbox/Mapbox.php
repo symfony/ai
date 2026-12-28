@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Bridge\Mapbox;
 
+use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Platform\Tool\Effect;
@@ -84,9 +85,10 @@ final class Mapbox
     }
 
     /**
-     * @param float $longitude The longitude coordinate
-     * @param float $latitude  The latitude coordinate
-     * @param int   $limit     Maximum number of results to return (1-5)
+     * @param float       $longitude The longitude coordinate
+     * @param float       $latitude  The latitude coordinate
+     * @param int         $limit     Maximum number of results to return (1-5), more than 1 requires a type
+     * @param string|null $type      Only return features of this type, required when limit is greater than 1
      *
      * @return array{
      *     results: array<array{
@@ -103,13 +105,19 @@ final class Mapbox
         float $latitude,
         #[JsonSchemaConstraint(minimum: 1, maximum: 5)]
         int $limit = 1,
+        #[JsonSchemaConstraint(enum: ['country', 'region', 'postcode', 'district', 'place', 'locality', 'neighborhood', 'street', 'address'])]
+        ?string $type = null,
     ): array {
+        if ($limit > 1 && null === $type) {
+            throw new InvalidArgumentException('A "limit" greater than 1 requires a "type", for example "address".');
+        }
+
         $data = $this->request('https://api.mapbox.com/search/geocode/v6/reverse', [
             'longitude' => $longitude,
             'latitude' => $latitude,
             'access_token' => $this->accessToken,
             'limit' => $limit,
-        ]);
+        ] + (null !== $type ? ['types' => $type] : []));
 
         if (!isset($data['features']) || [] === $data['features']) {
             return [
