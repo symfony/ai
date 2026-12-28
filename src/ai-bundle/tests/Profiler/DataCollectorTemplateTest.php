@@ -19,16 +19,20 @@ use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\TraceableToolbox;
 use Symfony\AI\AiBundle\Exception\RuntimeException;
 use Symfony\AI\AiBundle\Profiler\DataCollector;
+use Symfony\AI\Platform\Bridge\Failover\FailoverModelRouter;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\PlainConverter;
+use Symfony\AI\Platform\Platform;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\ProviderInterface;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ObjectResult;
+use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
@@ -39,6 +43,10 @@ use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\TraceablePlatform;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Twig\Environment;
 use Twig\Extension\DebugExtension;
 use Twig\Loader\ArrayLoader;
@@ -228,12 +236,113 @@ final class DataCollectorTemplateTest extends TestCase
         $this->assertStringContainsString('1 tool call: my_tool', $this->renderPanel($dataCollector));
     }
 
+    public function testRendersTheAttemptsOfAFailover()
+    {
+        $platform = $this->createFailoverPlatform(new RuntimeException('OpenAI is down.'), new TextResult('Hello'));
+        $platform->invoke('gpt-6-luna', 'Hi');
+
+        $html = $this->render(new DataCollector([$platform], [], [], [], [], []));
+
+        $this->assertStringContainsString('gpt-6-luna &rarr; claude-fable-5-1 <span class="ai-muted">(anthropic)</span> <span class="status-error">1 failed attempt</span>', $html);
+        $this->assertStringContainsString('<strong>gpt-6-luna</strong> (openai): <strong class="status-error">Failed:</strong> <code>Symfony\AI\AiBundle\Exception\RuntimeException</code>: OpenAI is down.', $html);
+        $this->assertStringContainsString('<strong>claude-fable-5-1</strong> (anthropic): answered', $html);
+    }
+
+    public function testRendersAFailoverWithoutAnAnswer()
+    {
+        $platform = $this->createFailoverPlatform(new RuntimeException('OpenAI is down.'), new RuntimeException('Anthropic is down.'));
+        $platform->invoke('gpt-6-luna', 'Hi');
+
+        $html = $this->render(new DataCollector([$platform], [], [], [], [], []));
+
+        $this->assertStringContainsString('gpt-6-luna <span class="status-error">2 failed attempts</span>', $html);
+        $this->assertStringNotContainsString('answered', $html);
+    }
+
+    public function testRendersAFailoverThatWasCanceled()
+    {
+        $response = (new MockHttpClient(new MockResponse()))->request('POST', 'https://openai.test');
+        $response->cancel();
+
+        $converter = $this->createStub(ResultConverterInterface::class);
+        $converter->method('convert')->willThrowException(new RuntimeException('Response has been canceled.'));
+
+        $provider = $this->createStub(ProviderInterface::class);
+        $provider->method('getName')->willReturn('openai');
+        $provider->method('supports')->willReturn(true);
+        $provider->method('invoke')->willReturn(new DeferredResult($converter, new RawHttpResult($response)));
+
+        $platform = new TraceablePlatform(new Platform([$provider], new FailoverModelRouter()));
+        $platform->invoke('gpt-6-luna', 'Hi');
+
+        $html = $this->render(new DataCollector([$platform], [], [], [], [], []));
+
+        $this->assertStringContainsString('<strong>gpt-6-luna</strong> (openai): not finished', $html);
+        $this->assertStringNotContainsString('answered', $html);
+        $this->assertStringNotContainsString('failed attempt', $html);
+    }
+
+    public function testRendersTheProviderThatAnsweredInsteadOfASkippedOne()
+    {
+        $rateLimiterFactory = new RateLimiterFactory(['policy' => 'fixed_window', 'id' => 'failover', 'interval' => '1 hour', 'limit' => 1], new InMemoryStorage());
+        $rateLimiterFactory->create('openai.0')->consume();
+
+        $platform = new TraceablePlatform(new Platform([
+            $this->createProvider('openai', 'gpt-6-luna', new TextResult('Not asked')),
+            $this->createProvider('azure', 'gpt-6-luna', new TextResult('Hello')),
+        ], new FailoverModelRouter([], $rateLimiterFactory)));
+        $platform->invoke('gpt-6-luna', 'Hi');
+
+        $html = $this->render(new DataCollector([$platform], [], [], [], [], []));
+
+        $this->assertStringContainsString('ai-step-model">gpt-6-luna <span class="ai-muted">(azure)</span>', $html);
+        $this->assertStringNotContainsString('(openai)', $html);
+    }
+
+    public function testRendersAFailoverAnsweredByTheFirstProvider()
+    {
+        $platform = $this->createFailoverPlatform(new TextResult('Hello'), new TextResult('Not asked'));
+        $platform->invoke('gpt-6-luna', 'Hi');
+
+        $html = $this->render(new DataCollector([$platform], [], [], [], [], []));
+
+        $this->assertStringContainsString('ai-step-model">gpt-6-luna <span class="ai-muted">(openai)</span>', $html);
+        $this->assertStringContainsString('<strong>gpt-6-luna</strong> (openai): answered', $html);
+        $this->assertStringNotContainsString('&rarr;', $html);
+        $this->assertStringNotContainsString('failed attempt', $html);
+    }
+
     private function renderPlatformCall(ResultInterface $result): string
     {
         $platform = $this->createPlatform(new PlainConverter($result));
         $platform->invoke('gpt-4o', 'Hello');
 
         return $this->render(new DataCollector([$platform], [], [], [], [], []));
+    }
+
+    private function createFailoverPlatform(ResultInterface|\Exception $openAi, ResultInterface|\Exception $anthropic): TraceablePlatform
+    {
+        return new TraceablePlatform(new Platform([
+            $this->createProvider('openai', 'gpt-6-luna', $openAi),
+            $this->createProvider('anthropic', 'claude-fable-5-1', $anthropic),
+        ], new FailoverModelRouter(['gpt-6-luna' => ['claude-fable-5-1']])));
+    }
+
+    private function createProvider(string $name, string $model, ResultInterface|\Exception $result): ProviderInterface
+    {
+        $converter = $this->createStub(ResultConverterInterface::class);
+        if ($result instanceof \Exception) {
+            $converter->method('convert')->willThrowException($result);
+        } else {
+            $converter->method('convert')->willReturn($result);
+        }
+
+        $provider = $this->createStub(ProviderInterface::class);
+        $provider->method('getName')->willReturn($name);
+        $provider->method('supports')->willReturnCallback(static fn (string $requested): bool => $requested === $model);
+        $provider->method('invoke')->willReturn(new DeferredResult($converter, new InMemoryRawResult()));
+
+        return $provider;
     }
 
     private function createPlatform(ResultConverterInterface $converter): TraceablePlatform

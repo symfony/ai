@@ -86,16 +86,17 @@ final class FailoverProvider implements ProviderInterface
 
     public function supports(string|Model $model): bool
     {
-        return $this->getCandidates($model)->valid();
+        return $this->getCandidates($model, new \ArrayObject())->valid();
     }
 
     public function invoke(string|Model $model, array|string|object $input, array $options = []): DeferredResult
     {
-        $attempts = $this->attempt($model, $input, $options);
+        $failedAttempts = new \ArrayObject();
+        $attempts = $this->attempt($model, $input, $options, $failedAttempts);
 
         return new DeferredResult(
             new FailoverResultConverter($attempts),
-            new FailoverRawResult($attempts, $attempts->current()->getRawResult()),
+            new FailoverRawResult($attempts, $attempts->current()->getRawResult(), $failedAttempts),
             $options,
         );
     }
@@ -112,27 +113,31 @@ final class FailoverProvider implements ProviderInterface
      * Yields the result of the first provider that accepts the invocation. Throwing the failure of
      * reading it into the generator goes on with the next provider.
      *
-     * @param array<mixed>|string|object $input
-     * @param array<string, mixed>       $options
+     * @param array<mixed>|string|object         $input
+     * @param array<string, mixed>               $options
+     * @param \ArrayObject<int, FailoverAttempt> $failedAttempts
      *
-     * @return \Generator<int, DeferredResult, mixed, void>
+     * @return \Generator<FailoverAttempt, DeferredResult, mixed, void>
      */
-    private function attempt(string|Model $model, array|string|object $input, array $options): \Generator
+    private function attempt(string|Model $model, array|string|object $input, array $options, \ArrayObject $failedAttempts): \Generator
     {
         $failure = null;
 
-        $candidates = $this->getCandidates($model);
+        $candidates = $this->getCandidates($model, $failedAttempts);
 
         foreach ($candidates as $candidate) {
             try {
-                yield $candidate->getProvider()->invoke($candidate->getModel() ?? $model, $input, $candidate->getOptions() ?? $options);
+                yield $this->createAttempt($candidate, $model) => $candidate->getProvider()->invoke($candidate->getModel() ?? $model, $input, $candidate->getOptions() ?? $options);
 
                 return;
             } catch (ContentFilterException|MaxOutputTokensException|ValidationException $exception) {
                 // The model did answer, it is up to the caller what to do with that answer
+                $failedAttempts[] = $this->createAttempt($candidate, $model, $exception);
+
                 throw $exception;
             } catch (\Exception $failure) {
-                $this->logFailure($candidate, $model, $failure);
+                $failedAttempts[] = $attempt = $this->createAttempt($candidate, $model, $failure);
+                $this->logFailure($attempt, $failure);
 
                 if ($this->isUnavailable($failure)) {
                     $this->countFailure($candidate->getProvider());
@@ -144,9 +149,11 @@ final class FailoverProvider implements ProviderInterface
     }
 
     /**
+     * @param \ArrayObject<int, FailoverAttempt> $failedAttempts
+     *
      * @return \Generator<int, RoutingDecision, mixed, \Exception|null> Returns the last failure of a catalog
      */
-    private function getCandidates(string|Model $model): \Generator
+    private function getCandidates(string|Model $model, \ArrayObject $failedAttempts): \Generator
     {
         $candidates = $this->decisions;
         $skipped = [];
@@ -168,7 +175,8 @@ final class FailoverProvider implements ProviderInterface
                 }
             } catch (\Exception $failure) {
                 // Catalogs asking an API fail when the provider is down
-                $this->logFailure($candidate, $model, $failure);
+                $failedAttempts[] = $attempt = $this->createAttempt($candidate, $model, $failure);
+                $this->logFailure($attempt, $failure);
                 $this->countFailure($candidate->getProvider());
 
                 continue;
@@ -185,13 +193,18 @@ final class FailoverProvider implements ProviderInterface
         return isset($this->limiters[$provider]) && 0 === $this->limiters[$provider]->consume(0)->getRemainingTokens();
     }
 
-    private function logFailure(RoutingDecision $decision, string|Model $requestedModel, \Exception $exception): void
+    private function createAttempt(RoutingDecision $decision, string|Model $requestedModel, ?\Exception $failure = null): FailoverAttempt
     {
         $model = $decision->getModel() ?? $requestedModel;
 
+        return new FailoverAttempt($decision->getProvider()->getName(), $model instanceof Model ? $model->getName() : $model, $failure);
+    }
+
+    private function logFailure(FailoverAttempt $attempt, \Exception $exception): void
+    {
         $this->logger->warning('The provider "{provider}" failed for the model "{model}": {message}', [
-            'provider' => $decision->getProvider()->getName(),
-            'model' => $model instanceof Model ? $model->getName() : $model,
+            'provider' => $attempt->getProvider(),
+            'model' => $attempt->getModel(),
             'message' => $exception->getMessage(),
             'exception' => $exception,
         ]);

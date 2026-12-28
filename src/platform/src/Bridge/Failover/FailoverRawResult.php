@@ -24,12 +24,28 @@ use Symfony\AI\Platform\Result\RawResultInterface;
 final class FailoverRawResult implements RawResultInterface
 {
     /**
-     * @param \Generator<int, DeferredResult, mixed, void> $attempts
+     * @param \Generator<FailoverAttempt, DeferredResult, mixed, void> $attempts
+     * @param \ArrayObject<int, FailoverAttempt>                       $failedAttempts
      */
     public function __construct(
         private readonly \Generator $attempts,
         private RawResultInterface $rawResult,
+        private readonly \ArrayObject $failedAttempts,
     ) {
+    }
+
+    /**
+     * @return list<FailoverAttempt> The failed attempts, and the one that answered as last
+     */
+    public function getAttempts(): array
+    {
+        $attempts = array_values($this->failedAttempts->getArrayCopy());
+
+        if ($this->attempts->valid()) {
+            $attempts[] = $this->attempts->key();
+        }
+
+        return $attempts;
     }
 
     public function getData(): array

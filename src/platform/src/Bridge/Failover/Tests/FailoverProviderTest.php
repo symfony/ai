@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Failover\FailoverModelRouter;
 use Symfony\AI\Platform\Bridge\Failover\FailoverProvider;
+use Symfony\AI\Platform\Bridge\Failover\FailoverRawResult;
 use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Generic\Factory;
 use Symfony\AI\Platform\Capability;
@@ -25,6 +26,7 @@ use Symfony\AI\Platform\Exception\ContentFilterException;
 use Symfony\AI\Platform\Exception\MaxOutputTokensException;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\Exception\ValidationException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -68,6 +70,99 @@ final class FailoverProviderTest extends TestCase
         yield 'rate limit' => [self::error(429)];
         yield 'server error' => [self::error(502)];
         yield 'transport error' => [new MockResponse('', ['error' => 'Could not resolve host'])];
+    }
+
+    public function testRawResultListsTheAttempts()
+    {
+        $platform = $this->createPlatform(new MockHttpClient(self::error(503)), new MockHttpClient(self::answer()));
+
+        $result = $platform->invoke('astra', $this->createMessages());
+        $result->asText();
+
+        $rawResult = $result->getRawResult();
+        $this->assertInstanceOf(FailoverRawResult::class, $rawResult);
+        $attempts = $rawResult->getAttempts();
+
+        $this->assertCount(2, $attempts);
+        $this->assertSame('openai', $attempts[0]->getProvider());
+        $this->assertSame('astra', $attempts[0]->getModel());
+        $this->assertInstanceOf(ServerException::class, $attempts[0]->getFailure());
+        $this->assertSame('anthropic', $attempts[1]->getProvider());
+        $this->assertSame('fable', $attempts[1]->getModel());
+        $this->assertNull($attempts[1]->getFailure());
+    }
+
+    public function testRawResultListsTheAttemptsWhenAllFail()
+    {
+        $platform = $this->createPlatform(new MockHttpClient(self::error(503)), new MockHttpClient(self::error(429)));
+
+        $result = $platform->invoke('astra', $this->createMessages());
+
+        try {
+            $result->asText();
+            $this->fail('The failure of the last provider has to be thrown.');
+        } catch (RateLimitExceededException $exception) {
+        }
+
+        $rawResult = $result->getRawResult();
+        $this->assertInstanceOf(FailoverRawResult::class, $rawResult);
+        $attempts = $rawResult->getAttempts();
+
+        $this->assertCount(2, $attempts);
+        $this->assertInstanceOf(ServerException::class, $attempts[0]->getFailure());
+        $this->assertSame($exception, $attempts[1]->getFailure());
+    }
+
+    #[DataProvider('provideAnswers')]
+    public function testRawResultListsTheAnswerThatEndsTheFailover(\Exception $answer)
+    {
+        $provider = new FailoverProvider([
+            new RoutingDecision(Factory::createProvider('https://openai.test', 'key', new MockHttpClient(self::error(503)))),
+            new RoutingDecision(MockPlatformFactory::createProvider(static fn (): string => throw $answer)),
+            new RoutingDecision(MockPlatformFactory::createProvider('Not asked')),
+        ]);
+
+        $result = $provider->invoke('astra', $this->createMessages());
+
+        try {
+            $result->asText();
+            $this->fail('The answer has to be thrown.');
+        } catch (\Exception $exception) {
+            $this->assertSame($answer, $exception);
+        }
+
+        $rawResult = $result->getRawResult();
+        $this->assertInstanceOf(FailoverRawResult::class, $rawResult);
+        $attempts = $rawResult->getAttempts();
+
+        $this->assertCount(2, $attempts);
+        $this->assertInstanceOf(ServerException::class, $attempts[0]->getFailure());
+        $this->assertSame($answer, $attempts[1]->getFailure());
+    }
+
+    public function testRawResultListsAProviderWithAFailingCatalog()
+    {
+        $failure = new RuntimeException('The catalog is down.');
+        $failing = $this->createMock(ProviderInterface::class);
+        $failing->method('getName')->willReturn('openai');
+        $failing->method('supports')->willThrowException($failure);
+        $failing->expects($this->never())->method('invoke');
+
+        $platform = new Platform([$failing, MockPlatformFactory::createProvider('Hello')], new FailoverModelRouter());
+
+        $result = $platform->invoke('astra', 'Hi');
+        $this->assertSame('Hello', $result->asText());
+
+        $rawResult = $result->getRawResult();
+        $this->assertInstanceOf(FailoverRawResult::class, $rawResult);
+        $attempts = $rawResult->getAttempts();
+
+        $this->assertCount(2, $attempts);
+        $this->assertSame('openai', $attempts[0]->getProvider());
+        $this->assertSame('astra', $attempts[0]->getModel());
+        $this->assertSame($failure, $attempts[0]->getFailure());
+        $this->assertSame('mock', $attempts[1]->getProvider());
+        $this->assertNull($attempts[1]->getFailure());
     }
 
     public function testFallbackReceivesItsOwnModel()

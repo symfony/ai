@@ -31,7 +31,7 @@ final class FailoverResultConverter implements ResultConverterInterface
     private ?\Exception $failure = null;
 
     /**
-     * @param \Generator<int, DeferredResult, mixed, void> $attempts Asks the next provider when the failure of the current one is thrown into it
+     * @param \Generator<FailoverAttempt, DeferredResult, mixed, void> $attempts Asks the next provider when the failure of the current one is thrown into it
      */
     public function __construct(
         private readonly \Generator $attempts,

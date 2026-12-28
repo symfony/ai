@@ -6,6 +6,7 @@ CHANGELOG
 
  * [BC BREAK] Build the `failover` platform as a `Platform` with the `FailoverModelRouter` instead of a `FailoverPlatform`; it only accepts platforms configured under `ai.platform`
  * Add the `models` option to the `failover` platform for the fallback models, and make its `rate_limiter` option optional
+ * Show the failed attempts of a `failover` platform, and the provider and model that answered, in the profiler panel
  * [BC BREAK] Change the default `completions_path` and `embeddings_path` of the `generic` platform from
    `/v1/chat/completions` and `/v1/embeddings` to `/chat/completions` and `/embeddings`
  * Register the `AttributePropertySchemaEnricher` of `symfony/json-schema` to apply `#[JsonSchemaConstraint]` to properties
