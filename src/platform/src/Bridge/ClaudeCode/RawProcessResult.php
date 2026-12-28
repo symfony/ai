@@ -176,6 +176,13 @@ final class RawProcessResult implements RawResultInterface
                 return implode(', ', $errors);
             }
 
+            // An error such as a missing login has the subtype "success", only the result text tells the reason
+            $text = true === ($decoded['is_error'] ?? null) ? ($decoded['result'] ?? null) : null;
+
+            if (\is_string($text) && '' !== trim($text)) {
+                return $text;
+            }
+
             $subtype = $decoded['subtype'] ?? null;
 
             return \is_string($subtype) && '' !== $subtype ? $subtype : null;

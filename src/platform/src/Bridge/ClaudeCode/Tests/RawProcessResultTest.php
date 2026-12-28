@@ -171,6 +171,26 @@ final class RawProcessResultTest extends TestCase
         $rawResult->getData();
     }
 
+    public function testGetDataFailureReportsResultTextOfAnErrorWithSubtypeSuccess()
+    {
+        $jsonOutput = json_encode([
+            'type' => 'result',
+            'subtype' => 'success',
+            'is_error' => true,
+            'result' => 'Not logged in · Please run /login',
+        ]);
+
+        $process = new Process(['php', '-r', \sprintf('echo %s; exit(1);', escapeshellarg($jsonOutput))]);
+        $process->start();
+
+        $rawResult = new RawProcessResult($process);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Claude Code CLI process failed: "Not logged in · Please run /login"');
+
+        $rawResult->getData();
+    }
+
     public function testGetDataFailureFallsBackToExitCodeWithoutAnyOutput()
     {
         $process = new Process(['php', '-r', 'exit(3);']);
