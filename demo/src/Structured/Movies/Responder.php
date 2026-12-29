@@ -20,11 +20,11 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Message\ToolCallMessage;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Result\Stream\Delta\CommentaryDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\CommentaryStart;
 use Symfony\AI\Platform\Result\Stream\Delta\PartialObjectDelta;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -55,7 +55,7 @@ final class Responder implements ResponderInterface
         $steps = [];
 
         // resumes after the user decided on the tool calls, with the steps before them
-        if ([] !== $turn->messages->getToolCalls(ToolCallStatus::Ready, ToolCallStatus::Unfinished)) {
+        if ([] !== $turn->messages->getOpenToolCalls(ToolCallState::Approved, ToolCallState::Rejected, ToolCallState::Fulfilled, ToolCallState::Started)) {
             $steps = $turn->messages->latestAs(Role::Assistant)->getMetadata()->get('steps', []);
         }
 

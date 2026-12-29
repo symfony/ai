@@ -18,6 +18,8 @@ use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Execution\Event\PreModelRequest;
+use Symfony\AI\Agent\Input;
+use Symfony\AI\Agent\InputProcessorInterface;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallFailed;
@@ -36,7 +38,6 @@ use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\ToolCallMessage;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -109,7 +110,7 @@ final class SubagentSuspensionTest extends TestCase
 
         $this->assertTrue($second->isSuspended());
         $this->assertSame([['path' => 'a.txt']], $this->deleted);
-        [$outer] = $second->getMessages()->getToolCalls(ToolCallStatus::AwaitingDecision);
+        [$outer] = $second->getMessages()->getOpenToolCalls(ToolCallState::Suspended);
 
         $third = $agent->call($second->getMessages()->withToolCall($this->approve($outer, 'inner2')));
 
@@ -132,18 +133,38 @@ final class SubagentSuspensionTest extends TestCase
         $execution->getResult();
         $id = $execution->getMessages()->getId();
 
-        [$outer] = $store->load($id)->getToolCalls(ToolCallStatus::AwaitingDecision);
+        [$outer] = $store->load($id)->getOpenToolCalls(ToolCallState::Suspended);
         $store->save($store->load($id)->withToolCall($this->approve($outer, 'inner1')));
 
-        [$outer] = $store->load($id)->getToolCalls(ToolCallStatus::AwaitingDecision);
+        [$outer] = $store->load($id)->getOpenToolCalls(ToolCallState::Suspended);
         $delegation = $outer->getDelegation();
-        [$inner] = $delegation->getToolCalls(ToolCallStatus::AwaitingDecision);
+        [$inner] = $delegation->getOpenToolCalls(ToolCallState::Suspended);
         $this->assertSame('inner2', $inner->getId());
         $store->save($store->load($id)->withToolCall($outer->withDelegation($delegation->withToolCall($inner->reject('Keep it.')))));
 
-        $this->assertSame([], $store->load($id)->getToolCalls(ToolCallStatus::AwaitingDecision));
+        $this->assertSame([], $store->load($id)->getOpenToolCalls(ToolCallState::Suspended));
         $this->assertSame('Done.', $agent->call($store->load($id))->getContent());
         $this->assertSame([['path' => 'a.txt']], $this->deleted);
+    }
+
+    public function testApprovedCallOfAnInputProcessorCanWaitForItsSubagent()
+    {
+        $subagent = new Subagent($this->janitor([new ToolCallResult([new ToolCall('inner1', 'delete', ['path' => 'a.txt'])])]));
+        $toolbox = new Toolbox([$subagent], (new MemoryToolFactory())->addTool($subagent, 'janitor', 'A subagent'));
+        $processor = new class implements InputProcessorInterface {
+            public function processInput(Input $input): void
+            {
+                $toolCall = (new ToolCall('outer', 'janitor', ['message' => 'Delete a.txt']))->suspend()->approve();
+                $input->setMessageBag($input->getMessageBag()->with(new AssistantMessage($toolCall)));
+            }
+        };
+
+        $execution = (new Agent(MockPlatformFactory::createPlatform('Done.'), 'gpt-4', [$processor], [], 'agent', $toolbox))->call('Clean up');
+        $execution->getResult();
+
+        $this->assertTrue($execution->isSuspended());
+        $this->assertSame('outer', $execution->getPendingToolCalls()[0]->getId());
+        $this->assertNotNull($execution->getPendingToolCalls()[0]->getDelegation());
     }
 
     public function testRejectingTheCallOfTheSubagentLeavesItsToolCallsBehind()
@@ -183,7 +204,7 @@ final class SubagentSuspensionTest extends TestCase
         $execution->getResult();
 
         [$outer] = $execution->getPendingToolCalls();
-        [$middle] = $outer->getDelegation()->getToolCalls(ToolCallStatus::AwaitingDecision);
+        [$middle] = $outer->getDelegation()->getOpenToolCalls(ToolCallState::Suspended);
         $outer = $outer->withDelegation($outer->getDelegation()->withToolCall($this->approve($middle, 'inner')));
 
         $this->assertSame('All clean.', $agent->call($execution->getMessages()->withToolCall($outer))->getContent());
@@ -213,7 +234,7 @@ final class SubagentSuspensionTest extends TestCase
         foreach (['inner1', 'inner2'] as $innerId) {
             $this->assertTrue($execution->isSuspended());
             [$outer] = $execution->getPendingToolCalls();
-            [$middle] = $outer->getDelegation()->getToolCalls(ToolCallStatus::AwaitingDecision);
+            [$middle] = $outer->getDelegation()->getOpenToolCalls(ToolCallState::Suspended);
             $outer = $outer->withDelegation($outer->getDelegation()->withToolCall($this->approve($middle, $innerId)));
 
             $execution = $agent->call($execution->getMessages()->withToolCall($outer));
@@ -369,7 +390,7 @@ final class SubagentSuspensionTest extends TestCase
 
         $this->assertSame($expectedRefusal, $refusal);
         $this->assertSame([], $this->deleted);
-        $this->assertCount(1, $store->load($execution->getMessages()->getId())->getToolCalls(ToolCallStatus::AwaitingDecision));
+        $this->assertCount(1, $store->load($execution->getMessages()->getId())->getOpenToolCalls(ToolCallState::Suspended));
     }
 
     private function approve(ToolCall $outer, string $innerId): ToolCall
@@ -377,7 +398,7 @@ final class SubagentSuspensionTest extends TestCase
         $delegation = $outer->getDelegation();
         $this->assertInstanceOf(MessageBag::class, $delegation);
 
-        foreach ($delegation->getToolCalls(ToolCallStatus::AwaitingDecision) as $inner) {
+        foreach ($delegation->getOpenToolCalls(ToolCallState::Suspended) as $inner) {
             if ($innerId === $inner->getId()) {
                 return $outer->withDelegation($delegation->withToolCall($inner->approve()));
             }

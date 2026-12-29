@@ -15,9 +15,9 @@ use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\MessageBag;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -71,7 +71,7 @@ final class Conversations
      */
     public static function getWaitingToolCalls(MessageBag $messages): array
     {
-        return $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished);
+        return $messages->getOpenToolCalls(ToolCallState::Suspended, ToolCallState::Started);
     }
 
     /**

@@ -11,48 +11,34 @@
 
 namespace Symfony\AI\Platform\Tests\Message;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\ToolCallRound;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
 
 final class ToolCallRoundTest extends TestCase
 {
-    /**
-     * @return iterable<string, array{ToolCall, ToolCallStatus}>
-     */
-    public static function provideToolCalls(): iterable
-    {
-        $toolCall = new ToolCall('id1', 'tool1');
-
-        yield 'requested' => [$toolCall, ToolCallStatus::Open];
-        yield 'suspended' => [$toolCall->suspend(), ToolCallStatus::AwaitingDecision];
-        yield 'approved' => [$toolCall->suspend()->approve(), ToolCallStatus::Ready];
-        yield 'rejected' => [$toolCall->reject('Not allowed.'), ToolCallStatus::Ready];
-        yield 'fulfilled' => [$toolCall->suspend()->fulfill('Done.'), ToolCallStatus::Ready];
-        yield 'started' => [$toolCall->suspend()->approve()->start(), ToolCallStatus::Unfinished];
-    }
-
-    #[DataProvider('provideToolCalls')]
-    public function testStatusOfAnUnansweredToolCallFollowsItsState(ToolCall $toolCall, ToolCallStatus $status)
-    {
-        $this->assertSame($status, (new ToolCallRound(new AssistantMessage($toolCall)))->getStatus(0));
-    }
-
     public function testAnsweredToolCallIsAnsweredWhateverItsState()
     {
-        foreach (self::provideToolCalls() as [$toolCall]) {
-            $round = new ToolCallRound(new AssistantMessage($toolCall), Message::ofToolCall($toolCall, 'Done.'));
+        $toolCall = new ToolCall('id1', 'tool1');
+        $toolCalls = [$toolCall, $toolCall->suspend(), $toolCall->suspend()->approve(), $toolCall->suspend()->approve()->start(), $toolCall->reject(), $toolCall->suspend()->fulfill('Done.')];
 
-            $this->assertSame(ToolCallStatus::Answered, $round->getStatus(0));
+        foreach ($toolCalls as $toolCall) {
+            $message = new AssistantMessage($toolCall);
+            $unanswered = new ToolCallRound($message);
+            $answered = new ToolCallRound($message, Message::ofToolCall($toolCall, 'Done.'));
+
+            $this->assertFalse($unanswered->isAnswered(0));
+            $this->assertSame([$toolCall], $unanswered->getOpenToolCalls($toolCall->getState()));
+            $this->assertTrue($answered->isAnswered(0));
+            $this->assertSame([], $answered->getOpenToolCalls());
         }
     }
 
-    public function testToolCallsAreFilteredByStatusInTheOrderOfTheMessage()
+    public function testOpenToolCallsAreFilteredByStateInTheOrderOfTheMessage()
     {
         $started = (new ToolCall('id1', 'tool1'))->suspend()->approve()->start();
         $suspended = (new ToolCall('id2', 'tool2'))->suspend();
@@ -63,9 +49,10 @@ final class ToolCallRoundTest extends TestCase
 
         $this->assertSame($message, $round->getAssistantMessage());
         $this->assertSame([$started, $suspended, $approved, $interrupted], $round->getToolCalls());
-        $this->assertSame([$suspended, $interrupted], $round->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished));
-        $this->assertSame([$approved], $round->getToolCalls(ToolCallStatus::Ready));
-        $this->assertSame([], $round->getToolCalls(ToolCallStatus::Open));
+        $this->assertSame([$suspended, $approved, $interrupted], $round->getOpenToolCalls());
+        $this->assertSame([$suspended, $interrupted], $round->getOpenToolCalls(ToolCallState::Started, ToolCallState::Suspended));
+        $this->assertSame([$approved], $round->getOpenToolCalls(ToolCallState::Approved));
+        $this->assertSame([], $round->getOpenToolCalls(ToolCallState::Requested));
     }
 
     public function testReusedIdAnswersOneToolCallAtATime()
@@ -75,15 +62,15 @@ final class ToolCallRoundTest extends TestCase
 
         $round = new ToolCallRound(new AssistantMessage($clock, $delete), Message::ofToolCall($clock, '12:00'));
 
-        $this->assertSame(ToolCallStatus::Answered, $round->getStatus(0));
-        $this->assertSame(ToolCallStatus::Ready, $round->getStatus(1));
+        $this->assertTrue($round->isAnswered(0));
+        $this->assertFalse($round->isAnswered(1));
     }
 
     public function testAnswerOfAnotherToolCallIsIgnored()
     {
         $round = new ToolCallRound(new AssistantMessage(new ToolCall('id1', 'tool1')), Message::ofToolCall(new ToolCall('id2', 'tool2'), 'Done.'));
 
-        $this->assertSame(ToolCallStatus::Open, $round->getStatus(0));
+        $this->assertFalse($round->isAnswered(0));
     }
 
     public function testUnknownPositionIsRejected()
@@ -91,6 +78,6 @@ final class ToolCallRoundTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The message has no tool call at position 1.');
 
-        (new ToolCallRound(new AssistantMessage(new ToolCall('id1', 'tool1'))))->getStatus(1);
+        (new ToolCallRound(new AssistantMessage(new ToolCall('id1', 'tool1'))))->isAnswered(1);
     }
 }

@@ -24,13 +24,13 @@ use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\Role;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\Stream\Delta\CommentaryDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\CommentaryStart;
 use Symfony\AI\Platform\Result\Stream\Delta\PartialObjectDelta;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
 final class ResponderTest extends TestCase
@@ -106,7 +106,7 @@ final class ResponderTest extends TestCase
         $response = $responder->respond($this->turn($messages, self::TEMPLATE));
 
         $this->assertSame(['added: tool movie_search {"query":"Inception"}'], $this->published);
-        $this->assertSame([$watchlistCall], $response->getToolCalls(ToolCallStatus::AwaitingDecision));
+        $this->assertSame([$watchlistCall], $response->getOpenToolCalls(ToolCallState::Suspended));
         $this->assertSame([
             ['type' => 'tool', 'name' => 'movie_search', 'arguments' => ['query' => 'Inception']],
         ], $response->latestAs(Role::Assistant)->getMetadata()->get('steps'));
@@ -145,7 +145,7 @@ final class ResponderTest extends TestCase
         ], $response->getMetadata()->get('steps'));
     }
 
-    public function testRedeliveredUnfinishedToolCallKeepsTheSteps()
+    public function testRedeliveredStartedToolCallKeepsTheSteps()
     {
         $searchCall = new ToolCall('call_1', 'movie_search', ['query' => 'Nolan']);
         $startedCall = (new ToolCall('call_2', 'add_to_watchlist', ['id' => 1]))->suspend()->approve()->start();
@@ -153,8 +153,8 @@ final class ResponderTest extends TestCase
         $waiting->getMetadata()->add('steps', [['type' => 'tool', 'name' => 'movie_search', 'arguments' => ['query' => 'Nolan']]]);
         $messages = self::conversation(Message::ofUser('Put Inception on my watchlist'), $waiting, Message::ofToolCall($searchCall, '[]'));
 
-        $this->assertSame([$startedCall], $messages->getToolCalls(ToolCallStatus::Unfinished));
-        $this->assertSame([], $messages->getToolCalls(ToolCallStatus::Ready));
+        $this->assertSame([$startedCall], $messages->getOpenToolCalls(ToolCallState::Started));
+        $this->assertSame([], $messages->getOpenToolCalls(ToolCallState::Approved, ToolCallState::Rejected, ToolCallState::Fulfilled));
 
         $responder = new Responder(self::agent([
             new Progress(Progress::STAGE_SUSPENSION, payload: [$startedCall]),

@@ -141,6 +141,42 @@ final class StoredConversationTest extends TestCase
     /**
      * @return iterable<string, array{ToolCall}>
      */
+    public static function provideToolCallsToStart(): iterable
+    {
+        $toolCall = new ToolCall('id1', 'tool1');
+
+        yield 'requested' => [$toolCall];
+        yield 'suspended' => [$toolCall->suspend()];
+        yield 'rejected' => [$toolCall->reject('Keep it.')];
+        yield 'fulfilled' => [$toolCall->suspend()->fulfill('Refunded already.')];
+    }
+
+    #[DataProvider('provideToolCallsToStart')]
+    public function testGivenStartIsNotTakenOver(ToolCall $toolCall)
+    {
+        $stored = new MessageBag(Message::ofUser('Refund order A1'), new AssistantMessage($toolCall));
+
+        $messages = StoredConversation::continue($stored, $stored->withToolCall((new ToolCall('id1', 'tool1'))->suspend()->approve()->start()));
+
+        $this->assertSame($toolCall, $this->toolCall($messages));
+    }
+
+    public function testDecisionsWithinAStartedToolCallOfASubagentAreTakenOverWithoutTheStart()
+    {
+        $inner = (new ToolCall('inner', 'delete'))->suspend();
+        $delegation = new MessageBag(new AssistantMessage($inner));
+        $outer = (new ToolCall('outer', 'janitor'))->delegate($delegation);
+        $stored = new MessageBag(Message::ofUser('Clean up'), new AssistantMessage($outer));
+
+        $toolCall = $this->toolCall(StoredConversation::continue($stored, $stored->withToolCall($outer->withDelegation($delegation->withToolCall($inner->approve()))->start())));
+
+        $this->assertTrue($toolCall->isApproved());
+        $this->assertTrue($toolCall->getDelegation()->getOpenToolCalls()[0]->isApproved());
+    }
+
+    /**
+     * @return iterable<string, array{ToolCall}>
+     */
     public static function provideDecidedToolCalls(): iterable
     {
         $toolCall = new ToolCall('id1', 'delete', ['path' => '/']);

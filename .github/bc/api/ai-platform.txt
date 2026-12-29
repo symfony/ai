@@ -437,10 +437,10 @@ Symfony\AI\Platform\Message\MessageBag::getContinuation(): public function getCo
 Symfony\AI\Platform\Message\MessageBag::getId(): public function getId(): Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface
 Symfony\AI\Platform\Message\MessageBag::getIterator(): public function getIterator(): ArrayIterator
 Symfony\AI\Platform\Message\MessageBag::getMessages(): public function getMessages(): array
+Symfony\AI\Platform\Message\MessageBag::getOpenToolCalls(): public function getOpenToolCalls(Symfony\AI\Platform\Result\ToolCallState ...$states): array
 Symfony\AI\Platform\Message\MessageBag::getParent(): public function getParent(): Symfony\AI\Platform\Message\BranchPoint|null
 Symfony\AI\Platform\Message\MessageBag::getSystemMessage(): public function getSystemMessage(string $separator = \PHP_EOL . \PHP_EOL): Symfony\AI\Platform\Message\SystemMessage|null
 Symfony\AI\Platform\Message\MessageBag::getToolCallRound(): public function getToolCallRound(): Symfony\AI\Platform\Message\ToolCallRound|null
-Symfony\AI\Platform\Message\MessageBag::getToolCalls(): public function getToolCalls(Symfony\AI\Platform\Message\ToolCallStatus ...$statuses): array
 Symfony\AI\Platform\Message\MessageBag::getUserMessage(): public function getUserMessage(): Symfony\AI\Platform\Message\UserMessage|null
 Symfony\AI\Platform\Message\MessageBag::isLastMessageFrom(): public function isLastMessageFrom(Symfony\AI\Platform\Message\Role $role): bool
 Symfony\AI\Platform\Message\MessageBag::latestAs(): public function latestAs(Symfony\AI\Platform\Message\Role $role): Symfony\AI\Platform\Message\MessageInterface
@@ -502,14 +502,9 @@ Symfony\AI\Platform\Message\ToolCallMessage::getToolCall(): public function getT
 Symfony\AI\Platform\Message\ToolCallRound: final class
 Symfony\AI\Platform\Message\ToolCallRound::__construct(): public function __construct(Symfony\AI\Platform\Message\AssistantMessage $message, Symfony\AI\Platform\Message\ToolCallMessage ...$answers)
 Symfony\AI\Platform\Message\ToolCallRound::getAssistantMessage(): public function getAssistantMessage(): Symfony\AI\Platform\Message\AssistantMessage
-Symfony\AI\Platform\Message\ToolCallRound::getStatus(): public function getStatus(int $position): Symfony\AI\Platform\Message\ToolCallStatus
-Symfony\AI\Platform\Message\ToolCallRound::getToolCalls(): public function getToolCalls(Symfony\AI\Platform\Message\ToolCallStatus ...$statuses): array
-Symfony\AI\Platform\Message\ToolCallStatus: enum
-Symfony\AI\Platform\Message\ToolCallStatus::Answered: case
-Symfony\AI\Platform\Message\ToolCallStatus::AwaitingDecision: case
-Symfony\AI\Platform\Message\ToolCallStatus::Open: case
-Symfony\AI\Platform\Message\ToolCallStatus::Ready: case
-Symfony\AI\Platform\Message\ToolCallStatus::Unfinished: case
+Symfony\AI\Platform\Message\ToolCallRound::getOpenToolCalls(): public function getOpenToolCalls(Symfony\AI\Platform\Result\ToolCallState ...$states): array
+Symfony\AI\Platform\Message\ToolCallRound::getToolCalls(): public function getToolCalls(): array
+Symfony\AI\Platform\Message\ToolCallRound::isAnswered(): public function isAnswered(int $position): bool
 Symfony\AI\Platform\Message\UserMessage: final class implements Symfony\AI\Platform\Message\MessageInterface uses Symfony\AI\Platform\Message\IdentifierAwareTrait, Symfony\AI\Platform\Metadata\MetadataAwareTrait
 Symfony\AI\Platform\Message\UserMessage::__construct(): public function __construct(Symfony\AI\Platform\Message\Content\ContentInterface ...$content)
 Symfony\AI\Platform\Message\UserMessage::asText(): public function asText(): null|string
@@ -914,6 +909,7 @@ Symfony\AI\Platform\Result\ToolCallState::Approved: case
 Symfony\AI\Platform\Result\ToolCallState::Fulfilled: case
 Symfony\AI\Platform\Result\ToolCallState::Rejected: case
 Symfony\AI\Platform\Result\ToolCallState::Requested: case
+Symfony\AI\Platform\Result\ToolCallState::Started: case
 Symfony\AI\Platform\Result\ToolCallState::Suspended: case
 Symfony\AI\Platform\Result\VectorResult: final class extends Symfony\AI\Platform\Result\BaseResult
 Symfony\AI\Platform\Result\VectorResult::__construct(): public function __construct(array $vectors = [])

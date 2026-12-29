@@ -31,12 +31,12 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\Role;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\Result\ToolCallState;
 
 /**
  * A multi-agent system that coordinates multiple specialized agents.
@@ -90,7 +90,7 @@ final class MultiAgent implements AgentInterface
 
         return new Execution(function () use ($input, $options, $cancellation, $injections): \Generator {
             $messages = InputNormalizer::toMessageBag($input);
-            $decided = $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Ready, ToolCallStatus::Unfinished);
+            $decided = array_values(array_filter($messages->getOpenToolCalls(), static fn (ToolCall $toolCall): bool => ToolCallState::Requested !== $toolCall->getState()));
             if ([] !== $decided) {
                 throw $this->cannotSuspend($decided);
             }

@@ -14,7 +14,6 @@ namespace Symfony\AI\Platform\Result;
 use Symfony\AI\Platform\Exception\LogicException;
 use Symfony\AI\Platform\Message\Content\ContentInterface;
 use Symfony\AI\Platform\Message\MessageBag;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -68,7 +67,7 @@ final class ToolCall implements ContentInterface
      */
     public function delegate(MessageBag $delegation, ?string $reason = null): self
     {
-        if (ToolCallState::Requested !== $this->state && !$this->isStarted()) {
+        if (ToolCallState::Requested !== $this->state && ToolCallState::Started !== $this->state) {
             throw new LogicException(\sprintf('Only a requested or started tool call can be delegated, the tool call "%s" with id "%s" is "%s".', $this->name, $this->id, $this->state->value));
         }
 
@@ -91,7 +90,7 @@ final class ToolCall implements ContentInterface
             throw new LogicException(\sprintf('The tool call "%s" with id "%s" does not wait for a subagent.', $this->name, $this->id));
         }
 
-        $isDecided = [] === $delegation->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished);
+        $isDecided = [] === $delegation->getOpenToolCalls(ToolCallState::Suspended, ToolCallState::Started);
 
         return new self($this->id, $this->name, $this->arguments, $this->signature, $isDecided ? ToolCallState::Approved : $this->state, $isDecided ? null : $this->reason, null, $this->requestedArguments, null, $delegation);
     }
@@ -124,15 +123,15 @@ final class ToolCall implements ContentInterface
      * Stored before the tool runs, so a second agent call, e.g. after a crash, neither executes it again nor starts
      * it as well: a started call without an answer waits to be rejected or fulfilled.
      *
-     * @throws LogicException if the tool call is not approved, or started already
+     * @throws LogicException if the tool call is not approved
      */
     public function start(): self
     {
-        if (ToolCallState::Approved !== $this->state || null !== $this->startToken) {
-            throw new LogicException(\sprintf('Only an approved tool call that is not started yet can be started, the tool call "%s" with id "%s" is "%s".', $this->name, $this->id, null !== $this->startToken ? 'started' : $this->state->value));
+        if (ToolCallState::Approved !== $this->state) {
+            throw new LogicException(\sprintf('Only an approved tool call can be started, the tool call "%s" with id "%s" is "%s".', $this->name, $this->id, $this->state->value));
         }
 
-        return new self($this->id, $this->name, $this->arguments, $this->signature, $this->state, null, null, $this->requestedArguments, bin2hex(random_bytes(16)), $this->delegation);
+        return new self($this->id, $this->name, $this->arguments, $this->signature, ToolCallState::Started, null, null, $this->requestedArguments, bin2hex(random_bytes(16)), $this->delegation);
     }
 
     /**
@@ -142,7 +141,7 @@ final class ToolCall implements ContentInterface
      */
     public function reject(?string $reason = null): self
     {
-        if (ToolCallState::Requested !== $this->state && ToolCallState::Suspended !== $this->state && !$this->isStarted()) {
+        if (ToolCallState::Requested !== $this->state && ToolCallState::Suspended !== $this->state && ToolCallState::Started !== $this->state) {
             throw new LogicException(\sprintf('Only a requested, suspended or started tool call can be rejected, the tool call "%s" with id "%s" is "%s".', $this->name, $this->id, $this->state->value));
         }
 
@@ -156,7 +155,7 @@ final class ToolCall implements ContentInterface
      */
     public function fulfill(string $content): self
     {
-        if (ToolCallState::Suspended !== $this->state && !$this->isStarted()) {
+        if (ToolCallState::Suspended !== $this->state && ToolCallState::Started !== $this->state) {
             throw new LogicException(\sprintf('Only a suspended or started tool call can be fulfilled, the tool call "%s" with id "%s" is "%s".', $this->name, $this->id, $this->state->value));
         }
 
@@ -179,13 +178,16 @@ final class ToolCall implements ContentInterface
     }
 
     /**
-     * Whether an agent call started this approved tool call to execute it, see {@see self::start()}.
+     * Whether an agent call started this tool call to execute it, see {@see self::start()}.
      */
     public function isStarted(): bool
     {
-        return null !== $this->startToken;
+        return ToolCallState::Started === $this->state;
     }
 
+    /**
+     * Unique per start, so two agent calls starting the same tool call conflict.
+     */
     public function getStartToken(): ?string
     {
         return $this->startToken;

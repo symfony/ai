@@ -18,8 +18,8 @@ use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -150,7 +150,7 @@ final class ConversationsTest extends TestCase
         $this->suspend(new ToolCall('call_1', 'add_to_watchlist', ['id' => 1]));
 
         $this->assertFalse($this->conversations->isReplying('chat'));
-        $this->assertCount(1, $this->conversations->load('chat')->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished));
+        $this->assertCount(1, $this->conversations->load('chat')->getOpenToolCalls(ToolCallState::Suspended, ToolCallState::Started));
     }
 
     public function testReplyIsHandedToTheWorkerOnceEveryToolCallIsDecided()
@@ -168,7 +168,7 @@ final class ConversationsTest extends TestCase
         $this->assertCount(2, $this->dispatched);
         $this->assertTrue($this->conversations->isReplying('chat'));
 
-        [$approved, $rejected] = $this->conversations->load('chat')->getToolCalls(ToolCallStatus::Ready);
+        [$approved, $rejected] = $this->conversations->load('chat')->getOpenToolCalls(ToolCallState::Approved, ToolCallState::Rejected, ToolCallState::Fulfilled);
         $this->assertTrue($approved->isApproved());
         $this->assertTrue($rejected->isRejected());
         $this->assertSame('The user rejected the tool call.', $rejected->getReason());
@@ -183,7 +183,7 @@ final class ConversationsTest extends TestCase
         $this->conversations->decide('chat', 'call_1', false);
 
         $this->assertCount(2, $this->dispatched);
-        $this->assertTrue($this->conversations->load('chat')->getToolCalls()[0]->isApproved());
+        $this->assertTrue($this->conversations->load('chat')->getOpenToolCalls()[0]->isApproved());
     }
 
     public function testConcurrentDecisionIsDecidedOnTopOfTheOther()
@@ -193,12 +193,12 @@ final class ConversationsTest extends TestCase
 
         $this->beforeSave = function (): void {
             $messages = $this->conversations->load('chat');
-            $this->store->save($messages->withToolCall($messages->getToolCalls()[1]->reject()));
+            $this->store->save($messages->withToolCall($messages->getOpenToolCalls()[1]->reject()));
         };
 
         $this->conversations->decide('chat', 'call_1', true);
 
-        [$approved, $rejected] = $this->conversations->load('chat')->getToolCalls(ToolCallStatus::Ready);
+        [$approved, $rejected] = $this->conversations->load('chat')->getOpenToolCalls(ToolCallState::Approved, ToolCallState::Rejected, ToolCallState::Fulfilled);
         $this->assertTrue($approved->isApproved());
         $this->assertTrue($rejected->isRejected());
         $this->assertCount(2, $this->dispatched);
@@ -211,10 +211,10 @@ final class ConversationsTest extends TestCase
         $this->conversations->decide('chat', 'call_1', true);
 
         $messages = $this->conversations->load('chat');
-        $this->store->save($messages->withToolCall($messages->getToolCalls()[0]->start()));
+        $this->store->save($messages->withToolCall($messages->getOpenToolCalls()[0]->start()));
 
         $this->assertFalse($this->conversations->isReplying('chat'));
-        $this->assertCount(1, $this->conversations->load('chat')->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished));
+        $this->assertCount(1, $this->conversations->load('chat')->getOpenToolCalls(ToolCallState::Suspended, ToolCallState::Started));
 
         $this->conversations->decide('chat', 'call_1', true);
         $this->assertCount(2, $this->dispatched);
@@ -223,7 +223,7 @@ final class ConversationsTest extends TestCase
 
         $this->assertCount(3, $this->dispatched);
         $this->assertTrue($this->conversations->isReplying('chat'));
-        $this->assertSame('The tool call was interrupted, the user dismissed it.', $this->conversations->load('chat')->getToolCalls()[0]->getReason());
+        $this->assertSame('The tool call was interrupted, the user dismissed it.', $this->conversations->load('chat')->getOpenToolCalls()[0]->getReason());
     }
 
     private function takeBeforeSave(): ?\Closure

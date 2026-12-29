@@ -83,7 +83,7 @@ final class SubagentTest extends TestCase
         $agent = $this->createStub(AgentInterface::class);
         $agent->method('getName')->willReturn('janitor');
         $agent->method('call')->willReturn(new Execution(static function () use ($messages): \Generator {
-            yield new Result(new ToolCallResult($messages->getToolCalls()), $messages);
+            yield new Result(new ToolCallResult($messages->getOpenToolCalls()), $messages);
         }));
 
         $this->expectException(ToolErrorException::class);

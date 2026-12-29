@@ -25,7 +25,7 @@ use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
- * Handles the tool calls of a round by their state. It executes the requested and approved calls, answers the
+ * Handles the tool calls of a round by their state. It executes the requested, approved and started calls, answers the
  * rejected and fulfilled ones with their reason or content, and leaves the suspended ones unanswered, as well as the
  * ones whose subagent waits for a decision.
  *
@@ -50,7 +50,7 @@ final class ToolCallRunner
      */
     public function run(MessageBag $messages, SourceCollection $sources, array $toolCalls): \Generator
     {
-        $executable = array_values(array_filter($toolCalls, static fn (ToolCall $toolCall): bool => ToolCallState::Requested === $toolCall->getState() || ToolCallState::Approved === $toolCall->getState()));
+        $executable = array_values(array_filter($toolCalls, static fn (ToolCall $toolCall): bool => \in_array($toolCall->getState(), [ToolCallState::Requested, ToolCallState::Approved, ToolCallState::Started], true)));
         $toolResults = yield from $this->execute($executable);
 
         $delegated = [];

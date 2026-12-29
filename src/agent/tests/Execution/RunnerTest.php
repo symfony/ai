@@ -1278,7 +1278,7 @@ final class RunnerTest extends TestCase
         $messages = $suspension->getMessages();
         $this->assertInstanceOf(MessageBag::class, $messages);
 
-        [, $suspended] = $messages->getToolCalls();
+        [$suspended] = $messages->getOpenToolCalls();
         $result = $this->drive($runner, $messages->withToolCall($suspended->approve()));
 
         $this->assertSame('Done', $result->getContent());

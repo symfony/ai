@@ -1347,28 +1347,34 @@ Deciding Later
 Often the decision comes later, for example when a user clicks a button. Load the stored
 conversation then, with ``ConversationChain::latest()`` in case it was compacted.
 
-``getToolCalls()`` of the :class:`Symfony\\AI\\Platform\\Message\\MessageBag` returns the calls of the round the
-conversation ends with. Pass one or more statuses of :class:`Symfony\\AI\\Platform\\Message\\ToolCallStatus` to get
-only the calls with these statuses:
+``getOpenToolCalls()`` of the :class:`Symfony\\AI\\Platform\\Message\\MessageBag` returns the calls without an
+answer in the round the conversation ends with. Pass one or more states of
+:class:`Symfony\\AI\\Platform\\Result\\ToolCallState` to get only the calls in these states:
 
-``Open``
-    The model requested the call, and nobody answered it yet.
-``AwaitingDecision``
-    The call is suspended and waits to be approved, rejected or fulfilled.
-``Ready``
-    The call is approved, rejected or fulfilled. The next agent call answers it.
-``Unfinished``
-    The call was started, but its answer is missing, see `Handling Interrupted Tool Calls`_.
-``Answered``
-    A tool call message answers the call.
+``Requested``
+    The model requested the call, and nobody decided on it.
+``Suspended``
+    The call waits to be approved, rejected or fulfilled.
+``Approved``
+    The next agent call starts and executes the call.
+``Started``
+    The agent started the call, but its answer is missing. The tool is still running, or it was interrupted, see
+    `Handling Interrupted Tool Calls`_.
+``Rejected``
+    The next agent call answers the call with the reason.
+``Fulfilled``
+    The next agent call answers the call with your content.
 
-``getToolCallRound()`` returns the round itself, with the status of each call. Look up the call among the calls
-awaiting a decision. A suspended call that got answered when the user moved on keeps its state, and the message store
-refuses a decision on it::
+An answered call keeps its last state, so an approved call that was executed stays ``Started``. That's why the state
+alone doesn't tell if a call still waits for a decision. ``getToolCallRound()`` returns the round itself. Its
+``getToolCalls()`` returns all calls of the round, and ``isAnswered()`` tells if the call at a position has an answer.
 
-    use Symfony\AI\Platform\Message\ToolCallStatus;
+Look up the call among the unanswered suspended calls. The message store refuses a decision on a suspended call that
+got answered when the user moved on::
 
-    foreach ($conversation->getToolCalls(ToolCallStatus::AwaitingDecision) as $toolCall) {
+    use Symfony\AI\Platform\Result\ToolCallState;
+
+    foreach ($conversation->getOpenToolCalls(ToolCallState::Suspended) as $toolCall) {
         if ($toolCallId === $toolCall->getId()) {
             $conversation = $conversation->withToolCall($toolCall->approve());
         }
@@ -1380,12 +1386,12 @@ after the last one. If another decision was saved in the meantime, the message s
 
     use Symfony\AI\Agent\Exception\ConflictException;
     use Symfony\AI\Agent\MessageStore\ConversationChain;
-    use Symfony\AI\Platform\Message\ToolCallStatus;
+    use Symfony\AI\Platform\Result\ToolCallState;
 
     for ($attempt = 1; ; ++$attempt) {
         $conversation = ConversationChain::latest($messageStore, $conversationId);
         $toolCall = null;
-        foreach ($conversation->getToolCalls(ToolCallStatus::AwaitingDecision) as $awaiting) {
+        foreach ($conversation->getOpenToolCalls(ToolCallState::Suspended) as $awaiting) {
             if ($toolCallId === $awaiting->getId()) {
                 $toolCall = $awaiting;
             }
@@ -1409,7 +1415,7 @@ after the last one. If another decision was saved in the meantime, the message s
     }
 
     // only the save that decided the last call continues the agent
-    if ([] === $conversation->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished)) {
+    if ([] === $conversation->getOpenToolCalls(ToolCallState::Suspended, ToolCallState::Started)) {
         $bus->dispatch(new ContinueConversation($conversationId));
     }
 
@@ -1443,7 +1449,7 @@ uses itself::
 
     $execution = $agent->call($conversation);
 
-Return a call unchanged to decide on it later. The callback also gets interrupted calls. ``isStarted()`` returns
+Return a call unchanged to decide on it later. The callback also gets started calls. ``isStarted()`` returns
 ``true`` for them, and you can only answer them with ``reject()`` or ``fulfill()``, see
 `Handling Interrupted Tool Calls`_.
 
@@ -1466,12 +1472,18 @@ store throws a :class:`Symfony\\AI\\Agent\\Exception\\ConflictException` for the
 
 If the tool throws or the process stops before the agent stores the result, the next agent call finds a started call
 without an answer. The tool may or may not have run, so the agent doesn't execute the call again. The execution waits
-for it instead, and the call has the status ``ToolCallStatus::Unfinished``. Check what happened, then answer the call
+for it instead, and the call stays in the state ``ToolCallState::Started``. Check what happened, then answer the call
 with ``fulfill()`` or ``reject()``::
 
-    foreach ($conversation->getToolCalls(ToolCallStatus::Unfinished) as $toolCall) {
+    foreach ($conversation->getOpenToolCalls(ToolCallState::Started) as $toolCall) {
         $conversation = $conversation->withToolCall($toolCall->reject('Interrupted, check the refund before trying again.'));
     }
+
+.. warning::
+
+    A call has the same state while its tool is still running. Make sure that the agent call has ended before you
+    answer a started call. Otherwise, the message store keeps your answer, the running agent call fails with a
+    :class:`Symfony\\AI\\Agent\\Exception\\ConflictException`, and the result of the tool is lost.
 
 Progress and Events of Suspended Tool Calls
 ...........................................

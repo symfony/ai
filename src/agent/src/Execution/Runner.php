@@ -28,7 +28,6 @@ use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\ToolCallMessage;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Metadata\Metadata;
 use Symfony\AI\Platform\Model;
@@ -44,6 +43,7 @@ use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -266,8 +266,8 @@ final class Runner
      */
     private function resume(MessageBag $messages, ?array $allowedTools, SourceCollection $sources, ?\Closure $onToolRound, ?\Closure $onStart, ?\Closure $onDelegate): \Generator
     {
-        $waiting = $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished);
-        $decided = $messages->getToolCalls(ToolCallStatus::Ready);
+        $waiting = $messages->getOpenToolCalls(ToolCallState::Suspended, ToolCallState::Started);
+        $decided = $messages->getOpenToolCalls(ToolCallState::Approved, ToolCallState::Rejected, ToolCallState::Fulfilled);
         $approved = array_values(array_filter($decided, static fn (ToolCall $toolCall): bool => $toolCall->isApproved()));
 
         if ([] === $decided) {

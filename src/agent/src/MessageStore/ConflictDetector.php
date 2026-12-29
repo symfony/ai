@@ -15,7 +15,6 @@ use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
 
@@ -33,7 +32,7 @@ final class ConflictDetector
 {
     /**
      * @throws ConflictException if the messages don't start with the stored ones, or change a stored tool call other
-     *                           than by approving, rejecting or fulfilling a suspended one, starting an approved one,
+     *                           than by approving, starting, rejecting or fulfilling a suspended one, starting an approved one,
      *                           rejecting or fulfilling a started one, or continuing the conversation of its
      *                           subagent, each only while it is unanswered in the round the stored messages end with
      */
@@ -100,7 +99,7 @@ final class ConflictDetector
                 }
 
                 // an answered tool call, or one of an earlier round, is history
-                if (null === $round || $message !== $round->getAssistantMessage() || ToolCallStatus::Answered === $round->getStatus($position)
+                if (null === $round || $message !== $round->getAssistantMessage() || $round->isAnswered($position)
                     || !self::isTransition($storedToolCall, $toolCall, $resumed)) {
                     throw ConflictException::forMessages($messages);
                 }
@@ -115,8 +114,8 @@ final class ConflictDetector
         return match (true) {
             $answered => $stored->isSuspended() || $stored->isStarted(),
             $stored->isStarted() || ($resumed && $stored->isApproved() && $toolCall->isSuspended()) => $toolCall->isSuspended() && $toolCall->getArguments() === $stored->getArguments() && self::continuesDelegation($stored, $toolCall, true),
-            $stored->isSuspended() && null !== $stored->getDelegation() => ($toolCall->isSuspended() || $toolCall->isApproved()) && self::continuesDelegation($stored, $toolCall, false),
-            $stored->isSuspended() => $toolCall->isApproved() && null === $toolCall->getDelegation(),
+            $stored->isSuspended() && null !== $stored->getDelegation() => ($toolCall->isSuspended() || $toolCall->isApproved() || $toolCall->isStarted()) && self::continuesDelegation($stored, $toolCall, false),
+            $stored->isSuspended() => ($toolCall->isApproved() || $toolCall->isStarted()) && null === $toolCall->getDelegation(),
             $stored->isApproved() => $toolCall->isStarted() && $toolCall->getArguments() === $stored->getArguments() && self::delegationVersion($toolCall) === self::delegationVersion($stored),
             default => false,
         };

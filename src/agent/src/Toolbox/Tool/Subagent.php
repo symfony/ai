@@ -18,10 +18,10 @@ use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Platform\Message\MessageBag;
-use Symfony\AI\Platform\Message\ToolCallStatus;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -86,7 +86,7 @@ final class Subagent implements HasSourcesInterface
         }
 
         // without the suspended calls in its messages, the agent could not continue after a decision
-        if (null === $messages || [] === $messages->getToolCalls(ToolCallStatus::AwaitingDecision, ToolCallStatus::Unfinished)) {
+        if (null === $messages || [] === $messages->getOpenToolCalls(ToolCallState::Suspended, ToolCallState::Started)) {
             throw new ToolErrorException($refusal);
         }
 
