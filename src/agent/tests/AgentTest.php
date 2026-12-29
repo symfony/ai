@@ -27,7 +27,10 @@ use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\Output;
 use Symfony\AI\Agent\OutputProcessorInterface;
 use Symfony\AI\Agent\Tests\Fixtures\MessageBagCapturingProcessor;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundStarting;
+use Symfony\AI\Agent\Toolbox\Event\ToolResultConverted;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
@@ -670,7 +673,7 @@ final class AgentTest extends TestCase
         $agent->call('Delete notes.txt')->getResult();
     }
 
-    public function testToolCallsRequestedCarriesTheNameOfTheAgent()
+    public function testToolCallEventsCarryTheNameOfTheAgent()
     {
         $toolCall = new ToolCall('id1', 'tool1');
         $toolbox = $this->createStub(ToolboxInterface::class);
@@ -679,9 +682,11 @@ final class AgentTest extends TestCase
 
         $agentNames = [];
         $eventDispatcher = new EventDispatcher();
-        $eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event) use (&$agentNames): void {
-            $agentNames[] = $event->getAgentName();
-        });
+        foreach ([ToolCallRoundStarting::class, ToolCallRequested::class, ToolResultConverted::class, ToolCallRoundExecuted::class] as $eventName) {
+            $eventDispatcher->addListener($eventName, static function (ToolCallRoundStarting|ToolCallRequested|ToolResultConverted|ToolCallRoundExecuted $event) use (&$agentNames): void {
+                $agentNames[$event::class] = $event->getAgentName();
+            });
+        }
 
         $results = [new ToolCallResult([$toolCall]), new TextResult('Done')];
         $platform = MockPlatformFactory::createPlatform(static function () use (&$results): ResultInterface {
@@ -690,7 +695,12 @@ final class AgentTest extends TestCase
 
         (new Agent($platform, 'gpt-4', [], [], 'assistant', $toolbox, null, 50, false, $eventDispatcher))->call('Hello')->getResult();
 
-        $this->assertSame(['assistant'], $agentNames);
+        $this->assertSame([
+            ToolCallRoundStarting::class => 'assistant',
+            ToolCallRequested::class => 'assistant',
+            ToolResultConverted::class => 'assistant',
+            ToolCallRoundExecuted::class => 'assistant',
+        ], $agentNames);
     }
 
     public function testReplayedApprovalDoesNotExecuteTheToolCallAgain()
@@ -885,11 +895,9 @@ final class AgentTest extends TestCase
     private function suspending(string $toolName): EventDispatcher
     {
         $eventDispatcher = new EventDispatcher();
-        $eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event) use ($toolName): void {
-            foreach ($event->getToolCalls() as $toolCall) {
-                if ($toolName === $toolCall->getName()) {
-                    $event->suspend($toolCall);
-                }
+        $eventDispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event) use ($toolName): void {
+            if ($toolName === $event->getToolCall()->getName()) {
+                $event->suspend();
             }
         });
 

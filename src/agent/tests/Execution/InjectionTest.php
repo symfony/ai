@@ -26,8 +26,8 @@ use Symfony\AI\Agent\MultiAgent\Handoff\Decision;
 use Symfony\AI\Agent\MultiAgent\MultiAgent;
 use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Agent\SpeechAgent;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
@@ -137,9 +137,9 @@ final class InjectionTest extends TestCase
     {
         $platform = MockPlatformFactory::createPlatform(static fn () => new ToolCallResult([new ToolCall('call_1', 'lookup')]));
         $eventDispatcher = new EventDispatcher();
-        $eventDispatcher->addListener(ToolCallsRequested::class, function (ToolCallsRequested $event): void {
+        $eventDispatcher->addListener(ToolCallRequested::class, function (ToolCallRequested $event): void {
             self::assertTrue($this->running?->inject('wait, not that one'));
-            $event->suspend($event->getToolCalls()[0]);
+            $event->suspend();
         });
 
         $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $this->toolbox(static function (): void {}), null, 50, false, $eventDispatcher);
@@ -155,7 +155,7 @@ final class InjectionTest extends TestCase
     {
         $platform = MockPlatformFactory::createPlatform(static fn () => new ToolCallResult([new ToolCall('call_1', 'lookup')]));
         $eventDispatcher = new EventDispatcher();
-        $eventDispatcher->addListener(ToolCallsExecuted::class, static fn (ToolCallsExecuted $event) => $event->setResult(new TextResult('done')));
+        $eventDispatcher->addListener(ToolCallRoundExecuted::class, static fn (ToolCallRoundExecuted $event) => $event->setResult(new TextResult('done')));
 
         $toolbox = $this->toolbox(function (): void {
             $this->running?->inject('one more thing');
@@ -416,9 +416,9 @@ final class InjectionTest extends TestCase
     {
         $platform = MockPlatformFactory::createPlatform(static fn () => new ToolCallResult([new ToolCall('call_1', 'lookup')]));
         $eventDispatcher = new EventDispatcher();
-        $eventDispatcher->addListener(ToolCallsRequested::class, function (ToolCallsRequested $event): void {
+        $eventDispatcher->addListener(ToolCallRequested::class, function (ToolCallRequested $event): void {
             $this->running?->inject('wait, not that one');
-            $event->suspend($event->getToolCalls()[0]);
+            $event->suspend();
         });
 
         $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $this->toolbox(static function (): void {}), null, 50, false, $eventDispatcher);

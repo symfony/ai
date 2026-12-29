@@ -22,9 +22,11 @@ use Symfony\AI\Agent\Input;
 use Symfony\AI\Agent\InputProcessorInterface;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallFailed;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded;
+use Symfony\AI\Agent\Toolbox\Event\ToolResultConverted;
 use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\Tool\Subagent;
 use Symfony\AI\Agent\Toolbox\Tool\SuspendedDelegation;
@@ -308,7 +310,7 @@ final class SubagentSuspensionTest extends TestCase
 
         $results = [];
         $eventDispatcher = new EventDispatcher();
-        $eventDispatcher->addListener(ToolCallSucceeded::class, static function (ToolCallSucceeded $event) use (&$results): void {
+        $eventDispatcher->addListener(ToolExecutionSucceeded::class, static function (ToolExecutionSucceeded $event) use (&$results): void {
             $results[] = $event->getResult()->getResult();
         });
         $toolbox = new Toolbox([$subagent], (new MemoryToolFactory())->addTool($subagent, 'janitor', 'A subagent'), new ToolCallArgumentResolver(), new NullLogger(), $eventDispatcher);
@@ -334,8 +336,8 @@ final class SubagentSuspensionTest extends TestCase
         $record = static function (object $event) use (&$events): void {
             $events[] = $event::class;
         };
-        $eventDispatcher->addListener(ToolCallSucceeded::class, $record);
-        $eventDispatcher->addListener(ToolCallFailed::class, $record);
+        $eventDispatcher->addListener(ToolExecutionSucceeded::class, $record);
+        $eventDispatcher->addListener(ToolExecutionFailed::class, $record);
         $toolbox = new Toolbox([$subagent], (new MemoryToolFactory())->addTool($subagent, 'janitor', 'A subagent'), new ToolCallArgumentResolver(), new NullLogger(), $eventDispatcher);
 
         $agent = $this->createAgent('agent', [
@@ -347,7 +349,7 @@ final class SubagentSuspensionTest extends TestCase
 
         $this->assertSame('Not possible.', $execution->getContent());
         $this->assertSame('The agent "janitor" suspended its calls of "delete", which cannot be approved when it runs as a tool.', $this->answer($execution->getMessages()));
-        $this->assertSame([ToolCallFailed::class], $events);
+        $this->assertSame([ToolExecutionFailed::class], $events);
         $this->assertSame([], $this->deleted);
     }
 
@@ -393,6 +395,27 @@ final class SubagentSuspensionTest extends TestCase
         $this->assertCount(1, $store->load($execution->getMessages()->getId())->getOpenToolCalls(ToolCallState::Suspended));
     }
 
+    public function testEventsOfTheRoundCarryTheSuspendedCallOfTheSubagent()
+    {
+        $delegation = new SuspendedDelegation(new MessageBag(new AssistantMessage((new ToolCall('inner', 'delete'))->suspend())), 'Waits.', 'Not possible.');
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'janitor' === $toolCall->getName() ? $delegation : 'Noon'));
+
+        $states = [];
+        $record = static function (ToolResultConverted|ToolCallRoundExecuted $event) use (&$states): void {
+            $states[$event::class] = array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $event->getRound()->getToolCalls());
+        };
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener(ToolResultConverted::class, $record);
+        $eventDispatcher->addListener(ToolCallRoundExecuted::class, $record);
+
+        $this->createAgent('agent', [new ToolCallResult([new ToolCall('outer', 'janitor'), new ToolCall('clock', 'clock')])], $toolbox, $eventDispatcher, null)->call('Clean up')->getResult();
+
+        $expected = [ToolCallState::Suspended, ToolCallState::Requested];
+        $this->assertSame([ToolResultConverted::class => $expected, ToolCallRoundExecuted::class => $expected], $states);
+    }
+
     private function approve(ToolCall $outer, string $innerId): ToolCall
     {
         $delegation = $outer->getDelegation();
@@ -434,10 +457,8 @@ final class SubagentSuspensionTest extends TestCase
         });
 
         $eventDispatcher = new EventDispatcher();
-        $eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event): void {
-            foreach ($event->getToolCalls() as $toolCall) {
-                $event->suspend($toolCall);
-            }
+        $eventDispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event): void {
+            $event->suspend();
         });
 
         if (null !== $onModelRequest) {

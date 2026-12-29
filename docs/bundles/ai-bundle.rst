@@ -1463,7 +1463,7 @@ content, and calls the model again.
     conversation back could approve calls on its own. Configure a :ref:`message store <agent-storing-conversations>`
     when the conversation comes from a client.
 
-For other rules, for example checking the arguments of a call, write a listener of the ``ToolCallsRequested``
+For other rules, for example checking the arguments of a call, write a listener of the ``ToolCallRequested``
 event. See :ref:`Suspending Tool Calls <agent-suspending-tool-calls>` for the details.
 
 Tools of a Remote MCP Server

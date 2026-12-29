@@ -13,7 +13,7 @@ namespace Symfony\AI\Agent\Toolbox;
 
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
@@ -92,7 +92,7 @@ final class Toolbox extends AbstractToolbox
     {
         $arguments = $this->argumentResolver->resolveArguments($metadata, $toolCall);
 
-        $this->eventDispatcher?->dispatch(new ToolCallArgumentsResolved($tool, $metadata, $arguments));
+        $this->eventDispatcher?->dispatch(new ToolArgumentsResolved($toolCall, $tool, $metadata, $arguments));
 
         if ($tool instanceof Subagent && null !== $toolCall->getDelegation()) {
             $arguments['delegation'] = $toolCall->getDelegation();

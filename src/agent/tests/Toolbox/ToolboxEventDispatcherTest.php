@@ -17,10 +17,10 @@ use Psr\Log\NullLogger;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolCustomException;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolException;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolNoParams;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallFailed;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
@@ -72,9 +72,9 @@ final class ToolboxEventDispatcherTest extends TestCase
         } catch (\Throwable) {
         }
         $this->assertSame([
-            ToolCallRequested::class,
-            ToolCallArgumentsResolved::class,
-            ToolCallFailed::class,
+            ToolExecutionStarting::class,
+            ToolArgumentsResolved::class,
+            ToolExecutionFailed::class,
         ], $this->dispatchedEvents);
     }
 
@@ -85,9 +85,9 @@ final class ToolboxEventDispatcherTest extends TestCase
         } catch (\Throwable) {
         }
         $this->assertSame([
-            ToolCallRequested::class,
-            ToolCallArgumentsResolved::class,
-            ToolCallFailed::class,
+            ToolExecutionStarting::class,
+            ToolArgumentsResolved::class,
+            ToolExecutionFailed::class,
         ], $this->dispatchedEvents);
     }
 
@@ -98,9 +98,9 @@ final class ToolboxEventDispatcherTest extends TestCase
         } catch (\Throwable) {
         }
         $this->assertSame([
-            ToolCallRequested::class,
-            ToolCallArgumentsResolved::class,
-            ToolCallSucceeded::class,
+            ToolExecutionStarting::class,
+            ToolArgumentsResolved::class,
+            ToolExecutionSucceeded::class,
         ], $this->dispatchedEvents);
     }
 }

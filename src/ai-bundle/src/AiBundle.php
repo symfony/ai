@@ -48,7 +48,7 @@ use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
 use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
 use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
@@ -61,6 +61,7 @@ use Symfony\AI\AiBundle\DependencyInjection\DoctrineVectorDistancePass;
 use Symfony\AI\AiBundle\DependencyInjection\FilePromptTemplateFactory;
 use Symfony\AI\AiBundle\DependencyInjection\ProcessorCompilerPass;
 use Symfony\AI\AiBundle\DependencyInjection\ProfilerDependenciesPass;
+use Symfony\AI\AiBundle\DependencyInjection\RemovedToolEventsPass;
 use Symfony\AI\AiBundle\DependencyInjection\SchemaProviderValidationPass;
 use Symfony\AI\AiBundle\DependencyInjection\ToolEffectsPass;
 use Symfony\AI\AiBundle\Exception\InvalidArgumentException;
@@ -237,6 +238,7 @@ final class AiBundle extends AbstractBundle
         $container->addCompilerPass(new ToolEffectsPass());
         $container->addCompilerPass(new DoctrineVectorDistancePass());
         $container->addCompilerPass(new ProfilerDependenciesPass(), PassConfig::TYPE_BEFORE_REMOVING);
+        $container->addCompilerPass(new RemovedToolEventsPass(), PassConfig::TYPE_BEFORE_REMOVING);
     }
 
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
@@ -1762,7 +1764,7 @@ final class AiBundle extends AbstractBundle
 
                 $container->setDefinition('ai.agent.'.$name.'.suspend_tool_calls_listener', new Definition(SuspendToolCallsListener::class))
                     ->setArguments([$policy, $name, new Reference('logger', ContainerInterface::IGNORE_ON_INVALID_REFERENCE)])
-                    ->addTag('kernel.event_listener', ['event' => ToolCallsRequested::class]);
+                    ->addTag('kernel.event_listener', ['event' => ToolCallRequested::class]);
             }
 
             // Wire a non-default tool executor when an execution strategy is configured.

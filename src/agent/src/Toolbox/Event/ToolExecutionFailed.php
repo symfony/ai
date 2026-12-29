@@ -11,22 +11,29 @@
 
 namespace Symfony\AI\Agent\Toolbox\Event;
 
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\Tool;
 
 /**
- * Dispatched after successfully invoking a tool.
+ * Dispatched after resolving the arguments of a tool call or invoking the tool failed.
  */
-final class ToolCallFailed
+final class ToolExecutionFailed
 {
     /**
      * @param array<string, mixed> $arguments
      */
     public function __construct(
+        private readonly ToolCall $toolCall,
         private readonly object $tool,
         private readonly Tool $definition,
         private readonly array $arguments,
         private readonly \Throwable $exception,
     ) {
+    }
+
+    public function getToolCall(): ToolCall
+    {
+        return $this->toolCall;
     }
 
     public function getTool(): object

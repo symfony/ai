@@ -4,6 +4,53 @@ UPGRADE FROM 0.15 to 1.0
 Agent
 -----
 
+ * The events of the toolbox and the tool calling rounds are renamed. All of them are in the `Toolbox\Event` namespace:
+
+   | Before                      | After                    |
+   | --------------------------- | ------------------------ |
+   | `ToolCallRequested`         | `ToolExecutionStarting`  |
+   | `ToolCallArgumentsResolved` | `ToolArgumentsResolved`  |
+   | `ToolCallSucceeded`         | `ToolExecutionSucceeded` |
+   | `ToolCallFailed`            | `ToolExecutionFailed`    |
+   | `ToolCallsExecuted`         | `ToolCallRoundExecuted`  |
+
+   Change every listener, the event dispatcher never calls a listener of an event that doesn't exist. With the
+   AI Bundle, the container build fails for the removed names.
+
+   **The name `ToolCallRequested` is used for another event now, so check its listeners by hand.** The agent
+   dispatches it once for each tool call the model requested, before any of them runs. It is not dispatched for a
+   toolbox used without an agent or by an agent without `eventDispatcher`, nor when an approved tool call runs. It has
+   no `deny()`, `setResult()` or other methods of the previous event besides `getToolCall()` and `getDefinition()`,
+   which is nullable. A listener that guards or observes the execution of tools must listen to `ToolExecutionStarting`:
+
+   ```diff
+   -use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+   +use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
+
+   -$eventDispatcher->addListener(ToolCallRequested::class, function (ToolCallRequested $event): void {
+   +$eventDispatcher->addListener(ToolExecutionStarting::class, function (ToolExecutionStarting $event): void {
+        if ('delete_account' === $event->getToolCall()->getName()) {
+            $event->deny('Account deletion requires manual approval.');
+        }
+    });
+   ```
+
+   Code that creates the events, e.g. a test or a custom toolbox, must pass the additional arguments:
+
+   ```diff
+   -new ToolCallArgumentsResolved($tool, $definition, $arguments);
+   +new ToolArgumentsResolved($toolCall, $tool, $definition, $arguments);
+
+   -new ToolCallSucceeded($tool, $definition, $arguments, $result);
+   +new ToolExecutionSucceeded($toolCall, $tool, $definition, $arguments, $result);
+
+   -new ToolCallFailed($tool, $definition, $arguments, $exception);
+   +new ToolExecutionFailed($toolCall, $tool, $definition, $arguments, $exception);
+
+   -new ToolCallsExecuted($toolResults);
+   +new ToolCallRoundExecuted($toolResults, $round);
+   ```
+
  * `ToolCallArgumentResolver` honors the Serializer's `#[SerializedName]` attribute by default, so a DTO argument is
    mapped from the serialized name, which the generated tool schema uses as well. A property with `#[SerializedPath]`
    is nested under that path, and a constructor argument with `#[Ignore]` needs a default value.

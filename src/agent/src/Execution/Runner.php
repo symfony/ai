@@ -16,8 +16,9 @@ use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
 use Symfony\AI\Agent\Execution\Event\PreModelRequest;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundStarting;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
@@ -28,6 +29,7 @@ use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\ToolCallMessage;
+use Symfony\AI\Platform\Message\ToolCallRound;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Metadata\Metadata;
 use Symfony\AI\Platform\Model;
@@ -170,11 +172,10 @@ final class Runner
             $toolCalls = array_values($toolCallResult->getContent());
             $this->denyRestrictedToolCalls($toolCalls, $allowedTools);
 
-            $requested = new ToolCallsRequested($toolCalls, $this->definitions(), $messages, $this->agentName);
-            $this->eventDispatcher?->dispatch($requested);
-            $toolCalls = $requested->getToolCalls();
+            $roundMessage = $this->decide($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all())->withToolCalls(...$toolCalls)->withToolRound($iterations), $messages);
+            $toolCalls = array_values($roundMessage->getToolCalls());
 
-            $messages = $messages->with($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all())->withToolCalls(...$toolCalls)->withToolRound($iterations));
+            $messages = $messages->with($roundMessage);
             [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallRunner->run($messages, $sources, $toolCalls);
 
             if (null !== $onToolRound) {
@@ -182,7 +183,7 @@ final class Runner
             }
 
             $suspendedToolCalls = [...array_values(array_filter($toolCalls, static fn (ToolCall $toolCall): bool => $toolCall->isSuspended())), ...$delegated];
-            $event = new ToolCallsExecuted($toolResults, $suspendedToolCalls);
+            $event = new ToolCallRoundExecuted($toolResults, $this->roundOf($messages), $suspendedToolCalls, $this->agentName);
             $this->eventDispatcher?->dispatch($event);
 
             if ([] !== $suspendedToolCalls) {
@@ -280,6 +281,8 @@ final class Runner
 
         $this->denyRestrictedToolCalls($approved, $allowedTools);
 
+        $this->eventDispatcher?->dispatch(new ToolCallRoundStarting($this->roundOf($messages), $messages, $this->agentName));
+
         if ([] !== $approved) {
             $started = [];
             foreach ($decided as $i => $toolCall) {
@@ -308,7 +311,7 @@ final class Runner
             $onToolRound($messages);
         }
 
-        $event = new ToolCallsExecuted($toolResults, $waiting);
+        $event = new ToolCallRoundExecuted($toolResults, $this->roundOf($messages), $waiting, $this->agentName);
         $this->eventDispatcher?->dispatch($event);
 
         return [$messages, $sources, $waiting, $event->hasResult() ? $event->getResult() : null];
@@ -331,6 +334,36 @@ final class Runner
         }
 
         return $branch;
+    }
+
+    /**
+     * Lets listeners suspend or reject the tool calls of a new round, one by one in the order of the model.
+     */
+    private function decide(AssistantMessage $message, MessageBag $messages): AssistantMessage
+    {
+        if (null === $this->eventDispatcher) {
+            return $message;
+        }
+
+        $this->eventDispatcher->dispatch(new ToolCallRoundStarting(new ToolCallRound($message), $messages->with($message), $this->agentName));
+
+        $definitions = $this->definitions();
+        foreach ($message->getToolCalls() as $toolCall) {
+            $event = new ToolCallRequested($toolCall, $definitions, new ToolCallRound($message), $messages, $this->agentName);
+            $this->eventDispatcher->dispatch($event);
+
+            $message = $event->getRound()->getAssistantMessage();
+        }
+
+        return $message;
+    }
+
+    private function roundOf(MessageBag $messages): ToolCallRound
+    {
+        $round = $messages->getToolCallRound();
+        \assert($round instanceof ToolCallRound);
+
+        return $round;
     }
 
     /**

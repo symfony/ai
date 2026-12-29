@@ -13,10 +13,13 @@ CHANGELOG
  * Add `MessageStore\ConversationChain`, whose `latest()` loads the branch a compacted conversation continues in, and make `MessageStoreInterface::delete()` remove the conversations continuing the given one, and the ones it continues, too
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the default denormalizer of `ToolCallArgumentResolver`
  * [BC BREAK] `ValidateToolCallArgumentsListener` validates scalar and array tool parameters against their `#[JsonSchemaConstraint]` attribute instead of `#[Schema]`
- * Add `Toolbox\Event\ToolCallsRequested`, dispatched before the tool calls of a model round are executed, whose listeners can suspend or reject tool calls; a suspended call ends the execution waiting for input
- * Dispatch `Toolbox\Event\ToolCallsExecuted` for the rounds suspending and resuming tool calls too, add its `getPendingToolCalls()`, and refuse `setResult()` while calls are suspended
+ * [BC BREAK] Rename the event `Toolbox\Event\ToolCallRequested` to `ToolExecutionStarting`, `ToolCallArgumentsResolved` to `ToolArgumentsResolved`, `ToolCallSucceeded` to `ToolExecutionSucceeded`, `ToolCallFailed` to `ToolExecutionFailed` and `ToolCallsExecuted` to `ToolCallRoundExecuted`
+ * [BC BREAK] Dispatch `Toolbox\Event\ToolCallRequested` for each tool call the model requested, before any call of the round is executed, whose listeners can suspend or reject the call; a suspended call ends the execution waiting for input
+ * [BC BREAK] Add `getToolCall()` to `Toolbox\Event\ToolArgumentsResolved`, `ToolExecutionSucceeded` and `ToolExecutionFailed`, and `getRound()` and `getAgentName()` to `ToolCallRoundExecuted`, with the matching constructor arguments
+ * Add `Toolbox\Event\ToolCallRoundStarting`, dispatched before the tool calls of a round are handled, also when a suspended round is resumed
+ * Dispatch `Toolbox\Event\ToolCallRoundExecuted` for the rounds suspending and resuming tool calls too, add its `getPendingToolCalls()`, and refuse `setResult()` while calls are suspended
  * Suspend the call of a `Toolbox\Tool\Subagent` whose agent suspended tool calls, and continue the conversation of the subagent once they are decided
- * Add `Toolbox\EventListener\SuspendToolCallsListener` suspending the calls that need approval according to a `Toolbox\Approval\ApprovalPolicyInterface`, by default of every tool that is not read-only, `Toolbox\Approval\ApprovalPolicy` to choose the tools by effect or name, and `ToolCallsRequested::getAgentName()` and `getDefinitions()`
+ * Add `Toolbox\EventListener\SuspendToolCallsListener` suspending the calls that need approval according to a `Toolbox\Approval\ApprovalPolicyInterface`, by default of every tool that is not read-only, `Toolbox\Approval\ApprovalPolicy` to choose the tools by effect or name, and `ToolCallRequested::getAgentName()` and `getDefinitions()`
  * Execute the approved and answer the rejected and fulfilled tool calls a conversation ends with before invoking the model, taking a decision over from a given conversation only for a call that is suspended in the stored one
  * Mark approved tool calls as started and save them before executing them, so a call whose result got lost, e.g. by a crash, waits to be rejected or fulfilled instead of being executed again
  * [BC BREAK] Make `MessageStore\ConflictDetector` cover the state of the tool calls: changing a stored tool call other than by approving, rejecting or fulfilling a suspended one conflicts, and `version()` returns a hash instead of the id of the last message once tool calls carry a state
@@ -24,7 +27,7 @@ CHANGELOG
  * [BC BREAK] Count the tool calling rounds of a turn towards `maxToolCalls`, including rounds of an earlier, suspended execution, continuing from the number of the round a resumed conversation ends with
  * Add `Progress::STAGE_SUSPENSION` and `Progress::STAGE_TOOL_RESULT`, reported when tool calls were suspended and when a tool call got its answer, executed, rejected or fulfilled, with the `ToolCallMessage` the model reads
  * Throw a `LogicException` naming the suspended tool calls when reading the answer of an execution that waits for a decision
- * Add `Toolbox\Event\ToolResultsConverted`, dispatched before the messages answering a round of tool calls join the conversation, whose listeners can rewrite the content the model gets
+ * Add `Toolbox\Event\ToolResultConverted`, dispatched for each tool result before the message answering the tool call joins the conversation, whose listeners can rewrite the content the model gets
  * Allow the `#[AsTool]` attribute on public methods, making the tool call the method it is placed on
  * [BC BREAK] Accept a `Symfony\AI\Platform\Model` instance as model of `Agent`, `Input`, `Output` and as `model` option of `ModelOverrideInputProcessor`, widening the return type of their `getModel()` methods to `string|Model`
  * [BC BREAK] Add `ExecutionInterface::inject()` and `ExecutionInterface::getPendingMessages()`, handing messages given while an execution runs to the model with its next request, reported as `Progress::STAGE_INJECTION`

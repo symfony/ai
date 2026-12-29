@@ -13,9 +13,9 @@ namespace Symfony\AI\Agent\Toolbox;
 
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallFailed;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallSucceeded;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded;
 use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
@@ -44,7 +44,7 @@ abstract class AbstractToolbox implements ToolboxInterface
     {
         $metadata = $this->getMetadata($toolCall);
 
-        $event = new ToolCallRequested($toolCall, $metadata);
+        $event = new ToolExecutionStarting($toolCall, $metadata);
         $this->eventDispatcher?->dispatch($event);
 
         if ($event->isDenied()) {
@@ -82,15 +82,15 @@ abstract class AbstractToolbox implements ToolboxInterface
 
             // the call of a suspended subagent is not finished yet
             if (!$delegation instanceof SuspendedDelegation) {
-                $this->eventDispatcher?->dispatch(new ToolCallSucceeded($tool, $metadata, $arguments, $result));
+                $this->eventDispatcher?->dispatch(new ToolExecutionSucceeded($toolCall, $tool, $metadata, $arguments, $result));
             }
         } catch (ToolExecutionExceptionInterface $e) {
             $this->logger->warning(\sprintf('Failed to execute tool "%s".', $toolCall->getName()), ['exception' => $e]);
-            $this->eventDispatcher?->dispatch(new ToolCallFailed($tool, $metadata, $arguments, $e));
+            $this->eventDispatcher?->dispatch(new ToolExecutionFailed($toolCall, $tool, $metadata, $arguments, $e));
             throw $e;
         } catch (\Throwable $e) {
             $this->logger->warning(\sprintf('Failed to execute tool "%s".', $toolCall->getName()), ['exception' => $e]);
-            $this->eventDispatcher?->dispatch(new ToolCallFailed($tool, $metadata, $arguments, $e));
+            $this->eventDispatcher?->dispatch(new ToolExecutionFailed($toolCall, $tool, $metadata, $arguments, $e));
             throw ToolExecutionException::executionFailed($toolCall, $e);
         }
 

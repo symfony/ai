@@ -12,12 +12,12 @@
 namespace Symfony\AI\Agent\Tests\Toolbox\Event;
 
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
 
-final class ToolCallArgumentResolvedTest extends TestCase
+final class ToolArgumentsResolvedTest extends TestCase
 {
     private ToolCall $toolCall;
     private Tool $tool;
@@ -28,23 +28,24 @@ final class ToolCallArgumentResolvedTest extends TestCase
         $this->tool = new Tool(new ExecutionReference(self::class, '__invoke'), 'my_tool', 'A test tool');
     }
 
-    public function testGetTool()
+    public function testGetToolCallAndTool()
     {
-        $event = new ToolCallArgumentsResolved($this->toolCall, $this->tool, []);
+        $event = new ToolArgumentsResolved($this->toolCall, $this, $this->tool, []);
 
-        $this->assertSame($this->toolCall, $event->getTool());
+        $this->assertSame($this->toolCall, $event->getToolCall());
+        $this->assertSame($this, $event->getTool());
     }
 
     public function testGetDefinition()
     {
-        $event = new ToolCallArgumentsResolved($this->toolCall, $this->tool, []);
+        $event = new ToolArgumentsResolved($this->toolCall, $this, $this->tool, []);
 
         $this->assertSame($this->tool, $event->getDefinition());
     }
 
     public function testGetArguments()
     {
-        $event = new ToolCallArgumentsResolved($this->toolCall, $this->tool, ['arg1' => 'value1', 'arg2' => 22]);
+        $event = new ToolArgumentsResolved($this->toolCall, $this, $this->tool, ['arg1' => 'value1', 'arg2' => 22]);
 
         $this->assertEqualsCanonicalizing(['arg1' => 'value1', 'arg2' => 22], $event->getArguments());
     }

@@ -11,75 +11,107 @@
 
 namespace Symfony\AI\Agent\Toolbox\Event;
 
-use Psr\EventDispatcher\StoppableEventInterface;
-use Symfony\AI\Agent\Toolbox\ToolResult;
+use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\ToolCallRound;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\AI\Platform\Tool\Tool;
 
 /**
+ * Dispatched by the agent for each tool call of a round, before it executes any of them.
+ *
+ * The agent executes a requested tool call and answers a rejected one with its reason. A suspended call ends the
+ * execution, which then waits for input. Approve, reject or fulfill the call in the conversation, then pass the
+ * conversation to the next agent call.
+ *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-final class ToolCallRequested implements StoppableEventInterface
+final class ToolCallRequested
 {
-    private bool $denied = false;
-    private ?string $denialReason = null;
-    private ?ToolResult $result = null;
-
+    /**
+     * @param array<string, Tool> $definitions the registered tools, keyed by name
+     * @param ToolCallRound       $round       all tool calls of the round, with the decisions made so far
+     * @param MessageBag          $messages    the conversation the model answered with the tool calls
+     * @param string|null         $agentName   the name of the agent running the round
+     */
     public function __construct(
-        private readonly ToolCall $toolCall,
-        private readonly Tool $definition,
+        private ToolCall $toolCall,
+        private readonly array $definitions,
+        private ToolCallRound $round,
+        private readonly MessageBag $messages,
+        private readonly ?string $agentName = null,
     ) {
     }
 
+    /**
+     * The tool call in its current state.
+     */
     public function getToolCall(): ToolCall
     {
         return $this->toolCall;
     }
 
-    public function getDefinition(): Tool
+    /**
+     * The definition of the called tool, null for a tool that is not registered.
+     */
+    public function getDefinition(): ?Tool
     {
-        return $this->definition;
+        return $this->definitions[$this->toolCall->getName()] ?? null;
     }
 
     /**
-     * Deny the tool execution with an optional reason.
+     * @return array<string, Tool> the registered tools, keyed by name
      */
-    public function deny(?string $reason = null): void
+    public function getDefinitions(): array
     {
-        $this->denied = true;
-        $this->denialReason = $reason;
-    }
-
-    public function isDenied(): bool
-    {
-        return $this->denied;
-    }
-
-    public function getDenialReason(): ?string
-    {
-        return $this->denialReason;
+        return $this->definitions;
     }
 
     /**
-     * Set a custom result to skip the actual tool execution.
+     * All tool calls of the round, with the decisions made so far, including the one on this tool call.
      */
-    public function setResult(ToolResult $result): void
+    public function getRound(): ToolCallRound
     {
-        $this->result = $result;
+        return $this->round;
     }
 
-    public function hasResult(): bool
+    public function getMessages(): MessageBag
     {
-        return null !== $this->result;
+        return $this->messages;
     }
 
-    public function getResult(): ?ToolResult
+    public function getAgentName(): ?string
     {
-        return $this->result;
+        return $this->agentName;
     }
 
-    public function isPropagationStopped(): bool
+    /**
+     * Holds the tool call back until it gets approved, rejected or fulfilled. A rejected call stays rejected.
+     */
+    public function suspend(?string $reason = null): void
     {
-        return $this->denied || null !== $this->result;
+        if (ToolCallState::Requested === $this->toolCall->getState()) {
+            $this->decide($this->toolCall->suspend($reason));
+        }
+    }
+
+    /**
+     * Answers the tool call with the reason. The tool doesn't run.
+     */
+    public function reject(?string $reason = null): void
+    {
+        if (ToolCallState::Rejected !== $this->toolCall->getState()) {
+            $this->decide($this->toolCall->reject($reason));
+        }
+    }
+
+    private function decide(ToolCall $decided): void
+    {
+        $message = $this->round->getAssistantMessage();
+        // matched by identity, since providers like Gemini before 3.0 leave the ids empty
+        $toolCalls = array_map(fn (ToolCall $toolCall): ToolCall => $toolCall === $this->toolCall ? $decided : $toolCall, $message->getToolCalls());
+
+        $this->round = new ToolCallRound($message->withToolCalls(...$toolCalls));
+        $this->toolCall = $decided;
     }
 }

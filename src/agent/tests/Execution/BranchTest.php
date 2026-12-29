@@ -24,8 +24,8 @@ use Symfony\AI\Agent\InputProcessor\SystemPromptInputProcessor;
 use Symfony\AI\Agent\InputProcessorInterface;
 use Symfony\AI\Agent\MessageStore\ConversationChain;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsExecuted;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
@@ -139,7 +139,7 @@ final class BranchTest extends TestCase
     #[TestWith([true])]
     public function testMessageInjectedBeforeTheBranchIsNotInjectedAgain(bool $stream)
     {
-        $this->eventDispatcher->addListener(ToolCallsExecuted::class, function (): void {
+        $this->eventDispatcher->addListener(ToolCallRoundExecuted::class, function (): void {
             $this->running?->inject('Injected');
         });
         $covered = [];
@@ -184,10 +184,8 @@ final class BranchTest extends TestCase
 
     public function testItBranchesAfterTheRoundThatResumesSuspendedToolCalls()
     {
-        $this->eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event): void {
-            foreach ($event->getToolCalls() as $toolCall) {
-                $event->suspend($toolCall);
-            }
+        $this->eventDispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event): void {
+            $event->suspend();
         });
         $this->compactOnce();
         $agent = $this->agent();
@@ -303,10 +301,8 @@ final class BranchTest extends TestCase
                 $this->compact($event);
             }
         });
-        $this->eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event): void {
-            foreach ($event->getToolCalls() as $toolCall) {
-                $event->suspend($toolCall);
-            }
+        $this->eventDispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event): void {
+            $event->suspend();
         });
         $agent = $this->agent();
         $id = Uuid::v7();
@@ -321,10 +317,8 @@ final class BranchTest extends TestCase
 
     public function testAMessageTheBranchKeptCanNotBeDecidedAgain()
     {
-        $this->eventDispatcher->addListener(ToolCallsRequested::class, static function (ToolCallsRequested $event): void {
-            foreach ($event->getToolCalls() as $toolCall) {
-                $event->suspend($toolCall);
-            }
+        $this->eventDispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event): void {
+            $event->suspend();
         });
         $this->compactOnce(2);
         $agent = $this->agent();

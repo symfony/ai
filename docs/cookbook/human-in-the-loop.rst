@@ -9,7 +9,7 @@ Human-in-the-Loop Tool Confirmation
 
 When AI agents execute tools, some actions — like deleting files, sending emails, or modifying
 data — should require human approval. This guide shows how to build a confirmation system using the
-:class:`Symfony\\AI\\Agent\\Toolbox\\Event\\ToolCallRequested` event.
+:class:`Symfony\\AI\\Agent\\Toolbox\\Event\\ToolExecutionStarting` event.
 
 Prerequisites
 -------------
@@ -29,7 +29,7 @@ Step 2: Confirm Every Tool Call
 -------------------------------
 
 The :class:`Symfony\\AI\\Agent\\Toolbox\\Toolbox` dispatches a
-:class:`Symfony\\AI\\Agent\\Toolbox\\Event\\ToolCallRequested` event before each tool execution.
+:class:`Symfony\\AI\\Agent\\Toolbox\\Event\\ToolExecutionStarting` event before each tool execution.
 An event listener can inspect the tool call and either:
 
 * **Allow it** — do nothing, the tool executes normally
@@ -38,11 +38,11 @@ An event listener can inspect the tool call and either:
 
 The simplest approach asks for confirmation on every tool call::
 
-    use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+    use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
     use Symfony\Component\EventDispatcher\EventDispatcher;
 
     $dispatcher = new EventDispatcher();
-    $dispatcher->addListener(ToolCallRequested::class, function (ToolCallRequested $event): void {
+    $dispatcher->addListener(ToolExecutionStarting::class, function (ToolExecutionStarting $event): void {
         $toolCall = $event->getToolCall();
 
         echo \sprintf(
@@ -138,12 +138,12 @@ Step 5: Wire the Policy and Handler Together
 
 Combine the policy and handler in an event listener::
 
-    use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+    use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
 
     $policy = new ReadAllowPolicy();
     $handler = new CliConfirmationHandler();
 
-    $dispatcher->addListener(ToolCallRequested::class, function (ToolCallRequested $event) use ($policy, $handler): void {
+    $dispatcher->addListener(ToolExecutionStarting::class, function (ToolExecutionStarting $event) use ($policy, $handler): void {
         $decision = $policy->decide($event->getToolCall());
 
         if (PolicyDecision::Allow === $decision) {
@@ -167,11 +167,11 @@ Step 6: Remember User Decisions
 
 To avoid asking the user repeatedly for the same tool, cache decisions::
 
-    use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+    use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
 
     $decisions = [];
 
-    $dispatcher->addListener(ToolCallRequested::class, function (ToolCallRequested $event) use (&$decisions): void {
+    $dispatcher->addListener(ToolExecutionStarting::class, function (ToolExecutionStarting $event) use (&$decisions): void {
         $toolName = $event->getToolCall()->getName();
 
         if (isset($decisions[$toolName])) {
@@ -210,13 +210,13 @@ listener automatically — no service configuration needed. The event is inferre
 
     namespace App\EventListener;
 
-    use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+    use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
     use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
     #[AsEventListener]
     class ToolConfirmationListener
     {
-        public function __invoke(ToolCallRequested $event): void
+        public function __invoke(ToolExecutionStarting $event): void
         {
             // Your confirmation logic here
         }

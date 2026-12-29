@@ -18,6 +18,8 @@ Symfony\AI\AiBundle\DependencyInjection\FilePromptTemplateFactory: final class
 Symfony\AI\AiBundle\DependencyInjection\FilePromptTemplateFactory::create(): public static function create(string $path): Symfony\AI\Platform\Message\Template
 Symfony\AI\AiBundle\DependencyInjection\ProcessorCompilerPass: class implements Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface
 Symfony\AI\AiBundle\DependencyInjection\ProcessorCompilerPass::process(): public function process(Symfony\Component\DependencyInjection\ContainerBuilder $container): void
+Symfony\AI\AiBundle\DependencyInjection\RemovedToolEventsPass: final class implements Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface
+Symfony\AI\AiBundle\DependencyInjection\RemovedToolEventsPass::process(): public function process(Symfony\Component\DependencyInjection\ContainerBuilder $container): void
 Symfony\AI\AiBundle\DependencyInjection\SchemaProviderValidationPass: final class implements Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface
 Symfony\AI\AiBundle\DependencyInjection\SchemaProviderValidationPass::process(): public function process(Symfony\Component\DependencyInjection\ContainerBuilder $container): void
 Symfony\AI\AiBundle\DependencyInjection\ToolEffectsPass: final class implements Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface
@@ -64,7 +66,7 @@ Symfony\AI\AiBundle\Security\Attribute\IsGrantedTool::$subject: public Closure|S
 Symfony\AI\AiBundle\Security\Attribute\IsGrantedTool::__construct(): public function __construct(Symfony\Component\ExpressionLanguage\Expression|string $attribute, Closure|Symfony\Component\ExpressionLanguage\Expression|array|null|string $subject = null, null|string $message = null, int|null $exceptionCode = null)
 Symfony\AI\AiBundle\Security\EventListener\IsGrantedToolAttributeListener: class
 Symfony\AI\AiBundle\Security\EventListener\IsGrantedToolAttributeListener::__construct(): public function __construct(Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface|null $authChecker, Symfony\Component\ExpressionLanguage\ExpressionLanguage|null $expressionLanguage = null)
-Symfony\AI\AiBundle\Security\EventListener\IsGrantedToolAttributeListener::__invoke(): public function __invoke(Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved $event): void
+Symfony\AI\AiBundle\Security\EventListener\IsGrantedToolAttributeListener::__invoke(): public function __invoke(Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved $event): void
 Symfony\AI\AiBundle\Test\AiAssertionsTrait: trait
 Symfony\AI\AiBundle\Test\AiAssertionsTrait::assertModelCalled(): public static function assertModelCalled(string $model, string $message = ''): void
 Symfony\AI\AiBundle\Test\AiAssertionsTrait::assertPlatformCallCount(): public static function assertPlatformCallCount(int $expectedCount, string $message = ''): void

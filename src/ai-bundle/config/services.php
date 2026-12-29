@@ -14,7 +14,7 @@ namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 use Symfony\AI\Agent\Command\DropMessageStoreCommand;
 use Symfony\AI\Agent\Command\SetupMessageStoreCommand;
 use Symfony\AI\Agent\InputProcessor\ModelOverrideInputProcessor;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener;
 use Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer;
@@ -283,13 +283,13 @@ return static function (ContainerConfigurator $container): void {
             ->args([
                 service('validator')->nullOnInvalid(),
             ])
-            ->tag('kernel.event_listener', ['event' => ToolCallArgumentsResolved::class])
+            ->tag('kernel.event_listener', ['event' => ToolArgumentsResolved::class])
         ->set('ai.security.is_granted_attribute_listener', IsGrantedToolAttributeListener::class)
             ->args([
                 service('security.authorization_checker')->nullOnInvalid(),
                 service('expression_language')->nullOnInvalid(),
             ])
-            ->tag('kernel.event_listener', ['event' => ToolCallArgumentsResolved::class])
+            ->tag('kernel.event_listener', ['event' => ToolArgumentsResolved::class])
 
         // profiler
         ->set('ai.data_collector', DataCollector::class)

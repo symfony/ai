@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallArgumentsResolved;
+use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\AiBundle\Exception\RuntimeException;
 use Symfony\AI\AiBundle\Security\EventListener\IsGrantedToolAttributeListener;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\LazyToolProxy;
@@ -24,6 +24,7 @@ use Symfony\AI\AiBundle\Tests\Fixture\Tool\LazyToolWithIsGrantedOnClass;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\LazyToolWithIsGrantedOnMethod;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithIsGrantedOnClass;
 use Symfony\AI\AiBundle\Tests\Fixture\Tool\ToolWithIsGrantedOnMethod;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -46,7 +47,7 @@ class IsGrantedToolAttributeListenerTest extends TestCase
 
         $this->expectException(AccessDeniedException::class);
         $this->expectExceptionMessage(\sprintf('No access to %s tool.', $metadata->getName()));
-        $this->dispatcher->dispatch(new ToolCallArgumentsResolved($tool, $metadata, []));
+        $this->dispatcher->dispatch(new ToolArgumentsResolved(new ToolCall('call_123', 'tool'), $tool, $metadata, []));
     }
 
     #[DataProvider('provideLazyTools')]
@@ -56,7 +57,7 @@ class IsGrantedToolAttributeListenerTest extends TestCase
 
         $this->expectException(AccessDeniedException::class);
         $this->expectExceptionMessage($message);
-        $this->dispatcher->dispatch(new ToolCallArgumentsResolved($tool, new Tool(new ExecutionReference($tool::class, '__invoke'), 'lazy_tool', ''), []));
+        $this->dispatcher->dispatch(new ToolArgumentsResolved(new ToolCall('call_123', 'tool'), $tool, new Tool(new ExecutionReference($tool::class, '__invoke'), 'lazy_tool', ''), []));
     }
 
     /**
@@ -106,7 +107,7 @@ class IsGrantedToolAttributeListenerTest extends TestCase
     public function testItWillNotThrowWhenGranted(object $tool, Tool $metadata)
     {
         $this->authChecker->expects($this->once())->method('isGranted')->with('ROLE_USER')->willReturn(true);
-        $this->dispatcher->dispatch(new ToolCallArgumentsResolved($tool, $metadata, []));
+        $this->dispatcher->dispatch(new ToolArgumentsResolved(new ToolCall('call_123', 'tool'), $tool, $metadata, []));
     }
 
     #[TestWith([new ToolWithIsGrantedOnMethod(), new Tool(new ExecutionReference(ToolWithIsGrantedOnMethod::class, 'argumentAsSubject'), '', '')], 'method')]
@@ -114,14 +115,14 @@ class IsGrantedToolAttributeListenerTest extends TestCase
     public function testItWillProvideArgumentAsSubject(object $tool, Tool $metadata)
     {
         $this->authChecker->expects($this->once())->method('isGranted')->with('test:permission', 44)->willReturn(true);
-        $this->dispatcher->dispatch(new ToolCallArgumentsResolved($tool, $metadata, ['itemId' => 44]));
+        $this->dispatcher->dispatch(new ToolArgumentsResolved(new ToolCall('call_123', 'tool'), $tool, $metadata, ['itemId' => 44]));
     }
 
     #[TestWith([new ToolWithIsGrantedOnMethod(), new Tool(new ExecutionReference(ToolWithIsGrantedOnMethod::class, 'expressionAsSubject'), '', '')], 'method')]
     public function testItWillEvaluateSubjectExpression(object $tool, Tool $metadata)
     {
         $this->authChecker->expects($this->once())->method('isGranted')->with('test:permission', 44)->willReturn(true);
-        $this->dispatcher->dispatch(new ToolCallArgumentsResolved($tool, $metadata, ['itemId' => 44]));
+        $this->dispatcher->dispatch(new ToolArgumentsResolved(new ToolCall('call_123', 'tool'), $tool, $metadata, ['itemId' => 44]));
     }
 
     #[TestWith([new ToolWithIsGrantedOnMethod(), new Tool(new ExecutionReference(ToolWithIsGrantedOnMethod::class, 'simple'), 'simple', '')])]
@@ -129,11 +130,11 @@ class IsGrantedToolAttributeListenerTest extends TestCase
     public function testItWillThrowWithoutAuthorizationChecker(object $tool, Tool $metadata)
     {
         $dispatcher = new EventDispatcher();
-        $dispatcher->addListener(ToolCallArgumentsResolved::class, new IsGrantedToolAttributeListener(null));
+        $dispatcher->addListener(ToolArgumentsResolved::class, new IsGrantedToolAttributeListener(null));
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Using #[IsGrantedTool] attribute requires the SecurityBundle.');
-        $dispatcher->dispatch(new ToolCallArgumentsResolved($tool, $metadata, []));
+        $dispatcher->dispatch(new ToolArgumentsResolved(new ToolCall('call_123', 'tool'), $tool, $metadata, []));
     }
 
     #[Before]
@@ -141,6 +142,6 @@ class IsGrantedToolAttributeListenerTest extends TestCase
     {
         $this->dispatcher = new EventDispatcher();
         $this->authChecker = $this->createMock(AuthorizationCheckerInterface::class);
-        $this->dispatcher->addListener(ToolCallArgumentsResolved::class, new IsGrantedToolAttributeListener($this->authChecker));
+        $this->dispatcher->addListener(ToolArgumentsResolved::class, new IsGrantedToolAttributeListener($this->authChecker));
     }
 }

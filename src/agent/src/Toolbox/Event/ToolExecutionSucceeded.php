@@ -11,23 +11,30 @@
 
 namespace Symfony\AI\Agent\Toolbox\Event;
 
+use Symfony\AI\Agent\Toolbox\ToolResult;
+use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\Tool;
 
 /**
- * Dispatched after the arguments are denormalized, just before invoking the tool.
- *
- * @author Valtteri R <valtzu@gmail.com>
+ * Dispatched after successfully invoking a tool.
  */
-final class ToolCallArgumentsResolved
+final class ToolExecutionSucceeded
 {
     /**
      * @param array<string, mixed> $arguments
      */
     public function __construct(
+        private readonly ToolCall $toolCall,
         private readonly object $tool,
         private readonly Tool $definition,
         private readonly array $arguments,
+        private readonly ToolResult $result,
     ) {
+    }
+
+    public function getToolCall(): ToolCall
+    {
+        return $this->toolCall;
     }
 
     public function getTool(): object
@@ -46,5 +53,10 @@ final class ToolCallArgumentsResolved
     public function getArguments(): array
     {
         return $this->arguments;
+    }
+
+    public function getResult(): ToolResult
+    {
+        return $this->result;
     }
 }

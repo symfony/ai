@@ -11,7 +11,7 @@
 
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\Bridge\Filesystem\Filesystem;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\Message\Message;
@@ -24,7 +24,7 @@ require_once dirname(__DIR__).'/bootstrap.php';
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client());
 
 $eventDispatcher = new EventDispatcher();
-$eventDispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event): void {
+$eventDispatcher->addListener(ToolExecutionStarting::class, static function (ToolExecutionStarting $event): void {
     output()->write(sprintf('Allow tool "%s"? [y/N] ', $event->getToolCall()->getName()));
 
     if ('y' !== strtolower(trim(fgets(\STDIN)))) {

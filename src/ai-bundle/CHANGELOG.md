@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Fail the container build when a listener or subscriber is registered for a tool event of `symfony/ai-agent` that was renamed in 1.0
  * [BC BREAK] Build the `failover` platform as a `Platform` with the `FailoverModelRouter` instead of a `FailoverPlatform`; it only accepts platforms configured under `ai.platform`
  * Add the `models` option to the `failover` platform for the fallback models, and make its `rate_limiter` option optional
  * Show the failed attempts of a `failover` platform, and the provider and model that answered, in the profiler panel

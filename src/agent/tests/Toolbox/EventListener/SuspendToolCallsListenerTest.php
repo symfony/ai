@@ -15,9 +15,11 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy;
 use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicyInterface;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallsRequested;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener;
+use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\ToolCallRound;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\AI\Platform\Tool\Effect;
@@ -28,72 +30,62 @@ final class SuspendToolCallsListenerTest extends TestCase
 {
     public function testCallsOfToolsThatAreNotReadOnlyAreSuspendedByDefault()
     {
-        $event = $this->event();
+        $listener = new SuspendToolCallsListener();
 
-        (new SuspendToolCallsListener())($event);
+        $this->assertSame(ToolCallState::Requested, $this->decide($listener, 'read_file')->getState());
+        $this->assertSame(ToolCallState::Suspended, $this->decide($listener, 'unknown')->getState());
 
-        $this->assertSame([
-            'read_file' => ToolCallState::Requested,
-            'delete_file' => ToolCallState::Suspended,
-            'unknown' => ToolCallState::Suspended,
-        ], $this->states($event));
-        $this->assertSame('The tool call needs approval.', $event->getToolCalls()[1]->getReason());
+        $suspended = $this->decide($listener, 'delete_file');
+        $this->assertSame(ToolCallState::Suspended, $suspended->getState());
+        $this->assertSame('The tool call needs approval.', $suspended->getReason());
     }
 
     public function testOnlyCallsOfTheGivenToolsAreSuspended()
     {
-        $event = $this->event();
+        $listener = new SuspendToolCallsListener(new ApprovalPolicy([], ['read_file']), null, null, 'Ask the user first.');
 
-        (new SuspendToolCallsListener(new ApprovalPolicy([], ['read_file']), null, null, 'Ask the user first.'))($event);
+        $this->assertSame(ToolCallState::Requested, $this->decide($listener, 'delete_file')->getState());
+        $this->assertSame(ToolCallState::Requested, $this->decide($listener, 'unknown')->getState());
 
-        $this->assertSame([
-            'read_file' => ToolCallState::Suspended,
-            'delete_file' => ToolCallState::Requested,
-            'unknown' => ToolCallState::Requested,
-        ], $this->states($event));
-        $this->assertSame('Ask the user first.', $event->getToolCalls()[0]->getReason());
+        $suspended = $this->decide($listener, 'read_file');
+        $this->assertSame(ToolCallState::Suspended, $suspended->getState());
+        $this->assertSame('Ask the user first.', $suspended->getReason());
     }
 
     public function testPolicyDecidesByTheArgumentsOfTheCall()
     {
-        $policy = new class implements ApprovalPolicyInterface {
+        $listener = new SuspendToolCallsListener(new class implements ApprovalPolicyInterface {
             public function needsApproval(ToolCall $toolCall, ?Tool $tool): bool
             {
                 return 100 < $toolCall->getArguments()['amount'];
             }
-        };
-        $event = new ToolCallsRequested([
-            new ToolCall('id1', 'refund', ['amount' => 50]),
-            new ToolCall('id2', 'refund', ['amount' => 500]),
-        ], [], new MessageBag());
+        });
+        $small = $this->event(new ToolCall('id1', 'refund', ['amount' => 50]));
+        $large = $this->event(new ToolCall('id2', 'refund', ['amount' => 500]));
 
-        (new SuspendToolCallsListener($policy))($event);
+        $listener($small);
+        $listener($large);
 
-        $this->assertSame(ToolCallState::Requested, $event->getToolCalls()[0]->getState());
-        $this->assertSame(ToolCallState::Suspended, $event->getToolCalls()[1]->getState());
+        $this->assertSame(ToolCallState::Requested, $small->getToolCall()->getState());
+        $this->assertSame(ToolCallState::Suspended, $large->getToolCall()->getState());
     }
 
-    public function testRoundsOfOtherAgentsAreLeftAlone()
+    public function testCallsOfOtherAgentsAreLeftAlone()
     {
-        $other = $this->event('other');
-        $own = $this->event('assistant');
-
         $listener = new SuspendToolCallsListener(new ApprovalPolicy([], ['delete_file']), 'assistant');
-        $listener($other);
-        $listener($own);
 
-        $this->assertSame(ToolCallState::Requested, $this->states($other)['delete_file']);
-        $this->assertSame(ToolCallState::Suspended, $this->states($own)['delete_file']);
+        $this->assertSame(ToolCallState::Requested, $this->decide($listener, 'delete_file', 'other')->getState());
+        $this->assertSame(ToolCallState::Suspended, $this->decide($listener, 'delete_file', 'assistant')->getState());
     }
 
     public function testCallWithoutIdIsRejectedInsteadOfSuspended()
     {
-        $event = new ToolCallsRequested([new ToolCall('', 'delete_file')], [], new MessageBag());
+        $event = $this->event(new ToolCall('', 'delete_file'));
 
         (new SuspendToolCallsListener())($event);
 
-        $this->assertSame(ToolCallState::Rejected, $event->getToolCalls()[0]->getState());
-        $this->assertSame('The tool call needs approval, but has no id to approve it by.', $event->getToolCalls()[0]->getReason());
+        $this->assertSame(ToolCallState::Rejected, $event->getToolCall()->getState());
+        $this->assertSame('The tool call needs approval, but has no id to approve it by.', $event->getToolCall()->getReason());
     }
 
     public function testToolNamesNoRegisteredToolHasAreLoggedOnce()
@@ -105,8 +97,8 @@ final class SuspendToolCallsListenerTest extends TestCase
         );
 
         $listener = new SuspendToolCallsListener(new ApprovalPolicy([], ['delete_fil', 'read_file']), null, $logger);
-        $listener($this->event('assistant'));
-        $listener($this->event('assistant'));
+        $this->decide($listener, 'read_file', 'assistant');
+        $this->decide($listener, 'delete_file', 'assistant');
     }
 
     public function testExceptedToolNamesNoRegisteredToolHasAreLoggedOnce()
@@ -118,33 +110,29 @@ final class SuspendToolCallsListenerTest extends TestCase
         );
 
         $listener = new SuspendToolCallsListener(new ApprovalPolicy([], [], ['delete_fil', 'read_file']), null, $logger);
-        $listener($this->event('assistant'));
-        $listener($this->event('assistant'));
+        $this->decide($listener, 'read_file', 'assistant');
+        $this->decide($listener, 'delete_file', 'assistant');
     }
 
-    private function event(?string $agentName = null): ToolCallsRequested
+    private function decide(SuspendToolCallsListener $listener, string $toolName, ?string $agentName = null): ToolCall
+    {
+        $event = $this->event(new ToolCall('id1', $toolName), $agentName);
+        $listener($event);
+
+        return $event->getToolCall();
+    }
+
+    private function event(ToolCall $toolCall, ?string $agentName = null): ToolCallRequested
     {
         $readOnly = new Tool(new ExecutionReference('Files', 'read'), 'read_file', 'Reads a file', null, [], [Effect::ReadOnly]);
         $destructive = new Tool(new ExecutionReference('Files', 'delete'), 'delete_file', 'Deletes a file', null, [], [Effect::Destructive]);
 
-        return new ToolCallsRequested(
-            [new ToolCall('id1', 'read_file'), new ToolCall('id2', 'delete_file'), new ToolCall('id3', 'unknown')],
+        return new ToolCallRequested(
+            $toolCall,
             ['read_file' => $readOnly, 'delete_file' => $destructive],
+            new ToolCallRound(new AssistantMessage($toolCall)),
             new MessageBag(),
             $agentName,
         );
-    }
-
-    /**
-     * @return array<string, ToolCallState> keyed by tool name
-     */
-    private function states(ToolCallsRequested $event): array
-    {
-        $states = [];
-        foreach ($event->getToolCalls() as $toolCall) {
-            $states[$toolCall->getName()] = $toolCall->getState();
-        }
-
-        return $states;
     }
 }
