@@ -939,7 +939,7 @@
                     {% else %}
                         <ul>
                             {% for key, value in call.options %}
-                                {% if key == 'tools' %}
+                                {% if key == 'tools' and value is iterable and value|filter(tool => tool.name is not defined or tool.parameters is not defined) is empty %}
                                     <li>
                                         <details>
                                             <summary>{{ key }}: {{ value|length }} tool definition{{ value|length != 1 ? 's' }} ({{ value|map(tool => tool.name)|join(', ') }})</summary>

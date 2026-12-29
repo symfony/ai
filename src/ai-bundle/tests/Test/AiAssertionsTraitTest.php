@@ -83,6 +83,25 @@ final class AiAssertionsTraitTest extends WebTestCase
         self::assertModelCalled('gpt-5-mini');
     }
 
+    public function testCountsPlatformCallsThatFailedBeforeThereWasAResult()
+    {
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willThrowException(new RuntimeException('The catalog is down.'));
+        $traceablePlatform = new TraceablePlatform($platform);
+
+        try {
+            $traceablePlatform->invoke('gpt-4.1', 'Hello');
+            $this->fail('Expected invocation to fail.');
+        } catch (RuntimeException) {
+        }
+
+        self::$collector = new DataCollector([$traceablePlatform], [], [], [], [], []);
+        self::$collector->lateCollect();
+
+        self::assertPlatformCallCount(1);
+        self::assertModelCalled('gpt-4.1');
+    }
+
     public function testFailsWithoutAnyPlatformCall()
     {
         self::collect();

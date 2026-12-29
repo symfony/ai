@@ -1746,11 +1746,13 @@ made that call, and shows it in another place.
 Each entry shows a short version of its input or arguments, and platform and tool calls also show
 their output. Open an entry to see the details, for example the messages, options and token usage of a
 platform call. Use the filters above the trace to show one kind of call as a flat list. If a platform
-call or a tool failed, there is also a filter for errors.
+call or a tool failed, there is also a filter for errors. This includes platform calls that failed before
+there was a result, for example because the model is not in the catalog.
 
 A platform call of a ``failover`` platform shows the provider that answered, its model if that is not the
 requested one, and the number of failed attempts. The details list each attempt with its error. A provider
-that was skipped by the rate limiter is not listed, as it was not asked.
+that was skipped by the rate limiter is not listed, as it was not asked. If every provider fails before
+there is a result, the attempts are not listed.
 
 An agent sends the conversation again with every platform call. The details of a platform call
 therefore fold the messages that an earlier call already sent. In other conversations with more than
@@ -1802,10 +1804,11 @@ functional tests. Enable the profiler on the client before the request, and asse
 The trait provides:
 
 ``assertPlatformCallCount(int $expectedCount)``
-    The number of calls made to a platform while handling the request, across all agents.
+    The number of calls made to a platform while handling the request, across all agents, including the
+    ones that failed.
 
 ``assertModelCalled(string $model)``
-    That the given model was called at least once.
+    That the given model was called at least once, even if the call failed.
 
 ``assertToolCalled(string $tool)`` and ``assertToolCallCount(int $expectedCount)``
     The tools the model actually invoked, including the ones that failed.

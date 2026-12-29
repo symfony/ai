@@ -654,10 +654,17 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
         $calls = $platform->getCalls();
         $resultCache = $platform->getResultCache();
         foreach ($calls as $key => $call) {
-            $rawResult = $call['result']->getRawResult();
+            $rawResult = $call['result']?->getRawResult();
+            $invocationFailure = $call['exception'] ?? null;
+            unset($call['exception']);
+
+            if (null !== $invocationFailure) {
+                $call['input'] = $this->ensureSerializable($call['input']);
+                $call['options'] = array_map($this->ensureSerializable(...), $call['options']);
+            }
 
             try {
-                $result = $call['result']->getResult();
+                $result = $call['result']?->getResult() ?? throw $invocationFailure;
 
                 if (isset($resultCache[$result])) {
                     $call['result'] = $resultCache[$result];
@@ -693,6 +700,20 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
         }
 
         return $calls;
+    }
+
+    /**
+     * What makes an invocation fail often cannot be serialized either, which would lose the whole profile.
+     */
+    private function ensureSerializable(mixed $value): mixed
+    {
+        try {
+            serialize($value);
+        } catch (\Throwable) {
+            return get_debug_type($value);
+        }
+
+        return $value;
     }
 
     /**

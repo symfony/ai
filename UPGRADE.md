@@ -356,6 +356,9 @@ AI Bundle
    +$this->assertSame('weather', $collector->getToolFailures()[0]['tool_call']->getName());
    ```
 
+ * `Profiler\DataCollector::getPlatformCalls()` also contains the calls that failed before there was a result, so
+   `assertPlatformCallCount()` and `assertModelCalled()` of `AiAssertionsTrait` count them.
+
  * The `ai.platform.json_schema.describer` tag is removed. Tag a `Symfony\Component\JsonSchema\PropertySchemaEnricher\PropertySchemaEnricherInterface`
    with `ai.platform.json_schema.enricher`, a `ClassSchemaResolverInterface` with `ai.platform.json_schema.class_resolver` or a
    `DefinitionProcessorInterface` with `ai.platform.json_schema.definition_processor` instead.
@@ -752,6 +755,16 @@ Mate
 
 Platform
 --------
+
+ * `TraceablePlatform::getCalls()` also contains the calls that failed before there was a result. Their `result` is
+   `null`, and `exception` has the error:
+
+   ```diff
+    foreach ($traceablePlatform->getCalls() as $call) {
+   -    $result = $call['result']->getResult();
+   +    $result = $call['result']?->getResult();
+    }
+   ```
 
  * `Bridge\Cache\CachePlatform` caches every call when its `$cacheKey` argument is set, which had no effect before. Leave
    it out to cache only the calls with the `prompt_cache_key` option:

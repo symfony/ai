@@ -34,6 +34,7 @@ use Symfony\AI\AiBundle\Profiler\DataCollector;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\Bridge\OpenAi\ModelCatalog;
 use Symfony\AI\Platform\CallerStack;
+use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Message\Content\Text;
@@ -280,6 +281,60 @@ class DataCollectorTest extends TestCase
         $this->assertArrayHasKey('error', $calls[0]);
         $this->assertSame(RateLimitExceededException::class, $calls[0]['error']['class']);
         $this->assertSame('Rate limit exceeded.', $calls[0]['error']['message']);
+    }
+
+    public function testRecordsCallsThatFailBeforeThereIsAResult()
+    {
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturnCallback(function (string $model): DeferredResult {
+            if ('unknown' === $model) {
+                throw new ModelNotFoundException('Model "unknown" not found.');
+            }
+
+            return new DeferredResult(new PlainConverter(new TextResult('Hi')), $this->createStub(RawResultInterface::class));
+        });
+        $traceablePlatform = new TraceablePlatform($platform);
+
+        try {
+            $traceablePlatform->invoke('unknown', 'Hello');
+            $this->fail('Expected ModelNotFoundException to be thrown.');
+        } catch (ModelNotFoundException) {
+        }
+        $traceablePlatform->invoke('gpt-4o', 'Hello');
+
+        $dataCollector = new DataCollector([$traceablePlatform], [], [], [], [], []);
+        $dataCollector->lateCollect();
+        $dataCollector = unserialize(serialize($dataCollector));
+
+        $calls = $dataCollector->getPlatformCalls();
+        $this->assertSame(['unknown', 'gpt-4o'], array_column($calls, 'model'));
+        $this->assertSame(['error', 'text'], array_column($calls, 'result_type'));
+        $this->assertNull($calls[0]['result']);
+        $this->assertSame([], $calls[0]['tool_calls']);
+        $this->assertSame(['class' => ModelNotFoundException::class, 'message' => 'Model "unknown" not found.'], $calls[0]['error']);
+        $this->assertArrayNotHasKey('exception', $calls[0]);
+    }
+
+    public function testAFailedCallThatCannotBeSerializedDoesNotBreakTheProfile()
+    {
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willThrowException(new ModelNotFoundException('Model "unknown" not found.'));
+        $traceablePlatform = new TraceablePlatform($platform);
+
+        try {
+            $traceablePlatform->invoke('unknown', new \SplFileInfo(__FILE__), ['callback' => static fn () => null, 'temperature' => 0.5]);
+            $this->fail('Expected ModelNotFoundException to be thrown.');
+        } catch (ModelNotFoundException) {
+        }
+
+        $dataCollector = new DataCollector([$traceablePlatform], [], [], [], [], []);
+        $dataCollector->lateCollect();
+        $dataCollector = unserialize(serialize($dataCollector));
+
+        $calls = $dataCollector->getPlatformCalls();
+        $this->assertSame(\SplFileInfo::class, $calls[0]['input']);
+        $this->assertSame(['callback' => \Closure::class, 'temperature' => 0.5], $calls[0]['options']);
+        $this->assertSame(ModelNotFoundException::class, $calls[0]['error']['class']);
     }
 
     public function testCollectsDataForObjectResult()
