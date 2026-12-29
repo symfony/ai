@@ -58,7 +58,7 @@ final class FiberExecutorAgentTest extends TestCase
             };
         });
 
-        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $toolbox, new FiberToolExecutor($toolbox));
+        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $toolbox, new FiberToolExecutor());
 
         $messages = new MessageBag(
             Message::ofUser('What is Symfony?'),
@@ -112,7 +112,7 @@ final class FiberExecutorAgentTest extends TestCase
             };
         });
 
-        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $toolbox, new FiberToolExecutor($toolbox), 50, true);
+        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $toolbox, new FiberToolExecutor(), 50, true);
 
         $messages = new MessageBag(
             Message::ofUser('Compare Symfony and Laravel.'),
@@ -158,7 +158,7 @@ final class FiberExecutorAgentTest extends TestCase
             return $result;
         });
 
-        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $toolbox, new FiberToolExecutor($toolbox));
+        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $toolbox, new FiberToolExecutor());
 
         $messages = new MessageBag(
             Message::ofUser('Tell me about PHP.'),

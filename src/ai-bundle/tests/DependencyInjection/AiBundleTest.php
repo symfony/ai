@@ -5965,7 +5965,7 @@ class AiBundleTest extends TestCase
         $this->assertNull($container->getDefinition('ai.agent.my_agent')->getArgument(6));
     }
 
-    #[TestDox('Tool execution strategy "fiber" wires a FiberToolExecutor around the agent toolbox')]
+    #[TestDox('Tool execution strategy "fiber" wires a FiberToolExecutor')]
     public function testToolExecutionStrategyCanBeSetToFiber()
     {
         $container = $this->buildContainer([
@@ -5985,15 +5985,15 @@ class AiBundleTest extends TestCase
         $this->assertTrue($container->hasDefinition('ai.tool_executor.my_agent'));
         $executorDefinition = $container->getDefinition('ai.tool_executor.my_agent');
         $this->assertSame(FiberToolExecutor::class, $executorDefinition->getClass());
-        $this->assertInstanceOf(Reference::class, $toolboxArg = $executorDefinition->getArgument(0));
-        $this->assertSame('ai.toolbox.my_agent', (string) $toolboxArg);
+        $this->assertSame([], $executorDefinition->getArguments());
+        $this->assertSame('ai.toolbox.my_agent', (string) $container->getDefinition('ai.agent.my_agent')->getArgument(5));
 
         $strategyArg = $container->getDefinition('ai.agent.my_agent')->getArgument(6);
         $this->assertInstanceOf(Reference::class, $strategyArg);
         $this->assertSame('ai.tool_executor.my_agent', (string) $strategyArg);
     }
 
-    #[TestDox('Tool execution strategy "amp" wires an AmpToolExecutor around the agent toolbox')]
+    #[TestDox('Tool execution strategy "amp" wires an AmpToolExecutor')]
     public function testToolExecutionStrategyCanBeSetToAmp()
     {
         $container = $this->buildContainer([
@@ -6012,7 +6012,7 @@ class AiBundleTest extends TestCase
 
         $executorDefinition = $container->getDefinition('ai.tool_executor.my_agent');
         $this->assertSame(AmpToolExecutor::class, $executorDefinition->getClass());
-        $this->assertSame('ai.toolbox.my_agent', (string) $executorDefinition->getArgument(0));
+        $this->assertSame([], $executorDefinition->getArguments());
         $this->assertSame('ai.tool_executor.my_agent', (string) $container->getDefinition('ai.agent.my_agent')->getArgument(6));
     }
 

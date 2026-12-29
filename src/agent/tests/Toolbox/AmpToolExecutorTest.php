@@ -20,6 +20,7 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\SuspendableTrait;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
+use Symfony\AI\Agent\Toolbox\ToolExecution;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Platform\Result\ToolCall;
 
@@ -71,10 +72,11 @@ final class AmpToolExecutorTest extends TestCase
 
         $firstCall = new ToolCall('first', 'cooperative_tool', ['name' => 'first']);
         $secondCall = new ToolCall('second', 'cooperative_tool', ['name' => 'second']);
-        $executor = new AmpToolExecutor(new Toolbox([$tool]));
+        $toolbox = new Toolbox([$tool]);
+        $executor = new AmpToolExecutor();
 
-        [$updates, $results] = async(static function () use ($executor, $firstCall, $secondCall): array {
-            $generator = $executor->execute([$firstCall, $secondCall]);
+        [$updates, $results] = async(static function () use ($executor, $toolbox, $firstCall, $secondCall): array {
+            $generator = $executor->execute(self::createExecutions($toolbox, [$firstCall, $secondCall]));
             $updates = iterator_to_array($generator);
 
             return [$updates, $generator->getReturn()];
@@ -114,15 +116,15 @@ final class AmpToolExecutorTest extends TestCase
             return new ToolResult($toolCall, 'Sibling completed.');
         });
 
-        $executor = new AmpToolExecutor($toolbox);
+        $executor = new AmpToolExecutor();
 
         $this->expectExceptionObject($exception);
 
         try {
-            iterator_to_array($executor->execute([
+            iterator_to_array($executor->execute(self::createExecutions($toolbox, [
                 new ToolCall('broken', 'broken_tool'),
                 new ToolCall('sibling', 'sibling_tool'),
-            ]));
+            ])));
         } finally {
             $this->assertSame(['failed', 'settled'], $events);
         }
@@ -149,13 +151,23 @@ final class AmpToolExecutorTest extends TestCase
             }
         };
 
-        $generator = (new AmpToolExecutor(new Toolbox([$tool])))->execute([
+        $generator = (new AmpToolExecutor())->execute(self::createExecutions(new Toolbox([$tool]), [
             new ToolCall('first', 'suspendable_tool', ['name' => 'first']),
             new ToolCall('second', 'suspendable_tool', ['name' => 'second']),
-        ]);
+        ]));
         iterator_to_array($generator);
 
         $this->assertSame(['first:start', 'second:start', 'first:end', 'second:end'], $tool->events);
         $this->assertCount(2, $generator->getReturn());
+    }
+
+    /**
+     * @param ToolCall[] $toolCalls
+     *
+     * @return ToolExecution[]
+     */
+    private static function createExecutions(ToolboxInterface $toolbox, array $toolCalls): array
+    {
+        return array_map(static fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $toolbox->execute(...)), $toolCalls);
     }
 }

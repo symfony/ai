@@ -26,7 +26,7 @@ require_once dirname(__DIR__).'/bootstrap.php';
 $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client(new AmpHttpClient()));
 
 $toolbox = new Toolbox([new ServiceCheckTool()], logger: logger());
-$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, toolExecutor: new FiberToolExecutor($toolbox));
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, toolExecutor: new FiberToolExecutor());
 
 $messages = new MessageBag(
     Message::forSystem('Check every service the user mentions with the check_service tool, requesting all checks within the same turn, and report the result in one or two sentences.'),

@@ -248,8 +248,8 @@ Symfony\AI\Agent\Toolbox\AbstractToolbox::invoke(): abstract protected function 
 Symfony\AI\Agent\Toolbox\AbstractToolbox::prepareSources(): protected function prepareSources(object $tool): Symfony\AI\Agent\Toolbox\Source\SourceCollection|null
 Symfony\AI\Agent\Toolbox\AbstractToolbox::resolveArguments(): abstract protected function resolveArguments(object $tool, Symfony\AI\Platform\Tool\Tool $metadata, Symfony\AI\Platform\Result\ToolCall $toolCall): array
 Symfony\AI\Agent\Toolbox\AmpToolExecutor: final class implements Symfony\AI\Agent\Toolbox\ToolExecutorInterface
-Symfony\AI\Agent\Toolbox\AmpToolExecutor::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolboxInterface $toolbox)
-Symfony\AI\Agent\Toolbox\AmpToolExecutor::execute(): public function execute(array $toolCalls): Generator
+Symfony\AI\Agent\Toolbox\AmpToolExecutor::__construct(): public function __construct()
+Symfony\AI\Agent\Toolbox\AmpToolExecutor::execute(): public function execute(array $executions): Generator
 Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy: final class implements Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicyInterface
 Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy::__construct(): public function __construct(array $effects = [], array $toolNames = [], array $exceptToolNames = [])
 Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy::getExceptToolNames(): public function getExceptToolNames(): array
@@ -367,14 +367,12 @@ Symfony\AI\Agent\Toolbox\FaultTolerantToolbox::__construct(): public function __
 Symfony\AI\Agent\Toolbox\FaultTolerantToolbox::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\FaultTolerantToolbox::getTools(): public function getTools(): array
 Symfony\AI\Agent\Toolbox\FiberToolExecutor: final class implements Symfony\AI\Agent\Toolbox\ToolExecutorInterface
-Symfony\AI\Agent\Toolbox\FiberToolExecutor::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolboxInterface $toolbox)
-Symfony\AI\Agent\Toolbox\FiberToolExecutor::execute(): public function execute(array $toolCalls): Generator
+Symfony\AI\Agent\Toolbox\FiberToolExecutor::execute(): public function execute(array $executions): Generator
 Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory: final class implements Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface
 Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface&Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface $inner = new \Symfony\AI\Platform\Contract\JsonSchema\Factory())
 Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory::buildParameters(): public function buildParameters(string $className, string $methodName, array $context = []): array|null
 Symfony\AI\Agent\Toolbox\SequentialToolExecutor: final class implements Symfony\AI\Agent\Toolbox\ToolExecutorInterface
-Symfony\AI\Agent\Toolbox\SequentialToolExecutor::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolboxInterface $toolbox)
-Symfony\AI\Agent\Toolbox\SequentialToolExecutor::execute(): public function execute(array $toolCalls): Generator
+Symfony\AI\Agent\Toolbox\SequentialToolExecutor::execute(): public function execute(array $executions): Generator
 Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface: interface
 Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface::setSourceCollection(): public function setSourceCollection(Symfony\AI\Agent\Toolbox\Source\SourceCollection $sourceMap): void
 Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait: trait
@@ -405,8 +403,12 @@ Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver::__construct(): public functio
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver::resolveArguments(): public function resolveArguments(Symfony\AI\Platform\Tool\Tool $metadata, Symfony\AI\Platform\Result\ToolCall $toolCall): array
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolverInterface: interface
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolverInterface::resolveArguments(): public function resolveArguments(Symfony\AI\Platform\Tool\Tool $metadata, Symfony\AI\Platform\Result\ToolCall $toolCall): array
+Symfony\AI\Agent\Toolbox\ToolExecution: final class
+Symfony\AI\Agent\Toolbox\ToolExecution::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, Closure $executor)
+Symfony\AI\Agent\Toolbox\ToolExecution::execute(): public function execute(): Symfony\AI\Agent\Toolbox\ToolResult
+Symfony\AI\Agent\Toolbox\ToolExecution::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
 Symfony\AI\Agent\Toolbox\ToolExecutorInterface: interface
-Symfony\AI\Agent\Toolbox\ToolExecutorInterface::execute(): public function execute(array $toolCalls): Generator
+Symfony\AI\Agent\Toolbox\ToolExecutorInterface::execute(): public function execute(array $executions): Generator
 Symfony\AI\Agent\Toolbox\ToolFactoryInterface: interface
 Symfony\AI\Agent\Toolbox\ToolFactoryInterface::getTool(): public function getTool(object|string $reference): iterable
 Symfony\AI\Agent\Toolbox\ToolFactory\ChainFactory: final class implements Symfony\AI\Agent\Toolbox\ToolFactoryInterface

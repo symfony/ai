@@ -15,7 +15,6 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Execution\ToolCallRunner;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\UpdateInterface;
-use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
 use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
@@ -115,7 +114,7 @@ final class ToolCallRunnerTest extends TestCase
         $toolbox = $this->createStub(ToolboxInterface::class);
         $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'Done', new SourceCollection([$source])));
 
-        [, $sources] = $this->runRound(new ToolCallRunner(new SequentialToolExecutor($toolbox)), [new ToolCall('id1', 'tool1')]);
+        [, $sources] = $this->runRound(new ToolCallRunner($toolbox), [new ToolCall('id1', 'tool1')]);
 
         $this->assertSame([$source], $sources->all());
     }
@@ -132,7 +131,7 @@ final class ToolCallRunnerTest extends TestCase
             return new ToolResult($toolCall, $toolCall->getName().' done');
         });
 
-        return new ToolCallRunner(new SequentialToolExecutor($toolbox));
+        return new ToolCallRunner($toolbox);
     }
 
     /**

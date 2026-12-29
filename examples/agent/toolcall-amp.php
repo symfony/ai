@@ -25,7 +25,7 @@ $platform = Factory::createPlatform(env('OPENAI_API_KEY'), http_client(new AmpHt
 // The output shows the overlap: all checks start before the first one finishes. With the default
 // SequentialToolExecutor, each check would start after the previous one is done.
 $toolbox = new Toolbox([new ServiceCheckTool()], logger: logger());
-$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, toolExecutor: new AmpToolExecutor($toolbox));
+$agent = new Agent($platform, 'gpt-6-luna', toolbox: $toolbox, toolExecutor: new AmpToolExecutor());
 
 $messages = new MessageBag(
     Message::forSystem('Check every service the user mentions with the check_service tool, requesting all checks within the same turn, and report the result in one or two sentences.'),

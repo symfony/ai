@@ -1991,7 +1991,7 @@ final class RunnerTest extends TestCase
     ): Runner {
         return new Runner(
             $platform,
-            new ToolCallRunner(new SequentialToolExecutor($toolbox), new ToolResultConverter(), $includeSources, $eventDispatcher),
+            new ToolCallRunner($toolbox, new SequentialToolExecutor(), new ToolResultConverter(), $includeSources, $eventDispatcher),
             $toolbox,
             $maxToolCalls,
             $includeSources,

@@ -12,7 +12,6 @@
 namespace Symfony\AI\Agent\Toolbox;
 
 use Symfony\AI\Agent\Execution\UpdateInterface;
-use Symfony\AI\Platform\Result\ToolCall;
 
 /**
  * Executes the tool calls a model requested and returns their results in the same order.
@@ -28,9 +27,9 @@ use Symfony\AI\Platform\Result\ToolCall;
 interface ToolExecutorInterface
 {
     /**
-     * @param ToolCall[] $toolCalls
+     * @param ToolExecution[] $executions
      *
-     * @return \Generator<int, UpdateInterface, mixed, ToolResult[]> one result per tool call, in the same order as the given calls
+     * @return \Generator<int, UpdateInterface, mixed, ToolResult[]> one result per execution, in the same order as the given executions
      */
-    public function execute(array $toolCalls): \Generator;
+    public function execute(array $executions): \Generator;
 }

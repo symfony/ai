@@ -18,6 +18,7 @@ use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\Toolbox;
+use Symfony\AI\Agent\Toolbox\ToolExecution;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
@@ -124,11 +125,12 @@ final class SimilaritySearchTest extends TestCase
 
             return [new VectorDocument('doc-'.$query, new Vector([0.1]))];
         });
-        $executor = new FiberToolExecutor(new Toolbox([new SimilaritySearch($retriever)]));
+        $toolbox = new Toolbox([new SimilaritySearch($retriever)]);
+        $executor = new FiberToolExecutor();
 
         $execution = $executor->execute([
-            new ToolCall('call_1', 'similarity_search', ['searchTerm' => 'cats']),
-            new ToolCall('call_2', 'similarity_search', ['searchTerm' => 'dogs']),
+            new ToolExecution(new ToolCall('call_1', 'similarity_search', ['searchTerm' => 'cats']), $toolbox->execute(...)),
+            new ToolExecution(new ToolCall('call_2', 'similarity_search', ['searchTerm' => 'dogs']), $toolbox->execute(...)),
         ]);
         iterator_to_array($execution);
 
