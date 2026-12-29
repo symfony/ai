@@ -176,6 +176,7 @@ Symfony\AI\Agent\MessageStore\TraceableMessageStore::__construct(): public funct
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::delete(): public function delete(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): void
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::drop(): public function drop(): void
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::getCalls(): public function getCalls(): array
+Symfony\AI\Agent\MessageStore\TraceableMessageStore::getDecoratedStore(): public function getDecoratedStore(): Symfony\AI\Agent\MessageStore\MessageStoreInterface
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::load(): public function load(Symfony\Component\Uid\AbstractUid&Symfony\Component\Uid\TimeBasedUidInterface $id): Symfony\AI\Platform\Message\MessageBag
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::reset(): public function reset(): void
 Symfony\AI\Agent\MessageStore\TraceableMessageStore::save(): public function save(Symfony\AI\Platform\Message\MessageBag $messages): void

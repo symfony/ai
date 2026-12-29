@@ -45,6 +45,11 @@ final class TraceableMessageStore implements ManagedMessageStoreInterface, Messa
         }
     }
 
+    public function getDecoratedStore(): MessageStoreInterface
+    {
+        return $this->messageStore;
+    }
+
     public function load(AbstractUid&TimeBasedUidInterface $id): MessageBag
     {
         return $this->messageStore->load($id);
