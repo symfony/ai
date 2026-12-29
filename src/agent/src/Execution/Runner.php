@@ -16,16 +16,11 @@ use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
 use Symfony\AI\Agent\Execution\Event\PreModelRequest;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
-use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundStarting;
-use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Platform\Message\AssistantMessage;
-use Symfony\AI\Platform\Message\Content\Commentary;
-use Symfony\AI\Platform\Message\Content\Text;
-use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\ToolCallMessage;
@@ -34,28 +29,20 @@ use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Metadata\Metadata;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlatformInterface;
-use Symfony\AI\Platform\Result\CommentaryResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
-use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\ResultInterface;
-use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
-use Symfony\AI\Platform\Result\Stream\Delta\ToolCallComplete;
 use Symfony\AI\Platform\Result\StreamResult;
-use Symfony\AI\Platform\Result\TextResult;
-use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\Result\ToolCallState;
-use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
-use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Drives a single agent invocation, producing the generator of updates an {@see Execution} wraps.
  *
  * The tool-calling loop is iterative: every round invokes the model, executes the tool calls it requested
- * and feeds the results back, until the model answers without asking for further tools. Streamed rounds
- * are consumed here as well, so a streamed tool call is just another round of that same loop.
+ * and feeds the results back, until the model answers without asking for further tools. A streamed round
+ * is assembled by the {@see StreamConsumer}, so a streamed tool call is just another round of that same loop.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  *
@@ -63,15 +50,18 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  */
 final class Runner
 {
+    private readonly StreamConsumer $streamConsumer;
+
     public function __construct(
         private readonly PlatformInterface $platform,
-        private readonly ?ToolCallRunner $toolCallRunner = null,
+        private readonly ?ToolCallHandler $toolCallHandler = null,
         private readonly ?ToolboxInterface $toolbox = null,
         private readonly ?int $maxToolCalls = 50,
         private readonly bool $includeSources = false,
         private readonly ?EventDispatcherInterface $eventDispatcher = null,
         private readonly ?string $agentName = null,
     ) {
+        $this->streamConsumer = new StreamConsumer();
     }
 
     /**
@@ -87,7 +77,8 @@ final class Runner
      */
     public function run(string|Model $model, MessageBag $messages, array $options, ?Cancellation $cancellation = null, ?\Closure $onToolRound = null, ?\Closure $onStart = null, ?PendingInjections $injections = null, ?\Closure $onBranch = null, ?\Closure $onDelegate = null): \Generator
     {
-        [$options, $allowedTools] = $this->exposeTools($options);
+        $tools = ToolSelection::fromOptions($options, $this->toolbox);
+        $options = $tools->getOptions();
 
         $metadata = new Metadata();
         // a resumed round continues the count of its turn, a round without its number counts as one
@@ -98,7 +89,7 @@ final class Runner
         $assistantMessage = null;
 
         // a listener can answer the resumed round, like any other round, instead of invoking the model again
-        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($messages, $allowedTools, $sources, $onToolRound, $onStart, $onDelegate);
+        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($messages, $tools, $sources, $onToolRound, $onStart, $onDelegate);
         $answered = null !== $result;
         if ([] !== $suspendedToolCalls) {
             $result = yield from $this->suspend($suspendedToolCalls);
@@ -132,7 +123,7 @@ final class Runner
 
                 $assistantMessage = null;
                 if ($result instanceof StreamResult) {
-                    $streamedResult = yield from $this->consumeStream($result, $conversation, $cancellation, $injections);
+                    $streamedResult = yield from $this->streamConsumer->consume($result, $conversation, $cancellation, $injections);
                     if (null === $streamedResult) {
                         return;
                     }
@@ -157,7 +148,7 @@ final class Runner
                 continue;
             }
 
-            if (null === $toolCallResult || null === $this->toolCallRunner) {
+            if (null === $toolCallResult || null === $this->toolCallHandler) {
                 break;
             }
 
@@ -170,13 +161,15 @@ final class Runner
             }
 
             $toolCalls = array_values($toolCallResult->getContent());
-            $this->denyRestrictedToolCalls($toolCalls, $allowedTools);
+            $tools->denyRestricted($toolCalls);
 
-            $roundMessage = $this->decide($this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all())->withToolCalls(...$toolCalls)->withToolRound($iterations), $messages);
+            $roundMessage = $this->toAssistantMessage($result, $assistantMessage, $result->getMetadata()->all())->withToolCalls(...$toolCalls)->withToolRound($iterations);
+            $this->eventDispatcher?->dispatch(new ToolCallRoundStarting(new ToolCallRound($roundMessage), $messages->with($roundMessage), $this->agentName));
+            $roundMessage = $this->toolCallHandler->decide($roundMessage, $messages);
             $toolCalls = array_values($roundMessage->getToolCalls());
 
             $messages = $messages->with($roundMessage);
-            [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallRunner->run($messages, $sources, $toolCalls);
+            [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallHandler->handle($messages, $sources, $toolCalls);
 
             if (null !== $onToolRound) {
                 $onToolRound($messages);
@@ -258,14 +251,13 @@ final class Runner
      * A started call without an answer may or may not have run before, so it waits like a suspended one, to be
      * rejected or fulfilled.
      *
-     * @param list<string>|null                     $allowedTools
      * @param (\Closure(MessageBag): void)|null     $onToolRound
      * @param (\Closure(list<ToolCall>): void)|null $onStart
      * @param (\Closure(list<ToolCall>): void)|null $onDelegate
      *
      * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolCall>, ResultInterface|null}> with the tool calls that stay suspended and the result a listener set
      */
-    private function resume(MessageBag $messages, ?array $allowedTools, SourceCollection $sources, ?\Closure $onToolRound, ?\Closure $onStart, ?\Closure $onDelegate): \Generator
+    private function resume(MessageBag $messages, ToolSelection $tools, SourceCollection $sources, ?\Closure $onToolRound, ?\Closure $onStart, ?\Closure $onDelegate): \Generator
     {
         $waiting = $messages->getOpenToolCalls(ToolCallState::Suspended, ToolCallState::Started);
         $decided = $messages->getOpenToolCalls(ToolCallState::Approved, ToolCallState::Rejected, ToolCallState::Fulfilled);
@@ -275,11 +267,11 @@ final class Runner
             return [$messages, $sources, $waiting, null];
         }
 
-        if (null === $this->toolCallRunner) {
+        if (null === $this->toolCallHandler) {
             throw new InvalidArgumentException('Resuming tool calls requires a toolbox.');
         }
 
-        $this->denyRestrictedToolCalls($approved, $allowedTools);
+        $tools->denyRestricted($approved);
 
         $this->eventDispatcher?->dispatch(new ToolCallRoundStarting($this->roundOf($messages), $messages, $this->agentName));
 
@@ -297,7 +289,7 @@ final class Runner
             }
         }
 
-        [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallRunner->run($messages, $sources, $decided);
+        [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallHandler->handle($messages, $sources, $decided);
 
         if ([] !== $delegated) {
             $waiting = [...$waiting, ...$delegated];
@@ -334,28 +326,6 @@ final class Runner
         }
 
         return $branch;
-    }
-
-    /**
-     * Lets listeners suspend or reject the tool calls of a new round, one by one in the order of the model.
-     */
-    private function decide(AssistantMessage $message, MessageBag $messages): AssistantMessage
-    {
-        if (null === $this->eventDispatcher) {
-            return $message;
-        }
-
-        $this->eventDispatcher->dispatch(new ToolCallRoundStarting(new ToolCallRound($message), $messages->with($message), $this->agentName));
-
-        $definitions = $this->definitions();
-        foreach ($message->getToolCalls() as $toolCall) {
-            $event = new ToolCallRequested($toolCall, $definitions, new ToolCallRound($message), $messages, $this->agentName);
-            $this->eventDispatcher->dispatch($event);
-
-            $message = $event->getRound()->getAssistantMessage();
-        }
-
-        return $message;
     }
 
     private function roundOf(MessageBag $messages): ToolCallRound
@@ -404,23 +374,6 @@ final class Runner
     }
 
     /**
-     * @return array<string, Tool> keyed by tool name
-     */
-    private function definitions(): array
-    {
-        if (!$this->toolbox instanceof ToolboxInterface) {
-            return [];
-        }
-
-        $definitions = [];
-        foreach ($this->toolbox->getTools() as $tool) {
-            $definitions[$tool->getName()] = $tool;
-        }
-
-        return $definitions;
-    }
-
-    /**
      * The round's answer as assistant message, carrying the metadata of that round only, like its token usage.
      *
      * @param array<string, mixed> $metadata
@@ -431,165 +384,6 @@ final class Runner
         $message->getMetadata()->set($metadata);
 
         return $message;
-    }
-
-    /**
-     * Consumes a streamed round, forwarding every delta as a progress update.
-     *
-     * The stream is drained completely even after a tool call was seen, since its metadata (e.g. token
-     * usage) is only complete once the underlying generator is exhausted.
-     *
-     * @return \Generator<int, UpdateInterface, mixed, array{ResultInterface, AssistantMessage}|null>
-     */
-    private function consumeStream(StreamResult $stream, MessageBag $conversation, ?Cancellation $cancellation, ?PendingInjections $injections): \Generator
-    {
-        $text = '';
-        $toolCalls = [];
-
-        foreach ($stream->getContent() as $delta) {
-            // a refused request can surface as late as with the first delta
-            $injections?->confirm($conversation);
-
-            if ($delta instanceof ToolCallComplete) {
-                $toolCalls = [...$toolCalls, ...$delta->getToolCalls()];
-
-                continue;
-            }
-
-            if ([] !== $toolCalls) {
-                // the model asked for tools, the remaining deltas of this round are not part of the answer
-                continue;
-            }
-
-            if ($delta instanceof TextDelta) {
-                $text .= $delta->getText();
-            }
-
-            yield new Progress(Progress::STAGE_DELTA, 'Received a streamed delta.', $delta);
-
-            if ($cancellation?->isRequested()) {
-                return null;
-            }
-        }
-
-        if ($cancellation?->isRequested()) {
-            return null;
-        }
-
-        $turn = $stream->getAssistantMessage();
-
-        if ([] !== $toolCalls) {
-            $result = new ToolCallResult($toolCalls);
-        } else {
-            // a streamed structured output round ends with the object assembled by the platform's listener
-            $result = $this->streamedObjectResult($stream) ?? $this->turnResult($turn, $text);
-        }
-
-        $result->getMetadata()->merge($stream->getMetadata());
-
-        return [$result, $turn];
-    }
-
-    /**
-     * The streamed turn as the result the same round would have returned unstreamed, so a thinking
-     * block and its signature survive into the next turn.
-     */
-    private function turnResult(AssistantMessage $turn, string $text): ResultInterface
-    {
-        $parts = [];
-        foreach ($turn->getContent() as $content) {
-            if ($content instanceof Thinking) {
-                $parts[] = new ThinkingResult($content->getContent(), $content->getSignature());
-            }
-
-            if ($content instanceof Commentary) {
-                $parts[] = new CommentaryResult($content->getContent());
-            }
-
-            if ($content instanceof Text) {
-                $parts[] = new TextResult($content->getText(), $content->getSignature(), $content->getPhase());
-            }
-        }
-
-        if ([] === $parts) {
-            return new TextResult($text);
-        }
-
-        if (1 === \count($parts) && $parts[0] instanceof TextResult) {
-            return $parts[0];
-        }
-
-        return new MultiPartResult($parts);
-    }
-
-    private function streamedObjectResult(StreamResult $stream): ?ObjectResult
-    {
-        foreach ($stream->getListeners() as $listener) {
-            if ($listener instanceof PartialObjectStreamListener) {
-                return $listener->getFinalObjectResult();
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Exposes the registered tools, narrowed down by the tool names given in the tools option.
-     *
-     * @param array<string, mixed> $options
-     *
-     * @return array{array<string, mixed>, list<string>|null} the options and the names of the tools allowed to be executed, null if unrestricted
-     */
-    private function exposeTools(array $options): array
-    {
-        $allowedTools = null;
-        $serverTools = [];
-
-        if (isset($options['tools']) && \is_array($options['tools'])) {
-            $names = array_values(array_filter($options['tools'], static fn (mixed $tool): bool => \is_string($tool)));
-            $serverTools = array_values(array_filter($options['tools'], static fn (mixed $tool): bool => \is_array($tool)));
-
-            // only restrict tools if tool names are provided as option, an empty option allows no tool at all
-            if ([] !== $names || [] === $options['tools']) {
-                $allowedTools = $names;
-            }
-        }
-
-        if (!$this->toolbox instanceof ToolboxInterface) {
-            return [$options, $allowedTools];
-        }
-
-        $toolMap = $this->toolbox->getTools();
-        if ([] === $toolMap) {
-            return [$options, $allowedTools];
-        }
-
-        if (null !== $allowedTools) {
-            $toolMap = array_values(array_filter($toolMap, static fn (Tool $tool): bool => \in_array($tool->getName(), $allowedTools, true)));
-        }
-
-        $options['tools'] = [...$toolMap, ...$serverTools];
-
-        return [$options, $allowedTools];
-    }
-
-    /**
-     * Rejects calls of tools the tools option did not allow, whether the toolbox knows them or not.
-     *
-     * @param list<ToolCall>    $toolCalls
-     * @param list<string>|null $allowedTools
-     */
-    private function denyRestrictedToolCalls(array $toolCalls, ?array $allowedTools): void
-    {
-        if (null === $allowedTools || !$this->toolbox instanceof ToolboxInterface) {
-            return;
-        }
-
-        foreach ($toolCalls as $toolCall) {
-            if (!\in_array($toolCall->getName(), $allowedTools, true)) {
-                throw ToolNotFoundException::notFoundForToolCall($toolCall);
-            }
-        }
     }
 
     private function extractToolCallResult(ResultInterface $result): ?ToolCallResult
