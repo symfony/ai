@@ -83,6 +83,9 @@ Step 4 picks the collector. On the slow path, step 5 traces its numbers. Branch 
 **Wrong output / bad input:** read `request`.
 `summary` has `method`, `path`, `route`, `status_code`, `content_type`. `data` has the sanitized bags (`request_query`, `request_request`, `request_headers`, `session_attributes`). Sensitive values, the raw body, and the curl command are redacted or omitted by design, so do not expect to read a password back.
 
+**Form rejected or shown again:** read `form`.
+`forms` has `name`, `type`, `submitted` and `valid` (null when not submitted). `errors` names each failing `field` with its `message`: the untranslated template (`{{ limit }}`), or the message when the form was not rendered. Quoted text and numbers are masked as `***`. `data.` in the `violation_path` points at a property of the object behind the form. Without rendering, errors that a controller added are missing and `valid` is the state before them. Lists cap at 50 (`forms_truncated`, `errors_truncated`).
+
 **Tie a log line to the request:** `logger` has `error_count` / `warning_count` / `deprecation_count` and the per-request `logs` (message, level, `channel`, context; capped at 100). Use it to see what the code logged during exactly this request, which the global log files cannot pin to one request.
 
 A non-zero `error_count` or `warning_count` with no matching exception is the handoff signal: this request logged something the collectors do not explain. Take the message or a context key from `logs` into `monolog-search` / `monolog-context-search` (see "When the profile does not explain it") to find out whether it is a one-off or has been happening all week.
@@ -112,7 +115,7 @@ current}`) for a shared field that changed but isn't numeric, such as `exception
 `has_exception`, and a `verdict` (`improved`, `unchanged`, `regressed`) built from one leading
 metric per collector. Report the delta or the changed pair, not the impression. `--collector=time`
 or `memory` works the same way for whatever metric the symptom was about. A collector with no
-field anyone can call unambiguously better when lower (`mailer`, `request`, `router`, `http_client`, `config`) has no `verdict`,
+field anyone can call unambiguously better when lower (`mailer`, `request`, `router`, `http_client`, `config`, `form`) has no `verdict`,
 so read `delta`/`changed` directly there. For `time` and `memory`, a change under 5 percent of the
 baseline counts as `unchanged`. For the rest, `unchanged` after a fix means the fix did not hit the
 hot path. Go back to the reading order.
