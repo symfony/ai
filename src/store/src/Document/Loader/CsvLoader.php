@@ -128,11 +128,11 @@ final class CsvLoader implements LoaderInterface
             return $row;
         }
 
-        if (\count($row) !== \count($headers)) {
-            $row = array_pad($row, \count($headers), '');
+        if (\count($row) > \count($headers)) {
+            throw new RuntimeException(\sprintf('Row %d of CSV file "%s" has %d columns, but its header has only %d.', $rowIndex + 1, $source, \count($row), \count($headers)));
         }
 
-        return array_combine($headers, $row);
+        return array_combine($headers, array_pad($row, \count($headers), ''));
     }
 
     /**

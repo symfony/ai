@@ -131,6 +131,36 @@ final class CsvLoaderTest extends TestCase
         $this->assertContains('7', $ids);
     }
 
+    public function testRowWithMoreColumnsThanTheHeaderIsRejected()
+    {
+        $file = tempnam(sys_get_temp_dir(), 'csv_');
+        file_put_contents($file, "id,content\n1,hello\n2,world,extra\n");
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage(\sprintf('Row 2 of CSV file "%s" has 3 columns, but its header has only 2.', $file));
+
+            iterator_to_array((new CsvLoader())->load($file), false);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testRowWithFewerColumnsThanTheHeaderIsCompleted()
+    {
+        $file = tempnam(sys_get_temp_dir(), 'csv_');
+        file_put_contents($file, "content,category\nhello\n");
+
+        try {
+            $documents = iterator_to_array((new CsvLoader('content', null, ['category']))->load($file), false);
+        } finally {
+            unlink($file);
+        }
+
+        $this->assertCount(1, $documents);
+        $this->assertSame('', $documents[0]->getMetadata()['category']);
+    }
+
     public function testContentWithCommasIsHandledCorrectly()
     {
         $loader = new CsvLoader('content', 'id');
