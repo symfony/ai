@@ -82,8 +82,8 @@ final class ValidateToolCallArgumentsListener
         $constraints = [];
 
         if (null !== $schema->pattern) {
-            // The pattern follows the JSON Schema convention (no PCRE delimiters), so it needs wrapping before preg_match() can use it.
-            $constraints[] = new Assert\Regex('#'.str_replace('#', '\#', $schema->pattern).'#');
+            // Match UTF-8 characters without changing the meaning of \d and \w in JSON Schema patterns.
+            $constraints[] = new Assert\Regex('#(*UTF)'.str_replace('#', '\#', $schema->pattern).'#');
         }
 
         if (null !== $schema->minLength || null !== $schema->maxLength) {
