@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Bridge\Ollama;
 
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\ConnectionException;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
@@ -64,7 +65,7 @@ final class ModelCatalog extends AbstractModelCatalog
         try {
             $statusCode = $response->getStatusCode();
         } catch (TransportExceptionInterface $e) {
-            throw new RuntimeException(\sprintf('Cannot connect to the Ollama API: "%s".', $e->getMessage()), previous: $e);
+            throw new ConnectionException(\sprintf('Cannot connect to the Ollama API: "%s".', $e->getMessage()), previous: $e);
         }
 
         if (200 !== $statusCode) {
@@ -114,7 +115,7 @@ final class ModelCatalog extends AbstractModelCatalog
         try {
             $statusCode = $response->getStatusCode();
         } catch (TransportExceptionInterface $e) {
-            throw new RuntimeException(\sprintf('Cannot connect to the Ollama API: "%s".', $e->getMessage()), previous: $e);
+            throw new ConnectionException(\sprintf('Cannot connect to the Ollama API: "%s".', $e->getMessage()), previous: $e);
         }
 
         if (200 !== $statusCode) {

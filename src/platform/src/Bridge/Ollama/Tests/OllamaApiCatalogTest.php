@@ -18,12 +18,14 @@ use Symfony\AI\Platform\Bridge\Ollama\ModelCatalog;
 use Symfony\AI\Platform\Bridge\Ollama\Ollama;
 use Symfony\AI\Platform\Bridge\Ollama\TextToSpeech;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\ConnectionException;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class OllamaApiCatalogTest extends TestCase
 {
@@ -349,8 +351,8 @@ final class OllamaApiCatalogTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
-    #[TestDox('Throws RuntimeException when Ollama API is unreachable for getModel')]
-    public function testGetModelThrowsRuntimeExceptionOnTransportError()
+    #[TestDox('Throws ConnectionException when Ollama API is unreachable for getModel')]
+    public function testGetModelThrowsConnectionExceptionOnTransportError()
     {
         $httpClient = new MockHttpClient(
             new MockResponse('', ['error' => 'Connection refused']),
@@ -359,14 +361,17 @@ final class OllamaApiCatalogTest extends TestCase
 
         $modelCatalog = new ModelCatalog($httpClient);
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot connect to the Ollama API:');
-
-        $modelCatalog->getModel('some-model');
+        try {
+            $modelCatalog->getModel('some-model');
+            $this->fail('Expected ConnectionException to be thrown.');
+        } catch (ConnectionException $e) {
+            $this->assertStringContainsString('Cannot connect to the Ollama API:', $e->getMessage());
+            $this->assertInstanceOf(TransportExceptionInterface::class, $e->getPrevious());
+        }
     }
 
-    #[TestDox('Throws RuntimeException when Ollama API is unreachable for getModels')]
-    public function testGetModelsThrowsRuntimeExceptionOnTransportError()
+    #[TestDox('Throws ConnectionException when Ollama API is unreachable for getModels')]
+    public function testGetModelsThrowsConnectionExceptionOnTransportError()
     {
         $httpClient = new MockHttpClient(
             new MockResponse('', ['error' => 'Connection refused']),
@@ -375,10 +380,13 @@ final class OllamaApiCatalogTest extends TestCase
 
         $modelCatalog = new ModelCatalog($httpClient);
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot connect to the Ollama API:');
-
-        $modelCatalog->getModels();
+        try {
+            $modelCatalog->getModels();
+            $this->fail('Expected ConnectionException to be thrown.');
+        } catch (ConnectionException $e) {
+            $this->assertStringContainsString('Cannot connect to the Ollama API:', $e->getMessage());
+            $this->assertInstanceOf(TransportExceptionInterface::class, $e->getPrevious());
+        }
     }
 
     #[TestDox('Throws ModelNotFoundException when API returns 404')]
