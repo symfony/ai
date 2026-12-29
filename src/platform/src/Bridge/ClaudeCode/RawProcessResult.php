@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Bridge\ClaudeCode;
 
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Result\RawResultInterface;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
 /**
@@ -83,8 +84,15 @@ final class RawProcessResult implements RawResultInterface
     public function getDataStream(): \Generator
     {
         $buffer = '';
+        $timeout = null;
 
         while ($this->process->isRunning()) {
+            try {
+                $this->process->checkTimeout();
+            } catch (ProcessTimedOutException $timeout) {
+                break;
+            }
+
             $incrementalOutput = $this->process->getIncrementalOutput();
 
             if ('' === $incrementalOutput) {
@@ -128,6 +136,10 @@ final class RawProcessResult implements RawResultInterface
             if (null !== $decoded) {
                 yield $decoded;
             }
+        }
+
+        if (null !== $timeout) {
+            throw $timeout;
         }
 
         if (!$this->process->isSuccessful()) {
