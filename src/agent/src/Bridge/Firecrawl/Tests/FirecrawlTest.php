@@ -15,11 +15,14 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Firecrawl\Firecrawl;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
+use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\HttpClient\Exception\ClientException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class FirecrawlTest extends TestCase
 {
@@ -247,6 +250,77 @@ final class FirecrawlTest extends TestCase
         $firecrawl->crawl('https://www.symfony.com');
     }
 
+    public function testCrawlStopsWaitingAfterTheTimeout()
+    {
+        $clock = self::mockTime();
+        $startedAt = $clock->now();
+
+        $cancelResponse = new JsonMockResponse(['status' => 'cancelled']);
+        $httpClient = new MockHttpClient([
+            JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-wait.json'),
+            JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-status.json'),
+            JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-status.json'),
+            JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-status.json'),
+            $cancelResponse,
+        ]);
+
+        $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002', ['markdown'], 4);
+
+        try {
+            $firecrawl->crawl('https://www.symfony.com');
+            $this->fail('The crawl should stop waiting after its timeout.');
+        } catch (ToolErrorException $e) {
+            $this->assertSame('The Firecrawl crawl "123-456-789" of "https://www.symfony.com" did not complete within 4 seconds, try again with a lower limit.', $e->getMessage());
+        }
+
+        $this->assertEquals($startedAt->modify('+4 seconds'), $clock->now());
+        $this->assertSame(5, $httpClient->getRequestsCount());
+        $this->assertSame('DELETE', $cancelResponse->getRequestMethod());
+        $this->assertSame('https://127.0.0.1:3002/v2/crawl/123-456-789', $cancelResponse->getRequestUrl());
+    }
+
+    public function testCrawlReportsTheTimeoutWhenTheCancellationFails()
+    {
+        self::mockTime();
+
+        $httpClient = new MockHttpClient([
+            JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-wait.json'),
+            JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-status.json'),
+            JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-status.json'),
+            new MockResponse('', ['error' => 'Connection refused']),
+        ]);
+
+        $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002', ['markdown'], 1);
+
+        $this->expectException(ToolErrorException::class);
+        $this->expectExceptionMessage('did not complete within 1 seconds');
+
+        $firecrawl->crawl('https://www.symfony.com');
+    }
+
+    public function testCrawlIsCancelledWhenAStatusRequestFails()
+    {
+        $cancelResponse = new JsonMockResponse(['status' => 'cancelled']);
+        $httpClient = new MockHttpClient([
+            JsonMockResponse::fromFile(__DIR__.'/Fixtures/crawl-wait.json'),
+            new JsonMockResponse(['error' => 'Request rate limit exceeded.'], ['http_code' => 429]),
+            $cancelResponse,
+        ]);
+
+        $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
+
+        try {
+            $firecrawl->crawl('https://www.symfony.com');
+            $this->fail('The failed status request should be reported.');
+        } catch (ClientException $e) {
+            $this->assertSame(429, $e->getResponse()->getStatusCode());
+        }
+
+        $this->assertSame(3, $httpClient->getRequestsCount());
+        $this->assertSame('DELETE', $cancelResponse->getRequestMethod());
+        $this->assertSame('https://127.0.0.1:3002/v2/crawl/123-456-789', $cancelResponse->getRequestUrl());
+    }
+
     public function testConstructorRejectsUnsupportedFormat()
     {
         $this->expectException(InvalidArgumentException::class);
@@ -261,6 +335,14 @@ final class FirecrawlTest extends TestCase
         $this->expectExceptionMessage('At least one Firecrawl format must be given.');
 
         new Firecrawl(new MockHttpClient(), 'test', 'https://127.0.0.1:3002', []);
+    }
+
+    public function testConstructorRejectsACrawlTimeoutBelowOneSecond()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The Firecrawl crawl timeout must be at least one second, "0" given.');
+
+        new Firecrawl(new MockHttpClient(), 'test', 'https://127.0.0.1:3002', ['markdown'], 0);
     }
 
     public function testMap()
