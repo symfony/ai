@@ -57,9 +57,10 @@ final class ToolApprovalTest extends TestCase
         yield 'true' => [true, ['append', 'delete']];
         yield 'list of names' => [['read'], ['read']];
         yield 'exception' => [['except' => ['append']], ['delete']];
-        yield 'effects' => [['effects' => ['destructive']], ['delete']];
-        yield 'single effect' => [['effects' => 'destructive'], ['delete']];
-        yield 'effects and names' => [['effects' => ['destructive'], 'tools' => ['read']], ['read', 'delete']];
+        yield 'effects' => [['effects' => ['destructive']], ['append', 'delete']];
+        yield 'effects and exception' => [['effects' => ['destructive'], 'except' => ['append']], ['delete']];
+        yield 'single effect' => [['effects' => 'destructive'], ['append', 'delete']];
+        yield 'effects and names' => [['effects' => ['destructive'], 'tools' => ['read']], ['read', 'append', 'delete']];
         yield 'service' => [['service' => 'approval_policy'], ['append']];
         yield 'disabled' => [['enabled' => false, 'effects' => ['destructive']], []];
     }
@@ -116,6 +117,27 @@ final class ToolApprovalTest extends TestCase
         yield 'child definition' => [['service' => 'child_tool', 'method' => 'read'], false];
         yield 'no effects replace the attribute' => [['method' => 'read', 'effects' => []], true];
         yield 'configured effects replace the attribute' => [['method' => 'read', 'effects' => ['destructive']], true];
+    }
+
+    /**
+     * @param array<string, mixed> $tool
+     */
+    #[DataProvider('provideNamedToolsSelectedByEffect')]
+    public function testSelectionByEffectKeepsTheDeclarationOfNamedTools(array $tool, bool $needsApproval)
+    {
+        $tool += ['service' => ToolWithEffects::class, 'name' => 'custom', 'description' => 'Custom'];
+
+        $this->assertSame($needsApproval ? ['custom'] : [], $this->suspendedCalls([$tool], ['effects' => ['destructive']], ['custom']));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function provideNamedToolsSelectedByEffect(): iterable
+    {
+        yield 'undeclared' => [['method' => 'append'], true];
+        yield 'attribute with an empty list' => [['method' => 'touch'], false];
+        yield 'configured empty list' => [['method' => 'append', 'effects' => []], false];
     }
 
     /**

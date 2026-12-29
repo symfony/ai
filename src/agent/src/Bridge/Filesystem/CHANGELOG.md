@@ -4,7 +4,7 @@ CHANGELOG
 1.0
 ---
 
- * Declare the reading tools as read-only, and the tools that overwrite or delete files as destructive with `Effect`
+ * Declare the reading tools as read-only, and the tools that overwrite or delete files as destructive with `Effect`, and `filesystem_append` and `filesystem_mkdir` as having none of them
 
 0.4
 ---

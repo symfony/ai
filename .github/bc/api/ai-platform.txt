@@ -1098,9 +1098,9 @@ Symfony\AI\Platform\Tool\ExecutionReference::__construct(): public function __co
 Symfony\AI\Platform\Tool\ExecutionReference::getClass(): public function getClass(): string
 Symfony\AI\Platform\Tool\ExecutionReference::getMethod(): public function getMethod(): string
 Symfony\AI\Platform\Tool\Tool: final class
-Symfony\AI\Platform\Tool\Tool::__construct(): public function __construct(Symfony\AI\Platform\Tool\ExecutionReference $reference, string $name, string $description, array|null $parameters = null, array $metadata = [], Symfony\AI\Platform\Tool\Effect|array $effects = [])
+Symfony\AI\Platform\Tool\Tool::__construct(): public function __construct(Symfony\AI\Platform\Tool\ExecutionReference $reference, string $name, string $description, array|null $parameters = null, array $metadata = [], Symfony\AI\Platform\Tool\Effect|array|null $effects = null)
 Symfony\AI\Platform\Tool\Tool::getDescription(): public function getDescription(): string
-Symfony\AI\Platform\Tool\Tool::getEffects(): public function getEffects(): array
+Symfony\AI\Platform\Tool\Tool::getEffects(): public function getEffects(): array|null
 Symfony\AI\Platform\Tool\Tool::getMetadata(): public function getMetadata(): array
 Symfony\AI\Platform\Tool\Tool::getMetadataValue(): public function getMetadataValue(string $key, mixed $default = null): mixed
 Symfony\AI\Platform\Tool\Tool::getName(): public function getName(): string

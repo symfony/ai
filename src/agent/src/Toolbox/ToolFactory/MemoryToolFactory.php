@@ -36,10 +36,10 @@ final class MemoryToolFactory implements ToolFactoryInterface
     }
 
     /**
-     * @param array<string, mixed> $metadata
-     * @param Effect|list<Effect>  $effects
+     * @param array<string, mixed>     $metadata
+     * @param Effect|list<Effect>|null $effects
      */
-    public function addTool(string|object $class, string $name, string $description, string $method = '__invoke', array $metadata = [], Effect|array $effects = []): self
+    public function addTool(string|object $class, string $name, string $description, string $method = '__invoke', array $metadata = [], Effect|array|null $effects = null): self
     {
         $className = \is_object($class) ? $class::class : $class;
         $key = \is_object($class) ? (string) spl_object_id($class) : $className;

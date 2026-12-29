@@ -39,7 +39,7 @@ final class ToolEffectsPass implements CompilerPassInterface
                 }
 
                 $effects = $this->findEffects($container, (string) $arguments[0], $arguments[3]);
-                if ([] !== $effects) {
+                if (null !== $effects) {
                     $calls[$i][1] = [...\array_slice($arguments, 0, 4), [], $effects];
                 }
             }
@@ -48,9 +48,9 @@ final class ToolEffectsPass implements CompilerPassInterface
     }
 
     /**
-     * @return list<Effect>
+     * @return list<Effect>|null
      */
-    private function findEffects(ContainerBuilder $container, string $id, string $method): array
+    private function findEffects(ContainerBuilder $container, string $id, string $method): ?array
     {
         $definition = $container->findDefinition($id);
         while (null === $definition->getClass() && $definition instanceof ChildDefinition) {
@@ -59,7 +59,7 @@ final class ToolEffectsPass implements CompilerPassInterface
 
         $class = $container->getReflectionClass($definition->getClass(), false);
         if (null === $class) {
-            return [];
+            return null;
         }
 
         foreach ($class->getAttributes(AsTool::class) as $attribute) {
@@ -70,13 +70,13 @@ final class ToolEffectsPass implements CompilerPassInterface
         }
 
         if (!$class->hasMethod($method)) {
-            return [];
+            return null;
         }
 
         foreach ($class->getMethod($method)->getAttributes(AsTool::class) as $attribute) {
             return $attribute->newInstance()->effects;
         }
 
-        return [];
+        return null;
     }
 }

@@ -174,7 +174,7 @@ return static function (DefinitionConfigurator $configurator): void {
         ->children()
             ->booleanNode('enabled')->defaultFalse()->end()
             ->arrayNode('effects')
-                ->info('Tools with one of these effects need approval')
+                ->info('Tools with one of these effects need approval, as well as tools that declare no effects')
                 ->beforeNormalization()->castToArray()->end()
                 ->enumPrototype()->values(['read_only', 'destructive', 'idempotent', 'open_world'])->end()
             ->end()

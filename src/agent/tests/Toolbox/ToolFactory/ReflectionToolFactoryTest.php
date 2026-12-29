@@ -34,7 +34,7 @@ final class ReflectionToolFactoryTest extends TestCase
     {
         $tool = $this->firstTool(ToolNoParams::class);
 
-        $this->assertSame([], $tool->getEffects());
+        $this->assertNull($tool->getEffects());
         $this->assertSame([], $tool->getMetadata());
         $this->assertNull($tool->getMetadataValue('needs_confirmation'));
         $this->assertTrue($tool->getMetadataValue('needs_confirmation', true));
