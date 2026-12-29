@@ -1,0 +1,7 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-29T00:34:21Z
+
+> Would a new name for the per-call event of the agent be an option instead of reusing `ToolCallRequested`?
+
+I'd prefer to keep the name - it fits best next to `ToolCallRoundStarting`, and with the bundle an old listener calling `deny()` fails on the first tool call. The silent case is the one you found, and that's covered in `UPGRADE.md` now.
