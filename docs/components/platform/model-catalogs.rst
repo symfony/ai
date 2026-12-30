@@ -212,6 +212,35 @@ directly::
 A model id resolves to the first provider (in array order) whose catalog knows it. When several
 providers expose the *same* id, order the array so the preferred one comes first.
 
+Showing Models to Users
+-----------------------
+
+A model name like ``qwen3-coder-next`` is made for the API of the provider, not for a select box. Give
+the model a ``label`` to show a human-readable name instead:
+
+.. code-block:: yaml
+
+    # config/packages/ai.yaml
+    ai:
+        platform:
+            lmstudio:
+                model_catalog:
+                    models:
+                        qwen3-coder-next:
+                            label: 'Qwen3 Coder Next'
+                            # ...
+
+The label is optional. ``Model::getLabel()`` returns the model name for a model without a label. The
+catalogs of Symfony AI do the same in ``getModels()``, but a custom catalog can leave the ``label`` out, so
+fall back to the name::
+
+    foreach ($platform->getModelCatalog()->getModels() as $name => $model) {
+        $choices[$model['label'] ?? $name] = $name;
+    }
+
+The catalog of the :doc:`models-dev` bridge comes with labels for all models. Two models can have the same
+label, so always use the model name to identify a model.
+
 Combining Catalogs Explicitly
 -----------------------------
 

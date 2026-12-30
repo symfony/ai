@@ -21,7 +21,7 @@ use Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog;
 final class RerankModelCatalog extends AbstractModelCatalog
 {
     /**
-     * @var array<string, array{class: class-string, capabilities: list<Capability>}>
+     * @var array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}>
      */
     protected array $models = [
         'cohere/rerank-4-pro' => [

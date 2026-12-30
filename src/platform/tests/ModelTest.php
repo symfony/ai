@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Model;
 
 final class ModelTest extends TestCase
@@ -63,5 +64,27 @@ final class ModelTest extends TestCase
         $model = new Model('gpt-4');
 
         $this->assertSame([], $model->getOptions());
+    }
+
+    public function testReturnsLabel()
+    {
+        $model = new Model('gpt-4', [], [], 'GPT-4');
+
+        $this->assertSame('GPT-4', $model->getLabel());
+    }
+
+    public function testLabelDefaultsToName()
+    {
+        $model = new Model('gpt-4');
+
+        $this->assertSame('gpt-4', $model->getLabel());
+    }
+
+    public function testThrowsForEmptyLabel()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Model label cannot be empty.');
+
+        new Model('gpt-4', [], [], ' ');
     }
 }

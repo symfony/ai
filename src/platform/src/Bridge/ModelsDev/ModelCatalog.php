@@ -57,11 +57,11 @@ final class ModelCatalog extends AbstractModelCatalog
     ];
 
     /**
-     * @param string                                                                    $providerId            The models.dev provider ID (e.g. "openai", "groq", "deepseek")
-     * @param string|null                                                               $dataPath              Path to the models.dev JSON file (defaults to the bundled file)
-     * @param array<string, array{class: class-string, capabilities: list<Capability>}> $additionalModels      Additional models to merge into the catalog
-     * @param class-string|null                                                         $completionsModelClass Override the completions model class (defaults to the bridge-specific or generic class)
-     * @param class-string|null                                                         $embeddingsModelClass  Override the embeddings model class (defaults to the bridge-specific or generic class)
+     * @param string                                                                                              $providerId            The models.dev provider ID (e.g. "openai", "groq", "deepseek")
+     * @param string|null                                                                                         $dataPath              Path to the models.dev JSON file (defaults to the bundled file)
+     * @param array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}> $additionalModels      Additional models to merge into the catalog
+     * @param class-string|null                                                                                   $completionsModelClass Override the completions model class (defaults to the bridge-specific or generic class)
+     * @param class-string|null                                                                                   $embeddingsModelClass  Override the embeddings model class (defaults to the bridge-specific or generic class)
      */
     public function __construct(
         string $providerId,
@@ -94,6 +94,7 @@ final class ModelCatalog extends AbstractModelCatalog
             $models[$modelData['id']] = [
                 'class' => CapabilityMapper::isEmbeddingModel($modelData) ? $embeddingsModelClass : $completionsModelClass,
                 'capabilities' => CapabilityMapper::map($modelData),
+                'label' => $modelData['name'] ?? $modelData['id'],
             ];
         }
 

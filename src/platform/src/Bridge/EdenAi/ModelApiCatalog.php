@@ -48,7 +48,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
      * this map stay hidden: the bridge has no converter able to read their output, so
      * exposing them would only produce failures at conversion time.
      *
-     * @var array<string, array{class: class-string, capabilities: list<Capability>}>
+     * @var array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}>
      */
     private const EXPERT_SUBFEATURES = [
         'ocr/ocr' => [
@@ -109,8 +109,8 @@ final class ModelApiCatalog extends AbstractModelCatalog
     private ?RuntimeException $discoveryFailure = null;
 
     /**
-     * @param array<string, array{class: class-string, capabilities: list<Capability>}> $additionalModels
-     *                                                                                                    registered on top of the discovered ones, and winning over them
+     * @param array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}> $additionalModels
+     *                                                                                                                              registered on top of the discovered ones, and winning over them
      */
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -166,7 +166,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
     }
 
     /**
-     * @return array<string, array{class: class-string, capabilities: list<Capability>}>
+     * @return array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}>
      */
     private function fetchLanguageModels(): array
     {
@@ -189,7 +189,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
     }
 
     /**
-     * @return array<string, array{class: class-string, capabilities: list<Capability>}>
+     * @return array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}>
      */
     private function fetchEmbeddingModels(): array
     {
@@ -210,7 +210,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
     }
 
     /**
-     * @return array<string, array{class: class-string, capabilities: list<Capability>}>
+     * @return array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}>
      */
     private function fetchExpertModels(): array
     {

@@ -24,7 +24,7 @@ Symfony\AI\Platform\Bridge\OpenAi\Decision\QuestionNormalizer::normalize(): publ
 Symfony\AI\Platform\Bridge\OpenAi\Decision\ResultConverter: final class uses Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait
 Symfony\AI\Platform\Bridge\OpenAi\Decision\ResultConverter::convert(): public function convert(Symfony\AI\Platform\Result\RawHttpResult|Symfony\AI\Platform\Result\RawResultInterface $result): Symfony\AI\Platform\Result\ObjectResult
 Symfony\AI\Platform\Bridge\OpenAi\Embeddings: class extends Symfony\AI\Platform\Model
-Symfony\AI\Platform\Bridge\OpenAi\Embeddings::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [])
+Symfony\AI\Platform\Bridge\OpenAi\Embeddings::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [], null|string $label = null)
 Symfony\AI\Platform\Bridge\OpenAi\Embeddings\ModelClient: final class extends Symfony\AI\Platform\Bridge\OpenAi\AbstractModelClient implements Symfony\AI\Platform\ModelClientInterface
 Symfony\AI\Platform\Bridge\OpenAi\Embeddings\ModelClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $apiKey, null|string $region = null)
 Symfony\AI\Platform\Bridge\OpenAi\Embeddings\ModelClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult
@@ -69,7 +69,7 @@ Symfony\AI\Platform\Bridge\OpenAi\Image\TokenUsageExtractor::extract(): public f
 Symfony\AI\Platform\Bridge\OpenAi\ModelCatalog: final class extends Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog
 Symfony\AI\Platform\Bridge\OpenAi\ModelCatalog::__construct(): public function __construct(array $additionalModels = [])
 Symfony\AI\Platform\Bridge\OpenAi\Realtime: class extends Symfony\AI\Platform\Model
-Symfony\AI\Platform\Bridge\OpenAi\Realtime::__construct(): public function __construct(string $name, array $capabilities = [\Symfony\AI\Platform\Capability::REALTIME_SESSION], array $options = [])
+Symfony\AI\Platform\Bridge\OpenAi\Realtime::__construct(): public function __construct(string $name, array $capabilities = [\Symfony\AI\Platform\Capability::REALTIME_SESSION], array $options = [], null|string $label = null)
 Symfony\AI\Platform\Bridge\OpenAi\Realtime\ModelClient: final class extends Symfony\AI\Platform\Bridge\OpenAi\AbstractModelClient implements Symfony\AI\Platform\ModelClientInterface
 Symfony\AI\Platform\Bridge\OpenAi\Realtime\ModelClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $apiKey, null|string $region = null)
 Symfony\AI\Platform\Bridge\OpenAi\Realtime\ModelClient::request(): public function request(Symfony\AI\Platform\Model $model, array|object|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult

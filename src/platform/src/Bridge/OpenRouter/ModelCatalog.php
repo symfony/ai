@@ -23,7 +23,7 @@ use Symfony\AI\Platform\Model;
 final class ModelCatalog extends AbstractOpenRouterModelCatalog
 {
     /**
-     * @param array<string, array{class: string, capabilities: list<Capability>}> $additionalModels
+     * @param array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}> $additionalModels
      */
     public function __construct(
         array $additionalModels = [],
@@ -5845,7 +5845,7 @@ final class ModelCatalog extends AbstractOpenRouterModelCatalog
             $modelConfig['capabilities'][] = Capability::OUTPUT_STREAMING;
         }
 
-        $model = new $modelClass($actualModelName, $modelConfig['capabilities'], $options);
+        $model = new $modelClass($actualModelName, $modelConfig['capabilities'], $options, $modelConfig['label'] ?? null);
         if (!$model instanceof Model) {
             throw new InvalidArgumentException(\sprintf('Model class "%s" must extend "%s".', $modelClass, CompletionsModel::class));
         }

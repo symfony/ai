@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+1.0
+---
+
+ * Add argument `$label` to the constructor of `Scaleway` and `Embeddings`
+
 0.14
 ----
 

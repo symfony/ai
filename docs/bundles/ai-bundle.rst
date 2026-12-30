@@ -489,6 +489,7 @@ so you can also use this option to change the capabilities of an existing model.
   :class:`Symfony\\AI\\Platform\\Bridge\\Generic\\EmbeddingsModel` for embedding models.
 * ``capabilities`` (list): The :class:`Symfony\\AI\\Platform\\Capability` cases the model supports.
   At least one capability must be specified for each model.
+* ``label`` (string): The human-readable name of the model, defaults to the model name.
 
 The ``models`` option works with every platform and catalog: the bundled list, a custom
 ``service`` and a catalog that fetches its models from the provider API. The ``generic``,

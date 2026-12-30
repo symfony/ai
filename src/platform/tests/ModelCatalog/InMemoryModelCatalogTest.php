@@ -43,6 +43,8 @@ final class InMemoryModelCatalogTest extends TestCase
             ],
         ];
 
+        $models['qwen3-coder-next']['label'] = 'Qwen3 Coder Next';
+
         $this->assertSame($models, (new InMemoryModelCatalog($models))->getModels());
     }
 
@@ -51,5 +53,31 @@ final class InMemoryModelCatalogTest extends TestCase
         $this->expectException(ModelNotFoundException::class);
 
         (new InMemoryModelCatalog())->getModel('unknown');
+    }
+
+    public function testLabelIsPassedToTheModel()
+    {
+        $catalog = new InMemoryModelCatalog([
+            'qwen3-coder-next' => [
+                'class' => Model::class,
+                'capabilities' => [Capability::INPUT_MESSAGES],
+                'label' => 'Qwen3 Coder Next',
+            ],
+        ]);
+
+        $this->assertSame('Qwen3 Coder Next', $catalog->getModel('qwen3-coder-next')->getLabel());
+    }
+
+    public function testLabelDefaultsToTheModelName()
+    {
+        $catalog = new InMemoryModelCatalog([
+            'qwen3-coder-next' => [
+                'class' => Model::class,
+                'capabilities' => [Capability::INPUT_MESSAGES],
+            ],
+        ]);
+
+        $this->assertSame('qwen3-coder-next', $catalog->getModel('qwen3-coder-next')->getLabel());
+        $this->assertSame('qwen3-coder-next', $catalog->getModels()['qwen3-coder-next']['label']);
     }
 }

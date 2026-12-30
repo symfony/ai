@@ -27,7 +27,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class ModelCatalog implements ModelCatalogInterface
 {
     /**
-     * @var array<string, array{class: class-string<Deepgram>, capabilities: list<Capability>}>|null
+     * @var array<string, array{class: class-string<Deepgram>, capabilities: list<Capability>, label: non-empty-string}>|null
      */
     private ?array $models = null;
 
@@ -89,7 +89,7 @@ final class ModelCatalog implements ModelCatalogInterface
 
                 foreach ($identifiers as $name) {
                     if (\is_string($name) && '' !== $name) {
-                        $models[$name] = ['class' => Deepgram::class, 'capabilities' => $typeCapabilities];
+                        $models[$name] = ['class' => Deepgram::class, 'capabilities' => $typeCapabilities, 'label' => $name];
                     }
                 }
             }

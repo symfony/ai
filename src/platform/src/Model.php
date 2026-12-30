@@ -19,17 +19,23 @@ use Symfony\AI\Platform\Exception\InvalidArgumentException;
 class Model
 {
     /**
-     * @param non-empty-string     $name
-     * @param Capability[]         $capabilities
-     * @param array<string, mixed> $options      The default options for the model usage
+     * @param non-empty-string      $name
+     * @param Capability[]          $capabilities
+     * @param array<string, mixed>  $options      The default options for the model usage
+     * @param non-empty-string|null $label        The human-readable name, defaults to the model name
      */
     public function __construct(
         private readonly string $name,
         private readonly array $capabilities = [],
         private readonly array $options = [],
+        private readonly ?string $label = null,
     ) {
         if ('' === trim($name)) {
             throw new InvalidArgumentException('Model name cannot be empty.');
+        }
+
+        if (null !== $label && '' === trim($label)) {
+            throw new InvalidArgumentException('Model label cannot be empty.');
         }
     }
 
@@ -39,6 +45,14 @@ class Model
     public function getName(): string
     {
         return $this->name;
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    public function getLabel(): string
+    {
+        return $this->label ?? $this->name;
     }
 
     /**

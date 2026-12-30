@@ -191,7 +191,7 @@ final class ModelCatalogTest extends ModelCatalogTestCase
     }
 
     /**
-     * @param array<string, array{class: string, capabilities: list<Capability>}> $additionalModels
+     * @param array<string, array{class: class-string, capabilities: list<Capability>}> $additionalModels
      */
     #[DataProvider('additionalModelsProvider')]
     public function testConstructorWithAdditionalModels(array $additionalModels, string $modelName, string $expectedClass)

@@ -47,9 +47,6 @@ final class ModelApiCatalog extends AbstractModelCatalog
         return parent::getModel($modelName);
     }
 
-    /**
-     * @return array<string, array{class: class-string, capabilities: list<Capability>}>
-     */
     public function getModels(): array
     {
         $this->preloadRemoteModels();
@@ -73,7 +70,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
     }
 
     /**
-     * @return iterable<string, array{class: class-string<Model>, capabilities: list<Capability>}>
+     * @return iterable<string, array{class: class-string<Model>, capabilities: list<Capability>, label?: non-empty-string}>
      */
     private function fetchRemoteModels(): iterable
     {

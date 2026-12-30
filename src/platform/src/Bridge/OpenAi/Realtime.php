@@ -20,12 +20,13 @@ use Symfony\AI\Platform\Model;
 class Realtime extends Model
 {
     /**
-     * @param non-empty-string     $name
-     * @param Capability[]         $capabilities
-     * @param array<string, mixed> $options
+     * @param non-empty-string      $name
+     * @param Capability[]          $capabilities
+     * @param array<string, mixed>  $options
+     * @param non-empty-string|null $label
      */
-    public function __construct(string $name, array $capabilities = [Capability::REALTIME_SESSION], array $options = [])
+    public function __construct(string $name, array $capabilities = [Capability::REALTIME_SESSION], array $options = [], ?string $label = null)
     {
-        parent::__construct($name, $capabilities, $options);
+        parent::__construct($name, $capabilities, $options, $label);
     }
 }

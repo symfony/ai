@@ -79,7 +79,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
     }
 
     /**
-     * @return array{class: class-string<Model>, capabilities: list<Capability>}
+     * @return array{class: class-string<Model>, capabilities: list<Capability>, label?: non-empty-string}
      */
     private function resolveModel(string $modelId): array
     {

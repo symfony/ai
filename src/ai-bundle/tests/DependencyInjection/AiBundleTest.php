@@ -10810,6 +10810,7 @@ class AiBundleTest extends TestCase
                                 'my-custom-model' => [
                                     'class' => Gpt::class,
                                     'capabilities' => ['input-text', 'output-text'],
+                                    'label' => 'My Custom Model',
                                 ],
                             ],
                         ],
@@ -10825,6 +10826,7 @@ class AiBundleTest extends TestCase
             'my-custom-model' => [
                 'class' => Gpt::class,
                 'capabilities' => [Capability::INPUT_TEXT, Capability::OUTPUT_TEXT],
+                'label' => 'My Custom Model',
             ],
         ], $configuredCatalog->getArgument(0));
         $this->assertSame('ai.platform.model_catalog.openai', (string) $modelCatalog);

@@ -23,7 +23,7 @@ use Symfony\AI\Platform\ModelOptionsParser;
 abstract class AbstractModelCatalog implements ModelCatalogInterface
 {
     /**
-     * @var array<string, array{class: class-string, capabilities: list<Capability>}>
+     * @var array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}>
      */
     protected array $models;
 
@@ -49,7 +49,7 @@ abstract class AbstractModelCatalog implements ModelCatalogInterface
             throw new InvalidArgumentException(\sprintf('Model class "%s" does not exist.', $modelClass));
         }
 
-        $model = new $modelClass($actualModelName, $modelConfig['capabilities'], $options);
+        $model = new $modelClass($actualModelName, $modelConfig['capabilities'], $options, $modelConfig['label'] ?? null);
         if (!$model instanceof Model) {
             throw new InvalidArgumentException(\sprintf('Model class "%s" must extend "%s".', $modelClass, Model::class));
         }
@@ -57,12 +57,14 @@ abstract class AbstractModelCatalog implements ModelCatalogInterface
         return $model;
     }
 
-    /**
-     * @return array<string, array{class: class-string, capabilities: list<Capability>}>
-     */
     public function getModels(): array
     {
-        return $this->models;
+        $models = [];
+        foreach ($this->models as $name => $model) {
+            $models[$name] = [...$model, 'label' => $model['label'] ?? (string) $name];
+        }
+
+        return $models;
     }
 
     /**

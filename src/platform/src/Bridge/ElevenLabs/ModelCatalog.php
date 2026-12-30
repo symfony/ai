@@ -71,6 +71,7 @@ final class ModelCatalog implements ModelCatalogInterface
             array_map(static fn (array $model): array => [
                 'class' => ElevenLabs::class,
                 'capabilities' => $capabilities($model),
+                'label' => $model['model_id'],
             ], $models),
         ) + [
             'scribe_v1' => [
@@ -80,6 +81,7 @@ final class ModelCatalog implements ModelCatalogInterface
                     Capability::OUTPUT_TEXT,
                     Capability::SPEECH_TO_TEXT,
                 ],
+                'label' => 'scribe_v1',
             ],
             'scribe_v2' => [
                 'class' => ElevenLabs::class,
@@ -88,6 +90,7 @@ final class ModelCatalog implements ModelCatalogInterface
                     Capability::OUTPUT_TEXT,
                     Capability::SPEECH_TO_TEXT,
                 ],
+                'label' => 'scribe_v2',
             ],
         ];
     }

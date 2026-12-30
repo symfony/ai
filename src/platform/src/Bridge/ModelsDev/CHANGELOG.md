@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Use the models.dev name of a model as its label
  * The well-known npm-package fallback URLs of `ProviderRegistry::getApiBaseUrl()` include the API version, so
    every base URL works with the Generic bridge defaults as it is
 
