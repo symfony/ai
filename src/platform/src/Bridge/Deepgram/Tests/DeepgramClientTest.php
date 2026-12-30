@@ -11,15 +11,21 @@
 
 namespace Symfony\AI\Platform\Bridge\Deepgram\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Deepgram\Contract\AudioNormalizer;
 use Symfony\AI\Platform\Bridge\Deepgram\Deepgram;
 use Symfony\AI\Platform\Bridge\Deepgram\DeepgramClient;
+use Symfony\AI\Platform\Bridge\Deepgram\DeepgramResultConverter;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\BadRequestException;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Exception\RateLimitExceededException;
+use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\AI\Platform\Model;
 use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class DeepgramClientTest extends TestCase
@@ -104,7 +110,9 @@ final class DeepgramClientTest extends TestCase
 
         $this->assertStringContainsString('encoding=linear16', $capturedUrl);
         $this->assertStringNotContainsString('stream', $capturedUrl);
-        $this->assertFalse($capturedBuffer);
+        $this->assertInstanceOf(\Closure::class, $capturedBuffer);
+        $this->assertFalse($capturedBuffer(['content-type' => ['audio/mpeg']]));
+        $this->assertTrue($capturedBuffer(['content-type' => ['application/json']]));
     }
 
     public function testSpeechToTextStreamsAudioFromPath()
@@ -293,5 +301,33 @@ final class DeepgramClientTest extends TestCase
         $this->assertSame(30.0, $capturedOptions['max_duration']);
         $this->assertSame('{"text":"Hello"}', $capturedOptions['body']);
         $this->assertStringNotContainsString('http_options', $capturedUrl);
+    }
+
+    /**
+     * @param class-string<\Throwable> $expected
+     */
+    #[DataProvider('provideErrorStatuses')]
+    public function testErrorOfAStreamedRequestKeepsItsReason(int $statusCode, string $expected)
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse(['err_msg' => 'Unknown encoding'], ['http_code' => $statusCode]), 'https://api.deepgram.com/v1/');
+        $model = new Deepgram('aura-2-thalia-en', [Capability::TEXT_TO_SPEECH]);
+        $options = ['stream' => true];
+
+        $result = (new DeepgramClient($httpClient))->request($model, ['text' => 'Hi'], $options);
+
+        $this->expectException($expected);
+        $this->expectExceptionMessage('Unknown encoding');
+
+        (new DeepgramResultConverter($httpClient))->convert($result, $options);
+    }
+
+    /**
+     * @return iterable<string, array{int, class-string<\Throwable>}>
+     */
+    public static function provideErrorStatuses(): iterable
+    {
+        yield 'bad request' => [400, BadRequestException::class];
+        yield 'rate limit' => [429, RateLimitExceededException::class];
+        yield 'server error' => [503, ServerException::class];
     }
 }

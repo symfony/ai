@@ -64,7 +64,8 @@ final class DeepgramClient implements ModelClientInterface
         unset($options['stream']);
 
         return new RawHttpResult($this->httpClient->request('POST', 'speak', [
-            'buffer' => !$stream,
+            // an error stays buffered, as its body is read more than once
+            'buffer' => $stream ? static fn (array $headers): bool => !str_starts_with($headers['content-type'][0] ?? '', 'audio/') : true,
             'query' => [
                 'model' => $model->getName(),
                 ...$options,
