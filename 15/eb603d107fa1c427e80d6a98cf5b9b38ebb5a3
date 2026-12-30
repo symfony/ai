@@ -1,0 +1,94 @@
+---------------------------------------------------------------------------
+
+by carsonbot at 2026-11-17T21:53:38Z
+
+Hey!
+
+To help keep things organized, we don't allow "Draft" pull requests. Could you please click the "ready for review" button or close this PR and open a new one when you are done?
+
+Note that a pull request does not have to be "perfect" or "ready for merge" when you first open it. We just want it to be ready for a first review.
+
+Cheers!
+
+Carsonbot
+
+---------------------------------------------------------------------------
+
+by lyrixx at 2026-12-03T22:04:40Z
+
+`find()` accepts `$options` now, and `FindSimilarTrait` passes them on. I also updated the description for the Meilisearch fix.
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-21T23:57:19Z
+
+Human Chris here, and I would appreciate human over agent responses here.
+
+I am a bit conflicted, that's why I'm slow to act on this - sorry for that. But I'll try to think out loud so we can sort this together.
+
+Your use case def makes sense to me, and I actually had the same for a project. When you go the extra mile to define and create vectors for data, and have the infrastructure for that kind of search in place anyways - why not use it for more features - i get that.
+
+want to share the two issues that keep me busy - and i want your opinion
+
+1. **purpose of store component**
+the origin of this component is being a support component for the agent layer - in the beginning simply one interface for RAG - and then the infrastructure for indexing. this escalated with loaders, transformers, hybrid queries, reranking, ... but still enabling the agent component. and to be honest, mostly the integration point is `SimilaritySearch` which isn't that powerful and I personally end up building my RAG-tools custom. nevertheless, i do get the use-case. i just want to make sure, **if we build more infrastructure, let's enable the agent to use it as well**. not saying this should be an internal component completely, but don't think we want to end up competing with SEAL or any ORM - our main goal should be enabling agents tho.
+
+2. **design of extension point**
+when it comes to extending the store by different kind of queries, we're going down a second road here, and we should do that only very cautiously. until this PR we extended the `query()` method with structured objects store implementations could opt in. with `findX()` we're changing the mechanism but actually go in parallel and have an inconsitency. doctrine for example differentiates there and creates an extra extension point for that with repositories. our store is rather a single table tho.
+
+**pitch**
+the second one could be a downstream decision to the first one. and i'm making the case to stick with `QueryInterface` implementations. symfony/ai is really good in letting agents build state object instances, and imagine we could extend the agent's RAG capabilities (over time) to leverage that. i never what agents to write plain SQL, but i'd like to give agents more power to query when i have explicit extension points for guardrails as feature. I think we could build up better Query classes over time, streamline supported options, stores could support built-in and ship different query classes themselves - and all through a centralized RAG pipeline. and we could dynamically expose those defined query objects to agents - i think that scales way more interesting then defining more and more `find*` methods.
+
+you see i'm trying to sell you something, but in the end i solved my recommendation/similarity use case without touching the `StoreInterface` at all, and the best negotiation always ends with a win-win 😆
+
+---------------------------------------------------------------------------
+
+by lyrixx at 2026-12-22T10:16:44Z
+
+Human Greg here :) However Claude fixed my English 🙈
+
+> I personally end up building my RAG-tools custom.
+
+same same 👍🏼
+
+> If we build more infrastructure, let's enable the agent to use it as well
+
+I have mixed feelings here. I use symfony/ai-platform and symfony/ai-store, but not symfony/ai-agent. My use case is pretty simple: crawl tons of web pages, index them, and find similar web pages to create redirections between them. There is no need for an agent here. I think symfony/ai should provide small components that can be used outside the big picture. We did that for symfony/symfony and I think it worked quite well. **However** I do understand you want something that integrates well with the agent mode. But I'm not sure every method of the interface should be used by an agent.
+
+> design of extension point
+
+I agree, adding more and more methods to the store is a bad idea, and a proper extension point is required.
+
+Your query objects idea looks interesting. So IIUC, you propose to "expand" the number of match arms in https://github.com/symfony/ai/blob/a31c1f6565cd0e74d15b8c199db1fee927c32728/src/store/src/Bridge/Postgres/Store.php#L227-L235 ?
+
+If so, I still think `find($id)` is a good default: it returns one document or `null`, so it does not fit well in `query()`, and you suggested it in #2364. And `query(SimilarQuery)` is better than `findSimilar()`
+
+---
+
+**TL:DR** => I keep find($id), and move `findSimilar()` to `query(SimilarQuery)` ?
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-26T19:19:37Z
+
+> So IIUC, you propose to "expand" the number of match arms in
+
+that's rather the implementation level, but could be one solution if we just extend what's there
+
+> I still think find($id) is a good default: it returns one document or null, so it does not fit well in query(), and you suggested it in https://github.com/symfony/ai/issues/2364. And query(SimilarQuery) is better than findSimilar()
+
+fair 👍
+
+---------------------------------------------------------------------------
+
+by lyrixx at 2026-12-28T10:49:28Z
+
+Here we go, I moved `findSimilar()` to `query(new SimilarQuery($id))`, and I kept `find($id)`.
+
+`SimilarQuery` is opt-in via `supports()`, so custom stores only have to implement `find()`.
+
+---------------------------------------------------------------------------
+
+by lyrixx at 2026-12-29T11:48:34Z
+
+I also did another pass on all the stores, and fixed a few more edge cases: lazy entities in Doctrine, integer ids in Neo4j and SurrealDB, documents without a vector, and the page size of Azure and S3 Vectors
