@@ -1062,6 +1062,8 @@ remote ``servers`` it talks to over STDIO (a child process) or HTTP:
                     github:
                         transport: http
                         url: 'https://api.githubcopilot.com/mcp/'
+                        headers:
+                            Authorization: 'Bearer %env(GITHUB_MCP_TOKEN)%'
 
 Several clients can reach the same remote server; each keeps its own connection, since identity,
 timeouts and handlers are per client. Use a YAML anchor to avoid repeating a definition:
@@ -1075,6 +1077,8 @@ timeouts and handlers are per client. Use a YAML anchor to avoid repeating a def
                     github: &github
                         transport: http
                         url: 'https://api.githubcopilot.com/mcp/'
+                        headers:
+                            Authorization: 'Bearer %env(GITHUB_MCP_TOKEN)%'
             simple:
                 servers:
                     github: *github
@@ -1163,7 +1167,11 @@ backs it, because advertising one without a handler earns a "method not found" f
                 capabilities:
                     roots_list_changed: true
                 servers:
-                    github: { transport: http, url: 'https://api.githubcopilot.com/mcp/' }
+                    github:
+                        transport: http
+                        url: 'https://api.githubcopilot.com/mcp/'
+                        headers:
+                            Authorization: 'Bearer %env(GITHUB_MCP_TOKEN)%'
 
 When the set of roots changes, tell the server with ``$connection->sendRootsListChanged()``.
 
