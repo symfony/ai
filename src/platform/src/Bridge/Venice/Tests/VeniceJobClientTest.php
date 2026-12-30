@@ -14,11 +14,17 @@ namespace Symfony\AI\Platform\Bridge\Venice\Tests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Venice\VeniceJobClient;
+use Symfony\AI\Platform\Exception\AuthenticationException;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\JobFailedException;
+use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Job\JobStateCase;
 use Symfony\AI\Platform\Result\BinaryResult;
+use Symfony\Component\HttpClient\Exception\InvalidArgumentException as HttpClientInvalidArgumentException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -139,6 +145,42 @@ final class VeniceJobClientTest extends TestCase
         $this->expectExceptionMessage('The job handle "q-1" does not carry the Venice model the generation was queued for.');
 
         self::createJobClient(new MockHttpClient([], self::BASE_URL))->getStatus(new JobHandle('q-1', [], 'venice'));
+    }
+
+    /**
+     * @param \Closure(): MockResponse $response
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('provideFailures')]
+    public function testItOnlyThrowsExceptionsOfThePlatform(\Closure $response, string $exception)
+    {
+        $httpClient = new MockHttpClient($response, 'https://example.com');
+
+        $this->expectException($exception);
+
+        (new VeniceJobClient($httpClient))->getStatus(new JobHandle('queue-1', ['queue_model' => 'wan-2.5']));
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(): MockResponse, class-string<\Throwable>}>
+     */
+    public static function provideFailures(): iterable
+    {
+        yield 'invalid request' => [static fn () => throw new HttpClientInvalidArgumentException('Invalid URL.'), InvalidArgumentException::class];
+        yield 'connection failed' => [static fn () => new MockResponse('', ['error' => 'Connection refused']), TransportException::class];
+        yield 'wrong key' => [static fn () => new MockResponse('{}', ['http_code' => 401]), AuthenticationException::class];
+        yield 'rate limit' => [static fn () => new MockResponse('{}', ['http_code' => 429]), RateLimitExceededException::class];
+        yield 'server error' => [static fn () => new MockResponse('{}', ['http_code' => 503]), ServerException::class];
+        yield 'invalid JSON' => [static fn () => new MockResponse('{', ['response_headers' => ['content-type: application/json']]), RuntimeException::class];
+    }
+
+    public function testDownloadingThrowsExceptionsOfThePlatform()
+    {
+        $httpClient = new MockHttpClient([new MockResponse('', ['error' => 'Connection reset by peer'])], 'https://example.com');
+
+        $this->expectException(TransportException::class);
+
+        (new VeniceJobClient($httpClient))->getResult(new JobHandle('queue-1', ['queue_model' => 'wan-2.5']));
     }
 
     private static function createJobClient(MockHttpClient $httpClient): VeniceJobClient

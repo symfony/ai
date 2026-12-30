@@ -21,7 +21,9 @@ use Symfony\AI\Platform\Job\JobStateCase;
 use Symfony\AI\Platform\Job\JobStatus;
 use Symfony\AI\Platform\Result\BatchItem;
 use Symfony\AI\Platform\Result\BatchResult;
+use Symfony\AI\Platform\Result\HttpExceptionConverter;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -95,11 +97,15 @@ final class JobClient implements JobClientInterface
 
     public function cancel(JobHandle $handle): JobStatus
     {
-        $response = $this->httpClient->request('POST', \sprintf('%s/v1beta/%s:cancel', $this->baseUrl, self::encodePath($handle->getId())), [
-            'headers' => ['x-goog-api-key' => $this->apiKey],
-        ]);
+        try {
+            $response = $this->httpClient->request('POST', \sprintf('%s/v1beta/%s:cancel', $this->baseUrl, self::encodePath($handle->getId())), [
+                'headers' => ['x-goog-api-key' => $this->apiKey],
+            ]);
 
-        $this->throwOnError($response);
+            $this->throwOnError($response);
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
+        }
 
         return $this->getStatus($handle);
     }
@@ -139,31 +145,35 @@ final class JobClient implements JobClientInterface
      */
     private function readFile(string $file): \Generator
     {
-        $response = $this->httpClient->request('GET', \sprintf('%s/download/v1beta/%s:download?alt=media', $this->baseUrl, self::encodePath($file)), [
-            'headers' => ['x-goog-api-key' => $this->apiKey],
-        ]);
+        try {
+            $response = $this->httpClient->request('GET', \sprintf('%s/download/v1beta/%s:download?alt=media', $this->baseUrl, self::encodePath($file)), [
+                'headers' => ['x-goog-api-key' => $this->apiKey],
+            ]);
 
-        $this->throwOnError($response);
+            $this->throwOnError($response);
 
-        $buffer = '';
-        $index = 0;
+            $buffer = '';
+            $index = 0;
 
-        foreach ($this->httpClient->stream($response) as $chunk) {
-            $buffer .= $chunk->getContent();
+            foreach ($this->httpClient->stream($response) as $chunk) {
+                $buffer .= $chunk->getContent();
 
-            while (false !== $end = strpos($buffer, "\n")) {
-                $line = substr($buffer, 0, $end);
-                $buffer = substr($buffer, $end + 1);
+                while (false !== $end = strpos($buffer, "\n")) {
+                    $line = substr($buffer, 0, $end);
+                    $buffer = substr($buffer, $end + 1);
 
-                if (null !== $decoded = self::decodeLine($line)) {
-                    yield $this->toItem($decoded, (string) ($decoded['key'] ?? $decoded['metadata']['key'] ?? $index));
-                    ++$index;
+                    if (null !== $decoded = self::decodeLine($line)) {
+                        yield $this->toItem($decoded, (string) ($decoded['key'] ?? $decoded['metadata']['key'] ?? $index));
+                        ++$index;
+                    }
                 }
             }
-        }
 
-        if (null !== $decoded = self::decodeLine($buffer)) {
-            yield $this->toItem($decoded, (string) ($decoded['key'] ?? $decoded['metadata']['key'] ?? $index));
+            if (null !== $decoded = self::decodeLine($buffer)) {
+                yield $this->toItem($decoded, (string) ($decoded['key'] ?? $decoded['metadata']['key'] ?? $index));
+            }
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
         }
     }
 
@@ -219,13 +229,17 @@ final class JobClient implements JobClientInterface
      */
     private function fetch(JobHandle $handle): array
     {
-        $response = $this->httpClient->request('GET', \sprintf('%s/v1beta/%s', $this->baseUrl, self::encodePath($handle->getId())), [
-            'headers' => ['x-goog-api-key' => $this->apiKey],
-        ]);
+        try {
+            $response = $this->httpClient->request('GET', \sprintf('%s/v1beta/%s', $this->baseUrl, self::encodePath($handle->getId())), [
+                'headers' => ['x-goog-api-key' => $this->apiKey],
+            ]);
 
-        $this->throwOnError($response);
+            $this->throwOnError($response);
 
-        return $response->toArray(false);
+            return $response->toArray(false);
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
+        }
     }
 
     /**

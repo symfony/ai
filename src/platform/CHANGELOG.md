@@ -5,6 +5,8 @@ CHANGELOG
 ---
 
  * Add `ModelCatalog\ApiExceptionConverter` to convert the exceptions of the HTTP client in a model catalog, telling a rate limit or a server error from other errors
+ * [BC BREAK] Throw the exceptions of the platform instead of those of the HTTP client in the job clients, `Bridge\Bedrock\BedrockClient` and `Bridge\Replicate\Client::get()`, and instead of a `\JsonException` in `Job\JobHandle::toString()`
+ * Add `Result\HttpExceptionConverter` to convert the exceptions of the HTTP client in classes that call an API
  * Add `Exception\ErrorCodeAwareInterface` with machine readable codes to the platform exceptions
  * Add the `missing_properties_only` option to ask only for the properties that an object given as `response_format` is still missing
  * [BC BREAK] Add argument `$context` to `StructuredOutput\ResponseFormatFactoryInterface::create()`

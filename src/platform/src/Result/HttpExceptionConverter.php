@@ -23,8 +23,6 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
  * Converts what the HTTP client throws while requesting or reading a response into an exception of the platform.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
- *
- * @internal
  */
 final class HttpExceptionConverter
 {
@@ -34,11 +32,11 @@ final class HttpExceptionConverter
     {
         // the HTTP client marks an invalid request as transport error, but sending it again never helps
         if ($exception instanceof \InvalidArgumentException) {
-            return new InvalidArgumentException($exception->getMessage(), previous: $exception);
+            return new InvalidArgumentException($this->removeCredentials($exception->getMessage()), previous: $exception);
         }
 
         if ($exception instanceof TransportExceptionInterface) {
-            return new TransportException($exception->getMessage(), previous: $exception);
+            return new TransportException($this->removeCredentials($exception->getMessage()), previous: $exception);
         }
 
         if (!$exception instanceof HttpExceptionInterface) {
@@ -53,9 +51,17 @@ final class HttpExceptionConverter
 
             return new RuntimeException($this->buildHttpErrorMessage($exception->getResponse()), previous: $exception);
         } catch (TransportExceptionInterface $transportException) {
-            return new TransportException($transportException->getMessage(), previous: $transportException);
+            return new TransportException($this->removeCredentials($transportException->getMessage()), previous: $transportException);
         } catch (ExceptionInterface $platformException) {
             return $platformException;
         }
+    }
+
+    /**
+     * Drops the query and the user info of the URLs in a message, e.g. the signature of a download URL.
+     */
+    private function removeCredentials(string $message): string
+    {
+        return (string) preg_replace('~(?<=//)[^\s"/?#@]+@|[?#][^\s"?#]*=[^\s")]*~', '', $message);
     }
 }

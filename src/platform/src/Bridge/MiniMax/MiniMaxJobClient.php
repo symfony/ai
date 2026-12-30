@@ -18,9 +18,11 @@ use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Job\JobStateCase;
 use Symfony\AI\Platform\Job\JobStatus;
 use Symfony\AI\Platform\Result\BinaryResult;
+use Symfony\AI\Platform\Result\HttpExceptionConverter;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -138,32 +140,40 @@ final class MiniMaxJobClient implements JobClientInterface
             throw new RuntimeException(\sprintf('The job handle "%s" does not carry a MiniMax query path.', $handle->getId()));
         }
 
-        $response = $this->httpClient->request('GET', \sprintf('%s/%s?task_id=%s', $this->endpoint, $queryPath, urlencode($handle->getId())), [
-            'auth_bearer' => $this->apiKey,
-        ]);
+        try {
+            $response = $this->httpClient->request('GET', \sprintf('%s/%s?task_id=%s', $this->endpoint, $queryPath, urlencode($handle->getId())), [
+                'auth_bearer' => $this->apiKey,
+            ]);
 
-        $this->throwOnError($response);
+            $this->throwOnError($response);
 
-        return $response->toArray(false);
+            return $response->toArray(false);
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
+        }
     }
 
     private function download(mixed $fileId): string
     {
-        $response = $this->httpClient->request('GET', \sprintf('%s/files/retrieve?file_id=%s', $this->endpoint, urlencode((string) $fileId)), [
-            'auth_bearer' => $this->apiKey,
-        ]);
+        try {
+            $response = $this->httpClient->request('GET', \sprintf('%s/files/retrieve?file_id=%s', $this->endpoint, urlencode((string) $fileId)), [
+                'auth_bearer' => $this->apiKey,
+            ]);
 
-        $this->throwOnError($response);
+            $this->throwOnError($response);
 
-        $file = $response->toArray(false);
+            $file = $response->toArray(false);
 
-        $downloadUrl = $file['file']['download_url'] ?? throw new RuntimeException('The MiniMax file does not contain a download URL.');
+            $downloadUrl = $file['file']['download_url'] ?? throw new RuntimeException('The MiniMax file does not contain a download URL.');
 
-        $download = $this->httpClient->request('GET', $downloadUrl);
+            $download = $this->httpClient->request('GET', $downloadUrl);
 
-        $this->throwOnError($download);
+            $this->throwOnError($download);
 
-        return $download->getContent();
+            return $download->getContent();
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
+        }
     }
 
     private function throwOnError(ResponseInterface $response): void

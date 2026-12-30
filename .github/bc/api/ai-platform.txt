@@ -709,6 +709,8 @@ Symfony\AI\Platform\Result\FileSearchResult::getContent(): public function getCo
 Symfony\AI\Platform\Result\FileSearchResult::getId(): public function getId(): null|string
 Symfony\AI\Platform\Result\FileSearchResult::getQueries(): public function getQueries(): array
 Symfony\AI\Platform\Result\FileSearchResult::getStatus(): public function getStatus(): null|string
+Symfony\AI\Platform\Result\HttpExceptionConverter: final class uses Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait
+Symfony\AI\Platform\Result\HttpExceptionConverter::convert(): public function convert(JsonException|Symfony\Contracts\HttpClient\Exception\ExceptionInterface $exception): Symfony\AI\Platform\Exception\ExceptionInterface
 Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait: trait
 Symfony\AI\Platform\Result\InMemoryRawResult: final class implements Symfony\AI\Platform\Result\RawResultInterface
 Symfony\AI\Platform\Result\InMemoryRawResult::__construct(): public function __construct(array $data = [], iterable $dataStream = [], object $object = new \stdClass())

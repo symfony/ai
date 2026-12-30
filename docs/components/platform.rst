@@ -1430,6 +1430,11 @@ The message of the ``JobTimeoutException`` says which limit was reached. If the 
 handle the job (e.g. because another provider started it), the runner throws an
 ``InvalidArgumentException`` before it sends any request.
 
+A request of the job client can also fail, e.g. because the connection is lost. The job client and the
+runner then throw the same exceptions as a call to a model, see :ref:`platform-error-handling`. The job
+may still be running, so keep the handle. For a batch, this can also happen while you iterate over the
+items.
+
 Each bridge converts the states of its provider to a :class:`Symfony\\AI\\Platform\\Job\\JobStateCase`
 (e.g. ``RUNNING`` or ``SUCCEEDED``). :method:`Symfony\\AI\\Platform\\Job\\JobStatus::getRaw` returns
 the original state of the provider. A state that the bridge doesn't know becomes ``UNKNOWN``, and

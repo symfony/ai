@@ -15,15 +15,19 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\EdenAi\EdenAiJobClient;
 use Symfony\AI\Platform\Exception\AuthenticationException;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\JobFailedException;
 use Symfony\AI\Platform\Exception\JobTimeoutException;
+use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Job\JobRunner;
 use Symfony\AI\Platform\Job\JobStateCase;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpClient\Exception\InvalidArgumentException as HttpClientInvalidArgumentException;
 use Symfony\Component\HttpClient\Exception\TransportException as HttpClientTransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -201,6 +205,33 @@ final class EdenAiJobClientTest extends TestCase
         $this->expectException(JobTimeoutException::class);
 
         (new JobRunner(new MockClock()))->wait($client, $client->createHandle('job-123', ['subfeature' => 'speech_to_text_async'], 3));
+    }
+
+    /**
+     * @param \Closure(): MockResponse $response
+     * @param class-string<\Throwable> $exception
+     */
+    #[DataProvider('provideFailures')]
+    public function testItOnlyThrowsExceptionsOfThePlatform(\Closure $response, string $exception)
+    {
+        $httpClient = new MockHttpClient($response, 'https://example.com');
+
+        $this->expectException($exception);
+
+        (new EdenAiJobClient($httpClient, 'test-key'))->getStatus(new JobHandle('job-1', ['subfeature' => 'speech_to_text_async']));
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(): MockResponse, class-string<\Throwable>}>
+     */
+    public static function provideFailures(): iterable
+    {
+        yield 'invalid request' => [static fn () => throw new HttpClientInvalidArgumentException('Invalid URL.'), InvalidArgumentException::class];
+        yield 'connection failed' => [static fn () => new MockResponse('', ['error' => 'Connection refused']), TransportException::class];
+        yield 'wrong key' => [static fn () => new MockResponse('{}', ['http_code' => 401]), AuthenticationException::class];
+        yield 'rate limit' => [static fn () => new MockResponse('{}', ['http_code' => 429]), RateLimitExceededException::class];
+        yield 'server error' => [static fn () => new MockResponse('{}', ['http_code' => 503]), ServerException::class];
+        yield 'invalid JSON' => [static fn () => new MockResponse('{', ['response_headers' => ['content-type: application/json']]), RuntimeException::class];
     }
 
     private function handle(string $id = 'job-123'): JobHandle
