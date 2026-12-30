@@ -17,7 +17,8 @@ use Symfony\AI\Agent\Execution\UpdateInterface;
  * Executes the tool calls a model requested and returns their results in the same order.
  *
  * Turning the results into conversation messages is the caller's responsibility, so an executor only
- * decides how the calls are run (sequentially, concurrently, remotely, ...).
+ * decides how the calls are run (sequentially, concurrently, ...). Each call has to run through
+ * {@see ToolExecution::execute()} in the current process, as the caller tracks there which calls were started.
  *
  * The returned generator yields {@see UpdateInterface} updates while the tool calls are executed and
  * returns the resulting {@see ToolResult} list.

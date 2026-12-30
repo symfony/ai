@@ -21,6 +21,7 @@ use Symfony\AI\Agent\Execution\ExecutionStatus;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
+use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
@@ -33,7 +34,9 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\ToolCallMessage;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\AI\Platform\Test\MockPlatformFactory;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -162,6 +165,75 @@ final class ToolCallCancellationTest extends TestCase
         iterator_to_array($execution, false);
 
         $this->assertSame(['id1' => 'The tool call was canceled while it was running, its outcome is unknown.'], $this->storedAnswers($store, $messages));
+    }
+
+    public function testApprovedCallFailingAfterTheCancellationStaysOpen()
+    {
+        $execution = null;
+        $executed = [];
+        $toolbox = $this->cancelingToolbox($execution, $executed, new RuntimeException('Connection lost.'));
+        $store = new InMemoryMessageStore();
+        $first = (new ToolCall('id1', 'first'))->suspend();
+        $second = (new ToolCall('id2', 'second'))->suspend();
+        $messages = new MessageBag(Message::ofUser('Run the tools.'), new AssistantMessage($first, $second));
+        $store->save($messages);
+
+        $agent = new Agent(MockPlatformFactory::createPlatform('Done.'), 'gpt-4o', [], [], 'agent', $toolbox, null, 50, false, null, new ToolResultConverter(), $store);
+        $execution = $agent->call($messages->withToolCall($first->approve())->withToolCall($second->approve()));
+        iterator_to_array($execution, false);
+
+        $this->assertSame(['id2' => 'The tool call was canceled and not executed.'], $this->storedAnswers($store, $messages));
+        $open = $store->load($messages->getId())->getOpenToolCalls(ToolCallState::Started);
+        $this->assertSame(['id1'], array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $open));
+    }
+
+    public function testUndecidedCallStaysSuspendedWhenTheRoundIsCanceled()
+    {
+        $execution = null;
+        $executed = [];
+        $toolbox = $this->cancelingToolbox($execution, $executed);
+        $platform = MockPlatformFactory::createPlatform(static fn (): ToolCallResult => new ToolCallResult([
+            new ToolCall('id1', 'first'),
+            new ToolCall('id2', 'second'),
+            new ToolCall('id3', 'third'),
+        ]));
+        $eventDispatcher = new EventDispatcher();
+        $eventDispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event): void {
+            if ('id2' === $event->getToolCall()->getId()) {
+                $event->suspend();
+            }
+        });
+        $store = new InMemoryMessageStore();
+        $messages = new MessageBag(Message::ofUser('Run the tools.'));
+
+        $agent = new Agent($platform, 'gpt-4o', [], [], 'agent', $toolbox, null, 50, false, $eventDispatcher, new ToolResultConverter(), $store);
+        $execution = $agent->call($messages);
+        iterator_to_array($execution, false);
+
+        $this->assertSame(['id1' => 'done', 'id3' => 'The tool call was canceled and not executed.'], $this->storedAnswers($store, $messages));
+        $open = $store->load($messages->getId())->getOpenToolCalls(ToolCallState::Suspended);
+        $this->assertSame(['id2'], array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $open));
+    }
+
+    public function testCallFailingWithoutACancellationIsNotStoredAsCanceled()
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willThrowException(new RuntimeException('Connection lost.'));
+        $platform = MockPlatformFactory::createPlatform(static fn (): ToolCallResult => new ToolCallResult([new ToolCall('id1', 'first')]));
+        $store = new InMemoryMessageStore();
+        $messages = new MessageBag(Message::ofUser('Run the tools.'));
+
+        $agent = new Agent($platform, 'gpt-4o', [], [], 'agent', $toolbox, null, 50, false, null, new ToolResultConverter(), $store);
+
+        try {
+            $agent->call($messages)->getResult();
+            $this->fail('The failure of the tool must not be swallowed.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Connection lost.', $exception->getMessage());
+        }
+
+        $this->assertSame([], $this->storedAnswers($store, $messages));
     }
 
     /**

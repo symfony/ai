@@ -347,6 +347,8 @@ text deltas and ``asStreamedObject()`` the progressively populated object of a s
         echo $delta->getText();
     }
 
+.. _agent-cancellation:
+
 A running execution can be canceled, for example from a signal handler when the user aborts a console command, or
 when a chat user hits "stop". Canceling aborts the active HTTP response, so the model stops generating, and ends
 the stream without producing a final result::
@@ -374,8 +376,9 @@ partial answer. The optional reason given to ``cancel()`` is available on that e
 
 After a cancellation, the agent doesn't start any further tool calls. Tools that are already running are not
 interrupted. With a :ref:`message store <agent-storing-conversations>`, the agent still saves the canceled round:
-finished tool calls keep their results, and the others are answered as canceled. This way, the model knows with the
-next message which tools already ran.
+finished tool calls keep their results, calls that still wait for a decision stay open, and the others are answered as
+canceled. This way, the model knows with the next message which tools already ran. An approved tool call that was
+started but has no result stays open as well, see `Handling Interrupted Tool Calls`_.
 
 See the
 `execution-cancellation.php <https://github.com/symfony/ai/blob/main/examples/agent/execution-cancellation.php>`_
@@ -1693,6 +1696,9 @@ The executor yields :class:`Symfony\\AI\\Agent\\Execution\\UpdateInterface` upda
 calls are running - they are passed through to whoever consumes the agent's
 :class:`Symfony\\AI\\Agent\\Execution\\Execution` - and returns the list of results, one per
 :class:`Symfony\\AI\\Agent\\Toolbox\\ToolExecution` and in the same order as the given executions.
+
+Run every tool call with ``execute()`` of its ``ToolExecution``, in the process of the agent. Otherwise, the agent
+doesn't know that the tool ran, and :ref:`a canceled round <agent-cancellation>` is saved as if it didn't.
 
 .. _agent-event-loop:
 
