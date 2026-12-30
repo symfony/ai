@@ -101,6 +101,31 @@ result::
 The callbacks are invoked however the execution is consumed - iterated, streamed or read as a result - so they are a
 way to observe a run whose result is handled elsewhere.
 
+A client that polls wants the updates it has not seen yet. Attach a
+:class:`Symfony\\AI\\Agent\\Execution\\ProgressRecorder` for that. It keeps every ``Progress`` update except stream
+deltas as an :class:`Symfony\\AI\\Agent\\Execution\\ExecutionEvent` with a sequence number that starts at ``1``.
+``since($sequence)`` returns the events after that sequence, in order::
+
+    use Symfony\AI\Agent\Execution\ProgressRecorder;
+
+    $recorder = new ProgressRecorder();
+    $execution = $agent->call('What time is it?')->onProgress($recorder);
+
+    $cursor = 0;
+    foreach ($execution as $update) {
+        foreach ($recorder->since($cursor) as $event) {
+            $logger->info($event->getMessage());
+            $cursor = $event->getSequence();
+        }
+    }
+
+The recorder does not run the agent, so consume the execution as usual. Callbacks run in the order they are
+registered, so register the recorder before a callback that reads from it. Use one recorder per execution, or its
+events mix several runs. They live in memory, in the process that runs the agent.
+
+An adapter that numbers its events itself calls ``record($progress, $sequence)`` instead of attaching the recorder. An
+explicit sequence must be greater than the last recorded one.
+
 Like the platform's ``DeferredResult``, the execution offers typed accessors that narrow the result to what you
 expect - ``asText()``, ``asObject()``, ``asBinary()``, ``asFile()``, ``asDataUri()`` and ``asToolCalls()`` - and throw
 when the agent produced something else. A multi-part result containing a single part of the expected type, e.g. a reasoning part
