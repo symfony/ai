@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-30T20:30:02Z
+
+Good catch, thanks - encoding errors are an `InvalidArgumentException` now, and the docs are less strict about failing again. Also moved your error codes into "Handling Errors" and added one to `InvalidRequestException`. The rest is def valid, but let's do that as follow up :+1:
