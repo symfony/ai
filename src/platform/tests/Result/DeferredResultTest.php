@@ -15,6 +15,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
+use Symfony\AI\Platform\Message\Content\Text;
+use Symfony\AI\Platform\Message\Content\Thinking;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\Result\BaseResult;
 use Symfony\AI\Platform\Result\DeferredResult;
@@ -24,7 +26,16 @@ use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
+use Symfony\AI\Platform\Result\Stream\AbstractStreamListener;
+use Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface;
+use Symfony\AI\Platform\Result\Stream\Delta\PartialObjectDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingComplete;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingDelta;
+use Symfony\AI\Platform\Result\Stream\Delta\ThinkingStart;
+use Symfony\AI\Platform\Result\Stream\DeltaEvent;
+use Symfony\AI\Platform\Result\Stream\ListenerInterface;
+use Symfony\AI\Platform\Result\Stream\ThinkingFrameListener;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -228,6 +239,83 @@ final class DeferredResultTest extends TestCase
 
         $this->assertInstanceOf(TokenUsageInterface::class, $tokenUsage = $deferredResult->getMetadata()->get('token_usage'));
         $this->assertSame(123456, $tokenUsage->getPromptTokens());
+    }
+
+    public function testThinkingBlocksOfAStreamAreFramed()
+    {
+        $stream = new StreamResult((static function () {
+            yield new ThinkingDelta('Pondering.');
+            yield new TextDelta('The answer is 42.');
+        })());
+        $listener = new class extends AbstractStreamListener {
+            /**
+             * @var list<DeltaInterface|\Generator<DeltaInterface>>
+             */
+            public array $deltas = [];
+
+            public function onDelta(DeltaEvent $event): void
+            {
+                $this->deltas[] = $event->getDelta();
+            }
+        };
+
+        $result = (new DeferredResult(new PlainConverter($stream), new InMemoryRawResult()))->getResult();
+        $this->assertInstanceOf(StreamResult::class, $result);
+        $result->addListener($listener);
+
+        $expected = [
+            new ThinkingStart(),
+            new ThinkingDelta('Pondering.'),
+            new ThinkingComplete('Pondering.'),
+            new TextDelta('The answer is 42.'),
+        ];
+
+        $this->assertEquals($expected, iterator_to_array($result->getContent(), false));
+        $this->assertEquals($expected, $listener->deltas);
+    }
+
+    public function testThinkingIsFramedOnceWhenAListenerOfTheConverterEmitsPartialObjects()
+    {
+        $stream = new StreamResult((static function () {
+            yield new ThinkingDelta('Pondering.');
+            yield new TextDelta('{"name":"Ber');
+            yield new TextDelta('lin"}');
+        })(), [new PartialObjectStreamListener(new Serializer(), City::class)]);
+
+        $result = (new DeferredResult(new PlainConverter($stream), new InMemoryRawResult()))->getResult();
+        $this->assertInstanceOf(StreamResult::class, $result);
+
+        $deltas = array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($result->getContent(), false));
+
+        $this->assertSame([
+            ThinkingStart::class,
+            ThinkingDelta::class,
+            ThinkingComplete::class,
+            TextDelta::class,
+            PartialObjectDelta::class,
+            TextDelta::class,
+            PartialObjectDelta::class,
+        ], $deltas);
+        $this->assertEquals(
+            [new Thinking('Pondering.'), new Text('{"name":"Berlin"}')],
+            $result->getAssistantMessage()->getContent(),
+        );
+    }
+
+    public function testAStreamSharedByTwoDeferredResultsIsFramedOnce()
+    {
+        $stream = new StreamResult((static function () {
+            yield new ThinkingDelta('Pondering.');
+        })());
+
+        $inner = new DeferredResult(new PlainConverter($stream), new InMemoryRawResult());
+        $outer = new DeferredResult(new PlainConverter($inner->getResult()), new InMemoryRawResult());
+        $outer->getResult();
+
+        $this->assertCount(1, array_filter(
+            $stream->getListeners(),
+            static fn (ListenerInterface $listener): bool => $listener instanceof ThinkingFrameListener,
+        ));
     }
 
     public function testTokenUsageOfAStreamSharedByTwoDeferredResultsIsCountedOnce()

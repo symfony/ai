@@ -26,6 +26,16 @@ final class DeltaEvent extends Event
      */
     private DeltaInterface|\Generator $delta;
 
+    /**
+     * @var list<DeltaInterface>
+     */
+    private array $prepended = [];
+
+    /**
+     * @var list<DeltaInterface>
+     */
+    private array $appended = [];
+
     public function __construct(
         StreamResult $result,
         DeltaInterface $delta,
@@ -50,6 +60,48 @@ final class DeltaEvent extends Event
     public function getDelta(): DeltaInterface|\Generator
     {
         return $this->delta;
+    }
+
+    /**
+     * Emits deltas ahead of this one, to the listeners that follow and to the consumer.
+     */
+    public function prepend(DeltaInterface ...$deltas): void
+    {
+        $this->prepended = [...$this->prepended, ...array_values($deltas)];
+    }
+
+    /**
+     * Emits deltas right after this one, to the listeners that follow and to the consumer.
+     */
+    public function append(DeltaInterface ...$deltas): void
+    {
+        $this->appended = [...$this->appended, ...array_values($deltas)];
+    }
+
+    /**
+     * @internal
+     *
+     * @return list<DeltaInterface>
+     */
+    public function takePrepended(): array
+    {
+        $deltas = $this->prepended;
+        $this->prepended = [];
+
+        return $deltas;
+    }
+
+    /**
+     * @internal
+     *
+     * @return list<DeltaInterface>
+     */
+    public function takeAppended(): array
+    {
+        $deltas = $this->appended;
+        $this->appended = [];
+
+        return $deltas;
     }
 
     public function skipDelta(): void

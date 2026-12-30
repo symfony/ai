@@ -787,10 +787,13 @@ Symfony\AI\Platform\Result\Stream\AssistantMessageStreamListener::onDelta(): pub
 Symfony\AI\Platform\Result\Stream\AssistantMessageStreamListener::onStart(): public function onStart(Symfony\AI\Platform\Result\Stream\StartEvent $event): void
 Symfony\AI\Platform\Result\Stream\AssistantMessageStreamListener::reset(): public function reset(): void
 Symfony\AI\Platform\Result\Stream\CompleteEvent: final class extends Symfony\AI\Platform\Result\Stream\Event
+Symfony\AI\Platform\Result\Stream\CompleteEvent::append(): public function append(Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface ...$deltas): void
 Symfony\AI\Platform\Result\Stream\DeltaEvent: final class extends Symfony\AI\Platform\Result\Stream\Event
 Symfony\AI\Platform\Result\Stream\DeltaEvent::__construct(): public function __construct(Symfony\AI\Platform\Result\StreamResult $result, Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface $delta)
+Symfony\AI\Platform\Result\Stream\DeltaEvent::append(): public function append(Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface ...$deltas): void
 Symfony\AI\Platform\Result\Stream\DeltaEvent::getDelta(): public function getDelta(): Generator|Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface
 Symfony\AI\Platform\Result\Stream\DeltaEvent::isDeltaSkipped(): public function isDeltaSkipped(): bool
+Symfony\AI\Platform\Result\Stream\DeltaEvent::prepend(): public function prepend(Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface ...$deltas): void
 Symfony\AI\Platform\Result\Stream\DeltaEvent::setDelta(): public function setDelta(Generator|Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface $delta): void
 Symfony\AI\Platform\Result\Stream\DeltaEvent::skipDelta(): public function skipDelta(): void
 Symfony\AI\Platform\Result\Stream\Delta\BinaryDelta: final class implements Symfony\AI\Platform\Result\Stream\Delta\DeltaInterface
@@ -868,6 +871,10 @@ Symfony\AI\Platform\Result\Stream\RawSseStream::stream(): public function stream
 Symfony\AI\Platform\Result\Stream\SseStream: final class implements Symfony\AI\Platform\Result\Stream\HttpStreamInterface
 Symfony\AI\Platform\Result\Stream\SseStream::stream(): public function stream(Symfony\Contracts\HttpClient\ResponseInterface $response): iterable
 Symfony\AI\Platform\Result\Stream\StartEvent: final class extends Symfony\AI\Platform\Result\Stream\Event
+Symfony\AI\Platform\Result\Stream\ThinkingFrameListener: final class extends Symfony\AI\Platform\Result\Stream\AbstractStreamListener
+Symfony\AI\Platform\Result\Stream\ThinkingFrameListener::onComplete(): public function onComplete(Symfony\AI\Platform\Result\Stream\CompleteEvent $event): void
+Symfony\AI\Platform\Result\Stream\ThinkingFrameListener::onDelta(): public function onDelta(Symfony\AI\Platform\Result\Stream\DeltaEvent $event): void
+Symfony\AI\Platform\Result\Stream\ThinkingFrameListener::onStart(): public function onStart(Symfony\AI\Platform\Result\Stream\StartEvent $event): void
 Symfony\AI\Platform\Result\TextResult: final class extends Symfony\AI\Platform\Result\BaseResult
 Symfony\AI\Platform\Result\TextResult::__construct(): public function __construct(string $content, null|string $signature = null, null|string $phase = null)
 Symfony\AI\Platform\Result\TextResult::getContent(): public function getContent(): string
