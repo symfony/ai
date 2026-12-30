@@ -221,6 +221,8 @@ trait TypedResultTrait
 
     /**
      * Yields the deltas of a streamed result.
+     *
+     * @throws ExceptionInterface
      */
     abstract public function asStream(): \Generator;
 

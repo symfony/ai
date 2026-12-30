@@ -44,6 +44,10 @@ final class MessageBagCacheKeyGenerator implements CacheKeyGenerator
             $input->getMessages(),
         );
 
-        return hash('xxh128', json_encode($messages, \JSON_THROW_ON_ERROR));
+        try {
+            return hash('xxh128', json_encode($messages, \JSON_THROW_ON_ERROR));
+        } catch (\JsonException $e) {
+            throw new InvalidArgumentException(\sprintf('The messages could not be encoded: "%s".', $e->getMessage()), previous: $e);
+        }
     }
 }

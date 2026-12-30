@@ -51,6 +51,7 @@ CHANGELOG
  * Add `Tool\Effect` and an `$effects` argument, `getEffects()` and `isReadOnly()` to `Tool\Tool`
  * Add a `$type` argument and `getType()` to `Result\Stream\Delta\ThinkingStart`, `Result\Stream\Delta\ThinkingDelta`, `Result\Stream\Delta\ThinkingComplete` and `Result\ThinkingResult`, holding the type of the reasoning entry (`summary_text` or `reasoning_text`)
  * [BC BREAK] Throw an `Exception\TransportException` instead of the `TransportExceptionInterface` of the HTTP client when a provider can't be reached or the connection is lost, also while streaming
+ * [BC BREAK] Throw an exception of the platform instead of the other exceptions of the HTTP client or a `\JsonException` when a provider answers with an error status or a body that can't be decoded
 
 0.15
 ----

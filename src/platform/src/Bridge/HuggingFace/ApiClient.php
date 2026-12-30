@@ -15,6 +15,7 @@ use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
 use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -64,7 +65,7 @@ final class ApiClient
             'expand' => ['downloads', 'likes', 'pipeline_tag', 'inference', 'inferenceProviderMapping'],
         ]);
 
-        $data = $result->toArray(false);
+        $data = $this->decode($result);
 
         if (isset($data['error'])) {
             throw new RuntimeException(\sprintf('Error fetching model info for "%s": "%s"', $modelId, $data['error']));
@@ -90,7 +91,7 @@ final class ApiClient
             ...$warm ? ['inference' => 'warm'] : [],
         ]);
 
-        $data = $result->toArray(false);
+        $data = $this->decode($result);
 
         if (isset($data['error'])) {
             throw new RuntimeException(\sprintf('Error fetching models: "%s"', $data['error']));
@@ -137,7 +138,7 @@ final class ApiClient
 
         do {
             $response = $this->request($url, $query);
-            $data = $response->toArray(false);
+            $data = $this->decode($response);
 
             if (isset($data['error'])) {
                 throw new RuntimeException(\sprintf('Error fetching models: "%s"', $data['error']));
@@ -163,7 +164,7 @@ final class ApiClient
      */
     public function listChatModels(): array
     {
-        $data = $this->request(self::ROUTER_MODELS_URL, [])->toArray(false);
+        $data = $this->decode($this->request(self::ROUTER_MODELS_URL, []));
 
         if (isset($data['error'])) {
             throw new RuntimeException(\sprintf('Error fetching chat models: "%s"', $data['error']));
@@ -183,7 +184,7 @@ final class ApiClient
             return null;
         }
 
-        $data = $response->toArray(false);
+        $data = $this->decode($response);
 
         if (isset($data['error'])) {
             throw new RuntimeException(\sprintf('Error fetching chat model "%s": "%s"', $modelId, $data['error']));
@@ -209,6 +210,18 @@ final class ApiClient
         }
 
         return $response;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function decode(ResponseInterface $response): array
+    {
+        try {
+            return $response->toArray(false);
+        } catch (DecodingExceptionInterface $e) {
+            throw new RuntimeException(\sprintf('The Hugging Face API returned a malformed response (Status code: %d).', $response->getStatusCode()), previous: $e);
+        }
     }
 
     private function getNextPageUrl(ResponseInterface $response): ?string

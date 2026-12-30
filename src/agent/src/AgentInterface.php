@@ -11,7 +11,6 @@
 
 namespace Symfony\AI\Agent;
 
-use Symfony\AI\Agent\Exception\ExceptionInterface;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
@@ -28,9 +27,10 @@ interface AgentInterface
      * observe every progress and result update, or register callbacks (`->onProgress(...)`). A plain string and
      * a single {@see UserMessage} are normalized into a {@see MessageBag}.
      *
-     * @param array<string, mixed> $options
+     * The agent only runs while the execution is read, so its failures are thrown there, see
+     * {@see ExecutionInterface::getResult()}.
      *
-     * @throws ExceptionInterface When the agent encounters an error (e.g., unsupported model capabilities, invalid arguments, network failures, or processor errors)
+     * @param array<string, mixed> $options
      */
     public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface;
 

@@ -11,6 +11,10 @@
 
 namespace Symfony\AI\Platform\Exception;
 
-class InvalidRequestException extends InvalidArgumentException
+class InvalidRequestException extends InvalidArgumentException implements ErrorCodeAwareInterface
 {
+    public function getErrorCode(): string
+    {
+        return 'bad_request';
+    }
 }

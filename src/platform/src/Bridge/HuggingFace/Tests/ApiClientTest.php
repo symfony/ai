@@ -272,4 +272,14 @@ final class ApiClientTest extends TestCase
         yield 'listChatModels' => [static fn (ApiClient $client) => $client->listChatModels()];
         yield 'getChatModel' => [static fn (ApiClient $client) => $client->getChatModel('acme/model')];
     }
+
+    public function testMalformedResponseThrowsRuntimeException()
+    {
+        $apiClient = new ApiClient(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The Hugging Face API returned a malformed response (Status code: 200).');
+
+        $apiClient->getModels();
+    }
 }

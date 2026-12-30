@@ -12,10 +12,13 @@
 namespace Symfony\AI\Platform\Bridge\Venice;
 
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog;
+use Symfony\Component\HttpClient\Exception\InvalidArgumentException as HttpClientInvalidArgumentException;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -64,9 +67,17 @@ final class ModelCatalog extends AbstractModelCatalog
      */
     public function resolveTrait(string $trait, string $type = 'text'): ?string
     {
-        $payload = $this->httpClient->request('GET', 'models/traits', [
-            'query' => ['type' => $type],
-        ])->toArray();
+        try {
+            $payload = $this->httpClient->request('GET', 'models/traits', [
+                'query' => ['type' => $type],
+            ])->toArray();
+        } catch (HttpClientInvalidArgumentException $e) {
+            throw new InvalidArgumentException(\sprintf('Cannot send the request to the Venice API: "%s".', $e->getMessage()), previous: $e);
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException(\sprintf('Cannot connect to the Venice API: "%s".', $e->getMessage()), previous: $e);
+        } catch (HttpClientExceptionInterface $e) {
+            throw new RuntimeException(\sprintf('Cannot retrieve model traits from the Venice API: "%s".', $e->getMessage()), previous: $e);
+        }
 
         $traits = \is_array($payload['data'] ?? null) ? $payload['data'] : $payload;
 
@@ -83,21 +94,24 @@ final class ModelCatalog extends AbstractModelCatalog
             return;
         }
 
-        $response = $this->httpClient->request('GET', 'models', [
-            'query' => ['type' => 'all'],
-        ]);
-
         try {
+            $response = $this->httpClient->request('GET', 'models', [
+                'query' => ['type' => 'all'],
+            ]);
             $statusCode = $response->getStatusCode();
+
+            if (200 !== $statusCode) {
+                throw new RuntimeException(\sprintf('Cannot retrieve models from the Venice API (Status code: %d).', $statusCode));
+            }
+
+            $payload = $response->toArray();
+        } catch (HttpClientInvalidArgumentException $e) {
+            throw new InvalidArgumentException(\sprintf('Cannot send the request to the Venice API: "%s".', $e->getMessage()), previous: $e);
         } catch (TransportExceptionInterface $e) {
             throw new TransportException(\sprintf('Cannot connect to the Venice API: "%s".', $e->getMessage()), previous: $e);
+        } catch (HttpClientExceptionInterface $e) {
+            throw new RuntimeException('The Venice API returned a malformed model list.', previous: $e);
         }
-
-        if (200 !== $statusCode) {
-            throw new RuntimeException(\sprintf('Cannot retrieve models from the Venice API (Status code: %d).', $statusCode));
-        }
-
-        $payload = $response->toArray();
 
         if (!\is_array($payload['data'] ?? null)) {
             throw new RuntimeException('The Venice API returned a malformed model list.');

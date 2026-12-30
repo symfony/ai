@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Tests\Result;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\Stream\SseStream;
@@ -181,5 +182,16 @@ final class RawHttpResultTest extends TestCase
         } catch (TransportException $exception) {
             $this->assertInstanceOf(TransportExceptionInterface::class, $exception->getPrevious());
         }
+    }
+
+    public function testGetDataStreamConvertsInvalidJson()
+    {
+        $httpClient = new MockHttpClient(new MockResponse("data: {invalid\n\n", ['response_headers' => ['content-type' => 'text/event-stream']]));
+        $response = (new EventSourceHttpClient($httpClient))->request('GET', 'https://example.com');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The response of the provider could not be decoded: "Syntax error');
+
+        iterator_to_array((new RawHttpResult($response))->getDataStream());
     }
 }

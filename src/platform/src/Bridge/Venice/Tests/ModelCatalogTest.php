@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Venice\ModelCatalog;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
@@ -910,6 +911,36 @@ final class ModelCatalogTest extends TestCase
         $modelCatalog->getModels();
     }
 
+    public function testMalformedResponseThrowsRuntimeException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The Venice API returned a malformed model list.');
+
+        $catalog->getModels();
+    }
+
+    public function testMalformedTraitsThrowRuntimeException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot retrieve model traits from the Venice API');
+
+        $catalog->resolveTrait('default');
+    }
+
+    public function testTraitsErrorStatusThrowsRuntimeException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['http_code' => 503]), 'https://example.com'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot retrieve model traits from the Venice API');
+
+        $catalog->resolveTrait('default');
+    }
+
     public function testModelCatalogThrowsTransportExceptionOnTransportError()
     {
         $modelCatalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['error' => 'Connection refused'])));
@@ -955,5 +986,25 @@ final class ModelCatalogTest extends TestCase
         yield 'image' => ['image', [Capability::TEXT_TO_IMAGE, Capability::INPUT_TEXT, Capability::OUTPUT_IMAGE]];
         yield 'music' => ['music', [Capability::MUSIC, Capability::INPUT_TEXT, Capability::OUTPUT_AUDIO]];
         yield 'decision' => ['decision', []];
+    }
+
+    public function testInvalidRequestThrowsInvalidArgumentException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient([], null));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot send the request to the Venice API: "Invalid URL');
+
+        $catalog->getModels();
+    }
+
+    public function testInvalidTraitsRequestThrowsInvalidArgumentException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient([], null));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot send the request to the Venice API: "Invalid URL');
+
+        $catalog->resolveTrait('default');
     }
 }

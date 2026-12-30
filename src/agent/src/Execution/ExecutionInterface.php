@@ -12,10 +12,11 @@
 namespace Symfony\AI\Agent\Execution;
 
 use Symfony\AI\Agent\Exception\CancellationException;
+use Symfony\AI\Agent\Exception\ExceptionInterface;
 use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
-use Symfony\AI\Platform\Exception\ExceptionInterface;
+use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformExceptionInterface;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Model;
@@ -74,7 +75,9 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
     /**
      * Drives the execution to completion and returns the given messages followed by the new ones, ending with the answer.
      *
-     * @throws LogicException when the agent doesn't provide the messages of its execution
+     * @throws LogicException             when the agent doesn't provide the messages of its execution
+     * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function getMessages(): MessageBag;
 
@@ -121,8 +124,9 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
     /**
      * Drives the execution to completion and returns the final result.
      *
-     * @throws CancellationException when the execution was canceled
-     * @throws ExceptionInterface
+     * @throws CancellationException      when the execution was canceled
+     * @throws ExceptionInterface         when the agent itself fails, e.g. because of too many tool calls or a message store
+     * @throws PlatformExceptionInterface when the call of the model fails
      */
     public function getResult(): ResultInterface;
 
@@ -131,12 +135,15 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
      *
      * @return \Generator<int, DeltaInterface, mixed, void>
      *
-     * @throws LogicException when the answer is not streamed
+     * @throws LogicException             when the answer is not streamed
+     * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asStream(): \Generator;
 
     /**
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asText(): string;
 
@@ -151,21 +158,25 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
      * @return ($class is null ? object|array<string, mixed> : T)
      *
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asObject(?string $class = null): object|array;
 
     /**
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asBinary(): string;
 
     /**
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asFile(string $path): void;
 
     /**
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asDataUri(?string $mimeType = null): string;
 
@@ -173,6 +184,7 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
      * @return non-empty-list<ResultInterface>
      *
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asMultiPart(): array;
 
@@ -180,6 +192,7 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
      * @return iterable<BatchItem> one-shot traversal, read from the provider's result file as it is iterated
      *
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asBatch(): iterable;
 
@@ -187,6 +200,7 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
      * @return ToolCall[]
      *
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asToolCalls(): array;
 
@@ -194,6 +208,7 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
      * @return \Generator<TextDelta>
      *
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asTextStream(): \Generator;
 
@@ -201,6 +216,7 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
      * @return \Generator<object>
      *
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asStreamedObject(): \Generator;
 
@@ -208,6 +224,7 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
      * @return \Generator<mixed>
      *
      * @throws ExceptionInterface
+     * @throws PlatformExceptionInterface
      */
     public function asPartialJsonStream(): \Generator;
 }

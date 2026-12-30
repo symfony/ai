@@ -17,6 +17,8 @@ use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog;
+use Symfony\Component\HttpClient\Exception\InvalidArgumentException as HttpClientInvalidArgumentException;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -60,10 +62,11 @@ final class ModelCatalog extends AbstractModelCatalog
 
     public function getModels(): array
     {
-        $response = $this->httpClient->request('GET', 'api/tags');
-
         try {
+            $response = $this->httpClient->request('GET', 'api/tags');
             $statusCode = $response->getStatusCode();
+        } catch (HttpClientInvalidArgumentException $e) {
+            throw new InvalidArgumentException(\sprintf('Cannot send the request to the Ollama API: "%s".', $e->getMessage()), previous: $e);
         } catch (TransportExceptionInterface $e) {
             throw new TransportException(\sprintf('Cannot connect to the Ollama API: "%s".', $e->getMessage()), previous: $e);
         }
@@ -74,7 +77,13 @@ final class ModelCatalog extends AbstractModelCatalog
             throw new RuntimeException(null !== $errorMessage ? \sprintf('Cannot retrieve models from the Ollama API (Status code: %d): "%s".', $statusCode, $errorMessage) : \sprintf('Cannot retrieve models from the Ollama API (Status code: %d).', $statusCode));
         }
 
-        $models = $response->toArray();
+        try {
+            $models = $response->toArray();
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException(\sprintf('Cannot connect to the Ollama API: "%s".', $e->getMessage()), previous: $e);
+        } catch (HttpClientExceptionInterface $e) {
+            throw new RuntimeException('The Ollama API returned a malformed model list.', previous: $e);
+        }
 
         if ([] === $models['models']) {
             return [];
@@ -106,14 +115,15 @@ final class ModelCatalog extends AbstractModelCatalog
      */
     private function fetchCapabilities(string $modelName): array
     {
-        $response = $this->httpClient->request('POST', 'api/show', [
-            'json' => [
-                'model' => $modelName,
-            ],
-        ]);
-
         try {
+            $response = $this->httpClient->request('POST', 'api/show', [
+                'json' => [
+                    'model' => $modelName,
+                ],
+            ]);
             $statusCode = $response->getStatusCode();
+        } catch (HttpClientInvalidArgumentException $e) {
+            throw new InvalidArgumentException(\sprintf('Cannot send the request to the Ollama API: "%s".', $e->getMessage()), previous: $e);
         } catch (TransportExceptionInterface $e) {
             throw new TransportException(\sprintf('Cannot connect to the Ollama API: "%s".', $e->getMessage()), previous: $e);
         }
@@ -128,7 +138,13 @@ final class ModelCatalog extends AbstractModelCatalog
             throw new RuntimeException(null !== $errorMessage ? \sprintf('Cannot load model information from the Ollama API (Status code: %d): "%s".', $statusCode, $errorMessage) : \sprintf('Cannot load model information from the Ollama API (Status code: %d).', $statusCode));
         }
 
-        $payload = $response->toArray();
+        try {
+            $payload = $response->toArray();
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException(\sprintf('Cannot connect to the Ollama API: "%s".', $e->getMessage()), previous: $e);
+        } catch (HttpClientExceptionInterface $e) {
+            throw new RuntimeException('The Ollama API returned a malformed model description.', previous: $e);
+        }
 
         if ([] === $payload['capabilities']) {
             throw new InvalidArgumentException('The model information could not be retrieved from the Ollama API. Your Ollama server might be too old. Try upgrade it.');

@@ -15,15 +15,16 @@ use Symfony\AI\Platform\Event\InvocationEvent;
 use Symfony\AI\Platform\Event\ResultConvertedEvent;
 use Symfony\AI\Platform\Event\ResultErrorEvent;
 use Symfony\AI\Platform\Event\ResultEvent;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
-use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
+use Symfony\AI\Platform\Result\HttpExceptionConverter;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
-use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 
 /**
  * A provider encapsulating a single inference backend.
@@ -106,18 +107,26 @@ final class Provider implements ProviderInterface
         $input = $invocationEvent->getInput();
         $options = $invocationEvent->getOptions();
 
-        $questions = isset($options['questions']) ? $this->contract->createQuestionsOption($options['questions'], $model) : null;
-        $payload = $this->contract->createRequestPayload($model, $input, $options);
+        try {
+            $questions = isset($options['questions']) ? $this->contract->createQuestionsOption($options['questions'], $model) : null;
+            $payload = $this->contract->createRequestPayload($model, $input, $options);
 
-        if (isset($options['tools'])) {
-            $options['tools'] = $this->contract->createToolOption($options['tools'], $model);
+            if (isset($options['tools'])) {
+                $options['tools'] = $this->contract->createToolOption($options['tools'], $model);
+            }
+
+            if (null !== $questions) {
+                $options['questions'] = $questions;
+            }
+
+            $rawResult = $this->doInvoke($model, $payload, $options);
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
+        } catch (\JsonException $e) {
+            throw new InvalidArgumentException(\sprintf('The request could not be encoded: "%s".', $e->getMessage()), previous: $e);
         }
 
-        if (null !== $questions) {
-            $options['questions'] = $questions;
-        }
-
-        $result = $this->convertResult($model, $this->doInvoke($model, $payload, $options), $options);
+        $result = $this->convertResult($model, $rawResult, $options);
 
         $resultEvent = new ResultEvent($model, $result, $options, $input, $this);
         $this->eventDispatcher?->dispatch($resultEvent);
@@ -156,11 +165,7 @@ final class Provider implements ProviderInterface
     {
         foreach ($this->modelClients as $modelClient) {
             if ($modelClient->supports($model)) {
-                try {
-                    return $modelClient->request($model, $payload, $options);
-                } catch (TransportExceptionInterface $e) {
-                    throw new TransportException($e->getMessage(), previous: $e);
-                }
+                return $modelClient->request($model, $payload, $options);
             }
         }
 

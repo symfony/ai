@@ -18,7 +18,7 @@ use Symfony\AI\Store\StoreInterface;
  *
  * @author Johannes Wachter <johannes@sulu.io>
  */
-final class UnsupportedQueryTypeException extends \RuntimeException
+final class UnsupportedQueryTypeException extends RuntimeException
 {
     public function __construct(string $queryClass, StoreInterface $store)
     {
