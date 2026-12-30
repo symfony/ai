@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Execution;
 
+use Symfony\AI\Agent\Exception\CancellationException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\Event\ToolResultConverted;
@@ -25,6 +26,7 @@ use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\ToolCallMessage;
 use Symfony\AI\Platform\Message\ToolCallRound;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallState;
@@ -73,16 +75,76 @@ final class ToolCallHandler
     }
 
     /**
-     * @param MessageBag     $messages  the conversation, ending with the round
-     * @param list<ToolCall> $toolCalls the tool calls of the round to handle
+     * @param MessageBag                                        $messages  the conversation, ending with the round
+     * @param list<ToolCall>                                    $toolCalls the tool calls of the round to handle
+     * @param (\Closure(MessageBag, list<ToolCall>): void)|null $onCancel  receives the messages of a round that a cancellation cut off, and the calls that wait for their subagent
      *
      * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolResult>, list<ToolCall>}> with the answers appended, and the calls that wait for their subagent
+     *
+     * @throws CancellationException when the execution was canceled before all tool calls were started
      */
-    public function handle(MessageBag $messages, SourceCollection $sources, array $toolCalls): \Generator
+    public function handle(MessageBag $messages, SourceCollection $sources, array $toolCalls, ?Cancellation $cancellation = null, ?\Closure $onCancel = null): \Generator
     {
         $executable = array_values(array_filter($toolCalls, static fn (ToolCall $toolCall): bool => \in_array($toolCall->getState(), [ToolCallState::Requested, ToolCallState::Approved, ToolCallState::Started], true)));
-        $toolResults = yield from $this->execute($executable);
+        $started = [];
+        $finished = [];
+        $completed = false;
 
+        // a canceled execution closes this generator, so nothing after the yield it stopped at runs
+        try {
+            $toolResults = yield from $this->execute($executable, $cancellation, $started, $finished);
+            $completed = true;
+        } finally {
+            if (!$completed && null !== $onCancel && $cancellation?->isRequested()) {
+                [$messages, , , $delegated] = $this->answer($messages, $sources, $toolCalls, $this->resultsOfCanceled($executable, $started, $finished));
+                $onCancel($messages, $delegated);
+            }
+        }
+
+        [$messages, $sources, $toolResults, $delegated, $answers] = $this->answer($messages, $sources, $toolCalls, $toolResults);
+
+        yield from $this->report($answers, $cancellation, null === $onCancel ? null : static fn () => $onCancel($messages, $delegated));
+
+        return [$messages, $sources, $toolResults, $delegated];
+    }
+
+    /**
+     * A generator of its own, as PHP before 8.4 skips the finally block when closing a generator after a completed "yield from".
+     *
+     * @param list<ToolCallMessage>   $answers
+     * @param (\Closure(): void)|null $onCancel
+     *
+     * @return \Generator<int, UpdateInterface, mixed, void>
+     */
+    private function report(array $answers, ?Cancellation $cancellation, ?\Closure $onCancel): \Generator
+    {
+        $completed = false;
+
+        try {
+            foreach ($answers as $answer) {
+                $toolCall = $answer->getToolCall();
+                $message = ToolCallState::Rejected === $toolCall->getState() || ToolCallState::Fulfilled === $toolCall->getState()
+                    ? \sprintf('Answered the %s tool call "%s".', $toolCall->getState()->value, $toolCall->getName())
+                    : \sprintf('Answered the tool call "%s".', $toolCall->getName());
+                yield new Progress(Progress::STAGE_TOOL_RESULT, $message, $answer);
+            }
+
+            $completed = true;
+        } finally {
+            if (!$completed && null !== $onCancel && $cancellation?->isRequested()) {
+                $onCancel();
+            }
+        }
+    }
+
+    /**
+     * @param list<ToolCall>         $toolCalls
+     * @param array<int, ToolResult> $toolResults keyed by the object id of the tool call
+     *
+     * @return array{MessageBag, SourceCollection, list<ToolResult>, list<ToolCall>, list<ToolCallMessage>}
+     */
+    private function answer(MessageBag $messages, SourceCollection $sources, array $toolCalls, array $toolResults): array
+    {
         $delegated = [];
         foreach ($toolResults as $id => $toolResult) {
             $delegation = $toolResult->getResult();
@@ -114,9 +176,9 @@ final class ToolCallHandler
         \assert($round instanceof ToolCallRound);
 
         $contents = array_map(fn (ToolResult $toolResult): string => $this->convert($toolResult, $round), $answered);
+        $answers = [];
         foreach ($answered as $i => $toolResult) {
-            $toolCall = $toolResult->getToolCall();
-            $answer = Message::ofToolCall($toolCall, $contents[$i]);
+            $answer = Message::ofToolCall($toolResult->getToolCall(), $contents[$i]);
 
             if (null !== $toolResult->getSources()) {
                 $sources = $sources->merge($toolResult->getSources());
@@ -128,14 +190,43 @@ final class ToolCallHandler
             }
 
             $messages = $messages->with($answer);
-
-            $message = ToolCallState::Rejected === $toolCall->getState() || ToolCallState::Fulfilled === $toolCall->getState()
-                ? \sprintf('Answered the %s tool call "%s".', $toolCall->getState()->value, $toolCall->getName())
-                : \sprintf('Answered the tool call "%s".', $toolCall->getName());
-            yield new Progress(Progress::STAGE_TOOL_RESULT, $message, $answer);
+            $answers[] = $answer;
         }
 
-        return [$messages, $sources, array_values($toolResults), array_values($delegated)];
+        return [$messages, $sources, array_values($toolResults), array_values($delegated), $answers];
+    }
+
+    /**
+     * @param list<ToolCall>         $toolCalls
+     * @param array<int, true>       $started   keyed by the object id of the tool call
+     * @param array<int, ToolResult> $finished  keyed by the object id of the tool call
+     *
+     * @return array<int, ToolResult> keyed by the object id of the tool call
+     */
+    private function resultsOfCanceled(array $toolCalls, array $started, array $finished): array
+    {
+        $results = [];
+        foreach ($toolCalls as $toolCall) {
+            $id = spl_object_id($toolCall);
+            if (isset($finished[$id])) {
+                $results[$id] = $this->resultOf($toolCall, $finished[$id]);
+            } elseif (!isset($started[$id])) {
+                $results[$id] = new ToolResult($toolCall, 'The tool call was canceled and not executed.');
+            } elseif (!$toolCall->isStarted()) {
+                // an approved call stays open instead, to be rejected or fulfilled
+                $results[$id] = new ToolResult($toolCall, 'The tool call was canceled while it was running, its outcome is unknown.');
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * A toolbox can return a shared result, e.g. from a cache, but each call needs its own answer.
+     */
+    private function resultOf(ToolCall $toolCall, ToolResult $toolResult): ToolResult
+    {
+        return $toolResult->getToolCall() === $toolCall ? $toolResult : new ToolResult($toolCall, $toolResult->getResult(), $toolResult->getSources());
     }
 
     /**
@@ -174,32 +265,37 @@ final class ToolCallHandler
     }
 
     /**
-     * @param list<ToolCall> $toolCalls
+     * @param list<ToolCall>         $toolCalls
+     * @param array<int, true>       $started   receives the calls whose execution began, keyed by the object id of the tool call
+     * @param array<int, ToolResult> $finished  receives the results as they arrive, keyed by the object id of the tool call
      *
      * @return \Generator<int, UpdateInterface, mixed, array<int, ToolResult>> keyed by the object id of the tool call
      */
-    private function execute(array $toolCalls): \Generator
+    private function execute(array $toolCalls, ?Cancellation $cancellation, array &$started, array &$finished): \Generator
     {
         if ([] === $toolCalls) {
             return [];
         }
 
+        $execute = function (ToolCall $toolCall) use ($cancellation, &$started, &$finished): ToolResult {
+            if ($cancellation?->isRequested()) {
+                throw new CancellationException($cancellation->getReason());
+            }
+
+            $started[spl_object_id($toolCall)] = true;
+
+            return $finished[spl_object_id($toolCall)] = $this->toolbox->execute($toolCall);
+        };
+
         $toolResults = yield from $this->toolExecutor->execute(array_map(
-            fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $this->toolbox->execute(...)),
+            static fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $execute),
             $toolCalls,
         ));
 
         // not keyed by id, since providers like Gemini before 3.0 leave the ids empty
         $results = [];
         foreach ($toolCalls as $i => $toolCall) {
-            $toolResult = $toolResults[$i];
-
-            // a toolbox can return a shared result, e.g. from a cache, but each call needs its own answer
-            if ($toolResult->getToolCall() !== $toolCall) {
-                $toolResult = new ToolResult($toolCall, $toolResult->getResult(), $toolResult->getSources());
-            }
-
-            $results[spl_object_id($toolCall)] = $toolResult;
+            $results[spl_object_id($toolCall)] = $this->resultOf($toolCall, $toolResults[$i]);
         }
 
         return $results;
