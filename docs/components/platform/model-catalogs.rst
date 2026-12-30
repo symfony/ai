@@ -34,6 +34,25 @@ own. The approaches below trade off control against convenience:
 You can mix them: a models.dev-backed catalog for the long tail, plus a per-call override or a
 bundle entry for the one model that is not in any registry yet.
 
+Backward Compatibility of Model Names
+-------------------------------------
+
+Bundled catalogs follow the model lifecycle of the providers. That's why model names and their
+capabilities are not covered by the backward compatibility promise.
+
+A minor release can remove models that the provider has shut down. Calls to these models would
+usually fail anyway, because the provider doesn't accept them anymore. Patch releases don't remove
+models, but they can correct the capabilities of a model.
+
+If your application stores model names (e.g. in a database), catch the
+:class:`Symfony\\AI\\Platform\\Exception\\ModelNotFoundException` that is thrown for an unknown name.
+You can also define the models you rely on yourself, with one of the first two approaches below.
+These definitions don't change when you update Symfony AI.
+
+Or use a catalog that doesn't depend on the release cycle of Symfony AI: the API-based catalog of the
+bridge, if it has one, or ``symfony/models-dev`` (see Approach 3), which only removes models in a new
+major version.
+
 Approach 1: Pass a Model Instance Per Call
 ------------------------------------------
 
