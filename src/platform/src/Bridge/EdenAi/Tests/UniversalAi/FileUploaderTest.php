@@ -17,6 +17,8 @@ use Symfony\AI\Platform\Exception\AuthenticationException;
 use Symfony\AI\Platform\Exception\BadRequestException;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
+use Symfony\Component\HttpClient\Exception\TransportException as HttpClientTransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -95,6 +97,21 @@ final class FileUploaderTest extends TestCase
 
         $this->expectException(AuthenticationException::class);
         $this->expectExceptionMessage('Invalid token');
+
+        $uploader->upload('binary-content', 'audio.mp3', 'audio/mpeg');
+    }
+
+    public function testItThrowsTransportExceptionWhenTheConnectionIsLost()
+    {
+        $body = static function (): \Generator {
+            yield '{';
+            throw new HttpClientTransportException('Connection reset by peer');
+        };
+
+        $uploader = new FileUploader(new MockHttpClient(new MockResponse($body())), 'https://api.edenai.run', 'test-key');
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Eden AI file upload failed.');
 
         $uploader->upload('binary-content', 'audio.mp3', 'audio/mpeg');
     }

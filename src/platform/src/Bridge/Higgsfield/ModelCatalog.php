@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Bridge\Higgsfield;
 
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
@@ -64,7 +65,7 @@ final class ModelCatalog extends AbstractModelCatalog
         try {
             $statusCode = $response->getStatusCode();
         } catch (TransportExceptionInterface $e) {
-            throw new RuntimeException(\sprintf('Cannot connect to the Higgsfield API: "%s".', $e->getMessage()), previous: $e);
+            throw new TransportException(\sprintf('Cannot connect to the Higgsfield API: "%s".', $e->getMessage()), previous: $e);
         }
 
         if (200 !== $statusCode) {

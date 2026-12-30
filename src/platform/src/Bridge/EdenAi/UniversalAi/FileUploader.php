@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\EdenAi\UniversalAi;
 use Symfony\AI\Platform\Bridge\EdenAi\ErrorHandlingTrait;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\Multipart\FormDataPart;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
@@ -72,7 +73,9 @@ final class FileUploader
             $this->assertSuccessfulResponse($response);
 
             $data = $response->toArray(false);
-        } catch (DecodingExceptionInterface|TransportExceptionInterface $e) {
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException('Eden AI file upload failed.', 0, $e);
+        } catch (DecodingExceptionInterface $e) {
             throw new RuntimeException('Eden AI file upload failed.', 0, $e);
         }
 

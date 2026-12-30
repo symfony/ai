@@ -171,6 +171,11 @@ should carry the meaning; add a comment only when the code cannot explain itself
   change) before implementing or changing request payloads, parameters, response parsing,
   error handling, or model capabilities. Don't infer one provider's behaviour from another
   provider's API, even if it claims compatibility.
+- Never let an exception of the HTTP client reach the user. Model clients and result converters may
+  throw its `TransportExceptionInterface`, as `Provider` and `DeferredResult` convert it, but must not
+  wrap it in another exception than `TransportException`. Classes that users call directly, like model
+  catalogs and job clients, and generators that read a response, convert it to `TransportException`
+  themselves.
 - Only change a bridge, or the examples and cassettes of its provider, if you can run that
   provider's examples against the real API. Without access, describe the problem in an
   issue or the PR instead of guessing.

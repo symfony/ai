@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Tests\Result;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Content\Thinking;
@@ -46,6 +47,9 @@ use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\City;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\AI\Platform\TokenUsage\TokenUsageInterface;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface as SymfonyHttpResponse;
 
 final class DeferredResultTest extends TestCase
@@ -750,6 +754,37 @@ final class DeferredResultTest extends TestCase
         $this->assertInstanceOf(City::class, $city);
         $this->assertSame('Berlin', $city->name);
         $this->assertSame(3500000, $city->population);
+    }
+
+    public function testTransportErrorIsConvertedBeforeTheOnErrorCallbacks()
+    {
+        $response = (new MockHttpClient(new MockResponse('', ['error' => 'Connection refused'])))->request('GET', 'https://example.com');
+
+        $resultConverter = $this->createStub(ResultConverterInterface::class);
+        $resultConverter->method('convert')->willReturnCallback(static fn (RawResultInterface $result): ResultInterface => new ObjectResult($result->getData()));
+
+        $deferredResult = new DeferredResult($resultConverter, new RawHttpResult($response));
+
+        $received = null;
+        $deferredResult->onError(static function (\Throwable $error) use (&$received): void {
+            $received = $error;
+        });
+
+        try {
+            $deferredResult->getResult();
+            $this->fail('Expected TransportException to be thrown.');
+        } catch (TransportException $exception) {
+            $this->assertSame($exception, $received);
+            $this->assertStringContainsString('Connection refused', $exception->getMessage());
+            $this->assertInstanceOf(TransportExceptionInterface::class, $exception->getPrevious());
+        }
+
+        try {
+            $deferredResult->getResult();
+            $this->fail('Expected TransportException to be thrown.');
+        } catch (TransportException $second) {
+            $this->assertSame($exception, $second);
+        }
     }
 
     /**

@@ -11,8 +11,10 @@
 
 namespace Symfony\AI\Platform\Result;
 
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Result\Stream\HttpStreamInterface;
 use Symfony\AI\Platform\Result\Stream\SseStream;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
@@ -44,7 +46,11 @@ final class RawHttpResult implements RawResultInterface
 
     public function getDataStream(): iterable
     {
-        return $this->httpStream->stream($this->response);
+        try {
+            yield from $this->httpStream->stream($this->response);
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException($e->getMessage(), previous: $e);
+        }
     }
 
     public function getObject(): ResponseInterface

@@ -15,7 +15,9 @@ use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -53,12 +55,17 @@ final class ModelApiCatalog extends AbstractOpenRouterModelCatalog
     protected function preloadRemoteModels(): void
     {
         if (!$this->modelsAreLoaded) {
-            $this->models = [
-                ...$this->models,
-                ...$this->fetchRemoteModels(),
-                ...$this->fetchRemoteEmbeddings(),
-                ...$this->fetchRemoteDecisions(),
-            ];
+            try {
+                $this->models = [
+                    ...$this->models,
+                    ...$this->fetchRemoteModels(),
+                    ...$this->fetchRemoteEmbeddings(),
+                    ...$this->fetchRemoteDecisions(),
+                ];
+            } catch (TransportExceptionInterface $e) {
+                throw new TransportException(\sprintf('Cannot connect to the OpenRouter API: "%s".', $e->getMessage()), previous: $e);
+            }
+
             ksort($this->models);
             $this->modelsAreLoaded = true;
         }

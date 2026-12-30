@@ -48,6 +48,7 @@ CHANGELOG
  * Add `CachedModelCatalog` decorator that caches the lookups of any `ModelCatalogInterface`, so API-based catalogs (e.g. the Ollama bridge) can persist resolutions across requests
  * Add `InMemoryModelCatalog` holding a fixed list of models, e.g. to put configured models in front of another catalog with `CompositeModelCatalog`
  * Add `Tool\Effect` and an `$effects` argument, `getEffects()` and `isReadOnly()` to `Tool\Tool`
+ * [BC BREAK] Throw an `Exception\TransportException` instead of the `TransportExceptionInterface` of the HTTP client when a provider can't be reached or the connection is lost, also while streaming
 
 0.15
 ----

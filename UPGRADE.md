@@ -875,6 +875,24 @@ Platform
     }
    ```
 
+ * Calling a model throws `Exception\TransportException` instead of the `TransportExceptionInterface` of the HTTP
+   client when the provider can't be reached or the connection is lost, also while reading a stream. It implements
+   `Exception\RetryableExceptionInterface`, and `getPrevious()` returns the exception of the HTTP client:
+
+   ```diff
+   -use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+   +use Symfony\AI\Platform\Exception\TransportException;
+
+    try {
+        $text = $platform->invoke($model, $messages)->asText();
+   -} catch (TransportExceptionInterface $e) {
+   +} catch (TransportException $e) {
+        // try again later
+    }
+   ```
+
+   Calling a model catalog, a job client or a batch client directly can still throw the exception of the HTTP client.
+
 Store
 -----
 

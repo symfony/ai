@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Bridge\EdenAi;
 
 use Symfony\AI\Platform\Exception\JobFailedException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Job\JobClientInterface;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Job\JobStateCase;
@@ -147,7 +148,9 @@ final class EdenAiJobClient implements JobClientInterface
 
         try {
             return $response->toArray(false);
-        } catch (DecodingExceptionInterface|TransportExceptionInterface $e) {
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException(\sprintf('Could not read the Eden AI job "%s".', $handle->getId()), 0, $e);
+        } catch (DecodingExceptionInterface $e) {
             throw new RuntimeException(\sprintf('Could not decode the Eden AI job "%s".', $handle->getId()), 0, $e);
         }
     }

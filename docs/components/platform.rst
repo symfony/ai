@@ -2423,6 +2423,31 @@ The platform is available as the ``ai.platform.failover.main`` service. The ``mo
 ``ai.platform``. Only their configuration is used, so decorators of these services don't apply inside the
 failover; decorate the ``ai.platform.failover.main`` service instead. To cache the answers, configure a ``cache`` platform that uses the failover platform.
 
+.. _platform-temporary-failures:
+
+Handling Temporary Failures
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Some failures go away when you try again later. The exceptions for these failures implement
+:class:`Symfony\\AI\\Platform\\Exception\\RetryableExceptionInterface`, so you can catch all of them at once::
+
+    use Symfony\AI\Platform\Exception\RetryableExceptionInterface;
+
+    try {
+        $text = $platform->invoke('gpt-6-astra', $messages)->asText();
+    } catch (RetryableExceptionInterface $e) {
+        // try again later, e.g. in a message handler
+    }
+
+These exceptions implement the interface:
+
+* :class:`Symfony\\AI\\Platform\\Exception\\TransportException`: the provider can't be reached, doesn't answer
+  in time or the connection is lost, also while reading a stream. For providers called over HTTP,
+  ``getPrevious()`` returns the exception of the HTTP client.
+* :class:`Symfony\\AI\\Platform\\Exception\\ServerException`: the provider reports an error on its side.
+* :class:`Symfony\\AI\\Platform\\Exception\\RateLimitExceededException`: you sent too many requests.
+  ``getRetryAfter()`` returns the seconds to wait, or ``null`` if the provider doesn't tell.
+
 Testing Tools
 -------------
 

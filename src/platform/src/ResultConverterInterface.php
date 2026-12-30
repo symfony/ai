@@ -12,9 +12,11 @@
 namespace Symfony\AI\Platform;
 
 use Symfony\AI\Platform\Exception\ExceptionInterface;
+use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
  * Implementations handle the conversion of result data into structured objects.
@@ -31,6 +33,7 @@ interface ResultConverterInterface
      * @param array<string, mixed> $options
      *
      * @throws ExceptionInterface
+     * @throws TransportExceptionInterface converted to a TransportException by {@see DeferredResult}
      */
     public function convert(RawResultInterface $result, array $options = []): ResultInterface;
 

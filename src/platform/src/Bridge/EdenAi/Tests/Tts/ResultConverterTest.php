@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Bridge\EdenAi\Ocr;
 use Symfony\AI\Platform\Bridge\EdenAi\Tts;
 use Symfony\AI\Platform\Bridge\EdenAi\Tts\ResultConverter;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -185,6 +186,19 @@ final class ResultConverterTest extends TestCase
         } catch (RuntimeException $e) {
             $this->assertStringNotContainsString('super-secret', $e->getMessage());
         }
+    }
+
+    public function testItThrowsTransportExceptionWhenTheAudioDownloadIsUnreachable()
+    {
+        $converter = new ResultConverter(new MockHttpClient(new MockResponse('', ['error' => 'Connection refused'])));
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Could not download the synthesized audio from Eden AI.');
+
+        $converter->convert($this->rawResult([
+            'status' => 'success',
+            'output' => ['audio_resource_url' => 'https://cdn.example.com/audio.mp3'],
+        ]));
     }
 
     public function testItThrowsWhenProviderFails()

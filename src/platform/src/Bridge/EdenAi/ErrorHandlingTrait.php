@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -56,7 +57,7 @@ trait ErrorHandlingTrait
         try {
             $statusCode = $response->getStatusCode();
         } catch (TransportExceptionInterface $e) {
-            throw new RuntimeException('Could not reach Eden AI.', 0, $e);
+            throw new TransportException('Could not reach Eden AI.', 0, $e);
         }
 
         if (\in_array($statusCode, $expectedStatusCodes, true)) {

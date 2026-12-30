@@ -13,7 +13,9 @@ namespace Symfony\AI\Platform\Bridge\ElevenLabs;
 
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -44,9 +46,11 @@ final class ModelCatalog implements ModelCatalogInterface
 
     public function getModels(): array
     {
-        $response = $this->httpClient->request('GET', 'models');
-
-        $models = $response->toArray();
+        try {
+            $models = $this->httpClient->request('GET', 'models')->toArray();
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException(\sprintf('Cannot connect to the ElevenLabs API: "%s".', $e->getMessage()), previous: $e);
+        }
 
         $capabilities = static fn (array $model): array => match (true) {
             $model['can_do_text_to_speech'] => [

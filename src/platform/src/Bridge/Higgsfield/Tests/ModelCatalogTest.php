@@ -17,8 +17,10 @@ use Symfony\AI\Platform\Bridge\Higgsfield\ModelCatalog;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ModelCatalogTest extends TestCase
 {
@@ -162,5 +164,15 @@ final class ModelCatalogTest extends TestCase
         $catalog->getModels();
 
         $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testItThrowsTransportExceptionOnTransportError()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['error' => 'Connection refused']), self::BASE_URL));
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Cannot connect to the Higgsfield API:');
+
+        $catalog->getModels();
     }
 }

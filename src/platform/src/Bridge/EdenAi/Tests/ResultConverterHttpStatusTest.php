@@ -25,6 +25,7 @@ use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -63,6 +64,17 @@ final class ResultConverterHttpStatusTest extends TestCase
         $this->expectExceptionMessage('Invalid token');
 
         $converter->convert($this->rawResult(['detail' => 'Invalid token'], 401));
+    }
+
+    #[DataProvider('converterProvider')]
+    public function testItThrowsTransportExceptionWhenEdenAiIsUnreachable(ResultConverterInterface $converter)
+    {
+        $httpClient = new MockHttpClient(new MockResponse('', ['error' => 'Connection refused']));
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Could not reach Eden AI.');
+
+        $converter->convert(new RawHttpResult($httpClient->request('POST', 'https://api.edenai.run/v3/universal-ai')));
     }
 
     /**

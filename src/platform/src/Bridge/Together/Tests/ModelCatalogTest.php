@@ -15,9 +15,9 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Together\ModelCatalog;
 use Symfony\AI\Platform\Bridge\Together\Together;
 use Symfony\AI\Platform\Capability;
-use Symfony\AI\Platform\Exception\ConnectionException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -213,12 +213,12 @@ final class ModelCatalogTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
-    public function testItThrowsConnectionExceptionOnTransportError()
+    public function testItThrowsTransportExceptionOnTransportError()
     {
         $httpClient = new MockHttpClient(new MockResponse('', ['error' => 'Connection refused']), 'https://api.together.xyz');
         $catalog = new ModelCatalog($httpClient);
 
-        $this->expectException(ConnectionException::class);
+        $this->expectException(TransportException::class);
         $this->expectExceptionMessage('Cannot connect to the Together API:');
 
         $catalog->getModels();

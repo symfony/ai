@@ -17,8 +17,10 @@ use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
 use Symfony\AI\Platform\Bridge\OpenRouter\DecisionModel;
 use Symfony\AI\Platform\Bridge\OpenRouter\ModelApiCatalog;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * @author Oskar Stark <oskarstark@googlemail.com>
@@ -388,5 +390,25 @@ final class ModelApiCatalogTest extends TestCase
         $this->assertInstanceOf(DecisionModel::class, $model);
         $this->assertSame('typesafe/jev-1.13', $model->getName());
         $this->assertSame([Capability::DECISION, Capability::INPUT_TEXT], $model->getCapabilities());
+    }
+
+    public function testUnreachableApiThrowsTransportExceptionAndCanBeRetried()
+    {
+        $httpClient = new MockHttpClient([
+            new MockResponse('', ['error' => 'Connection refused']),
+            new JsonMockResponse(['data' => []]),
+            new JsonMockResponse(['data' => [['id' => 'acme/embed']]]),
+            new JsonMockResponse(['data' => []]),
+        ]);
+        $catalog = new ModelApiCatalog($httpClient);
+
+        try {
+            $catalog->getModels();
+            $this->fail('Expected TransportException to be thrown.');
+        } catch (TransportException $exception) {
+            $this->assertSame('Cannot connect to the OpenRouter API: "Connection refused".', $exception->getMessage());
+        }
+
+        $this->assertArrayHasKey('acme/embed', $catalog->getModels());
     }
 }

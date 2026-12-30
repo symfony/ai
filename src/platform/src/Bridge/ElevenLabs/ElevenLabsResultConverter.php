@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\ElevenLabs;
 use Symfony\AI\Platform\Bridge\ElevenLabs\Result\AdditionalFormat;
 use Symfony\AI\Platform\Bridge\ElevenLabs\Result\Transcript;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\ObjectResult;
@@ -25,6 +26,7 @@ use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\Component\HttpClient\Exception\JsonException;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -99,16 +101,20 @@ final class ElevenLabsResultConverter implements ResultConverterInterface
 
     private function convertToGenerator(ResponseInterface $response): \Generator
     {
-        foreach ($this->httpClient->stream($response) as $chunk) {
-            if ($chunk->isFirst() || $chunk->isLast()) {
-                continue;
-            }
+        try {
+            foreach ($this->httpClient->stream($response) as $chunk) {
+                if ($chunk->isFirst() || $chunk->isLast()) {
+                    continue;
+                }
 
-            if ('' === $chunk->getContent()) {
-                continue;
-            }
+                if ('' === $chunk->getContent()) {
+                    continue;
+                }
 
-            yield new BinaryDelta($chunk->getContent());
+                yield new BinaryDelta($chunk->getContent());
+            }
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException($e->getMessage(), previous: $e);
         }
     }
 
