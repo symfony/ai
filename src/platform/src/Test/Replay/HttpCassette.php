@@ -49,11 +49,17 @@ final class HttpCassette
         'apikey',
         'openai-organization',
         'openai-project',
+        'anthropic-organization-id',
         'anthropic-workspace',
+        'anthropic-workspace-id',
+        'dg-project-id',
         'cookie',
         'set-cookie',
         'x-amz-security-token',
         'x-amz-sso_bearer_token',
+        'x-client-ip',
+        'x-mm-request-id',
+        'x-venice-balance-usd',
     ];
 
     /**

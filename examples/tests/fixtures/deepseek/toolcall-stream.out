@@ -1,16 +1,7 @@
-Before I call any tools, here's my plan:
+I'll first give you the 30-word definition, tell you my plan, and then call the Wikipedia tools.
 
-1. **First**, I'll give you my own 30-word definition of a unicorn (no tool needed).
-2. **Then**, I'll look up Wikipedia for Irish history and summarize it in 2 sentences.
+**Unicorn (30 words):** A mythical horse-like creature, usually white, with a single spiraled horn on its forehead, symbolizing purity, grace, and magic in European folklore and art.
 
-Here is the 30-word definition:
+Before calling tools: I'll search Wikipedia for "History of Ireland," then load the most relevant article and summarize Irish history in 2 sentences.I found the article. Now I'll load the main "History of Ireland" page.**Unicorn (30 words):** A mythical horse-like creature, usually white, with a single spiraled horn on its forehead, symbolizing purity, grace, and magic in European folklore and art.
 
-> A unicorn is a mythical horse-like creature with a single pointed horn on its forehead, often symbolizing purity, rarity, and magic across many cultures and legends.
-
-Now let me call Wikipedia to find the Irish history article.I found the article. Let me load it.Here's the summary you asked for:
-
-## Unicorn (30 words)
-> A unicorn is a mythical horse-like creature with a single pointed horn on its forehead, often symbolizing purity, rarity, and magic across many cultures and legends.
-
-## Irish History (2 sentences)
-Ireland's history stretches from Mesolithic hunter-gatherers and Celtic Gaelic culture through Viking raids, the Norman invasion of 1169, and more than 800 years of English and British political involvement, including the Tudor conquest, the Plantations, and the Penal Laws. After the 1798 rebellion, the Great Famine of 1845, and the 1916 Easter Rising, most of Ireland gained independence as the Irish Free State in 1922 after the War of Independence, while the six northeastern counties remained in the United Kingdom as Northern Ireland, later wracked by the Troubles until the 1998 Good Friday Agreement brought peace.
+**Irish history, per Wikipedia (2 sentences):** Ireland's recorded history stretches from Mesolithic hunter-gatherers and Neolithic monuments like Newgrange through Celtic Gaelic culture, Christian monasticism, and Viking settlement, followed by the Norman invasion of 1169 and more than 800 years of English and British political and military involvement. After the Great Famine, the 1916 Easter Rising, and the War of Independence, most of the island became the independent Irish Free State in 1922 while six northeastern counties remained in the United Kingdom, a partition whose sectarian divisions erupted into the Troubles until the Good Friday Agreement of 1998.

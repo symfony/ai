@@ -1,20 +1,22 @@
-A unicorn is a legendary horse-like creature, usually depicted with a single spiral horn on its forehead and often associated with purity, magic, healing, and elusive beauty across many traditions.
+**Unicorn (30 words):** A unicorn is a mythical horse-like creature, usually depicted with a single spiraled horn, and traditionally associated with purity, healing, rarity, magic, and elusive appearances in folklore across many cultures.
 
-**Irish history, in two sentences:** Wikipedia’s overview traces Ireland from prehistoric settlement through Celtic culture and early Christianity, followed by Viking settlements and the Anglo-Norman invasion. Centuries of English and later British rule, famine, and conflict preceded independence for most of Ireland in 1922; partition left Northern Ireland in the UK, where the Troubles later ended in a peace agreement in 1998. [Wikipedia: History of Ireland](https://en.wikipedia.org/wiki/History_of_Ireland)
+**Irish history (2 sentences):** Human settlement in Ireland goes back thousands of years; Christianity, Viking settlements, and the Norman invasion shaped the island before centuries of English political and military involvement. After famine and struggles for self-government, most of Ireland became independent in 1922 while Northern Ireland remained in the United Kingdom, and the Troubles later gave way to the 1998 Good Friday Agreement.
+
+Source: [Wikipedia, “History of Ireland”](https://en.wikipedia.org/wiki/History_of_Ireland)
 
 +------------ Token Usage +------------+
 | Model                   | gpt-6-luna |
-| Prompt tokens           | 16620      |
-| Completion tokens       | 631        |
-| Thinking tokens         | 411        |
+| Prompt tokens           | 16700      |
+| Completion tokens       | 725        |
+| Thinking tokens         | 491        |
 | Tool tokens             | n/a        |
 | Cached tokens           | n/a        |
-| Cache creation tokens   | 16142      |
+| Cache creation tokens   | 16182      |
 | Cache read tokens       | n/a        |
 | Remaining tokens minute | n/a        |
 | Remaining tokens month  | n/a        |
 | Remaining tokens        | n/a        |
-| Total tokens            | 17251      |
+| Total tokens            | 17425      |
 +-------------------------+------------+
 Aggregated token usage from 3 calls.
 
