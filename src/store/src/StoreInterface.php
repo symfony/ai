@@ -50,6 +50,13 @@ interface StoreInterface extends \Countable
     public function clear(array $options = []): void;
 
     /**
+     * Returns the document with the given id, with its vector, or null when the store has none.
+     *
+     * @param array<string, mixed> $options
+     */
+    public function find(string $id, array $options = []): ?VectorDocumentInterface;
+
+    /**
      * Returns the documents of the store matching the given query.
      *
      * The "limit" option caps the number of returned documents.

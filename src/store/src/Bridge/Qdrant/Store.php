@@ -20,9 +20,11 @@ use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * @author Guillaume Loulier <personal@guillaumeloulier.fr>
@@ -116,9 +118,32 @@ final class Store implements ManagedStoreInterface, StoreInterface
         );
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $response = $this->httpClient->request('POST', \sprintf('collections/%s/points', $this->collectionName), [
+            'json' => [
+                'ids' => [$this->toPointId($id)],
+                'with_payload' => true,
+                'with_vector' => true,
+            ],
+        ]);
+
+        // a point id is an unsigned integer or a uuid, so no point has another id
+        if ($this->isError($response, 400, 'is not a valid point ID')) {
+            return null;
+        }
+
+        $result = $response->toArray()['result'];
+        if ([] === $result) {
+            return null;
+        }
+
+        return $this->convertToVectorDocument($result[0]);
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     /**
@@ -130,29 +155,17 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }
 
-        $payload = [
-            'query' => $query->getVector()->getData(),
-            'with_payload' => true,
-            'with_vector' => true,
-        ];
-
-        if (isset($options['filter'])) {
-            $payload['filter'] = $options['filter'];
-        }
-
-        if (\array_key_exists('limit', $options)) {
-            $payload['limit'] = $options['limit'];
-        }
-
-        if (\array_key_exists('offset', $options)) {
-            $payload['offset'] = $options['offset'];
-        }
-
-        $response = $this->request('POST', \sprintf('collections/%s/points/query', $this->collectionName), $payload);
+        $response = $this->request('POST', \sprintf('collections/%s/points/query', $this->collectionName), $this->createQueryPayload($query->getVector()->getData(), $options));
 
         foreach ($response['result']['points'] as $item) {
             yield $this->convertToVectorDocument($item);
@@ -175,6 +188,78 @@ final class Store implements ManagedStoreInterface, StoreInterface
         );
 
         return $response['result']['count'] ?? 0;
+    }
+
+    /**
+     * Qdrant reads the vector of the point itself, and leaves that point out of the results.
+     *
+     * @param array{
+     *     filter?: array<string, mixed>,
+     *     limit?: positive-int,
+     *     offset?: positive-int
+     * } $options
+     *
+     * @return iterable<VectorDocumentInterface>
+     */
+    private function querySimilar(SimilarQuery $query, array $options): iterable
+    {
+        $response = $this->httpClient->request('POST', \sprintf('collections/%s/points/query', $this->collectionName), [
+            'json' => $this->createQueryPayload($this->toPointId($query->getId()), $options),
+        ]);
+
+        if ($this->isError($response, 404, 'No point with id') || $this->isError($response, 400, 'Expected some form of vector, id')) {
+            return;
+        }
+
+        foreach ($response->toArray()['result']['points'] as $item) {
+            yield $this->convertToVectorDocument($item);
+        }
+    }
+
+    /**
+     * @param list<float>|int|string $query a vector, or the id of a point
+     * @param array{
+     *     filter?: array<string, mixed>,
+     *     limit?: positive-int,
+     *     offset?: positive-int
+     * } $options
+     *
+     * @return array<string, mixed>
+     */
+    private function createQueryPayload(array|int|string $query, array $options): array
+    {
+        $payload = [
+            'query' => $query,
+            'with_payload' => true,
+            'with_vector' => true,
+        ];
+
+        if (isset($options['filter'])) {
+            $payload['filter'] = $options['filter'];
+        }
+
+        if (\array_key_exists('limit', $options)) {
+            $payload['limit'] = $options['limit'];
+        }
+
+        if (\array_key_exists('offset', $options)) {
+            $payload['offset'] = $options['offset'];
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Qdrant only accepts an integer id as an integer.
+     */
+    private function toPointId(string $id): int|string
+    {
+        return (string) (int) $id === $id ? (int) $id : $id;
+    }
+
+    private function isError(ResponseInterface $response, int $statusCode, string $message): bool
+    {
+        return $statusCode === $response->getStatusCode() && str_contains($response->toArray(false)['status']['error'] ?? '', $message);
     }
 
     /**

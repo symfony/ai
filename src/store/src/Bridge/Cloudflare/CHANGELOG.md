@@ -5,6 +5,8 @@ CHANGELOG
 ---
 
  * Add the `limit` option to `Store::query()`, up to 50
+ * Add `find` method
+ * Add support for `SimilarQuery`
 
 0.14
 ----

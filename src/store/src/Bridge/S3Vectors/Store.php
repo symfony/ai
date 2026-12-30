@@ -21,10 +21,13 @@ use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
+use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 
 /**
@@ -34,6 +37,8 @@ use Symfony\AI\Store\StoreInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     private const BATCH_SIZE = 500;
     private const DELETE_MAX_KEYS = 500;
 
@@ -116,7 +121,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     public function add(VectorDocumentInterface|array $documents): void
@@ -200,6 +205,34 @@ final class Store implements ManagedStoreInterface, StoreInterface
         } while ([] !== $keys);
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $result = $this->client->getVectors([
+            'vectorBucketName' => $this->vectorBucketName,
+            'indexName' => $this->indexName,
+            'keys' => [$id],
+            'returnData' => true,
+            'returnMetadata' => true,
+        ]);
+
+        $outputVector = $result->getVectors()[0] ?? null;
+        if (null === $outputVector) {
+            return null;
+        }
+
+        $data = $outputVector->getData();
+        if (!$data instanceof VectorDataMemberFloat32) {
+            throw new RuntimeException(\sprintf('The S3 Vectors data of the vector "%s" is not float32.', $id));
+        }
+
+        return new VectorDocument(
+            id: $outputVector->getKey(),
+            // @phpstan-ignore argument.type (async-aws types the float32 data as float[] but always builds it as a list)
+            vector: new Vector($data->getFloat32()),
+            metadata: $this->createMetadata($outputVector->getMetadata()),
+        );
+    }
+
     /**
      * @param array{
      *     filter?: array<string, mixed>,
@@ -210,34 +243,43 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }
 
-        $result = $this->client->queryVectors([
+        $limit = $options['limit'] ?? $this->limit;
+        $input = [
             'vectorBucketName' => $this->vectorBucketName,
             'indexName' => $this->indexName,
             'queryVector' => new VectorDataMemberFloat32(['float32' => $query->getVector()->getData()]),
-            'topK' => $options['limit'] ?? $this->limit,
+            'topK' => $limit,
             'filter' => $options['filter'] ?? $this->filter,
             'returnMetadata' => $options['returnMetadata'] ?? true,
             'returnDistance' => $options['returnDistance'] ?? true,
-        ]);
+        ];
+        $count = 0;
 
-        // the result set is already bounded by topK, so only the current page is iterated to avoid auto-pagination
-        foreach ($result->getVectors(true) as $outputVector) {
-            $metadata = $outputVector->getMetadata();
+        do {
+            $result = $this->client->queryVectors($input);
 
-            /** @var array<string, mixed> $metadataArray */
-            $metadataArray = \is_array($metadata) ? $metadata : [];
+            foreach ($result->getVectors(true) as $outputVector) {
+                yield new VectorDocument(
+                    id: $outputVector->getKey(),
+                    vector: $query->getVector(),
+                    metadata: $this->createMetadata($outputVector->getMetadata()),
+                    score: $outputVector->getDistance(),
+                );
+                ++$count;
+            }
 
-            yield new VectorDocument(
-                id: $outputVector->getKey(),
-                vector: $query->getVector(),
-                metadata: new Metadata($metadataArray),
-                score: $outputVector->getDistance(),
-            );
-        }
+            $input['nextToken'] = $result->getNextToken();
+        } while (null !== $input['nextToken'] && $count < $limit);
     }
 
     public function drop(array $options = []): void
@@ -255,6 +297,17 @@ final class Store implements ManagedStoreInterface, StoreInterface
             'vectorBucketName' => $this->vectorBucketName,
             'indexName' => $this->indexName,
         ])->getVectors());
+    }
+
+    /**
+     * @param bool|string|int|float|list<mixed>|array<string, mixed>|null $metadata
+     */
+    private function createMetadata(bool|string|int|float|array|null $metadata): Metadata
+    {
+        /** @var array<string, mixed> $metadataArray */
+        $metadataArray = \is_array($metadata) ? $metadata : [];
+
+        return new Metadata($metadataArray);
     }
 
     /**

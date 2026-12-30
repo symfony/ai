@@ -1,6 +1,12 @@
 CHANGELOG
 =========
 
+1.0
+---
+
+ * Add `find` method
+ * Add support for `SimilarQuery`
+
 0.14
 ----
 

@@ -22,15 +22,20 @@ use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * @author Guillaume Loulier <personal@guillaumeloulier.fr>
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly string $collection,
@@ -130,9 +135,28 @@ final class Store implements ManagedStoreInterface, StoreInterface
         } while (0 !== $successful);
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $response = $this->sendRequest('GET', \sprintf('v1/objects/%s/%s', $this->collection, rawurlencode($id)), []);
+
+        if (404 === $response->getStatusCode()) {
+            // a missing collection is answered with a 404 too, looking it up throws in that case
+            $this->request('GET', \sprintf('v1/schema/%s', $this->collection), []);
+
+            return null;
+        }
+
+        // 601 is the code of an id in path that is not a uuid, which no object can have
+        if (422 === $response->getStatusCode() && 601 === ($response->toArray(false)['code'] ?? null)) {
+            return null;
+        }
+
+        return $this->convertToVectorDocument($response->toArray()['properties']);
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     /**
@@ -140,6 +164,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }
@@ -195,6 +225,20 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     private function request(string $method, string $endpoint, array $payload): array
     {
+        $response = $this->sendRequest($method, $endpoint, $payload);
+
+        if (200 === $response->getStatusCode() && '' === $response->getContent(false)) {
+            return [];
+        }
+
+        return $response->toArray();
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function sendRequest(string $method, string $endpoint, array $payload): ResponseInterface
+    {
         $options = [
             'headers' => ['X-Weaviate-Client-Integration' => 'symfony-ai/'.self::resolveVersion()],
         ];
@@ -203,13 +247,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $options['json'] = $payload;
         }
 
-        $response = $this->httpClient->request($method, $endpoint, $options);
-
-        if (200 === $response->getStatusCode() && '' === $response->getContent(false)) {
-            return [];
-        }
-
-        return $response->toArray();
+        return $this->httpClient->request($method, $endpoint, $options);
     }
 
     /**

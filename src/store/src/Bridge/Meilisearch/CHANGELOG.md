@@ -6,6 +6,8 @@ CHANGELOG
 
  * Add the `limit` option to `Store::query()`
  * [BC BREAK] Rename the `embeddingsDimension` argument of `Store` and `StoreFactory` to `dimensions`
+ * Add `find` method
+ * Add support for `SimilarQuery`
 
 0.14
 ----

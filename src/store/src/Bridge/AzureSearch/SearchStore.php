@@ -20,15 +20,20 @@ use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 final class SearchStore implements StoreInterface
 {
+    use SimilarQueryTrait;
+
     private const BATCH_SIZE = 1000;
     private const MAX_UNCHANGED_BATCHES = 10;
     private const INDEX_CATCH_UP_DELAY = 200000;
@@ -122,9 +127,31 @@ final class SearchStore implements StoreInterface
         }
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $response = $this->httpClient->request('GET', \sprintf('indexes/%s/docs/%s', $this->indexName, rawurlencode($id)));
+
+        if (404 === $response->getStatusCode()) {
+            // a missing index is answered with a 404 too, counting its documents throws in that case
+            $this->count();
+
+            return null;
+        }
+
+        $this->throwOnErrorStatus($response);
+
+        $data = $response->toArray();
+
+        if (null === ($data[$this->vectorFieldName] ?? null)) {
+            throw new RuntimeException(\sprintf('The "%s" field of the "%s" index must be retrievable to find a document with its vector.', $this->vectorFieldName, $this->indexName));
+        }
+
+        return $this->convertToVectorDocument($data);
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     /**
@@ -132,6 +159,12 @@ final class SearchStore implements StoreInterface
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }
@@ -151,6 +184,8 @@ final class SearchStore implements StoreInterface
 
         $result = $this->request('search', [
             'vectorQueries' => [$vectorQuery],
+            // a response has 50 results by default, even with a greater "k"
+            'top' => $vectorQuery['k'],
         ]);
 
         foreach ($result['value'] as $item) {
@@ -198,9 +233,7 @@ final class SearchStore implements StoreInterface
             'json' => $payload,
         ]);
 
-        if ($response->getStatusCode() >= 400) {
-            throw new RuntimeException(\sprintf('Azure Search request failed: "%s"', $response->getContent(false)));
-        }
+        $this->throwOnErrorStatus($response);
 
         $result = $response->toArray();
 
@@ -218,6 +251,13 @@ final class SearchStore implements StoreInterface
         }
 
         return $result;
+    }
+
+    private function throwOnErrorStatus(ResponseInterface $response): void
+    {
+        if ($response->getStatusCode() >= 400) {
+            throw new RuntimeException(\sprintf('Azure Search request failed: "%s"', $response->getContent(false)));
+        }
     }
 
     /**

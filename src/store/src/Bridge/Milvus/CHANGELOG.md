@@ -5,6 +5,8 @@ CHANGELOG
 ---
 
  * [BC BREAK] Rename the `metricType` argument of `Store` and `StoreFactory` to `metric`
+ * Add `find` method
+ * Add support for `SimilarQuery`
 
 0.14
 ----

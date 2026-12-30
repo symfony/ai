@@ -20,7 +20,9 @@ use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -30,6 +32,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly string $databaseName = 'default',
@@ -106,13 +110,43 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $this->execute('POST', 'TRUNCATE TABLE {{ table }}');
     }
 
+    /**
+     * MergeTree keeps a row per call to add(), so any version of a document that was added several times may be returned.
+     */
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        // an id that is not a UUID matches no row instead of failing the query
+        $results = $this
+            ->execute('GET', 'SELECT id, embedding, metadata FROM {{ table }} WHERE id = toUUIDOrNull({id:String}) LIMIT 1', [
+                'id' => $id,
+            ])
+            ->toArray()['data']
+        ;
+
+        if ([] === $results) {
+            return null;
+        }
+
+        return new VectorDocument(
+            id: $results[0]['id'],
+            vector: new Vector($results[0]['embedding']),
+            metadata: new Metadata(json_decode($results[0]['metadata'] ?? '{}', true, 512, \JSON_THROW_ON_ERROR)),
+        );
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     public function query(QueryInterface $query, array $options = [], ?float $minScore = null): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new InvalidArgumentException(\sprintf('Query must be instance of "%s", "%s" given.', VectorQuery::class, $query::class));
         }

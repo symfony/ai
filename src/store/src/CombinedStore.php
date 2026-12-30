@@ -16,6 +16,7 @@ use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 
@@ -70,6 +71,11 @@ final class CombinedStore implements StoreInterface
         }
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        return $this->vectorStore->find($id, $options);
+    }
+
     public function query(QueryInterface $query, array $options = []): iterable
     {
         if ($query instanceof HybridQuery) {
@@ -77,6 +83,10 @@ final class CombinedStore implements StoreInterface
         }
 
         if ($query instanceof VectorQuery && $this->vectorStore->supports(VectorQuery::class)) {
+            return $this->vectorStore->query($query, $options);
+        }
+
+        if ($query instanceof SimilarQuery && $this->vectorStore->supports(SimilarQuery::class)) {
             return $this->vectorStore->query($query, $options);
         }
 
@@ -92,6 +102,10 @@ final class CombinedStore implements StoreInterface
         if (HybridQuery::class === $queryClass) {
             return $this->vectorStore->supports(VectorQuery::class)
                 && $this->textStore->supports(TextQuery::class);
+        }
+
+        if (SimilarQuery::class === $queryClass) {
+            return $this->vectorStore->supports(SimilarQuery::class);
         }
 
         return $this->vectorStore->supports($queryClass)

@@ -50,6 +50,11 @@ final class ArrayStore implements StoreInterface
         $this->documents = [];
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        return $this->documents[$id] ?? null;
+    }
+
     public function query(QueryInterface $query, array $options = []): iterable
     {
         return array_values($this->documents);

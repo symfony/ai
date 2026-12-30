@@ -5,6 +5,8 @@ CHANGELOG
 ---
 
  * [BC BREAK] Rename the `k` option of `Store::query()` to `limit`
+ * Add `find` method
+ * Add support for `SimilarQuery`
 
 0.14
 ----

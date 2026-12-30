@@ -22,8 +22,10 @@ use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 
 /**
@@ -33,6 +35,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 {
     use DocumentJsonTrait;
     use PdoConnectionTrait;
+    use SimilarQueryTrait;
 
     private const RRF_K = 60;
 
@@ -214,12 +217,35 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $statement = $this->getConnection()->prepare(\sprintf(
+            'SELECT id, vector, metadata FROM %s WHERE id = :id',
+            $this->tableName,
+        ));
+        $statement->bindValue(':id', $id);
+        $statement->execute();
+
+        $row = $statement->fetch(\PDO::FETCH_ASSOC);
+
+        if (false === $row) {
+            return null;
+        }
+
+        return new VectorDocument(
+            id: $row['id'],
+            vector: new Vector(json_decode($row['vector'], true)),
+            metadata: new Metadata($this->decodeMetadata($row['id'], $row['metadata'])),
+        );
+    }
+
     public function supports(string $queryClass): bool
     {
         return \in_array($queryClass, [
             VectorQuery::class,
             TextQuery::class,
             HybridQuery::class,
+            SimilarQuery::class,
         ], true);
     }
 
@@ -242,6 +268,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $query instanceof VectorQuery => $this->queryVector($query, $options),
             $query instanceof TextQuery => $this->queryText($query, $options),
             $query instanceof HybridQuery => $this->queryHybrid($query, $options),
+            $query instanceof SimilarQuery => $this->querySimilar($query, $options),
             default => throw new UnsupportedQueryTypeException($query::class, $this),
         };
     }

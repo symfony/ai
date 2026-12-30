@@ -19,6 +19,7 @@ use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Query\HybridQuery;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -229,6 +230,7 @@ class StoreTest extends TestCase
     {
         $store = $this->createStore(new MockHttpClient());
         $this->assertTrue($store->supports(VectorQuery::class));
+        $this->assertTrue($store->supports(SimilarQuery::class));
     }
 
     public function testStoreDoesNotSupportTextQuery()
@@ -387,6 +389,99 @@ class StoreTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Supabase clear failed: Clear failed');
         $store->clear();
+    }
+
+    public function testFindReturnsTheDocumentWithItsVectorAndMetadata()
+    {
+        $uuid = Uuid::v4()->toString();
+        $requestedMethod = null;
+        $requestedUrl = null;
+        $httpClient = new MockHttpClient(static function (string $method, string $url) use (&$requestedMethod, &$requestedUrl, $uuid): JsonMockResponse {
+            $requestedMethod = $method;
+            $requestedUrl = $url;
+
+            return new JsonMockResponse([
+                [
+                    'id' => $uuid,
+                    'embedding' => '[0.5,0.6,0.7]',
+                    'metadata' => ['category' => 'test'],
+                ],
+            ]);
+        });
+        $store = $this->createStore($httpClient, 3);
+
+        $document = $store->find($uuid);
+
+        $this->assertSame('GET', $requestedMethod);
+        $this->assertSame('https://test.supabase.co/rest/v1/documents?select=id%2Cembedding%2Cmetadata&id=eq.'.$uuid, $requestedUrl);
+        $this->assertNotNull($document);
+        $this->assertSame($uuid, $document->getId());
+        $this->assertSame([0.5, 0.6, 0.7], $document->getVector()->getData());
+        $this->assertSame(['category' => 'test'], $document->getMetadata()->getArrayCopy());
+        $this->assertNull($document->getScore());
+    }
+
+    public function testFindReturnsADocumentWithoutMetadata()
+    {
+        $store = $this->createStore(new MockHttpClient(new JsonMockResponse([
+            ['id' => 'doc-id', 'embedding' => '[0.5,0.6,0.7]', 'metadata' => null],
+        ])), 3);
+
+        $this->assertSame([], $store->find('doc-id')?->getMetadata()->getArrayCopy());
+    }
+
+    public function testFindReturnsNullForAnUnknownId()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse([]));
+        $store = $this->createStore($httpClient);
+
+        $this->assertNull($store->find(Uuid::v4()->toString()));
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testFindReturnsNullForAnIdThatDoesNotCastToTheIdColumn()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse([
+            'code' => '22P02',
+            'details' => null,
+            'hint' => null,
+            'message' => 'invalid input syntax for type uuid: "not-a-uuid"',
+        ], ['http_code' => 400]));
+        $store = $this->createStore($httpClient);
+
+        $this->assertNull($store->find('not-a-uuid'));
+    }
+
+    public function testFindThrowsExceptionOnHttpError()
+    {
+        $httpClient = new MockHttpClient(new MockResponse('Find failed', ['http_code' => 400]));
+        $store = $this->createStore($httpClient);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Supabase find failed: Find failed');
+        $store->find(Uuid::v4()->toString());
+    }
+
+    public function testSimilarQueryLeavesTheDocumentOut()
+    {
+        $uuid = Uuid::v4()->toString();
+        $similarUuid = Uuid::v4()->toString();
+        $queryResponse = new JsonMockResponse([
+            ['id' => $uuid, 'embedding' => '[0.1,0.2]', 'metadata' => '{}', 'score' => 1.0],
+            ['id' => $similarUuid, 'embedding' => '[0.1,0.3]', 'metadata' => '{}', 'score' => 0.99],
+        ]);
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([['id' => $uuid, 'embedding' => '[0.1,0.2]', 'metadata' => []]]),
+            $queryResponse,
+        ]);
+        $store = $this->createStore($httpClient);
+
+        $results = iterator_to_array($store->query(new SimilarQuery($uuid), ['limit' => 1]), false);
+
+        $this->assertCount(1, $results);
+        $this->assertSame($similarUuid, $results[0]->getId());
+        $this->assertSame([0.1, 0.2], json_decode($queryResponse->getRequestOptions()['body'], true)['query_embedding']);
+        $this->assertSame(2, json_decode($queryResponse->getRequestOptions()['body'], true)['match_count']);
     }
 
     private function createStore(MockHttpClient $httpClient, ?int $dimensions = 2): SupabaseStore

@@ -896,7 +896,8 @@ The index is created by ``setup()``::
 .. note::
 
     The store returns the values and all metadata of the matches, so Vectorize
-    accepts a ``limit`` of 50 at most. A larger ``limit`` throws an exception.
+    accepts a ``limit`` of 50 at most, and of 49 for a ``SimilarQuery``, which
+    also fetches the document itself. A larger ``limit`` throws an exception.
     Without ``limit``, Vectorize returns 5 matches.
 
 S3 Vectors
@@ -966,6 +967,11 @@ The table is created by ``setup()``. Credentials can be passed as part of the DS
                     # http_client: 'app.clickhouse_client'
                     database: 'default'
                     table: 'documents'
+
+.. note::
+
+    Adding a document again keeps its previous versions, and nothing tells them apart, so ``find()`` may
+    return any of them. Remove the document first to replace it.
 
 Neo4j
 ~~~~~

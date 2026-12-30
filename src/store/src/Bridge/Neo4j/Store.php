@@ -21,7 +21,9 @@ use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -30,6 +32,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     private const BATCH_SIZE = 10000;
 
     /**
@@ -113,13 +117,37 @@ final class Store implements ManagedStoreInterface, StoreInterface
         ]);
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $response = $this->request('POST', \sprintf('db/%s/query/v2', $this->databaseName), [
+            'statement' => \sprintf('MATCH (n:%s) WHERE n.id IN $ids RETURN n LIMIT 1', $this->nodeName),
+            'parameters' => [
+                // an integer id is stored as an integer, which is not equal to its string in Cypher
+                'ids' => (string) (int) $id === $id ? [$id, (int) $id] : [$id],
+            ],
+        ]);
+
+        $item = $response['data']['values'][0] ?? null;
+        if (null === $item) {
+            return null;
+        }
+
+        return $this->convertToVectorDocument($item);
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }

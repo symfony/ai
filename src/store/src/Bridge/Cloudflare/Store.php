@@ -21,7 +21,9 @@ use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -30,7 +32,12 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     private const BATCH_SIZE = 1000;
+
+    // Vectorize caps "topK" at 50 when returning values or all metadata
+    private const MAX_LIMIT = 50;
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -162,9 +169,32 @@ final class Store implements ManagedStoreInterface, StoreInterface
         } while (null !== $cursor);
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $response = $this->request('POST', \sprintf('vectorize/v2/indexes/%s/get_by_ids', $this->index), [
+            'ids' => [$id],
+        ]);
+
+        $vectors = $response['result'] ?? null;
+        if (!\is_array($vectors)) {
+            throw new RuntimeException('The Cloudflare get by ids response is malformed.');
+        }
+
+        $vector = $vectors[0] ?? null;
+        if (null === $vector) {
+            return null;
+        }
+
+        if (!\is_array($vector)) {
+            throw new RuntimeException('The Cloudflare get by ids response contains an invalid vector.');
+        }
+
+        return $this->convertToVectorDocument($vector);
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     /**
@@ -172,6 +202,17 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            // the vector query fetches one more document, as the document itself is left out
+            if (isset($options['limit']) && $options['limit'] >= self::MAX_LIMIT) {
+                throw new InvalidArgumentException(\sprintf('The "limit" option must not exceed %d, %d given.', self::MAX_LIMIT - 1, $options['limit']));
+            }
+
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }
@@ -184,9 +225,8 @@ final class Store implements ManagedStoreInterface, StoreInterface
         ];
 
         if (isset($options['limit'])) {
-            // Vectorize caps "topK" at 50 when returning values or all metadata
-            if ($options['limit'] > 50) {
-                throw new InvalidArgumentException(\sprintf('The "limit" option must not exceed 50, %d given.', $options['limit']));
+            if ($options['limit'] > self::MAX_LIMIT) {
+                throw new InvalidArgumentException(\sprintf('The "limit" option must not exceed %d, %d given.', self::MAX_LIMIT, $options['limit']));
             }
 
             $payload['topK'] = $options['limit'];

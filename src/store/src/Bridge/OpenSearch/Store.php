@@ -21,7 +21,9 @@ use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
+use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
+use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -30,6 +32,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class Store implements ManagedStoreInterface, StoreInterface
 {
+    use SimilarQueryTrait;
+
     /**
      * @param HttpClientInterface $httpClient HTTP client scoped to the OpenSearch instance, see {@see StoreFactory}
      */
@@ -163,9 +167,20 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
     }
 
+    public function find(string $id, array $options = []): ?VectorDocumentInterface
+    {
+        $response = $this->httpClient->request('GET', \sprintf('%s/_doc/%s', $this->indexName, rawurlencode($id)));
+
+        if (404 === $response->getStatusCode() && false === ($response->toArray(false)['found'] ?? null)) {
+            return null;
+        }
+
+        return $this->convertToVectorDocument($response->toArray());
+    }
+
     public function supports(string $queryClass): bool
     {
-        return VectorQuery::class === $queryClass;
+        return \in_array($queryClass, [VectorQuery::class, SimilarQuery::class], true);
     }
 
     /**
@@ -176,6 +191,17 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
+        if ($query instanceof SimilarQuery) {
+            if (isset($options['k'])) {
+                // the document itself is one of the "k" nearest documents
+                ++$options['k'];
+            }
+
+            yield from $this->querySimilar($query, $options);
+
+            return;
+        }
+
         if (!$query instanceof VectorQuery) {
             throw new UnsupportedQueryTypeException($query::class, $this);
         }
@@ -271,7 +297,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
      * @param array{
      *     '_id'?: string,
      *     '_source': array<string, mixed>,
-     *     '_score': float,
+     *     '_score'?: float,
      * } $document
      */
     private function convertToVectorDocument(array $document): VectorDocumentInterface
