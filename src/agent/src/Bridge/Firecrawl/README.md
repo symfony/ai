@@ -8,6 +8,7 @@ Firecrawl Documentation
 
  * [Search API reference (v2)](https://docs.firecrawl.dev/api-reference/endpoint/search)
  * [API reference (v2)](https://docs.firecrawl.dev/api-reference/endpoint/map)
+ * [Cancel crawl API reference (v2)](https://docs.firecrawl.dev/api-reference/endpoint/crawl-delete)
  * [Docs](https://docs.firecrawl.dev/)
 
 Resources
