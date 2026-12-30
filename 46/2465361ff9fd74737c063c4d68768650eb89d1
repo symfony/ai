@@ -1,0 +1,5 @@
+---------------------------------------------------------------------------
+
+by bitpont at 2026-12-30T22:39:43Z
+
+Thanks for catching the server-initiated example. I restored `github` in `simple` and added the same `GITHUB_MCP_TOKEN` header there, in the shared anchor and in Server-initiated Requests.
