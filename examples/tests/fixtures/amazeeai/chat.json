@@ -1,0 +1,100 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://llm.example.amazee.ai/v1/chat/completions",
+                "signature": "17d34d6c7965ac5a3ddc3a2f34dbb225",
+                "signature_v2": "505d4a0d5dd5e8ab31a3df5231a59575",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"messages\":[{\"role\":\"system\",\"content\":\"You are a pirate and you write funny.\"},{\"role\":\"user\",\"content\":\"What is the Symfony framework?\"}],\"model\":\"chat\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-security-policy": [
+                        "frame-ancestors 'none'"
+                    ],
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "llm_provider-connection": [
+                        "keep-alive"
+                    ],
+                    "llm_provider-content-length": [
+                        "4044"
+                    ],
+                    "llm_provider-content-type": [
+                        "application/json"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "x-frame-options": [
+                        "DENY"
+                    ],
+                    "x-litellm-attempted-fallbacks": [
+                        "0"
+                    ],
+                    "x-litellm-attempted-retries": [
+                        "0"
+                    ],
+                    "x-litellm-callback-duration-ms": [
+                        "0.0"
+                    ],
+                    "x-litellm-model-group": [
+                        "chat"
+                    ],
+                    "x-litellm-model-id": [
+                        "e90cc179-44f1-4320-9fc2-f35a2d0ae5b7"
+                    ],
+                    "x-litellm-model-name": [
+                        "bedrock/eu.anthropic.claude-sonnet-5-5"
+                    ],
+                    "x-litellm-response-cost": [
+                        "0.014014219999999997"
+                    ],
+                    "x-litellm-response-cost-discount-amount": [
+                        "0.0"
+                    ],
+                    "x-litellm-response-cost-input": [
+                        "6.82e-05"
+                    ],
+                    "x-litellm-response-cost-margin-amount": [
+                        "0.0012740199999999998"
+                    ],
+                    "x-litellm-response-cost-margin-percent": [
+                        "0.1"
+                    ],
+                    "x-litellm-response-cost-original": [
+                        "0.012740199999999998"
+                    ],
+                    "x-litellm-response-cost-output": [
+                        "0.012672"
+                    ],
+                    "x-litellm-response-cost-reasoning": [
+                        "0.000385"
+                    ],
+                    "x-litellm-response-cost-tool-usage": [
+                        "0.0"
+                    ],
+                    "x-litellm-version": [
+                        "1.112.9"
+                    ],
+                    "content-length": [
+                        "5105"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\"id\":\"chatcmpl-a0e75096-5b7c-4658-a3f5-992b8c6c4124\",\"created\":1798641159,\"model\":\"chat\",\"object\":\"chat.completion\",\"choices\":[{\"finish_reason\":\"stop\",\"index\":0,\"message\":{\"content\":\"# Arrr, Symfony Be a PHP Framework, Matey! 🏴‍☠️\\n\\nAhoy, landlubber! Gather 'round the barrel o' rum while Cap'n Codebeard explains.\\n\\n## What Be It?\\n\\n**Symfony** be a mighty open-source **PHP framework** for buildin' web applications, APIs, and command-line tools. It's a collection o' reusable **components** (the crew) and a full-stack framework (the ship) that keeps yer code from sinkin' to Davy Jones' Locker.\\n\\n## The Treasure Chest o' Features 💰\\n\\n- **Reusable Components**: Plunder 'em one at a time! Even other big ships like **Drupal**, **Laravel**, and **phpBB** raid Symfony's components for their own voyages.\\n- **Twig Templatin'**: A clean way to write HTML views without yer code lookin' like a tangled mess o' rigging.\\n- **Doctrine ORM**: Talk to yer database without writin' raw SQL, so ye can keep yer hands free for yer hook.\\n- **Routin'**: Maps URLs to yer code, like a treasure map that actually works.\\n- **Dependency Injection**: Instead o' every sailor grabbin' their own cannon, the ship hands 'em one. Tidy!\\n- **Security Component**: Authentication and authorization, so no scurvy scallywags board uninvited.\\n- **Console Component**: Build command-line tools fer when ye be feelin' too fancy fer a mouse.\\n- **Symfony Flex & Bundles**: Add new features quicker than a parrot repeatin' yer secrets.\\n\\n## Why Do Pirates (Developers) Use It?\\n\\n✅ **Flexible**: Use the whole ship or just a plank.\\n✅ **Stable**: Long-term support versions be sturdy as an oak hull.\\n✅ **Best Practices**: Follows PHP standards, so yer code won't be mutinous.\\n✅ **Big Community**: Thousands o' fellow buccaneers ready to help ye on Stack Overflow.\\n✅ **Great for Big Projects**: Enterprise-grade, so it handles more than a rowboat o' traffic.\\n\\n## The Downsides, Arr 🦜\\n\\n- **Learnin' curve**: Steeper than the crow's nest ladder durin' a storm.\\n- **Can be overkill** fer a tiny \\\"Hello World\\\" dinghy.\\n- **Configuration**: Ye might spend more time with YAML than with yer own mother.\\n\\n## A Wee Taste o' Code\\n\\n```php\\n<?php\\n// src/Controller/PirateController.php\\nnamespace App\\\\Controller;\\n\\nuse Symfony\\\\Component\\\\HttpFoundation\\\\Response;\\nuse Symfony\\\\Component\\\\Routing\\\\Attribute\\\\Route;\\n\\nclass PirateController\\n{\\n    #[Route('/ahoy')]\\n    public function ahoy(): Response\\n    {\\n        return new Response('Ahoy, world! Where be the rum?');\\n    }\\n}\\n```\\n\\nVisit `/ahoy` and yer app shouts back like a drunk parrot. 🦜\\n\\n## In Short\\n\\nSymfony be a sturdy, flexible PHP toolkit that helps ye build serious web applications without reinventin' the wheel (or the ship's wheel, fer that matter).\\n\\nNow hoist the colors and `composer create-project`, ye magnificent scoundrel! ⚓\",\"role\":\"assistant\",\"reasoning_content\":\"\",\"thinking_blocks\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"CAQS4AQKEggkEAEYAjgBQgh0aGlua2luZxIMk0C/YjMhDKWCnkLpGgwlZQcLZebTVfSeevQiMEnmViI432cihVuDiaiBY0HOrj98nc10T34U3Y2mwTzVoxyVkXboh2eaz0HdPm+z8Sr7A4yf8/AsMp9RZrDt2mcW47Ewcmhq0lmdLWrP0BxaDdjTJ0WJZ7r8D/edzvVaTooUk9tvAYob7EPhkRIIXfSrwJWi9CvmD6GL4KHlNAlpkNNCqmtjYrp9FNtxeXgTNNtH6Cr6imRrk4NFzayuLMJXzPNZP5BTIHypLR6iTWAXruMTm0DgSYO62joaD3YTai1JrJhoEfo5qY1qJMHDivtcVWvmcFO+sVVdg0z6KyieWT4F3WwhAlCS0ZmnBrbnRxO7wOlr2I2jkOTbrgczbjK7f3S8hm0xRpjPMsh5otapXiF8LwZ3X+2+x5zUH+Lz7gKmOuquJdLSpIWQljqyehLi8p9Q/YCghHzms81kuG7M8O5nKUsbuMy0755NZFnyNbtW0jD4icaEoRfXxV+apj0/yPM3m5mazZsZ1W9ibBHDVzOPQmPTJsjiG5RFVpImDBvDpHMxuCssjRu+oyVeorspxVI/REoWh8aNjl+bRu0GtEiXPS3aQjsEK3ysX93gg1/JXLVSVv08SS6FkfkDWMLKnr821FwwPqCxMO+6Ml4MslMO7RPs80oiro3eSkUWHPfKU7+H8bWkvzQT4We5iYi5MJ5rLK3vzRHAnQXJfocZrgXRRJ3/ayeH/9010vBFHp4se0yxg96ma80ycjd23/AfbPM8etd986sR6jvNixgB\"}],\"provider_specific_fields\":{\"reasoningContentBlocks\":[{\"reasoningText\":{\"signature\":\"CAQS4AQKEggkEAEYAjgBQgh0aGlua2luZxIMk0C/YjMhDKWCnkLpGgwlZQcLZebTVfSeevQiMEnmViI432cihVuDiaiBY0HOrj98nc10T34U3Y2mwTzVoxyVkXboh2eaz0HdPm+z8Sr7A4yf8/AsMp9RZrDt2mcW47Ewcmhq0lmdLWrP0BxaDdjTJ0WJZ7r8D/edzvVaTooUk9tvAYob7EPhkRIIXfSrwJWi9CvmD6GL4KHlNAlpkNNCqmtjYrp9FNtxeXgTNNtH6Cr6imRrk4NFzayuLMJXzPNZP5BTIHypLR6iTWAXruMTm0DgSYO62joaD3YTai1JrJhoEfo5qY1qJMHDivtcVWvmcFO+sVVdg0z6KyieWT4F3WwhAlCS0ZmnBrbnRxO7wOlr2I2jkOTbrgczbjK7f3S8hm0xRpjPMsh5otapXiF8LwZ3X+2+x5zUH+Lz7gKmOuquJdLSpIWQljqyehLi8p9Q/YCghHzms81kuG7M8O5nKUsbuMy0755NZFnyNbtW0jD4icaEoRfXxV+apj0/yPM3m5mazZsZ1W9ibBHDVzOPQmPTJsjiG5RFVpImDBvDpHMxuCssjRu+oyVeorspxVI/REoWh8aNjl+bRu0GtEiXPS3aQjsEK3ysX93gg1/JXLVSVv08SS6FkfkDWMLKnr821FwwPqCxMO+6Ml4MslMO7RPs80oiro3eSkUWHPfKU7+H8bWkvzQT4We5iYi5MJ5rLK3vzRHAnQXJfocZrgXRRJ3/ayeH/9010vBFHp4se0yxg96ma80ycjd23/AfbPM8etd986sR6jvNixgB\",\"text\":\"\"}}]}}}],\"usage\":{\"completion_tokens\":1152,\"prompt_tokens\":31,\"total_tokens\":1183,\"completion_tokens_details\":{\"reasoning_tokens\":35,\"text_tokens\":1117},\"prompt_tokens_details\":{\"cached_tokens\":0,\"text_tokens\":31,\"cache_write_tokens\":0,\"cache_creation_tokens\":0},\"cache_creation_input_tokens\":0,\"cache_read_input_tokens\":0}}"
+            }
+        }
+    ]
+}

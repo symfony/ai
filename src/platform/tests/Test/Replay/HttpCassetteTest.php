@@ -121,6 +121,8 @@ final class HttpCassetteTest extends TestCase
                 'cf-ray' => ['a2ba750efb21d8e2-VIE'],
                 'mistral-correlation-id' => ['01a006ce-6575-7811-a112-202834b45bfc'],
                 'x-envoy-upstream-service-time' => ['963'],
+                'llm_provider-x-amzn-requestid' => ['0b1c2d3e'],
+                'x-litellm-key-spend' => ['0.0367'],
                 'retry-after' => ['12'],
                 'x-ratelimit-remaining-req-minute' => ['0'],
             ],
@@ -134,6 +136,8 @@ final class HttpCassetteTest extends TestCase
         $this->assertArrayNotHasKey('cf-ray', $headers);
         $this->assertArrayNotHasKey('mistral-correlation-id', $headers);
         $this->assertArrayNotHasKey('x-envoy-upstream-service-time', $headers);
+        $this->assertArrayNotHasKey('llm_provider-x-amzn-requestid', $headers);
+        $this->assertArrayNotHasKey('x-litellm-key-spend', $headers);
 
         // read by the converters, so they have to survive
         $this->assertSame(['12'], $headers['retry-after']);
