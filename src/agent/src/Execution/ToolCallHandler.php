@@ -295,8 +295,10 @@ final class ToolCallHandler
             return $finished[spl_object_id($toolCall)] = $this->toolbox->execute($toolCall);
         };
 
+        $isCanceled = static fn (): bool => $cancellation?->isRequested() ?? false;
+
         $toolResults = yield from $this->toolExecutor->execute(array_map(
-            static fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $execute),
+            static fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $execute, $isCanceled),
             $toolCalls,
         ));
 

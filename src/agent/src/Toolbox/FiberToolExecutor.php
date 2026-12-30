@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
+use Symfony\AI\Agent\Exception\CancellationException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\UpdateInterface;
@@ -32,6 +33,9 @@ use Symfony\AI\Agent\Execution\UpdateInterface;
  * In a fiber of the Revolt event loop, the tool calls run as concurrent callbacks of that loop instead. Tools have to
  * yield through the loop there, e.g. with the {@see SuspendableTrait}, a bare {@see \Fiber::suspend()} never resumes.
  *
+ * Once the agent execution is canceled, suspended tools are not resumed anymore. A tool waiting for the event loop is left
+ * to the loop.
+ *
  * @author Denis Zunke <denis.zunke@gmail.com>
  */
 final class FiberToolExecutor implements ToolExecutorInterface
@@ -48,11 +52,13 @@ final class FiberToolExecutor implements ToolExecutorInterface
             yield new Progress(Progress::STAGE_TOOL_CALL, \sprintf('Executing tool "%s".', $toolCall->getName()), $toolCall);
         }
 
+        $isCanceled = static fn (): bool => [] !== array_filter($executions, static fn (ToolExecution $execution): bool => $execution->isCanceled());
+
         if (EventLoopScheduler::inLoopFiber()) {
             return array_values(EventLoopScheduler::all(array_map(
                 static fn (ToolExecution $execution): \Closure => $execution->execute(...),
                 $executions,
-            )));
+            ), $isCanceled));
         }
 
         $fibers = [];
@@ -76,6 +82,11 @@ final class FiberToolExecutor implements ToolExecutorInterface
             foreach ($fibers as $index => $fiber) {
                 if ($fiber->isTerminated()) {
                     unset($fibers[$index]);
+                } elseif ($isCanceled()) {
+                    // without a reference, PHP unwinds the suspended tools, running their finally blocks
+                    unset($fibers, $fiber);
+
+                    throw new CancellationException();
                 } elseif (EventLoopScheduler::awaitsLoop($fiber)) {
                     $awaitsLoop = true;
                 } else {
@@ -90,7 +101,7 @@ final class FiberToolExecutor implements ToolExecutorInterface
 
             if ($resumed) {
                 EventLoopScheduler::yield();
-            } elseif (!EventLoopScheduler::wait($fibers)) {
+            } elseif (!EventLoopScheduler::wait($fibers, $isCanceled)) {
                 foreach (array_keys($fibers) as $index) {
                     $errors[$index] = new RuntimeException(\sprintf('Tool "%s" waits for the event loop, but nothing is left on it that could resume the tool.', $executions[$index]->getToolCall()->getName()));
                 }

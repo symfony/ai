@@ -11,8 +11,10 @@
 
 namespace Symfony\AI\Agent\Tests\Execution;
 
+use Amp\DeferredFuture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Revolt\EventLoop;
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\CancellationException;
@@ -51,11 +53,19 @@ use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\Stopwatch\Stopwatch;
 
+use function Amp\async;
+use function Amp\delay;
+
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 final class ToolCallCancellationTest extends TestCase
 {
+    private const CUT_OFF_ANSWERS = [
+        'id1' => 'The tool call was canceled while it was running, its outcome is unknown.',
+        'id2' => 'done',
+    ];
+
     #[DataProvider('provideToolExecutors')]
     public function testToolCallsAreNotStartedOnceTheExecutionIsCanceled(ToolExecutorInterface $toolExecutor)
     {
@@ -374,6 +384,61 @@ final class ToolCallCancellationTest extends TestCase
         $this->assertNull($this->cancellationOf($execution)->getPrevious());
     }
 
+    public function testFiberExecutorDropsSuspendedTools()
+    {
+        $events = [];
+        $execution = null;
+        $toolbox = $this->suspendingToolbox($execution, $events, static fn () => \Fiber::suspend());
+        $store = new InMemoryMessageStore();
+        $messages = new MessageBag(Message::ofUser('Run the tools.'));
+
+        $execution = $this->agentRequestingTwoTools($toolbox, new FiberToolExecutor(), $store)->call($messages);
+        iterator_to_array($execution, false);
+
+        // unwound, so the tool frees its resources before the round is stored
+        $this->assertSame(['waiting started', 'canceling started', 'waiting closed'], $events);
+        $this->assertSame(self::CUT_OFF_ANSWERS, $this->storedAnswers($store, $messages));
+    }
+
+    #[DataProvider('provideConcurrentToolExecutors')]
+    public function testWaitingForTheEventLoopEndsWithTheCancellation(ToolExecutorInterface $toolExecutor, bool $inLoop)
+    {
+        $events = [];
+        $execution = null;
+        $release = new DeferredFuture();
+        $toolbox = $this->suspendingToolbox($execution, $events, static fn () => $release->getFuture()->await());
+        // referenced, so the loop has something to wait for
+        $timer = EventLoop::delay(2, static fn () => $release->complete());
+        $store = new InMemoryMessageStore();
+        $messages = new MessageBag(Message::ofUser('Run the tools.'));
+
+        $execution = $this->agentRequestingTwoTools($toolbox, $toolExecutor, $store)->call($messages);
+        $run = static fn (): array => iterator_to_array($execution, false);
+        $inLoop ? async($run)->await() : $run();
+
+        $this->assertNotContains('waiting closed', $events);
+        $this->assertSame(ExecutionStatus::Cancelled, $execution->getStatus());
+        $this->assertSame(self::CUT_OFF_ANSWERS, $this->storedAnswers($store, $messages));
+
+        EventLoop::cancel($timer);
+        // the abandoned tool ends on the loop, its late error must not reach the loop's error handler
+        $release->error(new RuntimeException('Too late.'));
+        delay(0.02);
+
+        $this->assertSame(['waiting started', 'canceling started', 'waiting closed'], $events);
+    }
+
+    /**
+     * @return iterable<string, array{ToolExecutorInterface, bool}>
+     */
+    public static function provideConcurrentToolExecutors(): iterable
+    {
+        yield 'fiber outside of the event loop' => [new FiberToolExecutor(), false];
+        yield 'fiber inside of the event loop' => [new FiberToolExecutor(), true];
+        yield 'amp outside of the event loop' => [new AmpToolExecutor(), false];
+        yield 'amp inside of the event loop' => [new AmpToolExecutor(), true];
+    }
+
     /**
      * @return iterable<string, array{ToolExecutorInterface}>
      */
@@ -434,6 +499,46 @@ final class ToolCallCancellationTest extends TestCase
         });
 
         return $toolbox;
+    }
+
+    /**
+     * The first tool waits, the second one cancels the execution.
+     *
+     * @param list<string>      $events
+     * @param \Closure(): mixed $wait
+     */
+    private function suspendingToolbox(?ExecutionInterface &$execution, array &$events, \Closure $wait): ToolboxInterface
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall) use (&$execution, &$events, $wait): ToolResult {
+            $events[] = $toolCall->getName().' started';
+
+            if ('waiting' === $toolCall->getName()) {
+                try {
+                    $wait();
+                    $events[] = 'waiting finished';
+                } finally {
+                    $events[] = 'waiting closed';
+                }
+            } else {
+                $execution?->cancel();
+            }
+
+            return new ToolResult($toolCall, 'done');
+        });
+
+        return $toolbox;
+    }
+
+    private function agentRequestingTwoTools(ToolboxInterface $toolbox, ToolExecutorInterface $toolExecutor, InMemoryMessageStore $store): Agent
+    {
+        $platform = MockPlatformFactory::createPlatform(static fn (): ToolCallResult => new ToolCallResult([
+            new ToolCall('id1', 'waiting'),
+            new ToolCall('id2', 'canceling'),
+        ]));
+
+        return new Agent($platform, 'gpt-4o', [], [], 'agent', $toolbox, $toolExecutor, 50, false, null, new ToolResultConverter(), $store);
     }
 
     /**

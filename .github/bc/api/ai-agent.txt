@@ -407,9 +407,10 @@ Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver::resolveArguments(): public fu
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolverInterface: interface
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolverInterface::resolveArguments(): public function resolveArguments(Symfony\AI\Platform\Tool\Tool $metadata, Symfony\AI\Platform\Result\ToolCall $toolCall): array
 Symfony\AI\Agent\Toolbox\ToolExecution: final class
-Symfony\AI\Agent\Toolbox\ToolExecution::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, Closure $executor)
+Symfony\AI\Agent\Toolbox\ToolExecution::__construct(): public function __construct(Symfony\AI\Platform\Result\ToolCall $toolCall, Closure $executor, Closure|null $isCanceled = null)
 Symfony\AI\Agent\Toolbox\ToolExecution::execute(): public function execute(): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\ToolExecution::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall
+Symfony\AI\Agent\Toolbox\ToolExecution::isCanceled(): public function isCanceled(): bool
 Symfony\AI\Agent\Toolbox\ToolExecutorInterface: interface
 Symfony\AI\Agent\Toolbox\ToolExecutorInterface::execute(): public function execute(array $executions): Generator
 Symfony\AI\Agent\Toolbox\ToolFactoryInterface: interface

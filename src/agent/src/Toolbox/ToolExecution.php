@@ -22,16 +22,26 @@ final class ToolExecution
 {
     /**
      * @param \Closure(ToolCall): ToolResult $executor
+     * @param (\Closure(): bool)|null        $isCanceled
      */
     public function __construct(
         private readonly ToolCall $toolCall,
         private readonly \Closure $executor,
+        private readonly ?\Closure $isCanceled = null,
     ) {
     }
 
     public function getToolCall(): ToolCall
     {
         return $this->toolCall;
+    }
+
+    /**
+     * Whether the agent execution was canceled, so an executor should stop waiting for the tool call.
+     */
+    public function isCanceled(): bool
+    {
+        return null !== $this->isCanceled && ($this->isCanceled)();
     }
 
     public function execute(): ToolResult
