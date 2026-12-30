@@ -83,6 +83,29 @@ final class ModelApiCatalogTest extends TestCase
         $this->assertContains(Capability::OUTPUT_STRUCTURED, $capabilities);
     }
 
+    public function testVisionModelSupportsImageInput()
+    {
+        $catalog = new ModelApiCatalog(new MockHttpClient(new JsonMockResponse(['data' => [
+            ['model_name' => 'chat', 'model_info' => ['mode' => 'chat', 'supports_vision' => true]],
+            ['model_name' => 'text-only', 'model_info' => ['mode' => 'chat', 'supports_vision' => null]],
+        ]])), 'https://litellm.example.com', 'test-key');
+
+        $this->assertTrue($catalog->getModel('chat')->supports(Capability::INPUT_IMAGE));
+        $this->assertFalse($catalog->getModel('text-only')->supports(Capability::INPUT_IMAGE));
+    }
+
+    public function testModelsWithUnsupportedModeAreSkipped()
+    {
+        $catalog = new ModelApiCatalog(new MockHttpClient(new JsonMockResponse(['data' => [
+            ['model_name' => 'chat', 'model_info' => ['mode' => 'chat']],
+            ['model_name' => 'without-mode', 'model_info' => []],
+            ['model_name' => 'text_to_image', 'model_info' => ['mode' => 'image_generation']],
+            ['model_name' => 'gpt-4o-transcribe', 'model_info' => ['mode' => 'audio_transcription']],
+        ]])), 'https://litellm.example.com', 'test-key');
+
+        $this->assertSame(['chat', 'without-mode'], array_keys($catalog->getModels()));
+    }
+
     public function testEmbeddingCapabilities()
     {
         $httpClient = new MockHttpClient([

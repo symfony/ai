@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\TokenUsage\TokenUsageInterface;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -125,11 +126,20 @@ final class CompletionsResultConverterTest extends TestCase
         $converter->convert($result);
     }
 
-    public function testGetTokenUsageExtractorReturnsNull()
+    public function testTokenUsageIsExtracted()
     {
         $converter = new CompletionsResultConverter();
+        $result = new RawHttpResult($this->createResponse([
+            'choices' => [],
+            'usage' => ['prompt_tokens' => 12, 'completion_tokens' => 4, 'total_tokens' => 16],
+        ]));
 
-        $this->assertNull($converter->getTokenUsageExtractor());
+        $tokenUsage = $converter->getTokenUsageExtractor()?->extract($result);
+
+        $this->assertInstanceOf(TokenUsageInterface::class, $tokenUsage);
+        $this->assertSame(12, $tokenUsage->getPromptTokens());
+        $this->assertSame(4, $tokenUsage->getCompletionTokens());
+        $this->assertSame(16, $tokenUsage->getTotalTokens());
     }
 
     /**

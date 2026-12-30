@@ -26,7 +26,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * Maps each model to CompletionsModel or EmbeddingsModel based on the
  * mode field, so the Generic platform's ModelClients can route requests
- * correctly.
+ * correctly. Models with any other mode, e.g. image generation, are skipped.
  */
 final class ModelApiCatalog extends AbstractModelCatalog
 {
@@ -97,7 +97,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
                     'class' => EmbeddingsModel::class,
                     'capabilities' => [Capability::EMBEDDINGS, Capability::INPUT_TEXT],
                 ];
-            } else {
+            } elseif (\in_array($mode, [null, 'chat', 'completion', 'responses'], true)) {
                 yield $name => [
                     'class' => CompletionsModel::class,
                     'capabilities' => $this->buildCompletionsCapabilities($info),
@@ -115,7 +115,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
     {
         $capabilities = [Capability::INPUT_MESSAGES, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING];
 
-        if ($info['supports_image_input'] ?? false) {
+        if ($info['supports_vision'] ?? $info['supports_image_input'] ?? false) {
             $capabilities[] = Capability::INPUT_IMAGE;
         }
         if ($info['supports_audio_input'] ?? false) {

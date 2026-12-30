@@ -79,6 +79,8 @@ final class HttpCassette
         'alt-svc',
         'cf-cache-status',
         'cf-ray',
+        'llm_provider-date',
+        'llm_provider-x-amzn-requestid',
         'mistral-correlation-id',
         'nel',
         'openai-processing-ms',
@@ -91,6 +93,11 @@ final class HttpCassette
         'x-kong-proxy-latency',
         'x-kong-request-id',
         'x-kong-upstream-latency',
+        'x-litellm-call-id',
+        'x-litellm-key-max-budget',
+        'x-litellm-key-spend',
+        'x-litellm-overhead-duration-ms',
+        'x-litellm-response-duration-ms',
         'x-request-id',
     ];
 

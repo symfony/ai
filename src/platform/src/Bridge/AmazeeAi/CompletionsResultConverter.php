@@ -12,7 +12,6 @@
 namespace Symfony\AI\Platform\Bridge\AmazeeAi;
 
 use Symfony\AI\Platform\Bridge\Generic\Completions\ResultConverter;
-use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
 
 /**
  * Completions ResultConverter for amazee.ai's LiteLLM proxy.
@@ -24,8 +23,4 @@ use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
  */
 class CompletionsResultConverter extends ResultConverter
 {
-    public function getTokenUsageExtractor(): ?TokenUsageExtractorInterface
-    {
-        return null;
-    }
 }
