@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Tests\Exception;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Exception\AuthenticationException;
 use Symfony\AI\Platform\Exception\BadRequestException;
+use Symfony\AI\Platform\Exception\ConnectionException;
 use Symfony\AI\Platform\Exception\ContentFilterException;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RetryableExceptionInterface;
@@ -29,6 +30,11 @@ final class RetryableExceptionInterfaceTest extends TestCase
     public function testRateLimitExceededExceptionIsRetryable()
     {
         $this->assertInstanceOf(RetryableExceptionInterface::class, new RateLimitExceededException(30));
+    }
+
+    public function testConnectionExceptionIsRetryable()
+    {
+        $this->assertInstanceOf(RetryableExceptionInterface::class, new ConnectionException('connection refused'));
     }
 
     public function testARejectedRequestIsNotRetryable()

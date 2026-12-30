@@ -209,6 +209,7 @@ Symfony\AI\Platform\Exception\BadRequestException: class extends Symfony\AI\Plat
 Symfony\AI\Platform\Exception\BadRequestException::__construct(): public function __construct(string $message = '', int $code = 0, Throwable|null $previous = null, null|string $providerCode = null, null|string $errorType = null)
 Symfony\AI\Platform\Exception\BadRequestException::getErrorType(): public function getErrorType(): null|string
 Symfony\AI\Platform\Exception\BadRequestException::getProviderCode(): public function getProviderCode(): null|string
+Symfony\AI\Platform\Exception\ConnectionException: class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\RetryableExceptionInterface
 Symfony\AI\Platform\Exception\ContentFilterException: class extends Symfony\AI\Platform\Exception\InvalidArgumentException
 Symfony\AI\Platform\Exception\ExceedContextSizeException: class extends Symfony\AI\Platform\Exception\InvalidArgumentException implements Symfony\AI\Platform\Exception\ExceptionInterface
 Symfony\AI\Platform\Exception\ExceptionInterface: interface extends Throwable

@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Venice\ModelCatalog;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\ConnectionException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -905,6 +906,16 @@ final class ModelCatalogTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Cannot retrieve models from the Venice API (Status code: 503).');
+
+        $modelCatalog->getModels();
+    }
+
+    public function testModelCatalogThrowsConnectionExceptionOnTransportError()
+    {
+        $modelCatalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['error' => 'Connection refused'])));
+
+        $this->expectException(ConnectionException::class);
+        $this->expectExceptionMessage('Cannot connect to the Venice API:');
 
         $modelCatalog->getModels();
     }

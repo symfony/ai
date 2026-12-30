@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Bridge\Together;
 
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\ConnectionException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog;
@@ -63,7 +64,7 @@ final class ModelCatalog extends AbstractModelCatalog
         try {
             $statusCode = $response->getStatusCode();
         } catch (TransportExceptionInterface $e) {
-            throw new RuntimeException(\sprintf('Cannot connect to the Together API: "%s".', $e->getMessage()), previous: $e);
+            throw new ConnectionException(\sprintf('Cannot connect to the Together API: "%s".', $e->getMessage()), previous: $e);
         }
 
         if (200 !== $statusCode) {
