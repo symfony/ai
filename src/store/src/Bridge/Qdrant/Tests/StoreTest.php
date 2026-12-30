@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\Qdrant\Store;
 use Symfony\AI\Store\Bridge\Qdrant\StoreFactory;
+use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Query\HybridQuery;
@@ -595,5 +596,23 @@ final class StoreTest extends TestCase
 
         $this->assertSame(42, $store->count());
         $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testStoreSendsPayloadsAsObjects()
+    {
+        $body = null;
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$body): JsonMockResponse {
+            $body = $options['body'];
+
+            return new JsonMockResponse(['result' => ['status' => 'completed']]);
+        }, 'http://127.0.0.1:6333');
+
+        (new Store($httpClient, 'test'))->add([
+            new VectorDocument('f15f7662-5a00-42d9-852f-8f2070183967', new Vector([0.1, 0.2, 0.3])),
+            new VectorDocument('2c0a4d1e-6f0b-4b8e-9a53-0d6d0c1f7a11', new Vector([0.4, 0.5, 0.6]), new Metadata(['foo' => 'bar'])),
+        ]);
+
+        $this->assertStringContainsString('"payload":{}', $body);
+        $this->assertStringContainsString('"payload":{"foo":"bar"}', $body);
     }
 }
