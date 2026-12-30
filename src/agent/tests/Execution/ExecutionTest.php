@@ -11,9 +11,11 @@
 
 namespace Symfony\AI\Agent\Tests\Execution;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Exception\CancellationException;
 use Symfony\AI\Agent\Exception\LogicException;
+use Symfony\AI\Agent\Exception\MissingResultException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
@@ -21,6 +23,11 @@ use Symfony\AI\Agent\Execution\ExecutionStatus;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\MockAgent;
+use Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException;
+use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
+use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
+use Symfony\AI\Platform\Exception\ErrorCodeAwareInterface;
+use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -613,6 +620,118 @@ final class ExecutionTest extends TestCase
         $this->assertSame([], $execution->getPendingToolCalls());
     }
 
+    public function testErrorCodeIsNullWhenNotFailed()
+    {
+        $execution = new Execution(static function (): \Generator {
+            yield new ResultUpdate(new TextResult('Done'));
+        });
+
+        $this->assertNull($execution->getErrorCode());
+
+        $execution->getResult();
+
+        $this->assertNull($execution->getErrorCode());
+    }
+
+    public function testErrorCodeComesFromAnErrorCodeAwareException()
+    {
+        $execution = new Execution(static function (): \Generator {
+            yield from [];
+
+            throw new CodedException('Quota exceeded');
+        });
+
+        try {
+            $execution->getResult();
+            $this->fail('The execution should have thrown.');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame('quota_exceeded', $execution->getErrorCode());
+        $this->assertSame('Quota exceeded', $execution->getError());
+    }
+
+    public function testErrorCodeComesFromAPlatformException()
+    {
+        $execution = new Execution(static function (): \Generator {
+            yield from [];
+
+            throw new RateLimitExceededException(30);
+        });
+
+        $thrown = null;
+        try {
+            $execution->getResult();
+        } catch (\Throwable $exception) {
+            $thrown = $exception;
+        }
+
+        $this->assertInstanceOf(RateLimitExceededException::class, $thrown);
+        $this->assertSame('rate_limit_exceeded', $execution->getErrorCode());
+    }
+
+    public function testErrorCodeIsNullForAPlainException()
+    {
+        $execution = new Execution(static function (): \Generator {
+            yield from [];
+
+            throw new RuntimeException('Boom');
+        });
+
+        try {
+            $execution->getResult();
+            $this->fail('The execution should have thrown.');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertNull($execution->getErrorCode());
+        $this->assertSame('Boom', $execution->getError());
+    }
+
+    #[DataProvider('provideToolExceptions')]
+    public function testErrorCodeOfAToolExceptionWithoutItsOwnCode(ToolExecutionExceptionInterface $exception)
+    {
+        $execution = new Execution(static function () use ($exception): \Generator {
+            yield from [];
+
+            throw $exception;
+        });
+
+        try {
+            $execution->getResult();
+            $this->fail('The execution should have thrown.');
+        } catch (ToolExecutionExceptionInterface) {
+        }
+
+        $this->assertSame('tool_execution_failed', $execution->getErrorCode());
+    }
+
+    /**
+     * @return iterable<string, array{ToolExecutionExceptionInterface}>
+     */
+    public static function provideToolExceptions(): iterable
+    {
+        yield 'tool error' => [new ToolErrorException('No such file.')];
+        yield 'invalid arguments' => [new InvalidToolCallArgumentsException()];
+    }
+
+    public function testErrorCodeOfAToolExceptionWithItsOwnCodeIsKept()
+    {
+        $execution = new Execution(static function (): \Generator {
+            yield from [];
+
+            throw new CodedToolException('Quota exceeded');
+        });
+
+        try {
+            $execution->getResult();
+            $this->fail('The execution should have thrown.');
+        } catch (ToolExecutionExceptionInterface) {
+        }
+
+        $this->assertSame('quota_exceeded', $execution->getErrorCode());
+    }
+
     public function testStatusIsWaitingForInputWithPendingToolCalls()
     {
         $toolCall = new ToolCall('call_1', 'weather', []);
@@ -715,11 +834,12 @@ final class ExecutionTest extends TestCase
         try {
             $execution->getResult();
             $this->fail('The execution should have thrown.');
-        } catch (RuntimeException) {
+        } catch (MissingResultException) {
         }
 
         $this->assertSame(ExecutionStatus::Failed, $execution->getStatus());
         $this->assertSame('The agent execution finished without producing a result.', $execution->getError());
+        $this->assertSame('finished_without_result', $execution->getErrorCode());
     }
 
     public function testStatusIsFailedWhenTheIterationStopsBeforeTheResult()
@@ -756,5 +876,26 @@ final class ExecutionTest extends TestCase
         }
 
         $this->fail('Expected the execution to be canceled.');
+    }
+}
+
+final class CodedException extends RuntimeException implements ErrorCodeAwareInterface
+{
+    public function getErrorCode(): string
+    {
+        return 'quota_exceeded';
+    }
+}
+
+final class CodedToolException extends RuntimeException implements ErrorCodeAwareInterface, ToolExecutionExceptionInterface
+{
+    public function getErrorCode(): string
+    {
+        return 'quota_exceeded';
+    }
+
+    public function getToolCallResult(): string
+    {
+        return $this->getMessage();
     }
 }

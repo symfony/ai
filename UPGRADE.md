@@ -161,6 +161,16 @@ Agent
    +if (MultiAgent::STAGE_HANDOFF === $progress->getStage()) {
    ```
 
+ * `ExecutionInterface` has a new method `getErrorCode()`. Custom implementations must add it. Return `null` when the
+   execution has no error code:
+
+   ```diff
+   +public function getErrorCode(): ?string
+   +{
+   +    return null;
+   +}
+   ```
+
  * The agent no longer changes the `MessageBag` it is called with. The system prompt, memory and the messages of
    the tool loop stay out of it, so add the answer to your own bag:
 

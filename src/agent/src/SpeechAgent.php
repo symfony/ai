@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\Agent;
 
-use Symfony\AI\Agent\Exception\RuntimeException;
+use Symfony\AI\Agent\Exception\MissingResultException;
 use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
@@ -83,7 +83,7 @@ final class SpeechAgent implements AgentInterface
             }
 
             if (!$result instanceof ResultInterface) {
-                throw new RuntimeException(\sprintf('The agent "%s" finished without producing a result.', $this->agent->getName()));
+                throw new MissingResultException(\sprintf('The agent "%s" finished without producing a result.', $this->agent->getName()));
             }
 
             // suspended tool calls wait for a decision, there is no answer to speak yet

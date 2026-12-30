@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Tests;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
+use Symfony\AI\Agent\Exception\MissingResultException;
 use Symfony\AI\Agent\Exception\RuntimeException as AgentRuntimeException;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionStatus;
@@ -340,6 +341,26 @@ final class SpeechAgentTest extends TestCase
         $agent = new SpeechAgent($innerAgent, new SpeechConfiguration(), $platform, $platform);
 
         $this->assertSame('my-agent', $agent->getName());
+    }
+
+    public function testAMissingResultOfTheInnerAgentIsReportedWithItsErrorCode()
+    {
+        $innerAgent = $this->createStub(AgentInterface::class);
+        $innerAgent->method('getName')->willReturn('inner');
+        $innerAgent->method('call')->willReturn(new Execution(static function (): \Generator {
+            yield from [];
+        }));
+
+        $execution = (new SpeechAgent($innerAgent, new SpeechConfiguration()))->call(new MessageBag(Message::ofUser('Hello')));
+
+        try {
+            $execution->getResult();
+            $this->fail('The execution should have thrown.');
+        } catch (MissingResultException $exception) {
+            $this->assertSame('The agent "inner" finished without producing a result.', $exception->getMessage());
+        }
+
+        $this->assertSame('finished_without_result', $execution->getErrorCode());
     }
 
     public function testCancelPropagatesToTheDelegatedAgentExecution()

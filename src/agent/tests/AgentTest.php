@@ -18,6 +18,7 @@ use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\MaxIterationsExceededException;
 use Symfony\AI\Agent\Exception\RuntimeException;
+use Symfony\AI\Agent\Execution\ExecutionStatus;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Input;
 use Symfony\AI\Agent\InputProcessor\ModelOverrideInputProcessor;
@@ -27,11 +28,14 @@ use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\Output;
 use Symfony\AI\Agent\OutputProcessorInterface;
 use Symfony\AI\Agent\Tests\Fixtures\MessageBagCapturingProcessor;
+use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolCustomException;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundExecuted;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRoundStarting;
 use Symfony\AI\Agent\Toolbox\Event\ToolResultConverted;
+use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
 use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
+use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolExecution;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
@@ -425,6 +429,44 @@ final class AgentTest extends TestCase
         $this->expectExceptionMessage('Maximum number of tool calling iterations (3) exceeded.');
 
         $agent->call(new MessageBag(), [])->getResult();
+    }
+
+    public function testAHitIterationLimitIsReportedWithItsErrorCode()
+    {
+        $toolCall = new ToolCall('id1', 'tool1', []);
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturn(new ToolResult($toolCall, 'Test response'));
+        $platform = MockPlatformFactory::createPlatform(static fn (): ResultInterface => new ToolCallResult([$toolCall]));
+        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', $toolbox, null, 2);
+
+        $execution = $agent->call(new MessageBag(Message::ofUser('Hi')));
+
+        try {
+            $execution->getResult();
+            $this->fail('The run should hit the iteration limit.');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame(ExecutionStatus::Failed, $execution->getStatus());
+        $this->assertSame('max_iterations_exceeded', $execution->getErrorCode());
+    }
+
+    public function testAFailingToolIsReportedWithItsErrorCode()
+    {
+        $toolCall = new ToolCall('id1', 'tool_custom_exception', []);
+        $platform = MockPlatformFactory::createPlatform(static fn (): ResultInterface => new ToolCallResult([$toolCall]));
+        $agent = new Agent($platform, 'gpt-4', [], [], 'agent', new Toolbox([new ToolCustomException()]));
+
+        $execution = $agent->call(new MessageBag(Message::ofUser('Hi')));
+
+        try {
+            $execution->getResult();
+            $this->fail('The tool should have failed the run.');
+        } catch (ToolExecutionExceptionInterface) {
+        }
+
+        $this->assertSame('tool_execution_failed', $execution->getErrorCode());
     }
 
     public function testConvertsToolResultsWithTheGivenConverter()

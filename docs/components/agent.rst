@@ -483,6 +483,20 @@ To read the configured model before calling a concrete ``Agent``, use ``getModel
 this method and throws a ``LogicException`` when its inner agent has no such method, like a ``SpeechAgent`` or a
 ``MultiAgent``.
 
+``getErrorCode()`` returns the code of the exception that failed the execution, if it implements
+:class:`Symfony\\AI\\Platform\\Exception\\ErrorCodeAwareInterface`. A
+:class:`Symfony\\AI\\Agent\\Toolbox\\Exception\\ToolExecutionExceptionInterface` without a code of its own is reported as
+``tool_execution_failed``. For every other exception it returns ``null``. The exceptions of the
+platform implement it, so the codes are the same for every provider. The set is open, a client should handle codes it
+does not know. Whether repeating the same request may succeed is told by
+:class:`Symfony\\AI\\Platform\\Exception\\RetryableExceptionInterface`. The agent adds four codes, none of them is
+retryable:
+
+* ``max_iterations_exceeded`` (``MaxIterationsExceededException``)
+* ``tool_not_found`` (``ToolNotFoundException``)
+* ``tool_execution_failed`` (``ToolExecutionException`` and other ``ToolExecutionExceptionInterface`` exceptions)
+* ``finished_without_result`` (``MissingResultException``)
+
 Tools
 -----
 
