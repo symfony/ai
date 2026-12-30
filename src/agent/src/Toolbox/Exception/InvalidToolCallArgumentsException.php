@@ -11,7 +11,9 @@
 
 namespace Symfony\AI\Agent\Toolbox\Exception;
 
-final class InvalidToolCallArgumentsException extends \RuntimeException implements ToolExecutionExceptionInterface
+use Symfony\AI\Agent\Exception\RuntimeException;
+
+final class InvalidToolCallArgumentsException extends RuntimeException implements ToolExecutionExceptionInterface
 {
     public function __construct(string $message = 'Invalid tool call arguments', int $code = 0, ?\Throwable $previous = null, private mixed $toolCallResult = null)
     {

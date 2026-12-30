@@ -11,13 +11,14 @@
 
 namespace Symfony\AI\Agent\Toolbox\Exception;
 
+use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ErrorCodeAwareInterface;
 use Symfony\AI\Platform\Result\ToolCall;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-final class ToolExecutionException extends \RuntimeException implements ToolExecutionExceptionInterface, ErrorCodeAwareInterface
+final class ToolExecutionException extends RuntimeException implements ToolExecutionExceptionInterface, ErrorCodeAwareInterface
 {
     private ?ToolCall $toolCall = null;
 

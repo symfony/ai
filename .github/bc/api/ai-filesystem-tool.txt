@@ -4,7 +4,7 @@ Symfony\AI\Agent\Bridge\Filesystem\Exception\OperationNotPermittedException: cla
 Symfony\AI\Agent\Bridge\Filesystem\Exception\OperationNotPermittedException::getToolCallResult(): public function getToolCallResult(): string
 Symfony\AI\Agent\Bridge\Filesystem\Exception\PathSecurityException: class extends Symfony\AI\Agent\Bridge\Filesystem\Exception\RuntimeException implements Symfony\AI\Agent\Bridge\Filesystem\Exception\ExceptionInterface, Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface
 Symfony\AI\Agent\Bridge\Filesystem\Exception\PathSecurityException::getToolCallResult(): public function getToolCallResult(): string
-Symfony\AI\Agent\Bridge\Filesystem\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\Agent\Exception\ExceptionInterface
+Symfony\AI\Agent\Bridge\Filesystem\Exception\RuntimeException: class extends Symfony\AI\Agent\Exception\RuntimeException
 Symfony\AI\Agent\Bridge\Filesystem\Filesystem: final class
 Symfony\AI\Agent\Bridge\Filesystem\Filesystem::__construct(): public function __construct(Symfony\Component\Filesystem\Filesystem $filesystem, string $basePath, bool $allowWrite = true, bool $allowDelete = false, array $allowedExtensions = [], array $deniedExtensions = \Symfony\AI\Agent\Bridge\Filesystem\PathValidator::DEFAULT_DENIED_EXTENSIONS, array $deniedPatterns = \Symfony\AI\Agent\Bridge\Filesystem\PathValidator::DEFAULT_DENIED_PATTERNS, int $maxReadSize = 10485760)
 Symfony\AI\Agent\Bridge\Filesystem\Filesystem::append(): public function append(string $path, string $content): string

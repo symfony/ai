@@ -11,12 +11,14 @@
 
 namespace Symfony\AI\Agent\Toolbox\Exception;
 
+use Symfony\AI\Agent\Exception\RuntimeException;
+
 /**
  * Tells the model why a tool call failed: its message is the result of the call.
  *
  * @author Nicolas Grekas <p@tchwork.com>
  */
-final class ToolErrorException extends \RuntimeException implements ToolExecutionExceptionInterface
+final class ToolErrorException extends RuntimeException implements ToolExecutionExceptionInterface
 {
     public function getToolCallResult(): string
     {

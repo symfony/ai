@@ -11,11 +11,11 @@
 
 namespace Symfony\AI\Agent\Bridge\Filesystem\Exception;
 
-use Symfony\AI\Agent\Exception\ExceptionInterface;
+use Symfony\AI\Agent\Exception\RuntimeException as AgentRuntimeException;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-class RuntimeException extends \RuntimeException implements ExceptionInterface
+class RuntimeException extends AgentRuntimeException
 {
 }
