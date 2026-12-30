@@ -1,0 +1,35 @@
+Initial object state:
+Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Trip {
+  +title: null
+  +destination: Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\City {
+    +name: "Berlin"
+    +population: null
+    +country: "Germany"
+    +mayor: null
+  }
+  +origin: Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\City {
+    +name: "Paris"
+    +population: 2100000
+    +country: null
+    +mayor: null
+  }
+}
+
+Completed object state:
+Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Trip {
+  +title: "Paris to Berlin"
+  +destination: Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\City {
+    +name: "Berlin"
+    +population: 3878100
+    +country: "Germany"
+    +mayor: "Kai Wegner"
+  }
+  +origin: Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\City {
+    +name: "Paris"
+    +population: 2100000
+    +country: "France"
+    +mayor: "Anne Hidalgo"
+  }
+}
+
+Nested object identity preserved: true

@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\StructuredOutput\Validator;
 
+use Symfony\AI\Platform\Contract\JsonSchema\PropertySelection;
 use Symfony\AI\Platform\Event\InvocationEvent;
 use Symfony\AI\Platform\Event\ResultEvent;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
@@ -18,6 +19,7 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\ResultInterface;
+use Symfony\AI\Platform\StructuredOutput\MissingPropertiesResolver;
 use Symfony\AI\Platform\StructuredOutput\PlatformSubscriber;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Validator\Constraints\GroupSequence;
@@ -177,9 +179,19 @@ final class ValidatorSubscriber implements EventSubscriberInterface
         $options[self::VALIDATION_RETRIES] = $retries - 1;
 
         $populatedObject = $options[PlatformSubscriber::RESPONSE_FORMAT];
+        $selection = $options[PlatformSubscriber::MISSING_PROPERTIES_ONLY] ?? false;
+        $resolver = new MissingPropertiesResolver();
+        if (\is_object($populatedObject) && $selection && !$selection instanceof PropertySelection) {
+            // The rejected answer fills the instance, so the retry has to ask for the same properties again.
+            $options[PlatformSubscriber::MISSING_PROPERTIES_ONLY] = $selection = $resolver->resolve($populatedObject);
+        }
+
         if (\is_object($populatedObject) && \is_array($options['template_vars'] ?? null)) {
             // The rejected answer is written to the object, but must not show up in the prompt.
-            $options['template_vars'] = array_map(static fn (mixed $var): mixed => $var === $populatedObject ? clone $var : $var, $options['template_vars']);
+            $copies = $selection instanceof PropertySelection
+                ? $resolver->copy($populatedObject, $selection)
+                : [spl_object_id($populatedObject) => clone $populatedObject];
+            $options['template_vars'] = array_map(static fn (mixed $var): mixed => \is_object($var) ? $copies[spl_object_id($var)] ?? $var : $var, $options['template_vars']);
         }
 
         $input = $invocation->getInput();

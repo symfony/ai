@@ -1912,8 +1912,10 @@ incomplete records, or collecting data progressively across multiple invocations
 using the same object.
 
 The generated schema requires every property, so the model answers all of them and
-its values replace the ones already set. A property excluded with the Serializer's
-``#[Ignore]`` attribute is left out of the schema and keeps its value.
+its values replace the ones already set, unless you
+:ref:`ask only for missing properties <platform-missing-properties>`. A property
+excluded with the Serializer's ``#[Ignore]`` attribute is left out of the schema and
+keeps its value.
 
 Provide the object both as a ``template_vars`` entry (to give the model context
 about the already known values) and as the ``response_format`` (to populate it).
@@ -1960,6 +1962,40 @@ serialization groups::
         ],
         'response_format' => $product,
     ]);
+
+.. _platform-missing-properties:
+
+Asking Only for Missing Properties
+..................................
+
+Set the ``missing_properties_only`` option to describe only the properties that the instance doesn't have yet. The
+model doesn't repeat values you already know, and it can't change them::
+
+    $city = new City(name: 'Berlin');
+
+    $result = $platform->invoke($model, $messages, [
+        'template_vars' => ['city' => $city],
+        'response_format' => $city,
+        'missing_properties_only' => true,
+    ]);
+
+    // The schema describes population, country and mayor, but not name
+    assert('Berlin' === $result->asObject()->name);
+
+A property is missing when it is uninitialized, ``null`` or an empty collection. Other values, including ``''``, ``0``
+and ``false``, are not missing. Properties that can't be written after the object is created, like ``readonly`` ones, are
+never described.
+
+Nested objects follow the same rules. An object with missing properties is completed in place, and an object without
+missing properties is left out of the schema. A filled collection is left out too, its items are not completed. The
+nested object must be readable and writable, through a public property or a getter and a setter. If one of them is
+missing, the object is not completed.
+
+The answer is written to the instance before it is validated. When the validation fails, the invalid values stay on the
+instance.
+
+An :class:`Symfony\\AI\\Platform\\Exception\\InvalidArgumentException` is thrown before the request is sent if nothing is
+missing, or if ``response_format`` is not an object.
 
 Scoping the Schema to Serializer Groups
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2258,6 +2294,7 @@ Code Examples
 * `Structured Output with array`_
 * `Retrying invalid structured output`_
 * `Populating existing objects`_
+* `Asking only for missing properties`_
 * `Partial JSON streaming via DeferredResult`_
 * `Streaming Structured Output`_
 
@@ -2947,6 +2984,7 @@ Code Examples
 .. _`Structured Output with array`: https://github.com/symfony/ai/blob/main/examples/openai/structured-output-clock.php
 .. _`Retrying invalid structured output`: https://github.com/symfony/ai/blob/main/examples/openai/structured-output-validation-retry.php
 .. _`Populating existing objects`: https://github.com/symfony/ai/blob/main/examples/platform/structured-output-populate-object.php
+.. _`Asking only for missing properties`: https://github.com/symfony/ai/blob/main/examples/platform/structured-output-missing-properties.php
 .. _`Partial JSON streaming via DeferredResult`: https://github.com/symfony/ai/blob/main/examples/platform/partial-json-stream.php
 .. _`Streaming Structured Output`: https://github.com/symfony/ai/blob/main/examples/platform/streaming-structured-output.php
 .. _`Rate Limiter component`: https://symfony.com/doc/current/rate_limiter.html
