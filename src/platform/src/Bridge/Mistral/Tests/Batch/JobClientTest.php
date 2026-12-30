@@ -258,6 +258,30 @@ final class JobClientTest extends TestCase
         $this->assertSame('CANCELLATION_REQUESTED', $status->getRaw());
     }
 
+    public function testAForbiddenRequestIsNotReadAsAnUnknownState()
+    {
+        $httpClient = new MockHttpClient(new MockResponse('{"error": {"message": "Not allowed."}}', ['http_code' => 403]));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Not allowed.');
+
+        (new JobClient($httpClient, 'key'))->getStatus(self::handle());
+    }
+
+    public function testAForbiddenResultFileIsNotReadAsAnItem()
+    {
+        $httpClient = new MockHttpClient([
+            new MockResponse('{"id": "batch_123", "status": "SUCCESS", "output_file": "file-out"}'),
+            new MockResponse('{"error": {"message": "Not allowed."}}', ['http_code' => 403]),
+        ]);
+        $items = (new JobClient($httpClient, 'key'))->getResult(self::handle())->getContent();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Not allowed.');
+
+        iterator_to_array($items, false);
+    }
+
     private static function handle(): JobHandle
     {
         return new JobHandle('376c235c', ['kind' => JobClient::KIND, 'endpoint' => '/v1/chat/completions'], 'mistral');

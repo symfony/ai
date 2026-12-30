@@ -25,6 +25,7 @@ use Symfony\AI\Platform\Result\BatchItem;
 use Symfony\AI\Platform\Result\BatchResult;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * Resolves the batches this bridge hands out, needing neither a platform nor a provider.
@@ -135,7 +136,7 @@ final class JobClient implements JobClientInterface
             'headers' => ['Content-Type' => 'application/json'],
         ]);
 
-        $this->throwOnHttpError($response);
+        $this->throwOnError($response);
 
         return self::toStatus($response->toArray(false));
     }
@@ -231,7 +232,7 @@ final class JobClient implements JobClientInterface
             'auth_bearer' => $this->apiKey,
         ]);
 
-        $this->throwOnHttpError($response);
+        $this->throwOnError($response);
 
         $buffer = '';
 
@@ -284,7 +285,7 @@ final class JobClient implements JobClientInterface
             'auth_bearer' => $this->apiKey,
         ]);
 
-        $this->throwOnHttpError($response);
+        $this->throwOnError($response);
 
         return $response->toArray(false);
     }
@@ -298,5 +299,15 @@ final class JobClient implements JobClientInterface
         $error = $data['errors']['data'][0]['message'] ?? null;
 
         return new JobStatus(self::STATES[$raw] ?? JobStateCase::UNKNOWN, $raw, \is_string($error) && '' !== $error ? $error : null);
+    }
+
+    private function throwOnError(ResponseInterface $response): void
+    {
+        $this->throwOnHttpError($response);
+
+        // e.g. a 403 would otherwise read as an unknown state and be polled until the budget runs out
+        if (400 <= $response->getStatusCode()) {
+            throw new RuntimeException($this->buildHttpErrorMessage($response));
+        }
     }
 }

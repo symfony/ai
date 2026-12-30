@@ -20,7 +20,9 @@ use Symfony\AI\Platform\Job\JobStatus;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\AI\Platform\Result\ResultInterface;
+use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * Resolves the asynchronous tasks MiniMax hands out for video generation and async speech synthesis.
@@ -34,7 +36,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class MiniMaxJobClient implements JobClientInterface
 {
-    use HttpStatusErrorHandlingTrait;
+    use HttpStatusErrorHandlingTrait {
+        extractErrorMessage as private extractSharedErrorMessage;
+    }
 
     /**
      * The states MiniMax reports, lowercased. Anything else is left as
@@ -138,7 +142,7 @@ final class MiniMaxJobClient implements JobClientInterface
             'auth_bearer' => $this->apiKey,
         ]);
 
-        $this->throwOnHttpError($response);
+        $this->throwOnError($response);
 
         return $response->toArray(false);
     }
@@ -149,7 +153,7 @@ final class MiniMaxJobClient implements JobClientInterface
             'auth_bearer' => $this->apiKey,
         ]);
 
-        $this->throwOnHttpError($response);
+        $this->throwOnError($response);
 
         $file = $response->toArray(false);
 
@@ -157,8 +161,32 @@ final class MiniMaxJobClient implements JobClientInterface
 
         $download = $this->httpClient->request('GET', $downloadUrl);
 
-        $this->throwOnHttpError($download);
+        $this->throwOnError($download);
 
         return $download->getContent();
+    }
+
+    private function throwOnError(ResponseInterface $response): void
+    {
+        $this->throwOnHttpError($response);
+
+        // e.g. a 403 would otherwise read as an unknown state and be polled until the budget runs out
+        if (400 <= $response->getStatusCode()) {
+            throw new RuntimeException($this->buildHttpErrorMessage($response));
+        }
+    }
+
+    /**
+     * Overrides the shared lookup: MiniMax puts its message into `base_resp.status_msg`.
+     */
+    private function extractErrorMessage(ResponseInterface $response): ?string
+    {
+        try {
+            $message = $response->toArray(false)['base_resp']['status_msg'] ?? null;
+        } catch (DecodingExceptionInterface) {
+            return null;
+        }
+
+        return \is_string($message) && '' !== $message ? $message : $this->extractSharedErrorMessage($response);
     }
 }

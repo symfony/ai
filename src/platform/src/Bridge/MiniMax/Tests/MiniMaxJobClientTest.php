@@ -253,6 +253,26 @@ final class MiniMaxJobClientTest extends TestCase
         $this->assertSame('FAKE_VIDEO', $result->asBinary());
     }
 
+    public function testAForbiddenRequestIsNotReadAsAnUnknownState()
+    {
+        $httpClient = new MockHttpClient(new MockResponse('{"error": {"message": "Not allowed."}}', ['http_code' => 403]));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Not allowed.');
+
+        (new MiniMaxJobClient($httpClient, 'key'))->getStatus($this->handle());
+    }
+
+    public function testARefusedRequestKeepsTheReasonOfMiniMax()
+    {
+        $httpClient = new MockHttpClient(new MockResponse('{"base_resp": {"status_code": 1008, "status_msg": "insufficient balance"}}', ['http_code' => 403]));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('insufficient balance');
+
+        (new MiniMaxJobClient($httpClient, 'key'))->getStatus($this->handle());
+    }
+
     private function speechHandle(): JobHandle
     {
         return new JobHandle('123', [

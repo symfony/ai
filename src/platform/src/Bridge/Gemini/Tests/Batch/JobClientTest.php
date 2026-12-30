@@ -225,6 +225,30 @@ final class JobClientTest extends TestCase
         (new JobClient($httpClient, 'key'))->getStatus(new JobHandle('batches/a?b c', ['kind' => JobClient::KIND]));
     }
 
+    public function testAForbiddenRequestIsNotReadAsAnUnknownState()
+    {
+        $httpClient = new MockHttpClient(new MockResponse('{"error": {"message": "Not allowed."}}', ['http_code' => 403]));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Not allowed.');
+
+        (new JobClient($httpClient, 'key'))->getStatus(self::handle());
+    }
+
+    public function testAForbiddenResultFileIsNotReadAsAnItem()
+    {
+        $httpClient = new MockHttpClient([
+            new MockResponse('{"name": "batches/123", "metadata": {"state": "BATCH_STATE_SUCCEEDED"}, "response": {"responsesFile": "files/out"}}'),
+            new MockResponse('{"error": {"message": "Not allowed."}}', ['http_code' => 403]),
+        ]);
+        $items = (new JobClient($httpClient, 'key'))->getResult(self::handle())->getContent();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Not allowed.');
+
+        iterator_to_array($items, false);
+    }
+
     private static function handle(): JobHandle
     {
         return new JobHandle('batches/123', ['kind' => JobClient::KIND], 'gemini');

@@ -328,6 +328,30 @@ final class JobClientTest extends TestCase
         $this->assertFalse($status->isTerminal());
     }
 
+    public function testAForbiddenRequestIsNotReadAsAnUnknownState()
+    {
+        $httpClient = new MockHttpClient(new MockResponse('{"error": {"message": "Not allowed."}}', ['http_code' => 403]));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Not allowed.');
+
+        (new JobClient($httpClient, 'sk-test'))->getStatus(self::handle());
+    }
+
+    public function testAForbiddenResultFileIsNotReadAsAnItem()
+    {
+        $httpClient = new MockHttpClient([
+            new MockResponse('{"id": "batch_123", "status": "completed", "output_file_id": "file-out"}'),
+            new MockResponse('{"error": {"message": "Not allowed."}}', ['http_code' => 403]),
+        ]);
+        $items = (new JobClient($httpClient, 'sk-test'))->getResult(self::handle())->getContent();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Not allowed.');
+
+        iterator_to_array($items, false);
+    }
+
     private static function handle(): JobHandle
     {
         return new JobHandle('batch_123', ['kind' => JobClient::KIND, 'endpoint' => '/v1/responses'], 'openai', 86400);
