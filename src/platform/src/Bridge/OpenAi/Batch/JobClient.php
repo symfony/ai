@@ -131,6 +131,8 @@ final class JobClient implements JobClientInterface
     {
         $response = $this->httpClient->request('POST', \sprintf('%s/v1/batches/%s/cancel', $this->baseUrl, urlencode($handle->getId())), [
             'auth_bearer' => $this->apiKey,
+            // OpenAI rejects the form content type that the HTTP client sets for a POST without a body
+            'headers' => ['Content-Type' => 'application/json'],
         ]);
 
         $this->throwOnHttpError($response);
