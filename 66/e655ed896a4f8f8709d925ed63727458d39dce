@@ -1,0 +1,7 @@
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-30T18:25:35Z
+
+Rebased, all points addressed. Unsupported stores ignore `http_options`, the other HTTP stores follow later.
+
+The header merge differs from Platform on purpose: custom headers survive, headers set by the store win. Client defaults from the factory, like the API key, can be overridden.
