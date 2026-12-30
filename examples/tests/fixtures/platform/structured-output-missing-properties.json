@@ -1,0 +1,78 @@
+{
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "url": "https://api.openai.com/v1/responses",
+                "signature": "3e4682eaba3ef4464541f0b2f4e4beaa",
+                "signature_v2": "2291ad033e78eebcf40d8bbf3b7e6560",
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "authorization": [
+                        "[redacted]"
+                    ]
+                },
+                "body": "{\"text\":{\"format\":{\"name\":\"Trip\",\"schema\":{\"type\":\"object\",\"properties\":{\"title\":{\"type\":[\"string\",\"null\"]},\"destination\":{\"type\":\"object\",\"properties\":{\"population\":{\"type\":[\"integer\",\"null\"]},\"mayor\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"population\",\"mayor\"]},\"origin\":{\"type\":\"object\",\"properties\":{\"country\":{\"type\":[\"string\",\"null\"]},\"mayor\":{\"type\":[\"string\",\"null\"]}},\"additionalProperties\":false,\"required\":[\"country\",\"mayor\"]}},\"additionalProperties\":false,\"required\":[\"title\",\"destination\",\"origin\"]},\"strict\":true,\"type\":\"json_schema\"}},\"model\":\"gpt-6-luna\",\"input\":[{\"role\":\"user\",\"content\":\"Complete the missing data of my trip from Paris to Berlin, and give it a short title.\"}],\"instructions\":\"You are a helpful assistant that completes the data of trips.\"}"
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
+                    "server": [
+                        "cloudflare"
+                    ],
+                    "strict-transport-security": [
+                        "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "x-content-type-options": [
+                        "nosniff"
+                    ],
+                    "access-control-expose-headers": [
+                        "X-Request-ID, Server-Timing-Total, X-OpenAI-Inference-Capacity-Reason",
+                        "CF-Ray",
+                        "CF-Ray"
+                    ],
+                    "openai-organization": [
+                        "[redacted]"
+                    ],
+                    "openai-project": [
+                        "[redacted]"
+                    ],
+                    "openai-version": [
+                        "2020-10-01"
+                    ],
+                    "x-ratelimit-limit-requests": [
+                        "10000"
+                    ],
+                    "x-ratelimit-limit-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-remaining-requests": [
+                        "9999"
+                    ],
+                    "x-ratelimit-remaining-tokens": [
+                        "10000000"
+                    ],
+                    "x-ratelimit-reset-requests": [
+                        "6ms"
+                    ],
+                    "x-ratelimit-reset-tokens": [
+                        "0s"
+                    ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
+                    "content-encoding": [
+                        "gzip"
+                    ]
+                },
+                "body_format": "json",
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798666694,\n  \"created_at\": 1798666693,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_0cfdb0d5c62037fb006b3579c4783887d2925a9a8ba9e9ded2\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"You are a helpful assistant that completes the data of trips.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-6-luna\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [],\n      \"encrypted_content\": \"gAAAAABrNXnFPc_uWMJbGyOZD2RRgDa8GTsBYQ_eJqAL16UodQGc5KJewVZwgJJSYyJv7JL669NDFz0ZpsSOyI5QnFv3VEXIwIxNF91Yw2qk09NcnmwWjttfITNM9MvHMUjXn3nFFdli-CM-6aarp0iFMF2iG_c9VDR_MCpFu-o5Xpw1OSVlje9CMvlMRpyXMoOVBbrqS4Wf0VuIUczJtA0pzFYH8Ggb9-cKjFXa8kstQ0F775mSGrpEv3C69Wznl2kkpMw1GwG8WNLpi07kJy_kwRhC7qYAZmpvR9AVoHNGyQj9QW05EZokvB1uVIo3HhK0lhhHMoTTIIrxNRm2grT3frHfTSEJM8c3uIIPLJ8hBXBylq323_Pw9_VAlE88CvquhiZMA6sibWmunLt2unu_eReAV65Xn_i_2RfimZlUAgH6vbPrjiZCw9KW6j3jmAf2bpGsQ23Lj8aQ8ATQEo5_85XulqUil7rxDzomYYnTLysWex-yo6k8P3pGRjjXxJfO3xzHb9BL9yVwSWayhZ35DpSPfo2F85iYxsGERUDVuarP55TGE5udqCgjaEv4h3AkBCizrwhDABkf84nRAX9stooGvD-4PX9DZ-wyyxq1WnX3zfPdCm2QsdfeYuiOQdfWOQwKikJx0TWP46FPWi25b_Yg1-sIfJ6Av3Fiz5sUa1IeYOe420tO1X5KUz98MIIyvIr_un1FuL6oash6SsrNY4rsY5vzZdFBD1i38-eYFAh-2xedsSxP3lKZEhbF-gm-pcy69ngFdHsnZix-JFakOCeKmX21CSdmHQCWDm1VlN9dEw90ZZ6RPFEeMjiw3kdSdoWtkk-pviChmIeSuNzYw35PoPrpXh6UQCAYjnuGX72uqFfhj_c0vOQNFtMRJT6Evunzby1abcXeRn-HlRCgcNd730JWH4WSjxTc_EIOa3llxEgFJWwCR8nRZpqIOvMEhQ0lyq3mGhOb42o_odAOdxhgJgy1TICuKm-HtYoAOqeA5oi9kOO5GqVX-f-tnyoUQRvn69yxCeNkblynTtOcagsnBO2qQGngID47jpA9_rKUWUgPv-WEmtZXnHrA0lxn0Y0CboxgeTYhu3ZEUlempi9nMH9RAlccME3l5uknLR5P5sdB9b_JkpbCnB1DQcV_JBBeXmpJwm9Eygch3ayY7LWB3j9pTHMG2mtE8Sr4TYZ6e_ghTHpnwITmEF7_UATfFQQjv6NFWwCcZL5PJbMCxIIfTLLIEBrYhm085_7KLuxzWLkpqWFtd0rJOqTw975mxi11zAL9LhjDp3mYpBH1WmV2rXLGoCFUoOOTWIB34WJmj9dGkyp6TnExgBMRd_Xe3mUIimoMyu7Qfb0PaB5JJnhCNWAQ-z4yfrvwI7ZN6dVS0bVu60K2O6HfSbl51EadhRVlEEzCbi7jHBPHZv2uYHt19jcQ7rz31NDziJDPisWsW12rrO32iLA8hECT0Pq5Ptpkl0hjw_VxtCUr8qrpWyh0qmCL156y7DHi4ez3mMsh9pQsajBUq5SZly6PZTOxJ0tMFcbjVma6z6AcMG7x4Yvvnkcnfq7Prp63c0VLa4l_nzCDoOOn8EeqxIetJAyXM7sZuZGY6zf_nVdh3-i6NaUrFVwrAZVc0SeTLMWTTxspSRjb1JteEj7_GuVnRRhOjnTWR2-R4tbCzsUNabEP7CtxzFP0sWLMxtzDaI7-VvId-apOcsfxcJXyqQdDo4qrlGq9squWBz6i83azE_gGW7dVdGAUCjjAAvb5AJ-vyxwjhvGk0sYAHVGiutkFyd1OK9kgT-_XVqFV5WY08H2lIeCkbTDf_t4cme8-RPQgTnR-HmsNeTiTBIUEQf90VZX-8Op8jrOM9XCLSdGHKCkUvEh2bfQwOhT66Hi7BaUrYQ3lna3IytpXV2Mn3MxXLqTO-zfRsgTCE6GsjelSpZd544lDRir_wikXSsWZuxhV9DJ1lgCuUwQTsK8Yl9n5GE3lADhZoTHwKpnJP9Dm2DnpXal1sDd_HhNO0gnOcRgNnGmKHQwO9SN8gr106OQJHGYkQng9JkHZen9aSEXQ9qbyUSN7cehPkTThIqv6CU814Evj4PcRcEKO3JSaYsikUzQi2VPMNH9leU96uHQogFtUDZcE6bbrBljYATlhUjaTaE6mHeOP41S69jCMGHsg1JbwaYnC1iYRpTHEOsH0vwbPJL1giZChvzLQY5KNQUOvuJM4iyABNK6DVPXJUqsPlILcuqtDdG4WIVntlnLrtwVbckZP69IG1mQp0l0nLaMzetFuLI-yG7lDnWlSxhvT1sw1GPL_JcBCcBl_-wrN-j0kZNvdJj9_cKXJPRixyQPEzpMxVMl9LsOcJ3pB87FCfPueBT1SBhfL0YHD6pSM1IlaKHRyuHPrXnlIPt_awDh99nKgaATUuuZyfDYKst1_SCv6mdLDZ2cixsNPvkT01NktB8NKLH4PHMAN8ByWtYtDVYUepPi8HSj6jqmeTwbf_huLUDt17tkLsALbEg5X9vSUNBP1-C_W40fm3-K0tfgS42m9xBn07097TrMFaWmfuM3nvFDFHMRSIiDEEyQ5_rlbAqWP8anIrzR7fj7o3kNC8At0VYbfuQm-ARGjrkeh-EkEDzUtpqmMvh611s04hVY42aSM8FpYXT-Nuhp1BTooUQRAUJWqFLIeWRHCVXL9bmxhUKaGkBW1gBzBgWmKxsJw2wUh6G72Amqz-wTP0pk_419GRLzcx5afnsMWyxNJvdD-JmjgnwbN8RO5csiK-FKJ9axYkB8sK9PVSorWyVv7M1_SrlIfv7yCCnI_nwymYRCATcDiodvPnMgBkEKgARR7yW3-ZwywKg9r9bfAjE96C-hLgUlcrWa8lKgo58xZt7xdrXR_O-WnXwDK4O0f2cWA6lOLngXkb7gmOnamwhg5gLoqmE90kiKUFTfT4ba2ll8mOsgXGPvEFjo7bxAK1_TjIFMkqwvUTb4O1eBkZlXNIrxB_lMXk7Y4CwU0h5L0f9BqQeE8vfeI-jMRfFq2NWtZysHCsOkR6imK8zOnijE-GxncnrWVPGzHtTD678-W0Sf4shvm166REnfRYkpPMX0NoKyg9xB-qrr9daPgWae77V8W9LSiT8BEdxru1vq-9N22o-WfHV70tYjtmJ8EuzBigRTD--ZPbNH_Pyi5gLXHDTU87Z0lJW2ek2vakuQGq_ZU23ZXeik01aBsrNw6sx8MQZgnuZQZC5iQqAlgtTzELVgeWL_8YHi1Utb19LfyfEqS0hsSUrjNCgU8GsZtIdnAzZcSxWsG1jPcT6vKhe0t70W2vlbOccPWRknVwR9XVeBlWxLdclcKzXjQRcMSjAh8vXxA-nNUxvXrvki4T0ZLN06Q27iLuZkAJ1_eJPMkDNFOD-IZg1-fpyokGsedbVJIWFFaQTywst5eqrqeYd874wFQ937gOZk21um_dO5iEL9LH4YPz6qGu-GQUdc33KafE4fc8yNatxe5ZBXJp-bXjjy1oLbIgcc_h1wpXY9JBPWAqxKTrEAfrcfQ7tu5JGyqYCxDWbwMP-DHrWklkiPRHuczmCphk3JEE8Dac88QmBLO2QclSTq2BgOwt_M3qDXCyy1U8SPIWmTcDa71J5ZK-MtVXfCKlbGQZaV0J6NJO1Xyt1_pUV6BKMNmu0bzN3XcL0WS7I3SsMHVh4yEzviKtj6X3rTEDRP620kk0xUdsWWTKNz_MkEjr0b9fpo9i9pefBAWBcMS69MZY9RHPrKQ1P2lVvcSV5mr9Bu2EfC_XgG16U9hWGny6AgziANpgieY_apEF6B7Zg==\",\n      \"id\": \"rs_0cfdb0d5c62037fb006b3579c5b97887d2a0c512afc5643736\",\n      \"summary\": [],\n      \"type\": \"reasoning\"\n    },\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"{\\\"title\\\":\\\"Paris to Berlin\\\",\\\"destination\\\":{\\\"population\\\":3878100,\\\"mayor\\\":\\\"Kai Wegner\\\"},\\\"origin\\\":{\\\"country\\\":\\\"France\\\",\\\"mayor\\\":\\\"Anne Hidalgo\\\"}}\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0cfdb0d5c62037fb006b3579c5c3a487d2899da4f56fa947b8\",\n      \"phase\": \"final_answer\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"24h\",\n  \"reasoning\": {\n    \"context\": \"all_turns\",\n    \"effort\": \"medium\",\n    \"mode\": \"standard\",\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"description\": null,\n      \"name\": \"Trip\",\n      \"schema\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"title\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"destination\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"population\": {\n                \"type\": [\n                  \"integer\",\n                  \"null\"\n                ]\n              },\n              \"mayor\": {\n                \"type\": [\n                  \"string\",\n                  \"null\"\n                ]\n              }\n            },\n            \"additionalProperties\": false,\n            \"required\": [\n              \"population\",\n              \"mayor\"\n            ]\n          },\n          \"origin\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"country\": {\n                \"type\": [\n                  \"string\",\n                  \"null\"\n                ]\n              },\n              \"mayor\": {\n                \"type\": [\n                  \"string\",\n                  \"null\"\n                ]\n              }\n            },\n            \"additionalProperties\": false,\n            \"required\": [\n              \"country\",\n              \"mayor\"\n            ]\n          }\n        },\n        \"additionalProperties\": false,\n        \"required\": [\n          \"title\",\n          \"destination\",\n          \"origin\"\n        ]\n      },\n      \"strict\": true,\n      \"type\": \"json_schema\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 0.98,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 121,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 150,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 106\n    },\n    \"total_tokens\": 271\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+            }
+        }
+    ]
+}

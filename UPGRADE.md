@@ -893,6 +893,17 @@ Platform
 
    Calling a model catalog, a job client or a batch client directly can still throw the exception of the HTTP client.
 
+ * `StructuredOutput\ResponseFormatFactoryInterface::create()` has a new `$context` argument. Add it to your
+   implementations and pass it to the JSON Schema factory, the `missing_properties_only` option needs it:
+
+   ```diff
+   -public function create(string $responseClass): array
+   +public function create(string $responseClass, array $context = []): array
+    {
+   -    $schema = $this->schemaFactory->buildProperties($responseClass);
+   +    $schema = $this->schemaFactory->buildProperties($responseClass, $context);
+   ```
+
 Store
 -----
 

@@ -21,6 +21,7 @@ use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\StructuredOutput\Serializer;
 use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\City;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Trip;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\UserWithValidationGroups;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Mapping\ClassMetadata;
@@ -77,6 +78,25 @@ final class PartialObjectStreamListenerTest extends TestCase
         $this->assertEquals($article, $partials[0]->getObject());
         $article->title = 'Streams';
         $this->assertEquals($article, $partials[1]->getObject());
+    }
+
+    public function testWritesOnlyTheGivenAttributesInPlace()
+    {
+        $berlin = new City('Berlin');
+        $trip = new Trip('City trip', $berlin);
+        $listener = new PartialObjectStreamListener(new Serializer(), Trip::class, $trip, ['destination' => ['population']]);
+        $stream = $this->buildStream([
+            '{"title":"Overwritten","destination":{"name":"Paris","popu',
+            'lation":3500000}}',
+        ], [$listener]);
+
+        iterator_to_array($stream->getContent(), false);
+
+        $this->assertSame($trip, $listener->getFinalObjectResult()?->getContent());
+        $this->assertSame('City trip', $trip->title);
+        $this->assertSame($berlin, $trip->destination);
+        $this->assertSame('Berlin', $berlin->name);
+        $this->assertSame(3500000, $berlin->population);
     }
 
     public function testStillYieldsOriginalTextDeltas()

@@ -26,6 +26,7 @@ use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
 use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
 use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExceptionInterface;
 use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
@@ -33,11 +34,15 @@ final class ResultConverter implements ResultConverterInterface
 {
     private readonly SerializerInterface&DenormalizerInterface $serializer;
 
+    /**
+     * @param array<int|string, mixed>|null $attributes the only properties to write, in the format of the Serializer's `attributes` context
+     */
     public function __construct(
         private readonly ResultConverterInterface $innerConverter,
         SerializerInterface&DenormalizerInterface $serializer,
         private readonly ?string $outputType = null,
         private readonly ?object $objectToPopulate = null,
+        private readonly ?array $attributes = null,
     ) {
         $this->serializer = $serializer;
     }
@@ -68,6 +73,7 @@ final class ResultConverter implements ResultConverterInterface
                 $this->serializer,
                 $this->outputType,
                 $this->objectToPopulate,
+                $this->attributes,
             ));
         }
 
@@ -87,6 +93,11 @@ final class ResultConverter implements ResultConverterInterface
             $context = [];
             if (null !== $this->objectToPopulate) {
                 $context[AbstractNormalizer::OBJECT_TO_POPULATE] = $this->objectToPopulate;
+            }
+
+            if (null !== $this->attributes) {
+                $context[AbstractNormalizer::ATTRIBUTES] = $this->attributes;
+                $context[AbstractObjectNormalizer::DEEP_OBJECT_TO_POPULATE] = true;
             }
 
             $structure = null === $this->outputType

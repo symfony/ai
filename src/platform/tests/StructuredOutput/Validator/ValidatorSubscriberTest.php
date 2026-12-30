@@ -48,6 +48,8 @@ use Symfony\AI\Platform\StructuredOutput\Validator\ValidatorSubscriber;
 use Symfony\AI\Platform\Test\MockModelClient;
 use Symfony\AI\Platform\Test\MockPlatformFactory;
 use Symfony\AI\Platform\Test\MockResultConverter;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\Booking;
+use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\City;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\UserWithConstraints;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\UserWithValidationGroups;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
@@ -339,6 +341,38 @@ final class ValidatorSubscriberTest extends TestCase
         $this->assertStringContainsString('name:', $correction);
     }
 
+    public function testRetryAsksForTheSameMissingPropertiesAgain()
+    {
+        $user = new UserWithConstraints();
+        $user->id = 1;
+        $user->name = 'Alice';
+
+        $schemas = [];
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(InvocationEvent::class, static function (InvocationEvent $event) use (&$schemas): void {
+            $schemas[] = $event->getOptions()['response_format']['json_schema']['schema'];
+        }, -100);
+
+        $calls = [];
+        $provider = $this->createProvider($calls, [
+            '{"createdAt":"2026-01-01T00:00:00+00:00","age":-1}',
+            '{"createdAt":"2026-01-01T00:00:00+00:00","age":30}',
+        ], null, $dispatcher);
+
+        $result = $provider->invoke('gpt-4o', new MessageBag(Message::ofUser('Who is the user?')), [
+            PlatformSubscriber::RESPONSE_FORMAT => $user,
+            PlatformSubscriber::MISSING_PROPERTIES_ONLY => true,
+            ValidatorSubscriber::VALIDATION_RETRIES => 1,
+        ])->asObject();
+
+        $this->assertSame($user, $result);
+        $this->assertSame('Alice', $user->name);
+        $this->assertSame(30, $user->age);
+        $this->assertCount(2, $schemas);
+        $this->assertSame(['createdAt', 'age'], array_keys($schemas[0]['properties']));
+        $this->assertSame($schemas[0], $schemas[1]);
+    }
+
     public function testRetriesAreBounded()
     {
         $calls = [];
@@ -494,6 +528,38 @@ final class ValidatorSubscriberTest extends TestCase
         $this->assertSame('Alice', $user->name);
         $this->assertSame('Complete Original', $this->textOf($calls[1]->getMessages()[0]));
         $this->assertSame('Complete Original', $this->textOf($calls[2]->getMessages()[0]));
+    }
+
+    public function testRetryDoesNotRenderRejectedNestedValuesIntoThePrompt()
+    {
+        $city = new City('Berlin');
+        $booking = new Booking(null, $city);
+
+        $calls = [];
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new TemplateRendererListener(new TemplateRendererRegistry([new StringTemplateRenderer()]), new Serializer()));
+        $provider = $this->createProvider($calls, [
+            '{"nights":-1,"city":{"population":1,"country":"Wrong","mayor":"Wrong"}}',
+            '{"nights":-2,"city":{"population":2,"country":"Wrong","mayor":"Wrong"}}',
+            '{"nights":3,"city":{"population":3500000,"country":"Germany","mayor":"Kai Wegner"}}',
+        ], null, $dispatcher);
+
+        $template = Template::string('Complete {booking.city.name}, {booking.city.country}, {city.mayor}');
+        $result = $provider->invoke('gpt-4o', new MessageBag(Message::ofUser($template)), [
+            'template_vars' => ['booking' => $booking, 'city' => $city],
+            PlatformSubscriber::RESPONSE_FORMAT => $booking,
+            PlatformSubscriber::MISSING_PROPERTIES_ONLY => true,
+            ValidatorSubscriber::VALIDATION_RETRIES => 2,
+        ])->asObject();
+
+        $this->assertSame($booking, $result);
+        $this->assertSame($city, $booking->city);
+        $this->assertSame('Kai Wegner', $city->mayor);
+        $this->assertCount(3, $calls);
+        $prompt = $this->textOf($calls[0]->getMessages()[0]);
+        $this->assertStringNotContainsString('Wrong', $prompt);
+        $this->assertSame($prompt, $this->textOf($calls[1]->getMessages()[0]));
+        $this->assertSame($prompt, $this->textOf($calls[2]->getMessages()[0]));
     }
 
     public function testTokenUsageOfAllAttemptsIsReported()

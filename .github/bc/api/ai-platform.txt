@@ -963,6 +963,7 @@ Symfony\AI\Platform\Serializer\MessageNormalizer::setNormalizer(): public functi
 Symfony\AI\Platform\Serializer\MessageNormalizer::supportsDenormalization(): public function supportsDenormalization(mixed $data, string $type, null|string $format = null, array $context = []): bool
 Symfony\AI\Platform\Serializer\MessageNormalizer::supportsNormalization(): public function supportsNormalization(mixed $data, null|string $format = null, array $context = []): bool
 Symfony\AI\Platform\StructuredOutput\PlatformSubscriber: final class implements Symfony\Component\EventDispatcher\EventSubscriberInterface
+Symfony\AI\Platform\StructuredOutput\PlatformSubscriber::MISSING_PROPERTIES_ONLY: public const
 Symfony\AI\Platform\StructuredOutput\PlatformSubscriber::RESPONSE_FORMAT: public const
 Symfony\AI\Platform\StructuredOutput\PlatformSubscriber::__construct(): public function __construct(Symfony\AI\Platform\StructuredOutput\ResponseFormatFactoryInterface $responseFormatFactory = new \Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory(), (Symfony\Component\Serializer\Normalizer\DenormalizerInterface&Symfony\Component\Serializer\SerializerInterface)|null $serializer = null)
 Symfony\AI\Platform\StructuredOutput\PlatformSubscriber::getSubscribedEvents(): public static function getSubscribedEvents(): array
@@ -970,11 +971,11 @@ Symfony\AI\Platform\StructuredOutput\PlatformSubscriber::processInput(): public 
 Symfony\AI\Platform\StructuredOutput\PlatformSubscriber::processResult(): public function processResult(Symfony\AI\Platform\Event\ResultEvent $event): void
 Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory: final class implements Symfony\AI\Platform\StructuredOutput\ResponseFormatFactoryInterface
 Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface $schemaFactory = new \Symfony\AI\Platform\Contract\JsonSchema\Factory())
-Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory::create(): public function create(string $responseClass): array
+Symfony\AI\Platform\StructuredOutput\ResponseFormatFactory::create(): public function create(string $responseClass, array $context = []): array
 Symfony\AI\Platform\StructuredOutput\ResponseFormatFactoryInterface: interface
-Symfony\AI\Platform\StructuredOutput\ResponseFormatFactoryInterface::create(): public function create(string $responseClass): array
+Symfony\AI\Platform\StructuredOutput\ResponseFormatFactoryInterface::create(): public function create(string $responseClass, array $context = []): array
 Symfony\AI\Platform\StructuredOutput\ResultConverter: final class implements Symfony\AI\Platform\ResultConverterInterface
-Symfony\AI\Platform\StructuredOutput\ResultConverter::__construct(): public function __construct(Symfony\AI\Platform\ResultConverterInterface $innerConverter, Symfony\Component\Serializer\Normalizer\DenormalizerInterface&Symfony\Component\Serializer\SerializerInterface $serializer, null|string $outputType = null, null|object $objectToPopulate = null)
+Symfony\AI\Platform\StructuredOutput\ResultConverter::__construct(): public function __construct(Symfony\AI\Platform\ResultConverterInterface $innerConverter, Symfony\Component\Serializer\Normalizer\DenormalizerInterface&Symfony\Component\Serializer\SerializerInterface $serializer, null|string $outputType = null, null|object $objectToPopulate = null, array|null $attributes = null)
 Symfony\AI\Platform\StructuredOutput\ResultConverter::convert(): public function convert(Symfony\AI\Platform\Result\RawResultInterface $result, array $options = []): Symfony\AI\Platform\Result\ResultInterface
 Symfony\AI\Platform\StructuredOutput\ResultConverter::getTokenUsageExtractor(): public function getTokenUsageExtractor(): Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface|null
 Symfony\AI\Platform\StructuredOutput\ResultConverter::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
@@ -983,7 +984,7 @@ Symfony\AI\Platform\StructuredOutput\Serializer::__construct(): public function 
 Symfony\AI\Platform\StructuredOutput\Streaming\PartialJsonParser: final class
 Symfony\AI\Platform\StructuredOutput\Streaming\PartialJsonParser::parse(): public static function parse(string $json, null|string &$errorMessage = null): mixed
 Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener: final class extends Symfony\AI\Platform\Result\Stream\AbstractStreamListener
-Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener::__construct(): public function __construct(Symfony\Component\Serializer\Normalizer\DenormalizerInterface&Symfony\Component\Serializer\SerializerInterface $serializer, string $outputType, null|object $objectToPopulate = null)
+Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener::__construct(): public function __construct(Symfony\Component\Serializer\Normalizer\DenormalizerInterface&Symfony\Component\Serializer\SerializerInterface $serializer, string $outputType, null|object $objectToPopulate = null, array|null $attributes = null)
 Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener::getFinalObjectResult(): public function getFinalObjectResult(): Symfony\AI\Platform\Result\ObjectResult|null
 Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener::onComplete(): public function onComplete(Symfony\AI\Platform\Result\Stream\CompleteEvent $event): void
 Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener::onDelta(): public function onDelta(Symfony\AI\Platform\Result\Stream\DeltaEvent $event): void

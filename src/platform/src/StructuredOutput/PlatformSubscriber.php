@@ -12,6 +12,8 @@
 namespace Symfony\AI\Platform\StructuredOutput;
 
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Contract\JsonSchema\Factory;
+use Symfony\AI\Platform\Contract\JsonSchema\PropertySelection;
 use Symfony\AI\Platform\Event\InvocationEvent;
 use Symfony\AI\Platform\Event\ResultEvent;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
@@ -32,9 +34,18 @@ final class PlatformSubscriber implements EventSubscriberInterface
 {
     public const RESPONSE_FORMAT = 'response_format';
 
+    /**
+     * Whether to ask only for the properties the instance given as response format is still missing.
+     */
+    public const MISSING_PROPERTIES_ONLY = 'missing_properties_only';
+
     private ?string $outputType = null;
 
     private ?object $objectToPopulate = null;
+
+    private ?PropertySelection $selection = null;
+
+    private readonly MissingPropertiesResolver $missingPropertiesResolver;
 
     private SerializerInterface&DenormalizerInterface $serializer;
 
@@ -45,6 +56,7 @@ final class PlatformSubscriber implements EventSubscriberInterface
         (SerializerInterface&DenormalizerInterface)|null $serializer = null,
     ) {
         $this->serializer = $serializer ?? new Serializer();
+        $this->missingPropertiesResolver = new MissingPropertiesResolver();
     }
 
     public static function getSubscribedEvents(): array
@@ -63,6 +75,17 @@ final class PlatformSubscriber implements EventSubscriberInterface
         $this->reset();
 
         $options = $event->getOptions();
+        $missingPropertiesOnly = $options[self::MISSING_PROPERTIES_ONLY] ?? false;
+
+        if (\array_key_exists(self::MISSING_PROPERTIES_ONLY, $options)) {
+            // Providers would forward this option to the API.
+            unset($options[self::MISSING_PROPERTIES_ONLY]);
+            $event->setOptions($options);
+        }
+
+        if ($missingPropertiesOnly && !\is_object($options[self::RESPONSE_FORMAT] ?? null)) {
+            throw new InvalidArgumentException(\sprintf('The "%s" option requires the "%s" option to be the instance to populate.', self::MISSING_PROPERTIES_ONLY, self::RESPONSE_FORMAT));
+        }
 
         if (!isset($options[self::RESPONSE_FORMAT])) {
             return;
@@ -89,7 +112,14 @@ final class PlatformSubscriber implements EventSubscriberInterface
             throw MissingModelSupportException::forStructuredOutput($event->getModel());
         }
 
-        $format = $this->responseFormatFactory->create($className);
+        $context = [];
+        if ($missingPropertiesOnly && null !== $this->objectToPopulate) {
+            // A retry hands over the selection of the first request, as the rejected answer already filled the instance
+            $this->selection = $missingPropertiesOnly instanceof PropertySelection ? $missingPropertiesOnly : $this->missingPropertiesResolver->resolve($this->objectToPopulate);
+            $context[Factory::PROPERTY_SELECTION] = $this->selection;
+        }
+
+        $format = $this->responseFormatFactory->create($className, $context);
 
         // an object that gets populated is not created, so its constructor is not called
         if (null === $this->objectToPopulate) {
@@ -116,7 +146,8 @@ final class PlatformSubscriber implements EventSubscriberInterface
             $deferred->getResultConverter(),
             $this->serializer,
             $this->outputType,
-            $this->objectToPopulate
+            $this->objectToPopulate,
+            $this->selection?->toAttributes(),
         );
 
         $event->setDeferredResult(new DeferredResult($converter, $deferred->getRawResult(), $options));
@@ -162,5 +193,6 @@ final class PlatformSubscriber implements EventSubscriberInterface
     {
         $this->outputType = null;
         $this->objectToPopulate = null;
+        $this->selection = null;
     }
 }

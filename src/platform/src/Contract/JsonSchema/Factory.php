@@ -56,6 +56,11 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  */
 final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchemaFactoryInterface
 {
+    /**
+     * @internal
+     */
+    public const PROPERTY_SELECTION = 'property_selection';
+
     private readonly SchemaGenerator $generator;
     /**
      * @var list<ParameterSchemaEnricherInterface>
@@ -83,9 +88,9 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
 
         $this->generator = new SchemaGenerator(
             $propertyInfoExtractor ?? self::createPropertyInfoExtractor($classMetadataFactory),
-            new ShortNameDefinitionPolicy(),
+            new PropertySelectionDefinitionPolicy(new ShortNameDefinitionPolicy()),
             $classSchemaResolvers ?? [new NativeClassSchemaResolver([], $classMetadataFactory)],
-            [],
+            [new PropertySelectionProvider()],
             [...$propertySchemaEnrichers, new RequiredPropertyEnricher()],
             $definitionProcessors ?? [],
             new MetadataAwareNameConverter($classMetadataFactory),
@@ -178,19 +183,22 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
      */
     private function createConfiguration(array $context): Configuration
     {
-        if ([] === $groups = $context['serializer_groups'] ?? []) {
+        $groups = $context['serializer_groups'] ?? [];
+        $selection = $context[self::PROPERTY_SELECTION] ?? null;
+
+        if ([] === $groups && null === $selection) {
             return $this->config;
         }
 
-        return self::createConfigurationFor($this->config->dialect, $groups);
+        return self::createConfigurationFor($this->config->dialect, $groups, $selection);
     }
 
     /**
      * @param list<string> $groups
      */
-    private static function createConfigurationFor(?Dialect $dialect, array $groups): Configuration
+    private static function createConfigurationFor(?Dialect $dialect, array $groups, ?PropertySelection $selection = null): Configuration
     {
-        return new Configuration($dialect, $groups, null, [], false, null, null, null, null, Direction::Input);
+        return new Configuration($dialect, $groups, $selection?->toAttributes(), [], false, null, null, null, null, Direction::Input, null === $selection ? [] : [self::PROPERTY_SELECTION => $selection]);
     }
 
     /**
