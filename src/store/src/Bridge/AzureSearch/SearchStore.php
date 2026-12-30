@@ -19,6 +19,7 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpExceptionConverter;
 use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
@@ -26,8 +27,8 @@ use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\AI\Store\StoreOptions;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
-use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -144,24 +145,26 @@ final class SearchStore implements StoreInterface
      */
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
-        $response = $this->httpClient->request('GET', \sprintf('indexes/%s/docs/%s', $this->indexName, rawurlencode($id)), $options[StoreOptions::HTTP_OPTIONS] ?? []);
+        try {
+            $response = $this->httpClient->request('GET', \sprintf('indexes/%s/docs/%s', $this->indexName, rawurlencode($id)), $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
-        if (404 === $response->getStatusCode()) {
-            // a missing index is answered with a 404 too, counting its documents throws in that case
-            $this->countDocuments($options[StoreOptions::HTTP_OPTIONS] ?? []);
+            if (404 === $response->getStatusCode()) {
+                // a missing index is answered with a 404 too, counting its documents throws in that case
+                $this->countDocuments($options[StoreOptions::HTTP_OPTIONS] ?? []);
 
-            return null;
+                return null;
+            }
+
+            $data = $response->toArray();
+
+            if (null === ($data[$this->vectorFieldName] ?? null)) {
+                throw new RuntimeException(\sprintf('The "%s" field of the "%s" index must be retrievable to find a document with its vector.', $this->vectorFieldName, $this->indexName));
+            }
+
+            return $this->convertToVectorDocument($data);
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
         }
-
-        $this->throwOnErrorStatus($response);
-
-        $data = $response->toArray();
-
-        if (null === ($data[$this->vectorFieldName] ?? null)) {
-            throw new RuntimeException(\sprintf('The "%s" field of the "%s" index must be retrievable to find a document with its vector.', $this->vectorFieldName, $this->indexName));
-        }
-
-        return $this->convertToVectorDocument($data);
     }
 
     public function supports(string $queryClass): bool
@@ -253,13 +256,13 @@ final class SearchStore implements StoreInterface
      */
     private function request(string $endpoint, array $payload, array $httpOptions = []): array
     {
-        $response = $this->httpClient->request('POST', \sprintf('indexes/%s/docs/%s', $this->indexName, $endpoint), HttpOptions::merge($httpOptions, [
-            'json' => $payload,
-        ]));
-
-        $this->throwOnErrorStatus($response);
-
-        $result = $response->toArray();
+        try {
+            $result = $this->httpClient->request('POST', \sprintf('indexes/%s/docs/%s', $this->indexName, $endpoint), HttpOptions::merge($httpOptions, [
+                'json' => $payload,
+            ]))->toArray();
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
+        }
 
         // indexing actions are answered with 207 and a per-document status, so a failed delete or upload
         // does not show up in the status code but only in the body
@@ -275,13 +278,6 @@ final class SearchStore implements StoreInterface
         }
 
         return $result;
-    }
-
-    private function throwOnErrorStatus(ResponseInterface $response): void
-    {
-        if ($response->getStatusCode() >= 400) {
-            throw new RuntimeException(\sprintf('Azure Search request failed: "%s"', $response->getContent(false)));
-        }
     }
 
     /**

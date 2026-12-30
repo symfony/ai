@@ -18,12 +18,14 @@ use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpExceptionConverter;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\AI\Store\StoreOptions;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -126,25 +128,29 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
-        $response = $this->httpClient->request('POST', \sprintf('collections/%s/points', $this->collectionName), [
-            'json' => [
-                'ids' => [$this->toPointId($id)],
-                'with_payload' => true,
-                'with_vector' => true,
-            ],
-        ]);
+        try {
+            $response = $this->httpClient->request('POST', \sprintf('collections/%s/points', $this->collectionName), [
+                'json' => [
+                    'ids' => [$this->toPointId($id)],
+                    'with_payload' => true,
+                    'with_vector' => true,
+                ],
+            ]);
 
-        // a point id is an unsigned integer or a uuid, so no point has another id
-        if ($this->isError($response, 400, 'is not a valid point ID')) {
-            return null;
+            // a point id is an unsigned integer or a uuid, so no point has another id
+            if ($this->isError($response, 400, 'is not a valid point ID')) {
+                return null;
+            }
+
+            $result = $response->toArray()['result'];
+            if ([] === $result) {
+                return null;
+            }
+
+            return $this->convertToVectorDocument($result[0]);
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
         }
-
-        $result = $response->toArray()['result'];
-        if ([] === $result) {
-            return null;
-        }
-
-        return $this->convertToVectorDocument($result[0]);
     }
 
     public function supports(string $queryClass): bool
@@ -209,15 +215,21 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     private function querySimilar(SimilarQuery $query, array $options): iterable
     {
-        $response = $this->httpClient->request('POST', \sprintf('collections/%s/points/query', $this->collectionName), [
-            'json' => $this->createQueryPayload($this->toPointId($query->getId()), $options),
-        ]);
+        try {
+            $response = $this->httpClient->request('POST', \sprintf('collections/%s/points/query', $this->collectionName), [
+                'json' => $this->createQueryPayload($this->toPointId($query->getId()), $options),
+            ]);
 
-        if ($this->isError($response, 404, 'No point with id') || $this->isError($response, 400, 'Expected some form of vector, id')) {
-            return;
+            if ($this->isError($response, 404, 'No point with id') || $this->isError($response, 400, 'Expected some form of vector, id')) {
+                return;
+            }
+
+            $points = $response->toArray()['result']['points'];
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
         }
 
-        foreach ($response->toArray()['result']['points'] as $item) {
+        foreach ($points as $item) {
             yield $this->convertToVectorDocument($item);
         }
     }
@@ -265,7 +277,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     private function isError(ResponseInterface $response, int $statusCode, string $message): bool
     {
-        return $statusCode === $response->getStatusCode() && str_contains($response->toArray(false)['status']['error'] ?? '', $message);
+        return $statusCode === $response->getStatusCode() && str_contains(json_decode($response->getContent(false), true)['status']['error'] ?? '', $message);
     }
 
     /**
@@ -276,12 +288,14 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     private function request(string $method, string $endpoint, array $payload = [], array $queryParameters = []): array
     {
-        $response = $this->httpClient->request($method, $endpoint, [
-            'query' => $queryParameters,
-            'json' => $payload,
-        ]);
-
-        return $response->toArray();
+        try {
+            return $this->httpClient->request($method, $endpoint, [
+                'query' => $queryParameters,
+                'json' => $payload,
+            ])->toArray();
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
+        }
     }
 
     /**

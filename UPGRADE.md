@@ -1191,6 +1191,23 @@ Store
    `clear()`, and throws on options it doesn't know. Custom stores should accept it too, as
    `DocumentProcessor` and `CombinedStore` pass it on.
 
+ * The AzureSearch, ClickHouse, Elasticsearch, ManticoreSearch, Meilisearch, Milvus, Neo4j, OpenSearch, Pinecone, Qdrant,
+   SurrealDb, Typesense and Weaviate stores no longer throw the exceptions of the HTTP client. An invalid URL or
+   request option leads to an `Exception\InvalidArgumentException`, every other failure to an
+   `Exception\RuntimeException`. The code of the exception is the HTTP status when the HTTP client reported an error
+   status, and the exception of the HTTP client is the previous one:
+
+   ```diff
+   -use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+   +use Symfony\AI\Store\Exception\ExceptionInterface;
+
+    try {
+        $store->add($documents);
+    } catch (ExceptionInterface $exception) {
+        // ...
+    }
+   ```
+
 UPGRADE FROM 0.14 to 0.15
 =========================
 

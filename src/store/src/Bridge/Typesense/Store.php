@@ -19,6 +19,7 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpExceptionConverter;
 use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
@@ -27,6 +28,7 @@ use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\AI\Store\StoreOptions;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -140,16 +142,20 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
-        $response = $this->httpClient->request('GET', \sprintf('collections/%s/documents/%s', $this->collection, rawurlencode($id)), $options[StoreOptions::HTTP_OPTIONS] ?? []);
+        try {
+            $response = $this->httpClient->request('GET', \sprintf('collections/%s/documents/%s', $this->collection, rawurlencode($id)), $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
-        if (404 === $response->getStatusCode()) {
-            // a missing collection is answered with a 404 too, looking it up throws in that case
-            $this->request('GET', \sprintf('collections/%s', $this->collection), [], $options[StoreOptions::HTTP_OPTIONS] ?? []);
+            if (404 === $response->getStatusCode()) {
+                // a missing collection is answered with a 404 too, looking it up throws in that case
+                $this->request('GET', \sprintf('collections/%s', $this->collection), [], $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
-            return null;
+                return null;
+            }
+
+            return $this->convertToVectorDocument(['document' => $response->toArray()]);
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
         }
-
-        return $this->convertToVectorDocument(['document' => $response->toArray()]);
     }
 
     public function supports(string $queryClass): bool
@@ -251,11 +257,13 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     private function request(string $method, string $endpoint, array $payload, array $httpOptions = []): array
     {
-        $result = $this->httpClient->request($method, $endpoint, HttpOptions::merge($httpOptions, [
-            'json' => [] !== $payload ? $payload : new \stdClass(),
-        ]));
-
-        return $result->toArray();
+        try {
+            return $this->httpClient->request($method, $endpoint, HttpOptions::merge($httpOptions, [
+                'json' => [] !== $payload ? $payload : new \stdClass(),
+            ]))->toArray();
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
+        }
     }
 
     /**

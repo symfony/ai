@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Store\Bridge\Pinecone\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\NullVector;
 use Symfony\AI\Platform\Vector\Vector;
@@ -28,7 +29,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Uid\Uuid;
-use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class StoreTest extends TestCase
 {
@@ -391,7 +392,7 @@ final class StoreTest extends TestCase
     {
         $store = $this->createStore([new JsonMockResponse(['message' => 'Invalid API Key'], ['http_code' => 401])]);
 
-        $this->expectException(ClientExceptionInterface::class);
+        $this->expectException(RuntimeException::class);
 
         iterator_to_array($store->query(new VectorQuery(new Vector([0.1]))));
     }
@@ -538,6 +539,39 @@ final class StoreTest extends TestCase
         $store = $this->createStore([new JsonMockResponse(['totalVectorCount' => 100, 'namespaces' => []])], namespace: 'my-namespace');
 
         $this->assertSame(0, $store->count());
+    }
+
+    /**
+     * @param \Closure(Store): mixed $call
+     */
+    #[DataProvider('provideCalls')]
+    public function testExceptionsOfTheHttpClientAreConverted(\Closure $call)
+    {
+        $httpClient = new MockHttpClient(new MockResponse('', ['error' => 'Connection refused for "http://user:secret@127.0.0.1/test?key=secret".']));
+
+        try {
+            $call(new Store($httpClient, 'api-key', 'test'));
+            $this->fail('An exception should have been thrown.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Connection refused for "http://127.0.0.1/test".', $exception->getMessage());
+            $this->assertInstanceOf(TransportExceptionInterface::class, $exception->getPrevious());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(Store): mixed}>
+     */
+    public static function provideCalls(): iterable
+    {
+        yield 'setup' => [static fn (Store $store) => $store->setup()];
+        yield 'add' => [static fn (Store $store) => $store->add(new VectorDocument('0191a9a0-0000-7000-8000-000000000001', new Vector([0.1, 0.2, 0.3])))];
+        yield 'remove' => [static fn (Store $store) => $store->remove('0191a9a0-0000-7000-8000-000000000001')];
+        yield 'clear' => [static fn (Store $store) => $store->clear()];
+        yield 'find' => [static fn (Store $store) => $store->find('0191a9a0-0000-7000-8000-000000000001')];
+        yield 'vector query' => [static fn (Store $store) => iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))))];
+        yield 'similar query' => [static fn (Store $store) => iterator_to_array($store->query(new SimilarQuery('0191a9a0-0000-7000-8000-000000000001')))];
+        yield 'count' => [static fn (Store $store) => $store->count()];
+        yield 'drop' => [static fn (Store $store) => $store->drop()];
     }
 
     /**

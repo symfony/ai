@@ -18,6 +18,7 @@ use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpExceptionConverter;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
@@ -25,6 +26,7 @@ use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\AI\Store\StoreOptions;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -237,11 +239,15 @@ final class Store implements ManagedStoreInterface, StoreInterface
             default => throw new InvalidArgumentException(\sprintf('The endpoint "%s" is not supported', $route)),
         };
 
-        $response = $this->httpClient->request('POST', $route, $options);
+        try {
+            $response = $this->httpClient->request('POST', $route, $options);
 
-        return 'cli' === $route ? [
-            'result' => $response->getContent(),
-        ] : $response->toArray();
+            return 'cli' === $route ? [
+                'result' => $response->getContent(),
+            ] : $response->toArray();
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
+        }
     }
 
     /**
