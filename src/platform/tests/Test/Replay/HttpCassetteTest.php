@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Tests\Test\Replay;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Test\Replay\HttpCassette;
@@ -105,6 +106,24 @@ final class HttpCassetteTest extends TestCase
         $serialized = (string) file_get_contents($this->path);
         $this->assertStringNotContainsString('super-secret', $serialized);
         $this->assertStringNotContainsString('session=leaky', $serialized);
+    }
+
+    #[TestWith(['anthropic-organization-id'])]
+    #[TestWith(['anthropic-workspace-id'])]
+    #[TestWith(['dg-project-id'])]
+    #[TestWith(['x-client-ip'])]
+    #[TestWith(['x-mm-request-id'])]
+    #[TestWith(['x-venice-balance-usd'])]
+    public function testRecordRedactsAccountResponseHeaders(string $header)
+    {
+        $cassette = new HttpCassette($this->path);
+        $cassette->record('GET', 'https://example.com', [], 200, [$header => ['account-value']], '{"ok":true}');
+
+        $serialized = (string) file_get_contents($this->path);
+        $data = json_decode($serialized, true, flags: \JSON_THROW_ON_ERROR);
+
+        $this->assertSame(['[redacted]'], $data['interactions'][0]['response']['headers'][$header]);
+        $this->assertStringNotContainsString('account-value', $serialized);
     }
 
     public function testRecordDropsTraceHeadersButKeepsRateLimitHeaders()
