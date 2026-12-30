@@ -9,7 +9,7 @@ Symfony\AI\Agent\Bridge\Mcp\ClientToolset::getTools(): public function getTools(
 Symfony\AI\Agent\Bridge\Mcp\Exception\ConnectionException: class extends Symfony\AI\Agent\Bridge\Mcp\Exception\RuntimeException
 Symfony\AI\Agent\Bridge\Mcp\Exception\ConnectionException::failed(): public static function failed(string $serverName, Throwable $previous): self
 Symfony\AI\Agent\Bridge\Mcp\Exception\ExceptionInterface: interface extends Throwable
-Symfony\AI\Agent\Bridge\Mcp\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\Agent\Bridge\Mcp\Exception\ExceptionInterface, Symfony\AI\Agent\Exception\ExceptionInterface
+Symfony\AI\Agent\Bridge\Mcp\Exception\RuntimeException: class extends Symfony\AI\Agent\Exception\RuntimeException implements Symfony\AI\Agent\Bridge\Mcp\Exception\ExceptionInterface
 Symfony\AI\Agent\Bridge\Mcp\Exception\ToolCallException: class extends Symfony\AI\Agent\Bridge\Mcp\Exception\RuntimeException
 Symfony\AI\Agent\Bridge\Mcp\Exception\ToolCallException::callFailed(): public static function callFailed(string $serverName, string $toolName, Throwable $previous): self
 Symfony\AI\Agent\Bridge\Mcp\Exception\ToolCallException::listCursorRepeated(): public static function listCursorRepeated(string $serverName): self

@@ -11,11 +11,11 @@
 
 namespace Symfony\AI\Agent\Bridge\Mcp\Exception;
 
-use Symfony\AI\Agent\Exception\ExceptionInterface as AgentExceptionInterface;
+use Symfony\AI\Agent\Exception\RuntimeException as AgentRuntimeException;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-class RuntimeException extends \RuntimeException implements ExceptionInterface, AgentExceptionInterface
+class RuntimeException extends AgentRuntimeException implements ExceptionInterface
 {
 }

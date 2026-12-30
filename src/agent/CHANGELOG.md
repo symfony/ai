@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Let `InvalidToolCallArgumentsException`, `ToolErrorException`, `ToolExecutionException` and `ToolNotFoundException` of the toolbox extend `Exception\RuntimeException`
  * [BC BREAK] Add `ExecutionInterface::getErrorCode()` and the codes on `MaxIterationsExceededException`, `ToolNotFoundException`, `ToolExecutionException` and the new `MissingResultException`, and report any other `ToolExecutionExceptionInterface` as `tool_execution_failed`
  * [BC BREAK] Add `Toolbox\ToolExecution`, a tool call that is ready to run, and pass a list of them to `Toolbox\ToolExecutorInterface::execute()` instead of tool calls; `SequentialToolExecutor` and `FiberToolExecutor` no longer take a toolbox
  * [BC BREAK] Throw an `InvalidArgumentException` when an `Agent` gets a tool executor without a toolbox

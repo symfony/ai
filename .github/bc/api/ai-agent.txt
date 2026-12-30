@@ -345,7 +345,7 @@ Symfony\AI\Agent\Toolbox\Event\ToolResultConverted::getRound(): public function 
 Symfony\AI\Agent\Toolbox\Event\ToolResultConverted::getToolResult(): public function getToolResult(): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\Event\ToolResultConverted::setContent(): public function setContent(string $content): void
 Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface: interface extends Symfony\AI\Agent\Exception\ExceptionInterface
-Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface
+Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException: final class extends Symfony\AI\Agent\Exception\RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException::__construct(): public function __construct(string $message = 'Invalid tool call arguments', int $code = 0, Throwable|null $previous = null, mixed $toolCallResult = null)
 Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException::getToolCallResult(): public function getToolCallResult(): mixed
 Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException: final class extends Symfony\AI\Agent\Exception\InvalidArgumentException implements Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface
@@ -354,19 +354,19 @@ Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException::duplicateToolName
 Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException::duplicateToolNameInToolbox(): public static function duplicateToolNameInToolbox(string $name, Symfony\AI\Platform\Tool\Tool $firstTool, Symfony\AI\Platform\Tool\Tool $secondTool): self
 Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException::invalidMapToolArguments(): public static function invalidMapToolArguments(string $toolClass, string $methodName, string $reason): self
 Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException::invalidMethod(): public static function invalidMethod(string $toolClass, string $methodName, ReflectionException $previous): self
-Symfony\AI\Agent\Toolbox\Exception\ToolErrorException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface
+Symfony\AI\Agent\Toolbox\Exception\ToolErrorException: final class extends Symfony\AI\Agent\Exception\RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\ToolErrorException::getToolCallResult(): public function getToolCallResult(): string
 Symfony\AI\Agent\Toolbox\Exception\ToolException: final class extends Symfony\AI\Agent\Exception\InvalidArgumentException implements Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\ToolException::invalidReference(): public static function invalidReference(mixed $reference): self
 Symfony\AI\Agent\Toolbox\Exception\ToolException::missingAttribute(): public static function missingAttribute(string $className): self
-Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface, Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
+Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException: final class extends Symfony\AI\Agent\Exception\RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface, Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException::executionFailed(): public static function executionFailed(Symfony\AI\Platform\Result\ToolCall $toolCall, Throwable $previous): self
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall|null
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException::getToolCallResult(): public function getToolCallResult(): string
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface: interface extends Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface::getToolCallResult(): public function getToolCallResult(): mixed
-Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException: final class extends RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface, Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
+Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException: final class extends Symfony\AI\Agent\Exception\RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface, Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
 Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException::getToolCall(): public function getToolCall(): Symfony\AI\Platform\Result\ToolCall|null
 Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException::notFoundForReference(): public static function notFoundForReference(Symfony\AI\Platform\Tool\ExecutionReference $reference): self

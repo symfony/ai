@@ -6,6 +6,7 @@ CHANGELOG
 
  * [BC BREAK] Make the `$prefix` of `McpToolbox` nullable: `null` (the new default) prefixes with `<server>_`, an empty string leaves the remote tool names unchanged
  * Map the annotations of a remote tool to `Tool::getEffects()`
+ * Let the exceptions of the bridge extend the `RuntimeException` of the Agent component
 
 0.15
 ----
