@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Tests\Contract\JsonSchema\Enricher;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresMethod;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Contract\JsonSchema\Enricher\ValidatorConstraintsEnricher;
 use Symfony\AI\Platform\Contract\JsonSchema\Factory;
@@ -46,6 +47,21 @@ final class ValidatorConstraintsEnricherTest extends TestCase
         $schema = $enricher->enrich(new PropertySchema(ValidatorConstraintsFixture::class, $property, null, $initialSchema ?? [], false), new Configuration(), new SchemaDocument())->schema;
 
         $this->assertSame($expectedSchema, $schema);
+    }
+
+    #[TestWith(['dateTime', '2026-12-25 13:37:42'])]
+    #[TestWith(['timeWithSeconds', '13:37:42'])]
+    #[TestWith(['week', '2026-W52'])]
+    public function testPatternMatchesAValueTheConstraintAccepts(string $property, string $value)
+    {
+        $validator = Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator();
+        $enricher = new ValidatorConstraintsEnricher($validator);
+
+        $schema = $enricher->enrich(new PropertySchema(ValidatorConstraintsFixture::class, $property, null, [], false), new Configuration(), new SchemaDocument())->schema;
+
+        $this->assertCount(0, $validator->validatePropertyValue(ValidatorConstraintsFixture::class, $property, $value));
+        $this->assertArrayHasKey('pattern', $schema);
+        $this->assertMatchesRegularExpression('/'.$schema['pattern'].'/', $value);
     }
 
     #[RequiresMethod(Xml::class, '__construct')]
@@ -84,7 +100,12 @@ final class ValidatorConstraintsEnricherTest extends TestCase
         yield 'Choice callback' => ['choiceCallback', ['type' => 'integer'], ['type' => 'integer', 'enum' => [1, 2, 3]]];
         yield 'Choice match=false' => ['choiceInverse', ['not' => ['enum' => [1]]], ['not' => ['enum' => [1, 2, 3]]]];
         yield 'Date format' => ['date', null, ['format' => 'date']];
-        yield 'DateTime format' => ['dateTime', null, ['format' => 'date-time']];
+        yield 'DateTime' => ['dateTime', null, ['pattern' => '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$']];
+        yield 'DateTime with the RFC 3339 format' => ['dateTimeRfc3339', null, ['format' => 'date-time']];
+        yield 'DateTime with the ISO 8601 format' => ['dateTimeIso8601', null, ['format' => 'date-time']];
+        yield 'DateTime with a date only' => ['dateTimeWithoutTime', null, ['format' => 'date']];
+        yield 'DateTime with milliseconds' => ['dateTimeWithMilliseconds', null, ['description' => 'Date and time in the PHP format "Y-m-d\TH:i:s.vP".']];
+        yield 'DateTime with a custom format' => ['dateTimeCustomFormat', null, ['description' => 'Date and time in the PHP format "d/m/Y H:i".']];
         yield 'Email format' => ['email', null, ['format' => 'email']];
         yield 'EqualTo' => ['equalTo', null, ['const' => 'foo']];
         yield 'Expression' => ['expression', null, ['description' => 'Must match Symfony Expression Language rule: "this.expression != null"']];
@@ -123,12 +144,13 @@ final class ValidatorConstraintsEnricherTest extends TestCase
         yield 'Regex with an empty HTML pattern' => ['regexWithoutHtmlPattern', ['type' => 'string'], ['type' => 'string']];
         yield 'Regex match=false' => ['regexNotMatching', ['type' => 'string'], ['type' => 'string']];
         yield 'Time pattern' => ['time', null, ['pattern' => '^([01]\d|2[0-3]):[0-5]\d$']];
+        yield 'Time pattern with seconds' => ['timeWithSeconds', null, ['pattern' => '^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$']];
         yield 'Timezone' => ['timezone', null, ['description' => 'Timezone in "Region/City" format.']];
         yield 'Type constraint narrows schema type' => ['typedByConstraint', ['type' => ['string', 'null', 'integer']], ['type' => ['string', 'null']]];
         yield 'Ulid pattern' => ['ulid', null, ['pattern' => '^[0-7][0-9A-HJKMNP-TV-Z]{25}$']];
         yield 'Url format' => ['url', null, ['format' => 'uri']];
         yield 'Uuid format' => ['uuid', null, ['format' => 'uuid']];
-        yield 'Week' => ['week', null, ['pattern' => '^[0-9]{4}W[0-9]{2}$']];
+        yield 'Week' => ['week', null, ['pattern' => '^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$']];
         yield 'WordCount between' => ['wordCountBetween', null, ['description' => 'Word count must be between 10 and 20.']];
         yield 'WordCount minimum' => ['wordCountMinimum', null, ['description' => 'Word count must be at least 10.']];
         yield 'WordCount maximum' => ['wordCountMaximum', null, ['description' => 'Word count must be no more than 20.']];
