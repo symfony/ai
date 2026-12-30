@@ -1,0 +1,10 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-30T20:27:12Z
+
+Good catches, thanks! Both fixed:
+
+1. The retry now renders from copies of all objects the answer is written to, not only the root => f1bdfdb8490
+2. Nested objects that can't be read are left out of the schema now, so the known values stay => d4d01014531
+
+Added both notes to the docs as well.
