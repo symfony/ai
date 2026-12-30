@@ -274,7 +274,7 @@ final class StoreTest extends TestCase
             new JsonMockResponse([
                 'data' => [
                     'Get' => [
-                        'test' => [
+                        'Test' => [
                             [
                                 'uuid' => Uuid::v4()->toRfc4122(),
                                 'vector' => [0.1, 0.2, 0.3],
@@ -493,7 +493,7 @@ final class StoreTest extends TestCase
                 return new JsonMockResponse([
                     'data' => [
                         'Get' => [
-                            'test' => [
+                            'Test' => [
                                 [
                                     'uuid' => '123e4567-e89b-12d3-a456-426614174000',
                                     'vector' => [0.1, 0.2, 0.3],
@@ -543,28 +543,14 @@ final class StoreTest extends TestCase
 
     public function testCountReturnsDocumentCount()
     {
-        $httpClient = new MockHttpClient([
-            new JsonMockResponse([
-                'data' => [
-                    'Aggregate' => [
-                        'test' => [
-                            [
-                                'meta' => [
-                                    'count' => 42,
-                                ],
-                            ],
-                        ],
-                    ],
-                ],
-            ], [
-                'http_code' => 200,
-            ]),
-        ], 'http://127.0.0.1:8080');
+        $response = new JsonMockResponse(['data' => ['Aggregate' => ['Test' => [['meta' => ['count' => 42]]]]]]);
+        $httpClient = new MockHttpClient($response, 'http://127.0.0.1:8080');
 
         $store = new Store($httpClient, 'test');
 
         $this->assertSame(42, $store->count());
         $this->assertSame(1, $httpClient->getRequestsCount());
+        $this->assertStringContainsString('Test {', json_decode($response->getRequestOptions()['body'], true)['query']);
     }
 
     public function testStoreSendsIntegrationHeader()
@@ -585,11 +571,89 @@ final class StoreTest extends TestCase
 
     public function testQueryPassesTheLimit()
     {
-        $response = new JsonMockResponse(['data' => ['Get' => ['test' => []]]]);
+        $response = new JsonMockResponse(['data' => ['Get' => ['Test' => []]]]);
         $store = new Store(new MockHttpClient($response), 'test');
 
         iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), ['limit' => 20]));
 
+        $this->assertStringContainsString('Test (', json_decode($response->getRequestOptions()['body'], true)['query']);
         $this->assertStringContainsString('limit: 20', json_decode($response->getRequestOptions()['body'], true)['query']);
+    }
+
+    public function testStoreCannotQueryWithAnotherVectorDimension()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse([
+            'data' => ['Get' => ['Test' => null]],
+            'errors' => [['message' => 'vector lengths don\'t match: 3 vs 2', 'path' => ['Get', 'Test']]],
+        ]), 'http://127.0.0.1:8080');
+        $store = new Store($httpClient, 'Test');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The query on the "Test" collection failed: "vector lengths don\'t match: 3 vs 2".');
+
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2]))));
+    }
+
+    public function testQueryOfAnEmptyCollectionFindsNothing()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'errors' => [
+                    ['message' => 'Cannot query field "uuid" on type "Test".', 'path' => null],
+                    ['message' => 'Cannot query field "vector" on type "Test".', 'path' => null],
+                    ['message' => 'Cannot query field "_metadata" on type "Test".', 'path' => null],
+                ],
+            ]),
+            new JsonMockResponse(['data' => ['Aggregate' => ['Test' => [['meta' => ['count' => 0]]]]]]),
+        ], 'http://127.0.0.1:8080');
+        $store = new Store($httpClient, 'Test');
+
+        $this->assertSame([], iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])))));
+    }
+
+    public function testStoreCannotQueryACollectionWithForeignObjects()
+    {
+        $httpClient = new MockHttpClient([
+            new JsonMockResponse([
+                'errors' => [
+                    ['message' => 'Cannot query field "uuid" on type "Test".', 'path' => null],
+                    ['message' => 'Cannot query field "vector" on type "Test".', 'path' => null],
+                    ['message' => 'Cannot query field "_metadata" on type "Test".', 'path' => null],
+                ],
+            ]),
+            new JsonMockResponse(['data' => ['Aggregate' => ['Test' => [['meta' => ['count' => 1]]]]]]),
+        ], 'http://127.0.0.1:8080');
+        $store = new Store($httpClient, 'Test');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot query field "uuid" on type "Test".');
+
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
+    }
+
+    public function testStoreCannotQueryAnUndefinedCollection()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse([
+            'errors' => [['message' => 'Cannot query field "Test" on type "GetObjectsObj".', 'path' => null]],
+        ]), 'http://127.0.0.1:8080');
+        $store = new Store($httpClient, 'Test');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot query field "Test" on type "GetObjectsObj".');
+
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
+    }
+
+    public function testStoreCannotCountAnUndefinedCollection()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse([
+            'errors' => [['message' => 'Cannot query field "Test" on type "AggregateObjectsObj".', 'path' => null]],
+        ]), 'http://127.0.0.1:8080');
+        $store = new Store($httpClient, 'Test');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot query field "Test" on type "AggregateObjectsObj".');
+
+        $store->count();
     }
 }
