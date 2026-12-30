@@ -78,7 +78,8 @@ final class Store implements ManagedStoreInterface, StoreInterface
                 'points' => array_map(static fn (VectorDocumentInterface $document): array => [
                     'id' => $document->getId(),
                     'vector' => $document->getVector()->getData(),
-                    'payload' => $document->getMetadata()->getArrayCopy(),
+                    // an empty array would be sent as a list, which Qdrant rejects
+                    'payload' => (object) $document->getMetadata()->getArrayCopy(),
                 ], $documents),
             ],
             ['wait' => $this->async ? 'false' : 'true'],
