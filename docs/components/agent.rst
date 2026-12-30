@@ -357,6 +357,11 @@ partial answer. The optional reason given to ``cancel()`` is available on that e
         }
     }
 
+After a cancellation, the agent doesn't start any further tool calls. Tools that are already running are not
+interrupted. With a :ref:`message store <agent-storing-conversations>`, the agent still saves the canceled round:
+finished tool calls keep their results, and the others are answered as canceled. This way, the model knows with the
+next message which tools already ran.
+
 See the
 `execution-cancellation.php <https://github.com/symfony/ai/blob/main/examples/agent/execution-cancellation.php>`_
 example.

@@ -67,7 +67,7 @@ final class Runner
     /**
      * @param non-empty-string|Model                        $model
      * @param array<string, mixed>                          $options
-     * @param (\Closure(MessageBag): void)|null             $onToolRound receives the messages after each completed round
+     * @param (\Closure(MessageBag): void)|null             $onToolRound receives the messages after each round, also after one that a cancellation cut off
      * @param (\Closure(list<ToolCall>): void)|null         $onStart     receives the approved tool calls once started, before they get executed
      * @param PendingInjections|null                        $injections  messages injected while running, handed to the model with its next request
      * @param (\Closure(MessageBag, MessageBag): void)|null $onBranch    receives the messages and the branch continuing them
@@ -89,7 +89,7 @@ final class Runner
         $assistantMessage = null;
 
         // a listener can answer the resumed round, like any other round, instead of invoking the model again
-        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($messages, $tools, $sources, $onToolRound, $onStart, $onDelegate);
+        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($messages, $tools, $sources, $cancellation, $onToolRound, $onStart, $onDelegate);
         $answered = null !== $result;
         if ([] !== $suspendedToolCalls) {
             $result = yield from $this->suspend($suspendedToolCalls);
@@ -169,7 +169,7 @@ final class Runner
             $toolCalls = array_values($roundMessage->getToolCalls());
 
             $messages = $messages->with($roundMessage);
-            [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallHandler->handle($messages, $sources, $toolCalls);
+            [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallHandler->handle($messages, $sources, $toolCalls, $cancellation, $onToolRound);
 
             if (null !== $onToolRound) {
                 $onToolRound($messages);
@@ -257,7 +257,7 @@ final class Runner
      *
      * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolCall>, ResultInterface|null}> with the tool calls that stay suspended and the result a listener set
      */
-    private function resume(MessageBag $messages, ToolSelection $tools, SourceCollection $sources, ?\Closure $onToolRound, ?\Closure $onStart, ?\Closure $onDelegate): \Generator
+    private function resume(MessageBag $messages, ToolSelection $tools, SourceCollection $sources, ?Cancellation $cancellation, ?\Closure $onToolRound, ?\Closure $onStart, ?\Closure $onDelegate): \Generator
     {
         $waiting = $messages->getOpenToolCalls(ToolCallState::Suspended, ToolCallState::Started);
         $decided = $messages->getOpenToolCalls(ToolCallState::Approved, ToolCallState::Rejected, ToolCallState::Fulfilled);
@@ -289,19 +289,19 @@ final class Runner
             }
         }
 
-        [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallHandler->handle($messages, $sources, $decided);
-
-        if ([] !== $delegated) {
-            $waiting = [...$waiting, ...$delegated];
-
-            if (null !== $onDelegate) {
+        $onHandled = static function (MessageBag $messages, array $delegated) use ($onToolRound, $onDelegate): void {
+            if ([] !== $delegated && null !== $onDelegate) {
                 $onDelegate($delegated);
             }
-        }
 
-        if (null !== $onToolRound) {
-            $onToolRound($messages);
-        }
+            if (null !== $onToolRound) {
+                $onToolRound($messages);
+            }
+        };
+
+        [$messages, $sources, $toolResults, $delegated] = yield from $this->toolCallHandler->handle($messages, $sources, $decided, $cancellation, $onHandled);
+        $onHandled($messages, $delegated);
+        $waiting = [...$waiting, ...$delegated];
 
         $event = new ToolCallRoundExecuted($toolResults, $this->roundOf($messages), $waiting, $this->agentName);
         $this->eventDispatcher?->dispatch($event);
