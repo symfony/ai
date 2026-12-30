@@ -21,8 +21,8 @@ interface IndexerInterface
     /**
      * Process input through the complete document pipeline.
      *
-     * @param string|iterable<string|object>|object                            $input   Input to process (source identifier, documents, etc.)
-     * @param array{chunk_size?: int, platform_options?: array<string, mixed>} $options Processing options
+     * @param string|iterable<string|object>|object                                                                 $input   Input to process (source identifier, documents, etc.)
+     * @param array{chunk_size?: int, platform_options?: array<string, mixed>, http_options?: array<string, mixed>} $options Processing options
      */
     public function index(string|iterable|object $input, array $options = []): void;
 }

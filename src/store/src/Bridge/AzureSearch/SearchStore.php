@@ -19,11 +19,13 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\StoreOptions;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -48,8 +50,15 @@ final class SearchStore implements StoreInterface
     ) {
     }
 
-    public function add(VectorDocumentInterface|array $documents): void
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void
     {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if ($documents instanceof VectorDocumentInterface) {
             $documents = [$documents];
         }
@@ -59,12 +68,15 @@ final class SearchStore implements StoreInterface
                 'id' => $document->getId(),
                 $this->vectorFieldName => $document->getVector()->getData(),
             ], $document->getMetadata()->getArrayCopy()), $documents),
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function remove(string|array $ids, array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -83,11 +95,11 @@ final class SearchStore implements StoreInterface
 
         $this->request('index', [
             'value' => $documents,
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
     /**
-     * @param array{batch_size?: int} $options
+     * @param array{batch_size?: int, http_options?: array<string, mixed>} $options
      */
     public function clear(array $options = []): void
     {
@@ -105,7 +117,7 @@ final class SearchStore implements StoreInterface
                 'search' => '*',
                 'select' => 'id',
                 'top' => $batchSize,
-            ]);
+            ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
             $ids = array_column($result['value'], 'id');
 
@@ -113,7 +125,7 @@ final class SearchStore implements StoreInterface
                 return;
             }
 
-            $this->remove($ids);
+            $this->remove($ids, array_intersect_key($options, [StoreOptions::HTTP_OPTIONS => true]));
 
             if ($ids !== $previousIds) {
                 $unchangedBatches = 0;
@@ -127,13 +139,16 @@ final class SearchStore implements StoreInterface
         }
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
-        $response = $this->httpClient->request('GET', \sprintf('indexes/%s/docs/%s', $this->indexName, rawurlencode($id)));
+        $response = $this->httpClient->request('GET', \sprintf('indexes/%s/docs/%s', $this->indexName, rawurlencode($id)), $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         if (404 === $response->getStatusCode()) {
             // a missing index is answered with a 404 too, counting its documents throws in that case
-            $this->count();
+            $this->countDocuments($options[StoreOptions::HTTP_OPTIONS] ?? []);
 
             return null;
         }
@@ -155,7 +170,7 @@ final class SearchStore implements StoreInterface
     }
 
     /**
-     * @param array{limit?: positive-int, exhaustive?: bool} $options
+     * @param array{limit?: positive-int, exhaustive?: bool, http_options?: array<string, mixed>} $options
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
@@ -186,7 +201,7 @@ final class SearchStore implements StoreInterface
             'vectorQueries' => [$vectorQuery],
             // a response has 50 results by default, even with a greater "k"
             'top' => $vectorQuery['k'],
-        ]);
+        ], $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         foreach ($result['value'] as $item) {
             yield $this->convertToVectorDocument($item);
@@ -195,21 +210,29 @@ final class SearchStore implements StoreInterface
 
     public function count(): int
     {
+        return $this->countDocuments([]);
+    }
+
+    /**
+     * @param array<string, mixed> $httpOptions
+     */
+    private function countDocuments(array $httpOptions): int
+    {
         $result = $this->request('search', [
             'search' => '*',
             'top' => 0,
             'count' => true,
-        ]);
+        ], $httpOptions);
 
         return $result['@odata.count'] ?? 0;
     }
 
     /**
-     * @param array{batch_size?: int} $options
+     * @param array{batch_size?: int, http_options?: array<string, mixed>} $options
      */
     private function getBatchSize(array $options): int
     {
-        if ([] !== array_diff(array_keys($options), ['batch_size'])) {
+        if ([] !== array_diff(array_keys($options), ['batch_size', StoreOptions::HTTP_OPTIONS])) {
             throw new InvalidArgumentException('Only the "batch_size" option is supported.');
         }
 
@@ -224,14 +247,15 @@ final class SearchStore implements StoreInterface
 
     /**
      * @param array<string, mixed> $payload
+     * @param array<string, mixed> $httpOptions
      *
      * @return array<string, mixed>
      */
-    private function request(string $endpoint, array $payload): array
+    private function request(string $endpoint, array $payload, array $httpOptions = []): array
     {
-        $response = $this->httpClient->request('POST', \sprintf('indexes/%s/docs/%s', $this->indexName, $endpoint), [
+        $response = $this->httpClient->request('POST', \sprintf('indexes/%s/docs/%s', $this->indexName, $endpoint), HttpOptions::merge($httpOptions, [
             'json' => $payload,
-        ]);
+        ]));
 
         $this->throwOnErrorStatus($response);
 

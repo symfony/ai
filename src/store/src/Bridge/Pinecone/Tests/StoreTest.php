@@ -139,6 +139,18 @@ final class StoreTest extends TestCase
         $this->assertSame(['deleteAll' => true], $this->requests[0]['body']);
     }
 
+    public function testHttpOptionsAreIgnored()
+    {
+        $store = $this->createStore([new JsonMockResponse([]), new JsonMockResponse([])]);
+        $options = ['http_options' => ['timeout' => 7.0]];
+
+        $store->remove(['a'], $options);
+        $store->clear($options);
+
+        $this->assertSame(['ids' => ['a']], $this->requests[0]['body']);
+        $this->assertSame(['deleteAll' => true], $this->requests[1]['body']);
+    }
+
     public function testRemoveRejectsUnsupportedOptions()
     {
         $store = $this->createStore([]);

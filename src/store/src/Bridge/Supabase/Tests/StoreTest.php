@@ -226,6 +226,28 @@ class StoreTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testStorePassesHttpOptionsToAllRequests()
+    {
+        $timeouts = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$timeouts): MockResponse {
+            $timeouts[] = $options['timeout'] ?? null;
+
+            return new MockResponse('[]', ['http_code' => 200]);
+        });
+        $store = $this->createStore($httpClient, 3);
+        $httpOptions = ['http_options' => ['timeout' => 7.0]];
+
+        $store->add(new VectorDocument(Uuid::v4(), new Vector([0.1, 0.2, 0.3])), $httpOptions);
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), $httpOptions));
+        $store->remove('doc1', $httpOptions);
+        $store->clear($httpOptions);
+
+        $store->find('doc1', $httpOptions);
+        iterator_to_array($store->query(new SimilarQuery('doc1'), $httpOptions));
+
+        $this->assertSame(array_fill(0, 6, 7.0), $timeouts);
+    }
+
     public function testStoreSupportsVectorQuery()
     {
         $store = $this->createStore(new MockHttpClient());

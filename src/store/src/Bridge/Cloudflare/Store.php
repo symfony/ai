@@ -19,12 +19,14 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\StoreOptions;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -84,8 +86,15 @@ final class Store implements ManagedStoreInterface, StoreInterface
         return max(0, $count);
     }
 
-    public function add(VectorDocumentInterface|array $documents): void
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void
     {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if ($documents instanceof VectorDocumentInterface) {
             $documents = [$documents];
         }
@@ -99,12 +108,15 @@ final class Store implements ManagedStoreInterface, StoreInterface
             foreach ($payload as $entry) {
                 yield json_encode($entry).\PHP_EOL;
             }
-        });
+        }, httpOptions: $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function remove(string|array $ids, array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -114,11 +126,11 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
         $this->request('POST', \sprintf('vectorize/v2/indexes/%s/delete_by_ids', $this->index), [
             'ids' => $ids,
-        ]);
+        ], httpOptions: $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
     /**
-     * @param array{batch_size?: int} $options
+     * @param array{batch_size?: int, http_options?: array<string, mixed>} $options
      */
     public function clear(array $options = []): void
     {
@@ -138,7 +150,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
                 $query['cursor'] = $cursor;
             }
 
-            $response = $this->request('GET', \sprintf('vectorize/v2/indexes/%s/list', $this->index), [], $query);
+            $response = $this->request('GET', \sprintf('vectorize/v2/indexes/%s/list', $this->index), [], $query, $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
             $result = $response['result'] ?? null;
             if (!\is_array($result)) {
@@ -160,7 +172,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             }
 
             if ([] !== $ids) {
-                $this->remove($ids);
+                $this->remove($ids, array_intersect_key($options, [StoreOptions::HTTP_OPTIONS => true]));
             }
 
             $cursor = true === ($result['isTruncated'] ?? false) && \is_string($result['nextCursor'] ?? null)
@@ -169,11 +181,14 @@ final class Store implements ManagedStoreInterface, StoreInterface
         } while (null !== $cursor);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $response = $this->request('POST', \sprintf('vectorize/v2/indexes/%s/get_by_ids', $this->index), [
             'ids' => [$id],
-        ]);
+        ], httpOptions: $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         $vectors = $response['result'] ?? null;
         if (!\is_array($vectors)) {
@@ -198,7 +213,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
     }
 
     /**
-     * @param array{limit?: positive-int} $options
+     * @param array{limit?: positive-int, http_options?: array<string, mixed>} $options
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
@@ -232,7 +247,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $payload['topK'] = $options['limit'];
         }
 
-        $results = $this->request('POST', \sprintf('vectorize/v2/indexes/%s/query', $this->index), $payload);
+        $results = $this->request('POST', \sprintf('vectorize/v2/indexes/%s/query', $this->index), $payload, httpOptions: $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         $result = $results['result'] ?? null;
         if (!\is_array($result)) {
@@ -254,11 +269,11 @@ final class Store implements ManagedStoreInterface, StoreInterface
     }
 
     /**
-     * @param array{batch_size?: int} $options
+     * @param array{batch_size?: int, http_options?: array<string, mixed>} $options
      */
     private function getBatchSize(array $options): int
     {
-        if ([] !== array_diff(array_keys($options), ['batch_size'])) {
+        if ([] !== array_diff(array_keys($options), ['batch_size', StoreOptions::HTTP_OPTIONS])) {
             throw new InvalidArgumentException('Only the "batch_size" option is supported.');
         }
 
@@ -274,10 +289,11 @@ final class Store implements ManagedStoreInterface, StoreInterface
     /**
      * @param array<string, mixed> $payload
      * @param array<string, mixed> $query
+     * @param array<string, mixed> $httpOptions
      *
      * @return array<mixed>
      */
-    private function request(string $method, string $endpoint, \Closure|array $payload = [], array $query = []): array
+    private function request(string $method, string $endpoint, \Closure|array $payload = [], array $query = [], array $httpOptions = []): array
     {
         $options = [];
 
@@ -297,7 +313,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $options['query'] = $query;
         }
 
-        $response = $this->httpClient->request($method, $endpoint, $options);
+        $response = $this->httpClient->request($method, $endpoint, HttpOptions::merge($httpOptions, $options));
 
         return $response->toArray();
     }

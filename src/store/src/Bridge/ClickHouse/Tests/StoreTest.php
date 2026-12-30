@@ -400,6 +400,29 @@ final class StoreTest extends TestCase
         $this->assertSame('a0d23a85-abfb-4696-a652-73a83b46710b', $results[0]->getId());
     }
 
+    public function testStorePassesHttpOptionsToAllRequests()
+    {
+        $timeouts = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$timeouts) {
+            $timeouts[] = $options['timeout'] ?? null;
+
+            return new MockResponse(json_encode(['data' => []]), ['http_code' => 200]);
+        });
+
+        $store = new Store($httpClient, 'test_db', 'test_table');
+        $httpOptions = ['http_options' => ['timeout' => 7.0]];
+
+        $store->add(new VectorDocument(Uuid::v4()->toString(), new Vector([0.1, 0.2, 0.3])), $httpOptions);
+        iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), $httpOptions));
+        $store->remove('a0d23a85-abfb-4696-a652-73a83b46710b', $httpOptions);
+        $store->clear($httpOptions);
+
+        $store->find('a0d23a85-abfb-4696-a652-73a83b46710b', $httpOptions);
+        iterator_to_array($store->query(new SimilarQuery('a0d23a85-abfb-4696-a652-73a83b46710b'), $httpOptions));
+
+        $this->assertSame(array_fill(0, 6, 7.0), $timeouts);
+    }
+
     public function testStoreSupportsVectorQuery()
     {
         $store = new Store(new MockHttpClient(), 'default', 'test_table');

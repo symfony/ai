@@ -360,6 +360,28 @@ final class StoreTest extends TestCase
         $this->assertArrayHasKey(1, $result);
     }
 
+    public function testStoreIgnoresHttpOptions()
+    {
+        $store = new Store();
+        $options = ['http_options' => ['timeout' => 7.0]];
+
+        $store->add(new VectorDocument('1', new Vector([0.1, 0.2])), $options);
+        $store->remove('1', $options);
+        $store->clear($options);
+
+        $this->assertCount(0, $store);
+    }
+
+    public function testStoreAddThrowsExceptionOnUnknownOption()
+    {
+        $store = new Store();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('No supported options.');
+
+        $store->add(new VectorDocument('1', new Vector([0.1, 0.2])), ['foo' => 'bar']);
+    }
+
     public function testStoreRemoveThrowsExceptionWhenOptionsProvided()
     {
         $store = new Store();

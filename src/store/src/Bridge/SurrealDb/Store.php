@@ -19,12 +19,14 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
+use Symfony\AI\Store\StoreOptions;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -70,20 +72,30 @@ final class Store implements ManagedStoreInterface, StoreInterface
         ));
     }
 
-    public function add(VectorDocumentInterface|array $documents): void
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
+    public function add(VectorDocumentInterface|array $documents, array $options = []): void
     {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
+            throw new InvalidArgumentException('No supported options.');
+        }
+
         if ($documents instanceof VectorDocumentInterface) {
             $documents = [$documents];
         }
 
         foreach ($documents as $document) {
-            $this->request('POST', \sprintf('key/%s', $this->table), $this->convertToIndexableArray($document));
+            $this->request('POST', \sprintf('key/%s', $this->table), $this->convertToIndexableArray($document), $options[StoreOptions::HTTP_OPTIONS] ?? []);
         }
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function remove(string|array $ids, array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
@@ -96,23 +108,28 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
 
         $recordIds = array_map(fn (string $id) => \sprintf('%s:%s', $this->table, $this->escapeIdentifier($id)), $ids);
-        $this->request('POST', 'sql', \sprintf('DELETE %s;', implode(', ', $recordIds)));
+        $this->request('POST', 'sql', \sprintf('DELETE %s;', implode(', ', $recordIds)), $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
     /**
      * Fails with a transaction conflict while SurrealDB still compacts recent writes into the HNSW index.
      *
+     * @param array{http_options?: array<string, mixed>} $options
+     *
      * @throws RuntimeException
      */
     public function clear(array $options = []): void
     {
-        if ([] !== $options) {
+        if ([] !== array_diff_key($options, [StoreOptions::HTTP_OPTIONS => true])) {
             throw new InvalidArgumentException('No supported options.');
         }
 
-        $this->request('POST', 'sql', \sprintf('DELETE %s;', $this->table));
+        $this->request('POST', 'sql', \sprintf('DELETE %s;', $this->table), $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 
+    /**
+     * @param array{http_options?: array<string, mixed>} $options
+     */
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
         $recordIds = [\sprintf('%s:%s', $this->table, $this->escapeIdentifier($id))];
@@ -124,7 +141,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $rows = $this->fetchRows(\sprintf(
             'SELECT id, %s, _metadata FROM %s;',
             $this->vectorFieldName, implode(', ', $recordIds),
-        ));
+        ), $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         $row = $rows[0] ?? null;
         if (null === $row) {
@@ -140,7 +157,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
     }
 
     /**
-     * @param array{limit?: positive-int, ef?: positive-int} $options
+     * @param array{limit?: positive-int, ef?: positive-int, http_options?: array<string, mixed>} $options
      */
     public function query(QueryInterface $query, array $options = []): iterable
     {
@@ -164,7 +181,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $rows = $this->fetchRows(\sprintf(
             'SELECT id, %s, _metadata, vector::distance::knn() AS distance FROM %s WHERE %s <|%d,%d|> %s ORDER BY distance;',
             $this->vectorFieldName, $this->table, $this->vectorFieldName, $limit, $ef, $vectors,
-        ));
+        ), $options[StoreOptions::HTTP_OPTIONS] ?? []);
 
         foreach ($rows as $item) {
             $distance = $item['distance'] ?? null;
@@ -218,11 +235,13 @@ final class Store implements ManagedStoreInterface, StoreInterface
     }
 
     /**
+     * @param array<string, mixed> $httpOptions
+     *
      * @return list<array<mixed>>
      */
-    private function fetchRows(string $sql): array
+    private function fetchRows(string $sql, array $httpOptions): array
     {
-        $results = $this->request('POST', 'sql', $sql);
+        $results = $this->request('POST', 'sql', $sql, $httpOptions);
 
         $statement = $results[0] ?? null;
         if (!\is_array($statement)) {
@@ -248,12 +267,13 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     /**
      * @param array<string, mixed>|string $payload
+     * @param array<string, mixed>        $httpOptions
      *
      * @return array<string|int, mixed>
      */
-    private function request(string $method, string $endpoint, array|string $payload): array
+    private function request(string $method, string $endpoint, array|string $payload, array $httpOptions = []): array
     {
-        $this->authenticate();
+        $this->authenticate($httpOptions);
 
         $finalPayload = [];
 
@@ -269,18 +289,16 @@ final class Store implements ManagedStoreInterface, StoreInterface
             ];
         }
 
-        $response = $this->httpClient->request($method, $endpoint, [
+        $response = $this->httpClient->request($method, $endpoint, HttpOptions::merge($httpOptions, [
             ...$finalPayload,
-            ...[
-                'headers' => [
-                    'Accept' => 'application/json',
-                    'Content-Type' => 'application/json',
-                    'Surreal-NS' => $this->namespace,
-                    'Surreal-DB' => $this->database,
-                    'Authorization' => \sprintf('Bearer %s', $this->authenticationToken),
-                ],
+            'headers' => [
+                'Accept' => 'application/json',
+                'Content-Type' => 'application/json',
+                'Surreal-NS' => $this->namespace,
+                'Surreal-DB' => $this->database,
+                'Authorization' => \sprintf('Bearer %s', $this->authenticationToken),
             ],
-        ]);
+        ]));
 
         $result = $response->toArray();
 
@@ -363,7 +381,10 @@ final class Store implements ManagedStoreInterface, StoreInterface
         );
     }
 
-    private function authenticate(): void
+    /**
+     * @param array<string, mixed> $httpOptions
+     */
+    private function authenticate(array $httpOptions): void
     {
         if ('' !== $this->authenticationToken) {
             return;
@@ -379,12 +400,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $authenticationPayload['db'] = $this->database;
         }
 
-        $authenticationResponse = $this->httpClient->request('POST', 'signin', [
+        $authenticationResponse = $this->httpClient->request('POST', 'signin', HttpOptions::merge($httpOptions, [
             'headers' => [
                 'Accept' => 'application/json',
             ],
             'json' => $authenticationPayload,
-        ]);
+        ]));
 
         $payload = $authenticationResponse->toArray();
 
