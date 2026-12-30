@@ -311,8 +311,10 @@ final class JobClientTest extends TestCase
     public function testItCancelsABatch()
     {
         $urls = [];
-        $httpClient = new MockHttpClient(static function (string $method, string $url) use (&$urls): MockResponse {
+        $headers = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $options) use (&$urls, &$headers): MockResponse {
             $urls[] = $method.' '.$url;
+            $headers = $options['headers'];
 
             return new MockResponse('{"id": "batch_123", "status": "cancelling"}');
         });
@@ -320,6 +322,7 @@ final class JobClientTest extends TestCase
         $status = (new JobClient($httpClient, 'sk-test'))->cancel(self::handle());
 
         $this->assertSame(['POST https://api.openai.com/v1/batches/batch_123/cancel'], $urls);
+        $this->assertContains('Content-Type: application/json', $headers);
         $this->assertSame('cancelling', $status->getRaw());
         // The batch is not gone yet, so a runner polling it keeps waiting for it to be.
         $this->assertFalse($status->isTerminal());
