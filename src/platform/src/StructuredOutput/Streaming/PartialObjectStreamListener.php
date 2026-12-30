@@ -123,12 +123,7 @@ final class PartialObjectStreamListener extends AbstractStreamListener
             return;
         }
 
-        $textDelta = $delta;
-        $partialDelta = new PartialObjectDelta($object, $this->buffer);
-        $event->setDelta((static function () use ($textDelta, $partialDelta): \Generator {
-            yield $textDelta;
-            yield $partialDelta;
-        })());
+        $event->append(new PartialObjectDelta($object, $this->buffer));
     }
 
     public function onComplete(CompleteEvent $event): void

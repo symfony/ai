@@ -4,10 +4,12 @@ CHANGELOG
 1.0
 ---
 
+ * Add `prepend()` and `append()` to `Result\Stream\DeltaEvent` and `append()` to `Result\Stream\CompleteEvent`, for a stream listener to emit deltas of its own to the listeners after it and to the consumer
  * Add `MessageBag::branch()`, `getParent()`, `withParent()`, `getContinuation()` and `withContinuation()`, and `Message\BranchPoint`, to continue a conversation in a new one, kept by the `MessageBagNormalizer`
  * Add `ToolCall::delegate()`, `withDelegation()` and `getDelegation()` for a tool call that waits for the suspended tool calls of a subagent, kept by the `MessageNormalizer`
  * Add `MessageBag::withDecidedToolCalls()`, deciding with a callback on the suspended and started tool calls of a conversation and of its subagents
  * Add `AssistantMessage::getToolRound()` and `withToolRound()` for the number of the tool calling round within its turn, kept by the `MessageNormalizer`
+ * Open every streamed thinking block with a `ThinkingStart` and close it with a `ThinkingComplete`, also for providers that start a block with a `ThinkingDelta` or end it without a completion
  * [BC BREAK] Honor the Serializer's `#[SerializedName]` attribute in the JSON Schema `Factory` and the structured output `Serializer`
  * [BC BREAK] Remove the `#[Schema]` attribute in favor of `#[JsonSchemaConstraint]` of `symfony/json-schema`, `#[JsonSchemaProvider]` and `#[JsonSchemaFile]`
  * Add the `#[JsonSchemaProvider]` attribute to merge the fragment of a `SchemaProviderInterface` into the schema of a parameter or property

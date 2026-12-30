@@ -700,6 +700,15 @@ The following delta types are available:
 * :class:`Symfony\\AI\\Platform\\Result\\Stream\\Delta\\PartialObjectDelta` -- the partially populated object of a
   streamed structured output
 
+Thinking has the same shape for every bridge. A block starts with a ``ThinkingStart``. Its text
+follows as ``ThinkingDelta`` chunks if the provider streams it. A ``ThinkingComplete`` closes the
+block and carries the whole text and the signature, if the provider sent one.
+
+Some providers leave out the start or the completion. The platform adds a
+:class:`Symfony\\AI\\Platform\\Result\\Stream\\ThinkingFrameListener` to every streamed result,
+which emits the missing deltas. If a stream fails while a block is open, no
+``ThinkingComplete`` follows.
+
 Tool calls follow a fixed shape across bridges: every call is announced with a
 ``ToolCallStart`` at the position it appears in the response, its arguments follow as
 ``ToolInputDelta`` chunks if the provider streams them, and one final ``ToolCallComplete``
@@ -716,6 +725,94 @@ matters when the assistant message is sent back on a later turn.
     Multi-candidate responses are the exception to the single terminal ``ToolCallComplete``: the
     Gemini and VertexAI bridges wrap each chunk's candidates in a ``ChoiceDelta`` that carries one
     ``ToolCallComplete`` per function call, without ``ToolCallStart``.
+
+Stream Listeners
+~~~~~~~~~~~~~~~~
+
+A stream listener is called for every delta while a stream is read. Use it to change a stream
+before your application receives it (e.g. to add, replace or remove deltas).
+
+To create a stream listener, extend
+:class:`Symfony\\AI\\Platform\\Result\\Stream\\AbstractStreamListener` and override the methods
+you need::
+
+    use Symfony\AI\Platform\Result\Stream\AbstractStreamListener;
+    use Symfony\AI\Platform\Result\Stream\CompleteEvent;
+    use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+    use Symfony\AI\Platform\Result\Stream\DeltaEvent;
+
+    final class QuotingListener extends AbstractStreamListener
+    {
+        private bool $opened = false;
+
+        public function onDelta(DeltaEvent $event): void
+        {
+            if (!$this->opened && $event->getDelta() instanceof TextDelta) {
+                $this->opened = true;
+
+                // emitted before the current delta
+                $event->prepend(new TextDelta('"'));
+            }
+        }
+
+        public function onComplete(CompleteEvent $event): void
+        {
+            if ($this->opened) {
+                // emitted after the last delta of the stream
+                $event->append(new TextDelta('"'));
+            }
+        }
+    }
+
+This listener puts the text of a response in quotes. The ``DeltaEvent`` also has an ``append()``
+method to emit deltas after the current one, ``setDelta()`` to replace it and ``skipDelta()`` to
+remove it.
+
+To use the listener for one call, add it to the streamed result before you read the stream::
+
+    $result = $platform->invoke($model, $messages, ['stream' => true]);
+    $result->getResult()->addListener(new QuotingListener());
+
+    foreach ($result->asStream() as $delta) {
+        // ...
+    }
+
+To use it for every stream of your application, listen to the
+:class:`Symfony\\AI\\Platform\\Event\\ResultConvertedEvent`::
+
+    use Symfony\AI\Platform\Event\ResultConvertedEvent;
+    use Symfony\AI\Platform\Result\StreamResult;
+
+    $eventDispatcher->addListener(ResultConvertedEvent::class, function (ResultConvertedEvent $event) {
+        $result = $event->getResult();
+
+        if ($result instanceof StreamResult) {
+            // each stream needs its own instance, because the listener keeps state
+            $result->addListener(new QuotingListener());
+        }
+    });
+
+Listeners run in the order they were added. The deltas a listener emits are passed to the
+listeners added after it and to your application. The listeners added before it don't receive
+them.
+
+.. note::
+
+    The platform adds its own listeners before yours (e.g. to frame thinking blocks and to
+    collect the token usage). They don't receive the deltas your listener emits.
+
+A stream listener runs inside the stream and changes what your application receives, so take
+extra care when you write one:
+
+* Create a new listener for every stream. A listener that keeps state, like ``$opened`` above,
+  gives wrong results when two streams share it.
+* Don't read the stream in a listener, for example with ``getContent()``. A stream is read once,
+  so the listener takes the deltas your application is waiting for, and PHP can stop with a
+  fatal error.
+* An exception thrown in ``onDelta()`` stops the stream. The code that reads the stream
+  receives the exception.
+* The deltas you emit are part of the message that ``getAssistantMessage()`` returns. If you
+  add that message to the next call, the model receives them as its own answer.
 
 Finish Reason
 ~~~~~~~~~~~~~

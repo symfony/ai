@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Metadata\MetadataAwareTrait;
 use Symfony\AI\Platform\Metadata\StreamListener as MetaDataStreamListener;
+use Symfony\AI\Platform\Result\Stream\ThinkingFrameListener;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
 use Symfony\AI\Platform\TokenUsage\StreamListener as TokenUsageStreamListener;
@@ -127,7 +128,7 @@ final class DeferredResult
             }
 
             if ($this->convertedResult instanceof StreamResult) {
-                $this->promoteStreamMetadata($this->convertedResult);
+                $this->registerStreamListeners($this->convertedResult);
             }
 
             $metadata = $this->convertedResult->getMetadata();
@@ -259,9 +260,9 @@ final class DeferredResult
     }
 
     /**
-     * Registers listeners to promote stream metadata deltas to result metadata.
+     * Registers the listeners that frame thinking blocks and promote stream metadata deltas to result metadata.
      */
-    private function promoteStreamMetadata(StreamResult $stream): void
+    private function registerStreamListeners(StreamResult $stream): void
     {
         foreach ($stream->getListeners() as $listener) {
             if ($listener instanceof MetaDataStreamListener) {
@@ -270,6 +271,8 @@ final class DeferredResult
             }
         }
 
+        // the order matters: the listeners after the framing read the framed stream
+        $stream->addListener(new ThinkingFrameListener());
         $stream->addListener(new MetaDataStreamListener());
         $stream->addListener(new TokenUsageStreamListener());
     }
