@@ -64,7 +64,7 @@ abstract class ModelClientOptionsTestCase extends TestCase
         $sent = $this->sendRequest([$option => $value]);
 
         if (null === $wireField) {
-            $this->assertArrayNotHasKey($option, $sent);
+            $this->assertSame($this->sendRequest([]), $sent, 'The option must not change the request.');
 
             return;
         }

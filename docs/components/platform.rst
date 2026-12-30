@@ -425,9 +425,10 @@ class lists the options the platform knows. They work the same way on every plat
 * ``PlatformOptions::LANGUAGE`` sets the language of the input, as an ISO 639-1 code like
   ``en``: the audio for speech to text, the speech for text to speech, or the document for
   the OCR models of Eden AI. ElevenLabs, for example, receives it as ``language_code``.
-* ``PlatformOptions::STREAM``, ``PlatformOptions::TOOLS`` and
-  ``PlatformOptions::RESPONSE_FORMAT`` turn on streaming, tool calling and structured
-  output.
+* ``PlatformOptions::STREAM`` and ``PlatformOptions::TOOLS`` turn on streaming and tool
+  calling.
+* ``PlatformOptions::RESPONSE_FORMAT`` sets the format of the result: a class or a JSON
+  schema for structured output, or a format like ``mp3`` for models that return audio.
 * ``PlatformOptions::QUESTIONS`` sets the questions of a decision model.
 * ``PlatformOptions::HTTP_OPTIONS`` sets options of the HTTP request, see below.
 
@@ -2511,8 +2512,10 @@ provider is not asked in these cases:
 
 .. note::
 
-    The invocation options are passed on unchanged, so only use options that all models understand.
-    To use different options for each fallback, write a custom router that returns a
+    The invocation options are passed on unchanged, including the ones under
+    ``PlatformOptions::PROVIDER_OPTIONS``, so only use options that all models understand.
+    Options for a single model can go into its name, like ``gpt-4o-mini?service_tier=flex``.
+    To replace all options for each fallback, write a custom router that returns a
     :class:`Symfony\\AI\\Platform\\Bridge\\Failover\\FailoverProvider`. It takes a list of
     :class:`Symfony\\AI\\Platform\\ModelRouter\\RoutingDecision` objects, each with its own
     provider, model and options.

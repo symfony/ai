@@ -25,23 +25,15 @@ final class TextToSpeechOptionsTest extends SpeechModelClientOptionsTestCase
     {
         return [
             PlatformOptions::LANGUAGE => null,
-            PlatformOptions::TEMPERATURE => null,
+            PlatformOptions::TEMPERATURE => 'temperature',
         ];
-    }
-
-    public function testTheLanguageIsNotSentInTheGenerationConfig()
-    {
-        $sent = $this->sendRequest([PlatformOptions::LANGUAGE => 'de']);
-
-        $this->assertArrayHasKey('generationConfig', $sent);
-        $this->assertArrayNotHasKey('language', $sent['generationConfig']);
     }
 
     protected function sendRequest(array $options): array
     {
-        $sent = [];
-        $httpClient = new MockHttpClient(static function (string $method, string $url, array $httpOptions) use (&$sent): JsonMockResponse {
-            $sent = json_decode($httpOptions['body'], true);
+        $generationConfig = [];
+        $httpClient = new MockHttpClient(static function (string $method, string $url, array $httpOptions) use (&$generationConfig): JsonMockResponse {
+            $generationConfig = json_decode($httpOptions['body'], true)['generationConfig'] ?? [];
 
             return new JsonMockResponse(['candidates' => []]);
         });
@@ -50,6 +42,6 @@ final class TextToSpeechOptionsTest extends SpeechModelClientOptionsTestCase
         $model = new Gemini('gemini-2.5-flash-preview-tts', [Capability::INPUT_MESSAGES, Capability::OUTPUT_AUDIO, Capability::TEXT_TO_SPEECH]);
         (new ModelClient($httpClient, 'test-api-key'))->request($model, ['contents' => []], $options);
 
-        return $sent;
+        return $generationConfig;
     }
 }
