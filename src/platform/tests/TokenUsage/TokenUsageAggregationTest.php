@@ -101,6 +101,31 @@ class TokenUsageAggregationTest extends TestCase
         $this->assertNull($aggregation->getTotalTokens());
     }
 
+    public function testReportsExhaustedRemainingTokens()
+    {
+        $aggregation = new TokenUsageAggregation([
+            new TokenUsage(remainingTokens: 0, remainingTokensMinute: 0, remainingTokensMonth: 0),
+            new TokenUsage(remainingTokens: 50, remainingTokensMinute: 20, remainingTokensMonth: 700),
+        ]);
+
+        $this->assertSame(0, $aggregation->getRemainingTokens());
+        $this->assertSame(0, $aggregation->getRemainingTokensMinute());
+        $this->assertSame(0, $aggregation->getRemainingTokensMonth());
+    }
+
+    public function testSumsReportedZeroValues()
+    {
+        $aggregation = new TokenUsageAggregation([
+            new TokenUsage(0, 4, cachedTokens: 0, totalTokens: 4),
+            new TokenUsage(0, 6, cachedTokens: 0, totalTokens: 6),
+        ]);
+
+        $this->assertSame(0, $aggregation->getPromptTokens());
+        $this->assertSame(10, $aggregation->getCompletionTokens());
+        $this->assertSame(0, $aggregation->getCachedTokens());
+        $this->assertSame(10, $aggregation->getTotalTokens());
+    }
+
     public function testCountMethod()
     {
         $aggregation = new TokenUsageAggregation([new TokenUsage(), new TokenUsage()]);

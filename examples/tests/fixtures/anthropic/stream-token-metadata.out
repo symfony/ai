@@ -41,9 +41,9 @@ That be a whole web page, matey. No mutiny required.
 | Completion tokens       | 888               |
 | Thinking tokens         | n/a               |
 | Tool tokens             | n/a               |
-| Cached tokens           | n/a               |
-| Cache creation tokens   | n/a               |
-| Cache read tokens       | n/a               |
+| Cached tokens           | 0                 |
+| Cache creation tokens   | 0                 |
+| Cache read tokens       | 0                 |
 | Remaining tokens minute | n/a               |
 | Remaining tokens month  | n/a               |
 | Remaining tokens        | n/a               |
