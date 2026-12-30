@@ -1157,11 +1157,13 @@ deltas::
         }
     }
 
-The ``ThinkingComplete`` delta has two methods:
+The ``ThinkingComplete`` delta has three methods:
 
 * ``getThinking()`` (string): the model's accumulated reasoning text
 * ``getSignature()`` (?string): a cryptographic signature (Anthropic only), required
   when echoing thinking blocks back in multi-turn conversations
+* ``getType()`` (?string): the type of the reasoning entry, such as ``summary_text``
+  or ``reasoning_text`` (OpenResponses only)
 
 Multi-Turn Conversations with Thinking
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
