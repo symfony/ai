@@ -16,6 +16,10 @@ namespace Symfony\AI\Platform\Exception;
  *
  * @author Mohannad Elemary <20709195+MohannadElemary@users.noreply.github.com>
  */
-class TransportException extends RuntimeException implements RetryableExceptionInterface
+class TransportException extends RuntimeException implements RetryableExceptionInterface, ErrorCodeAwareInterface
 {
+    public function getErrorCode(): string
+    {
+        return 'transport_error';
+    }
 }

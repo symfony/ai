@@ -16,7 +16,7 @@ use Symfony\AI\Platform\Model;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-final class MissingModelSupportException extends RuntimeException
+final class MissingModelSupportException extends RuntimeException implements ErrorCodeAwareInterface
 {
     private function __construct(Model $model, string $support)
     {
@@ -46,5 +46,10 @@ final class MissingModelSupportException extends RuntimeException
     public static function forDecision(Model $model): self
     {
         return new self($model, 'decision');
+    }
+
+    public function getErrorCode(): string
+    {
+        return 'unsupported_capability';
     }
 }

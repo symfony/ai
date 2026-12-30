@@ -14,6 +14,10 @@ namespace Symfony\AI\Platform\Exception;
 /**
  * @author Mathieu Santostefano <msantostefano@proton.me>
  */
-class ExceedContextSizeException extends InvalidArgumentException implements ExceptionInterface
+class ExceedContextSizeException extends InvalidArgumentException implements ErrorCodeAwareInterface
 {
+    public function getErrorCode(): string
+    {
+        return 'context_length_exceeded';
+    }
 }

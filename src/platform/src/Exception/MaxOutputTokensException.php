@@ -22,6 +22,10 @@ namespace Symfony\AI\Platform\Exception;
  *
  * @author Fabien Potencier <fabien@symfony.com>
  */
-class MaxOutputTokensException extends RuntimeException
+class MaxOutputTokensException extends RuntimeException implements ErrorCodeAwareInterface
 {
+    public function getErrorCode(): string
+    {
+        return 'max_output_tokens_exceeded';
+    }
 }
