@@ -18,6 +18,7 @@ use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\LogicException;
+use Symfony\AI\Agent\Exception\MissingResultException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Event\PreModelRequest;
 use Symfony\AI\Agent\Execution\Execution;
@@ -102,6 +103,28 @@ class MultiAgentTest extends TestCase
         $this->expectExceptionMessage('No user message found in conversation.');
 
         $multiAgent->call($messages)->getResult();
+    }
+
+    public function testAMissingResultOfADelegatedAgentIsReportedWithItsErrorCode()
+    {
+        $orchestrator = $this->createStub(AgentInterface::class);
+        $orchestrator->method('getName')->willReturn('orchestrator');
+        $orchestrator->method('call')->willReturn(new Execution(static function (): \Generator {
+            yield from [];
+        }));
+
+        $fallback = new MockAgent([], 'fallback');
+        $handoff = new Handoff(new MockAgent([], 'technical'), ['technical']);
+        $execution = (new MultiAgent($orchestrator, [$handoff], $fallback))->call(new MessageBag(Message::ofUser('Hello')));
+
+        try {
+            $execution->getResult();
+            $this->fail('The execution should have thrown.');
+        } catch (MissingResultException $exception) {
+            $this->assertSame('The agent "orchestrator" finished without producing a result.', $exception->getMessage());
+        }
+
+        $this->assertSame('finished_without_result', $execution->getErrorCode());
     }
 
     public function testCallDelegatesToSelectedAgent()

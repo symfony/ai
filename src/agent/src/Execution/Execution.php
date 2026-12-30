@@ -13,9 +13,11 @@ namespace Symfony\AI\Agent\Execution;
 
 use Symfony\AI\Agent\Exception\CancellationException;
 use Symfony\AI\Agent\Exception\LogicException;
-use Symfony\AI\Agent\Exception\RuntimeException;
+use Symfony\AI\Agent\Exception\MissingResultException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
+use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
+use Symfony\AI\Platform\Exception\ErrorCodeAwareInterface;
 use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
@@ -83,6 +85,11 @@ final class Execution implements ExecutionInterface
      * @var list<string|Model>
      */
     private array $models = [];
+
+    /**
+     * @var non-empty-string|null
+     */
+    private ?string $errorCode = null;
 
     private readonly Metadata $metadata;
 
@@ -180,6 +187,17 @@ final class Execution implements ExecutionInterface
     }
 
     /**
+     * The machine readable code of the exception that failed the execution, when it implements {@see ErrorCodeAwareInterface}.
+     * A {@see ToolExecutionExceptionInterface} without a code of its own is reported as "tool_execution_failed".
+     *
+     * @return non-empty-string|null
+     */
+    public function getErrorCode(): ?string
+    {
+        return $this->errorCode;
+    }
+
+    /**
      * @param callable(Progress): void $callback
      */
     public function onProgress(callable $callback): self
@@ -253,7 +271,8 @@ final class Execution implements ExecutionInterface
     /**
      * Drives the execution to completion and returns the final result.
      *
-     * @throws CancellationException when the execution was canceled
+     * @throws CancellationException  when the execution was canceled
+     * @throws MissingResultException when the agent finished without a result
      */
     public function getResult(): ResultInterface
     {
@@ -275,7 +294,7 @@ final class Execution implements ExecutionInterface
             throw new CancellationException($this->cancellation->getReason());
         }
 
-        throw new RuntimeException('The agent execution finished without producing a result.');
+        throw new MissingResultException();
     }
 
     /**
@@ -429,6 +448,12 @@ final class Execution implements ExecutionInterface
         } catch (\Throwable $exception) {
             if (!$this->canceled) {
                 $this->error = $exception->getMessage();
+                $this->errorCode = match (true) {
+                    $exception instanceof ErrorCodeAwareInterface => $exception->getErrorCode(),
+                    // the toolbox passes these on unwrapped, so they don't get the code of the ToolExecutionException
+                    $exception instanceof ToolExecutionExceptionInterface => 'tool_execution_failed',
+                    default => null,
+                };
 
                 throw $exception;
             }
@@ -436,7 +461,11 @@ final class Execution implements ExecutionInterface
             $this->finished = true;
 
             if (!$this->canceled && null === $this->result) {
-                $this->error ??= 'The agent execution finished without producing a result.';
+                if (null === $this->error) {
+                    $missingResult = new MissingResultException();
+                    $this->error = $missingResult->getMessage();
+                    $this->errorCode = $missingResult->getErrorCode();
+                }
             }
         }
     }

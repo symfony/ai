@@ -16,6 +16,8 @@ use Symfony\AI\Agent\Exception\ExceptionInterface;
 use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
+use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
+use Symfony\AI\Platform\Exception\ErrorCodeAwareInterface;
 use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformExceptionInterface;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
@@ -32,7 +34,7 @@ use Symfony\Component\Uid\TimeBasedUidInterface;
  * The run of an agent and the result it produces, returned by {@see \Symfony\AI\Agent\AgentInterface::call()}.
  *
  * The {@see MessageBag} is the state of the run.
- * Reading the status, the pending tool calls, the error and the models never drives the agent and never throws.
+ * Reading the status, the pending tool calls, the error, its code and the models never drives the agent and never throws.
  * Reading the result or the messages drives the agent.
  *
  * @author Johannes Wachter <johannes@sulu.io>
@@ -71,6 +73,16 @@ interface ExecutionInterface extends \IteratorAggregate, ResultInterface
      * @return list<string|Model>
      */
     public function getModels(): array;
+
+    /**
+     * The machine readable code of the exception that failed the execution, when it implements {@see ErrorCodeAwareInterface}.
+     * A {@see ToolExecutionExceptionInterface} without a code of its own is reported as "tool_execution_failed".
+     *
+     * The codes are an open set, an adapter may report codes of its own.
+     *
+     * @return non-empty-string|null
+     */
+    public function getErrorCode(): ?string;
 
     /**
      * Drives the execution to completion and returns the given messages followed by the new ones, ending with the answer.

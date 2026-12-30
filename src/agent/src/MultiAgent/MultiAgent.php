@@ -16,6 +16,7 @@ use Psr\Log\NullLogger;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\LogicException;
+use Symfony\AI\Agent\Exception\MissingResultException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
@@ -270,7 +271,7 @@ final class MultiAgent implements AgentInterface
         }
 
         if (!$result instanceof ResultUpdate) {
-            throw new RuntimeException(\sprintf('The agent "%s" finished without producing a result.', $agent->getName()));
+            throw new MissingResultException(\sprintf('The agent "%s" finished without producing a result.', $agent->getName()));
         }
 
         return $result;
