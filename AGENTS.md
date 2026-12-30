@@ -144,6 +144,9 @@ Each component uses:
 The skills are in `.agents/skills/`. Read the `SKILL.md` file of a skill before you start the task it covers:
 
 - `pr-review` to review a pull request, or your own changes before you open one
+- `pr-review-post` to draft and post a review with inline comments
+- `pr-triage` to rank the open pull requests by what to review next
+- `issue-triage` to find the open issues that can be answered or fixed now
 - `deprecate` to remove or change existing public API
 - `run-examples` to run the examples that a change affects
 - `docs-check` to look for outdated code references in the documentation
