@@ -19,6 +19,10 @@ namespace Symfony\AI\Platform\Exception;
  *
  * @author Fabien Potencier <fabien@symfony.com>
  */
-class IncompleteStreamException extends RuntimeException
+class IncompleteStreamException extends RuntimeException implements ErrorCodeAwareInterface
 {
+    public function getErrorCode(): string
+    {
+        return 'incomplete_stream';
+    }
 }

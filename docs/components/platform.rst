@@ -411,6 +411,41 @@ not trigger ``ResultErrorEvent``, which fires only when the conversion itself fa
 For a streamed result, ``ResultConvertedEvent`` fires when the stream result is created,
 not when it is fully consumed.
 
+Error Codes
+-----------
+
+Exceptions with a clear, provider independent meaning implement
+:class:`Symfony\\AI\\Platform\\Exception\\ErrorCodeAwareInterface`. Its ``getErrorCode()``
+returns a code that stays the same across providers. Whether repeating the same request
+may succeed is told by :class:`Symfony\\AI\\Platform\\Exception\\RetryableExceptionInterface`::
+
+    use Symfony\AI\Platform\Exception\ErrorCodeAwareInterface;
+    use Symfony\AI\Platform\Exception\RetryableExceptionInterface;
+
+    try {
+        $platform->invoke('gpt-4o-mini', $input)->asText();
+    } catch (ErrorCodeAwareInterface $exception) {
+        $logger->warning($exception->getErrorCode(), [
+            'retry' => $exception instanceof RetryableExceptionInterface,
+        ]);
+    }
+
+========================================  ==============================
+Exception                                 Code
+========================================  ==============================
+``RateLimitExceededException``            ``rate_limit_exceeded``
+``ServerException``                       ``provider_error``
+``TransportException``                    ``transport_error``
+``IncompleteStreamException``             ``incomplete_stream``
+``AuthenticationException``               ``authentication_failed``
+``BadRequestException``                   ``bad_request``
+``ExceedContextSizeException``            ``context_length_exceeded``
+``MaxOutputTokensException``              ``max_output_tokens_exceeded``
+``ModelNotFoundException``                ``model_not_found``
+``MissingModelSupportException``          ``unsupported_capability``
+``ContentFilterException``                ``content_filtered``
+========================================  ==============================
+
 Options
 -------
 
