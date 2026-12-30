@@ -25,6 +25,7 @@ final class VeniceTextToSpeechOptionsTest extends SpeechModelClientOptionsTestCa
     {
         return [
             PlatformOptions::LANGUAGE => 'language',
+            PlatformOptions::TEMPERATURE => 'temperature',
         ];
     }
 

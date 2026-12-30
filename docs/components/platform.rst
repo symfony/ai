@@ -448,7 +448,8 @@ The platform throws an
 :class:`Symfony\\AI\\Platform\\Exception\\InvalidArgumentException` for any other
 option on the top level. If a provider option sets the same field as a platform option,
 like ``max_tokens`` and ``PlatformOptions::MAX_OUTPUT_TOKENS`` for Anthropic, the
-provider option wins.
+provider option wins. Lists are combined instead: ``tools`` in the provider options are
+sent in addition to the ones of ``PlatformOptions::TOOLS``.
 
 The options in the name of a model, like ``gpt-4o-mini?temperature=0.7&service_tier=flex``,
 don't need this structure: the platform options stay on the top level, and the others

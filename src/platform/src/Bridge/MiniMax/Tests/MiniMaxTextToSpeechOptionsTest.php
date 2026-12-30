@@ -25,6 +25,7 @@ final class MiniMaxTextToSpeechOptionsTest extends SpeechModelClientOptionsTestC
     {
         return [
             PlatformOptions::LANGUAGE => null,
+            PlatformOptions::TEMPERATURE => null,
         ];
     }
 

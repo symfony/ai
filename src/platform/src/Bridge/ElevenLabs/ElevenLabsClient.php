@@ -46,8 +46,8 @@ final class ElevenLabsClient implements ModelClientInterface
 
         return match (true) {
             $model->supports(Capability::SPEECH_TO_TEXT) => $this->doSpeechToTextRequest($model, $payload, [
-                ...PlatformOptions::toProviderOptions($model->getOptions(), [PlatformOptions::LANGUAGE => 'language_code']),
-                ...PlatformOptions::toProviderOptions($options, [PlatformOptions::LANGUAGE => 'language_code']),
+                ...PlatformOptions::toProviderOptions($model->getOptions(), [PlatformOptions::LANGUAGE => 'language_code', PlatformOptions::TEMPERATURE => 'temperature']),
+                ...PlatformOptions::toProviderOptions($options, [PlatformOptions::LANGUAGE => 'language_code', PlatformOptions::TEMPERATURE => 'temperature']),
             ], $httpOptions),
             $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeechRequest(
                 $model,

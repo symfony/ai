@@ -97,6 +97,33 @@ final class PlatformOptionsTest extends TestCase
         $this->assertSame(['max_tokens' => 50], PlatformOptions::toProviderOptions($options, [PlatformOptions::MAX_OUTPUT_TOKENS => 'max_tokens']));
     }
 
+    /**
+     * @param array<string, mixed> $options
+     */
+    #[TestWith([[PlatformOptions::TOOLS => [['name' => 'clock']], PlatformOptions::PROVIDER_OPTIONS => ['tools' => [['type' => 'web_search']]]], 'tools'])]
+    #[TestWith([[PlatformOptions::PROVIDER_OPTIONS => ['tools' => [['type' => 'web_search']]], PlatformOptions::TOOLS => [['name' => 'clock']]], 'tools'])]
+    #[TestWith([[PlatformOptions::TOOLS => [['name' => 'clock']], PlatformOptions::PROVIDER_OPTIONS => ['functions' => [['type' => 'web_search']]]], 'functions'])]
+    public function testToProviderOptionsAppendsTheToolsOfTheProviderOptions(array $options, string $wireField)
+    {
+        $this->assertSame(
+            [$wireField => [['name' => 'clock'], ['type' => 'web_search']]],
+            PlatformOptions::toProviderOptions($options, [PlatformOptions::TOOLS => $wireField]),
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    #[TestWith([[PlatformOptions::RESPONSE_FORMAT => ['type' => 'json_schema', 'json_schema' => ['name' => 'a']], PlatformOptions::PROVIDER_OPTIONS => ['response_format' => ['type' => 'json_object']]]])]
+    #[TestWith([[PlatformOptions::PROVIDER_OPTIONS => ['response_format' => ['type' => 'json_object']], PlatformOptions::RESPONSE_FORMAT => ['type' => 'json_schema', 'json_schema' => ['name' => 'a']]]])]
+    public function testToProviderOptionsDoesNotMixTwoResponseFormats(array $options)
+    {
+        $this->assertSame(
+            ['response_format' => ['type' => 'json_object']],
+            PlatformOptions::toProviderOptions($options, [PlatformOptions::RESPONSE_FORMAT => 'response_format']),
+        );
+    }
+
     public function testToProviderOptionsKeepsTheOrderOfTheOptions()
     {
         $this->assertSame([

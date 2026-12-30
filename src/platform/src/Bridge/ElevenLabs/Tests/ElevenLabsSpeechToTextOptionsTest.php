@@ -27,6 +27,7 @@ final class ElevenLabsSpeechToTextOptionsTest extends SpeechModelClientOptionsTe
     {
         return [
             PlatformOptions::LANGUAGE => 'language_code',
+            PlatformOptions::TEMPERATURE => 'temperature',
         ];
     }
 
@@ -48,7 +49,7 @@ final class ElevenLabsSpeechToTextOptionsTest extends SpeechModelClientOptionsTe
     /**
      * @param array<string, mixed> $httpOptions
      *
-     * @return array<string, string>
+     * @return array<string, float|string>
      */
     private static function readMultipartFields(array $httpOptions): array
     {
@@ -61,7 +62,7 @@ final class ElevenLabsSpeechToTextOptionsTest extends SpeechModelClientOptionsTe
 
         $fields = [];
         foreach ($matches as [, $name, $value]) {
-            $fields[$name] = $value;
+            $fields[$name] = is_numeric($value) ? (float) $value : $value;
         }
 
         return $fields;

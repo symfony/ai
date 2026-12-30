@@ -170,6 +170,10 @@ final class Provider implements ProviderInterface
             }
         }
 
+        if (\array_key_exists(PlatformOptions::PROVIDER_OPTIONS, $options) && !\is_array($options[PlatformOptions::PROVIDER_OPTIONS])) {
+            throw new InvalidArgumentException(\sprintf('The option "%s" must be an array, "%s" given.', PlatformOptions::PROVIDER_OPTIONS, get_debug_type($options[PlatformOptions::PROVIDER_OPTIONS])));
+        }
+
         // the result converters decide on streaming by the platform option only
         if (isset($options[PlatformOptions::PROVIDER_OPTIONS][PlatformOptions::STREAM])) {
             throw new InvalidArgumentException(\sprintf('The option "%s" is a platform option, pass it on the top level instead of under "%s".', PlatformOptions::STREAM, PlatformOptions::PROVIDER_OPTIONS));

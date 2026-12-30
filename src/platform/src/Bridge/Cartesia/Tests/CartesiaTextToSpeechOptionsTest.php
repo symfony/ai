@@ -25,6 +25,7 @@ final class CartesiaTextToSpeechOptionsTest extends SpeechModelClientOptionsTest
     {
         return [
             PlatformOptions::LANGUAGE => 'language',
+            PlatformOptions::TEMPERATURE => null,
         ];
     }
 

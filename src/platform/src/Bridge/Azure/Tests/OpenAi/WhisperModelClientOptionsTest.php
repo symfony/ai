@@ -24,6 +24,7 @@ final class WhisperModelClientOptionsTest extends SpeechModelClientOptionsTestCa
     {
         return [
             PlatformOptions::LANGUAGE => 'language',
+            PlatformOptions::TEMPERATURE => 'temperature',
         ];
     }
 
@@ -44,7 +45,7 @@ final class WhisperModelClientOptionsTest extends SpeechModelClientOptionsTestCa
     /**
      * @param array<string, mixed> $httpOptions
      *
-     * @return array<string, string>
+     * @return array<string, float|string>
      */
     private static function readMultipartFields(array $httpOptions): array
     {
@@ -57,7 +58,7 @@ final class WhisperModelClientOptionsTest extends SpeechModelClientOptionsTestCa
 
         $fields = [];
         foreach ($matches as [, $name, $value]) {
-            $fields[$name] = $value;
+            $fields[$name] = is_numeric($value) ? (float) $value : $value;
         }
 
         return $fields;

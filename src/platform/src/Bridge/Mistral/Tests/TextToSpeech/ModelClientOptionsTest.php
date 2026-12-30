@@ -23,7 +23,8 @@ final class ModelClientOptionsTest extends SpeechModelClientOptionsTestCase
     public static function wireFields(): array
     {
         return [
-            PlatformOptions::LANGUAGE => null,
+            PlatformOptions::LANGUAGE => 'language',
+            PlatformOptions::TEMPERATURE => null,
         ];
     }
 

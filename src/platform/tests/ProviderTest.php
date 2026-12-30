@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Tests;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Decision\Question\NoulQuestion;
@@ -252,6 +253,22 @@ final class ProviderTest extends TestCase
         $this->expectExceptionMessage('The option "max_tokens" is not a platform option, pass it under "provider_options" instead.');
 
         $provider->invoke(new Model('gpt-4o', [Capability::INPUT_MESSAGES]), 'Hello', ['max_tokens' => 100]);
+    }
+
+    #[TestWith(['flex', 'string'])]
+    #[TestWith([null, 'null'])]
+    public function testInvokeRejectsProviderOptionsThatAreNotAnArray(mixed $providerOptions, string $type)
+    {
+        $modelClient = $this->createMock(ModelClientInterface::class);
+        $modelClient->expects($this->never())->method('request');
+
+        $provider = new Provider('openai', [$modelClient], [], $this->createStub(ModelCatalogInterface::class));
+        $model = new Model('gpt-4o', [Capability::INPUT_MESSAGES], [PlatformOptions::PROVIDER_OPTIONS => ['service_tier' => 'flex']]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(\sprintf('The option "provider_options" must be an array, "%s" given.', $type));
+
+        $provider->invoke($model, 'Hello', [PlatformOptions::PROVIDER_OPTIONS => $providerOptions]);
     }
 
     public function testInvokeRejectsStreamAsProviderOption()

@@ -59,6 +59,7 @@ final class ModelClient implements ModelClientInterface
 
         $options = array_merge($model->getOptions()[PlatformOptions::PROVIDER_OPTIONS] ?? [], PlatformOptions::toProviderOptions($options, [
             PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            PlatformOptions::LANGUAGE => 'language',
         ]));
 
         // "voice" is the option name shared by the other text-to-speech bridges, Mistral expects "voice_id"

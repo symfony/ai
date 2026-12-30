@@ -24,6 +24,7 @@ abstract class SpeechModelClientOptionsTestCase extends ModelClientOptionsTestCa
     {
         return [
             PlatformOptions::LANGUAGE => 'de',
+            PlatformOptions::TEMPERATURE => 0.3,
         ];
     }
 }

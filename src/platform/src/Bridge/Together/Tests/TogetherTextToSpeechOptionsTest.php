@@ -25,6 +25,7 @@ final class TogetherTextToSpeechOptionsTest extends SpeechModelClientOptionsTest
     {
         return [
             PlatformOptions::LANGUAGE => 'language',
+            PlatformOptions::TEMPERATURE => null,
         ];
     }
 

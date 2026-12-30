@@ -25,6 +25,7 @@ final class TogetherSpeechToTextOptionsTest extends SpeechModelClientOptionsTest
     {
         return [
             PlatformOptions::LANGUAGE => 'language',
+            PlatformOptions::TEMPERATURE => 'temperature',
         ];
     }
 
@@ -49,7 +50,7 @@ final class TogetherSpeechToTextOptionsTest extends SpeechModelClientOptionsTest
     /**
      * @param array<string, mixed> $httpOptions
      *
-     * @return array<string, string>
+     * @return array<string, float|string>
      */
     private static function readMultipartFields(array $httpOptions): array
     {
@@ -62,7 +63,7 @@ final class TogetherSpeechToTextOptionsTest extends SpeechModelClientOptionsTest
 
         $fields = [];
         foreach ($matches as [, $name, $value]) {
-            $fields[$name] = $value;
+            $fields[$name] = is_numeric($value) ? (float) $value : $value;
         }
 
         return $fields;

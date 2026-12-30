@@ -891,6 +891,20 @@ Platform
    Custom model clients and result converters receive the provider options under that key as well, use
    `PlatformOptions::toProviderOptions()` to translate the options into the ones of the provider.
 
+   The `platform_options` of the indexer in the Store component follow the same rule.
+
+   A bridge ignores the platform options it doesn't translate, instead of sending them under their own name. Check these
+   options:
+
+   - `max_output_tokens` is no longer sent by the Bedrock Mantle (chat completions), Cerebras, Claude Code, Codex,
+     DeepSeek, Docker Model Runner, Fireworks, MiniMax, Ollama, Scaleway, Together and Venice bridges, nor for the Llama
+     models of Azure. Pass the field of the provider, like `max_tokens`, under `PlatformOptions::PROVIDER_OPTIONS` instead.
+   - `temperature` now reaches the Gemini models of Vertex AI and the Llama models of Bedrock. It is no longer sent by the
+     Claude Code and Codex bridges, for the OpenAI Realtime models and the tasks of the Hugging Face pipeline, nor by the
+     clients that don't generate text, except for speech to text with Azure, Cohere, ElevenLabs, Mistral, OpenAI, OVH and
+     Together, and text to speech with Venice.
+   - `max_tokens` is no longer translated for the Nova models of Bedrock, use `max_output_tokens`, also in the model name.
+
  * `CachePlatform` always consumes `prompt_cache_key` and `prompt_cache_ttl`, also without a cache. Pass the
    `prompt_cache_key` of OpenAI under `PlatformOptions::PROVIDER_OPTIONS` instead.
 

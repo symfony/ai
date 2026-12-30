@@ -27,6 +27,7 @@ final class DeepgramSpeechToTextOptionsTest extends SpeechModelClientOptionsTest
     {
         return [
             PlatformOptions::LANGUAGE => 'language',
+            PlatformOptions::TEMPERATURE => null,
         ];
     }
 

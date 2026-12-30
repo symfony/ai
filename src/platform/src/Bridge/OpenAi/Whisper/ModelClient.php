@@ -51,6 +51,7 @@ final class ModelClient extends AbstractModelClient implements ModelClientInterf
         $task = $options[PlatformOptions::PROVIDER_OPTIONS]['task'] ?? Task::TRANSCRIPTION;
         $options = PlatformOptions::toProviderOptions($options, [
             PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            PlatformOptions::TEMPERATURE => 'temperature',
             ...Task::TRANSCRIPTION === $task ? [PlatformOptions::LANGUAGE => 'language'] : [],
         ]);
 

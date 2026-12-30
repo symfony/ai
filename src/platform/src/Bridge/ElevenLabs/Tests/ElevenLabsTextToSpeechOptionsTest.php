@@ -25,6 +25,7 @@ final class ElevenLabsTextToSpeechOptionsTest extends SpeechModelClientOptionsTe
     {
         return [
             PlatformOptions::LANGUAGE => 'language_code',
+            PlatformOptions::TEMPERATURE => null,
         ];
     }
 

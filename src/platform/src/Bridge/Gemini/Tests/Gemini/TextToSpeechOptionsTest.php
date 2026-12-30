@@ -25,6 +25,7 @@ final class TextToSpeechOptionsTest extends SpeechModelClientOptionsTestCase
     {
         return [
             PlatformOptions::LANGUAGE => null,
+            PlatformOptions::TEMPERATURE => null,
         ];
     }
 

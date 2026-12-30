@@ -97,7 +97,7 @@ final class PlatformOptions
     {
         $merged = array_merge($options, $overrides);
 
-        if (isset($options[self::PROVIDER_OPTIONS], $overrides[self::PROVIDER_OPTIONS])) {
+        if (\is_array($options[self::PROVIDER_OPTIONS] ?? null) && \is_array($overrides[self::PROVIDER_OPTIONS] ?? null)) {
             $merged[self::PROVIDER_OPTIONS] = array_merge($options[self::PROVIDER_OPTIONS], $overrides[self::PROVIDER_OPTIONS]);
         }
 
@@ -108,7 +108,8 @@ final class PlatformOptions
      * Translates the options into the ones the provider expects, in their order with the renamed ones last.
      *
      * Platform options without a wire field are dropped. A provider option wins over a platform
-     * option for the same wire field, and dots in a wire field nest it, like "generationConfig.maxOutputTokens".
+     * option for the same wire field, but lists like the tools are appended to it. Dots in a wire field
+     * nest it, like "generationConfig.maxOutputTokens".
      *
      * @param array<string, mixed>  $options    the invocation options
      * @param array<string, string> $wireFields wire field per platform option, like [self::MAX_OUTPUT_TOKENS => 'max_tokens']
@@ -123,9 +124,7 @@ final class PlatformOptions
         foreach ([...array_diff_key($options, $renamed), ...$renamed] as $name => $value) {
             if (self::PROVIDER_OPTIONS === $name) {
                 foreach ($value as $key => $providerValue) {
-                    $providerOptions[$key] = isset($providerOptions[$key]) && \is_array($providerOptions[$key]) && \is_array($providerValue)
-                        ? array_replace_recursive($providerOptions[$key], $providerValue)
-                        : $providerValue;
+                    $providerOptions[$key] = self::combine($providerOptions[$key] ?? null, $providerValue);
                 }
 
                 continue;
@@ -146,12 +145,19 @@ final class PlatformOptions
                 $target = &$target[$key];
             }
 
-            if (!\array_key_exists($last, $target)) {
-                $target[$last] = $value;
-            }
+            $target[$last] = \array_key_exists($last, $target) ? self::combine($value, $target[$last]) : $value;
             unset($target);
         }
 
         return $providerOptions;
+    }
+
+    private static function combine(mixed $platformValue, mixed $providerValue): mixed
+    {
+        if (\is_array($platformValue) && \is_array($providerValue) && array_is_list($platformValue) && array_is_list($providerValue)) {
+            return [...$platformValue, ...$providerValue];
+        }
+
+        return $providerValue;
     }
 }

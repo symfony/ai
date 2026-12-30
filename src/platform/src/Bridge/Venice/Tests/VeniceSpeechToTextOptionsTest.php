@@ -28,6 +28,7 @@ final class VeniceSpeechToTextOptionsTest extends SpeechModelClientOptionsTestCa
     {
         return [
             PlatformOptions::LANGUAGE => 'language',
+            PlatformOptions::TEMPERATURE => null,
         ];
     }
 
@@ -50,7 +51,7 @@ final class VeniceSpeechToTextOptionsTest extends SpeechModelClientOptionsTestCa
     /**
      * @param array<string, mixed> $httpOptions
      *
-     * @return array<string, string>
+     * @return array<string, float|string>
      */
     private static function readMultipartFields(array $httpOptions): array
     {
@@ -63,7 +64,7 @@ final class VeniceSpeechToTextOptionsTest extends SpeechModelClientOptionsTestCa
 
         $fields = [];
         foreach ($matches as [, $name, $value]) {
-            $fields[$name] = $value;
+            $fields[$name] = is_numeric($value) ? (float) $value : $value;
         }
 
         return $fields;

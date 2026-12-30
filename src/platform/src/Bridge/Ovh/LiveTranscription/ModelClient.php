@@ -44,8 +44,8 @@ final class ModelClient implements ModelClientInterface
     }
 
     /**
-     * @param array<string, mixed>   $payload The settings of the session, like its "encoding", "sample_rate" or "language_config"
-     * @param array{region?: string} $options
+     * @param array<string, mixed>                             $payload The settings of the session, like its "encoding", "sample_rate" or "language_config"
+     * @param array{provider_options?: array{region?: string}} $options
      */
     public function request(Model $model, array|string $payload, array $options = []): RawHttpResult
     {

@@ -141,8 +141,11 @@ final class TogetherClient implements ModelClientInterface
         }
 
         $task = $options[PlatformOptions::PROVIDER_OPTIONS]['task'] ?? 'transcription';
-        $wireFields = 'translation' === $task ? [] : [PlatformOptions::LANGUAGE => 'language'];
-        $options = PlatformOptions::toProviderOptions($options, $wireFields);
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::TEMPERATURE => 'temperature',
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            ...'translation' === $task ? [] : [PlatformOptions::LANGUAGE => 'language'],
+        ]);
         unset($options['task']);
 
         $endpoint = 'translation' === $task ? '/v1/audio/translations' : '/v1/audio/transcriptions';

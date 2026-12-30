@@ -24,6 +24,7 @@ final class ModelClientOptionsTest extends SpeechModelClientOptionsTestCase
     {
         return [
             PlatformOptions::LANGUAGE => null,
+            PlatformOptions::TEMPERATURE => null,
         ];
     }
 

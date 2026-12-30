@@ -48,7 +48,7 @@ final class ModelClient implements ModelClientInterface
     }
 
     /**
-     * @param array{voice?: string, language_code?: string, encoding?: int, sample_rate_hz?: int} $options
+     * @param array{provider_options?: array{voice?: string, language_code?: string, encoding?: int, sample_rate_hz?: int}} $options
      */
     public function request(Model $model, array|string $payload, array $options = []): RawHttpResult
     {
