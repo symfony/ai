@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Bridge\EdenAi;
 
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\JobFailedException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
@@ -140,15 +141,19 @@ final class EdenAiJobClient implements JobClientInterface
      */
     private function query(JobHandle $handle): array
     {
-        $response = $this->httpClient->request('GET', $this->baseUrl.'/v3/universal-ai/async/'.rawurlencode($handle->getId()), [
-            'auth_bearer' => $this->apiKey,
-        ]);
-
-        $this->assertSuccessfulResponse($response, [200, 202]);
-
         try {
+            $response = $this->httpClient->request('GET', $this->baseUrl.'/v3/universal-ai/async/'.rawurlencode($handle->getId()), [
+                'auth_bearer' => $this->apiKey,
+            ]);
+
+            $this->assertSuccessfulResponse($response, [200, 202]);
+
             return $response->toArray(false);
         } catch (TransportExceptionInterface $e) {
+            if ($e instanceof \InvalidArgumentException) {
+                throw new InvalidArgumentException($e->getMessage(), 0, $e);
+            }
+
             throw new TransportException(\sprintf('Could not read the Eden AI job "%s".', $handle->getId()), 0, $e);
         } catch (DecodingExceptionInterface $e) {
             throw new RuntimeException(\sprintf('Could not decode the Eden AI job "%s".', $handle->getId()), 0, $e);

@@ -13,8 +13,10 @@ namespace Symfony\AI\Platform\Bridge\Replicate;
 
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\JsonBodyEncodingTrait;
+use Symfony\AI\Platform\Result\HttpExceptionConverter;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -63,20 +65,24 @@ final class Client
      */
     public function get(string $path): array
     {
-        $response = $this->httpClient->request('GET', $this->baseUrl.'/'.$path, [
-            'headers' => ['Content-Type' => 'application/json'],
-            'auth_bearer' => $this->apiKey,
-        ]);
+        try {
+            $response = $this->httpClient->request('GET', $this->baseUrl.'/'.$path, [
+                'headers' => ['Content-Type' => 'application/json'],
+                'auth_bearer' => $this->apiKey,
+            ]);
 
-        $this->throwOnHttpError($response);
+            $this->throwOnHttpError($response);
 
-        // Beyond the statuses the shared handling knows, any other error - an exhausted balance, a
-        // refused request - would otherwise read as an unknown state and be polled until the budget runs out.
-        if (400 <= $response->getStatusCode()) {
-            throw new RuntimeException(\sprintf('Replicate API error (HTTP %d): "%s".', $response->getStatusCode(), $this->extractErrorMessage($response) ?? 'Unknown error'));
+            // Beyond the statuses the shared handling knows, any other error - an exhausted balance, a
+            // refused request - would otherwise read as an unknown state and be polled until the budget runs out.
+            if (400 <= $response->getStatusCode()) {
+                throw new RuntimeException(\sprintf('Replicate API error (HTTP %d): "%s".', $response->getStatusCode(), $this->extractErrorMessage($response) ?? 'Unknown error'));
+            }
+
+            return $response->toArray(false);
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
         }
-
-        return $response->toArray(false);
     }
 
     /**

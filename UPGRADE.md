@@ -901,7 +901,24 @@ Platform
     }
    ```
 
-   Calling a job client or a batch client directly can still throw the exception of the HTTP client.
+ * The job clients, `Bridge\Bedrock\BedrockClient` and `Bridge\Replicate\Client::get()` throw the same exceptions as
+   calling a model, instead of those of the HTTP client or of AsyncAws. This also applies to the items of a batch,
+   which are read while you iterate over them. Catch `Exception\ExceptionInterface` for all of them, or
+   `Exception\RetryableExceptionInterface` when the same call may work later:
+
+   ```diff
+   -use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+   +use Symfony\AI\Platform\Exception\RetryableExceptionInterface;
+
+    try {
+        $status = $jobClient->getStatus($handle);
+   -} catch (TransportExceptionInterface $e) {
+   +} catch (RetryableExceptionInterface $e) {
+        // ask again later
+    }
+   ```
+
+   `Job\JobHandle::toString()` throws an `Exception\InvalidArgumentException` instead of a `\JsonException`.
 
  * Calling a model or a model catalog doesn't throw the other exceptions of the HTTP client or a `\JsonException`
    anymore. When you call a model, an error status throws the matching exception of the platform (e.g.

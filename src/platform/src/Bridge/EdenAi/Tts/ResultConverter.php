@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\EdenAi\Tts;
 use Symfony\AI\Platform\Bridge\EdenAi\ErrorHandlingTrait;
 use Symfony\AI\Platform\Bridge\EdenAi\ResultMetadataTrait;
 use Symfony\AI\Platform\Bridge\EdenAi\Tts;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
@@ -96,6 +97,10 @@ final class ResultConverter implements ResultConverterInterface
                 $this->resolveMimeType($audioResourceUrl, $audioResponse->getHeaders()['content-type'][0] ?? null),
             );
         } catch (TransportExceptionInterface $e) {
+            if ($e instanceof \InvalidArgumentException) {
+                throw new InvalidArgumentException('The URL of the synthesized audio from Eden AI is invalid.', 0, $e);
+            }
+
             throw new TransportException('Could not download the synthesized audio from Eden AI.', 0, $e);
         }
     }

@@ -18,9 +18,11 @@ use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Job\JobStateCase;
 use Symfony\AI\Platform\Job\JobStatus;
 use Symfony\AI\Platform\Result\BinaryResult;
+use Symfony\AI\Platform\Result\HttpExceptionConverter;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -85,11 +87,15 @@ final class HiggsfieldJobClient implements JobClientInterface
             throw new JobFailedException(new JobStatus($case, $raw), \sprintf('The Higgsfield request "%s" is not ready to be fetched, its status is "%s".', $handle->getId(), $raw));
         }
 
-        $response = $this->httpClient->request('GET', self::extractMediaUrl($data));
+        try {
+            $response = $this->httpClient->request('GET', self::extractMediaUrl($data));
 
-        $this->throwOnError($response);
+            $this->throwOnError($response);
 
-        return new BinaryResult($response->getContent(), $response->getHeaders()['content-type'][0] ?? null);
+            return new BinaryResult($response->getContent(), $response->getHeaders()['content-type'][0] ?? null);
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
+        }
     }
 
     /**
@@ -119,11 +125,15 @@ final class HiggsfieldJobClient implements JobClientInterface
             throw new RuntimeException(\sprintf('The job handle "%s" does not carry a Higgsfield status path.', $handle->getId()));
         }
 
-        $response = $this->httpClient->request('GET', '/'.$statusPath);
+        try {
+            $response = $this->httpClient->request('GET', '/'.$statusPath);
 
-        $this->throwOnError($response);
+            $this->throwOnError($response);
 
-        return $response->toArray(false);
+            return $response->toArray(false);
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
+        }
     }
 
     /**

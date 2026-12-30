@@ -18,7 +18,9 @@ use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Job\JobStateCase;
 use Symfony\AI\Platform\Job\JobStatus;
 use Symfony\AI\Platform\Result\BinaryResult;
+use Symfony\AI\Platform\Result\HttpExceptionConverter;
 use Symfony\AI\Platform\Result\ResultInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -72,32 +74,40 @@ final class VeniceJobClient implements JobClientInterface
 
     public function getStatus(JobHandle $handle): JobStatus
     {
-        $response = $this->retrieve($handle);
+        try {
+            $response = $this->retrieve($handle);
 
-        // The video itself, not a status report: reading the body would download it for nothing.
-        if (!self::isJson($response)) {
-            return new JobStatus(JobStateCase::SUCCEEDED, self::COMPLETED);
+            // The video itself, not a status report: reading the body would download it for nothing.
+            if (!self::isJson($response)) {
+                return new JobStatus(JobStateCase::SUCCEEDED, self::COMPLETED);
+            }
+
+            $data = $response->toArray(false);
+
+            $raw = self::rawStatus($data);
+            $error = $data['error'] ?? $data['message'] ?? null;
+
+            return new JobStatus(self::STATES[strtolower($raw)] ?? JobStateCase::UNKNOWN, $raw, \is_string($error) && '' !== $error ? $error : null);
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
         }
-
-        $data = $response->toArray(false);
-
-        $raw = self::rawStatus($data);
-        $error = $data['error'] ?? $data['message'] ?? null;
-
-        return new JobStatus(self::STATES[strtolower($raw)] ?? JobStateCase::UNKNOWN, $raw, \is_string($error) && '' !== $error ? $error : null);
     }
 
     public function getResult(JobHandle $handle): ResultInterface
     {
-        $response = $this->retrieve($handle);
+        try {
+            $response = $this->retrieve($handle);
 
-        if (!self::isJson($response)) {
-            return new BinaryResult($response->getContent(), $response->getHeaders()['content-type'][0] ?? null);
+            if (!self::isJson($response)) {
+                return new BinaryResult($response->getContent(), $response->getHeaders()['content-type'][0] ?? null);
+            }
+
+            $raw = self::rawStatus($response->toArray(false));
+
+            throw new JobFailedException(new JobStatus(self::STATES[strtolower($raw)] ?? JobStateCase::UNKNOWN, $raw), \sprintf('The Venice video generation "%s" is not ready to be fetched, its status is "%s".', $handle->getId(), $raw));
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new HttpExceptionConverter())->convert($e);
         }
-
-        $raw = self::rawStatus($response->toArray(false));
-
-        throw new JobFailedException(new JobStatus(self::STATES[strtolower($raw)] ?? JobStateCase::UNKNOWN, $raw), \sprintf('The Venice video generation "%s" is not ready to be fetched, its status is "%s".', $handle->getId(), $raw));
     }
 
     private function retrieve(JobHandle $handle): ResponseInterface

@@ -92,6 +92,14 @@ final class JobHandleTest extends TestCase
         $this->assertSame('minimax', (new JobHandle('task-1', [], 'minimax'))->withData(['file_id' => '1'])->getProvider());
     }
 
+    public function testDataThatCannotBeEncodedIsRejected()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The job handle cannot be encoded as JSON');
+
+        (new JobHandle('task-1', ['prompt' => "\xB1\x31"]))->toString();
+    }
+
     public function testWithDataMergesIntoTheExistingData()
     {
         $handle = (new JobHandle('task-1', ['mime_type' => 'video/mp4']))->withData(['file_id' => '42']);

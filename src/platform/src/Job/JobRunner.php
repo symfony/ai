@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Job;
 
+use Symfony\AI\Platform\Exception\ExceptionInterface;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\JobFailedException;
 use Symfony\AI\Platform\Exception\JobTimeoutException;
@@ -93,6 +94,7 @@ final class JobRunner
      * @throws InvalidArgumentException when the job client cannot resolve this handle
      * @throws JobFailedException       when the job reached a terminal state without a result
      * @throws JobTimeoutException      when the job was still running after the last poll
+     * @throws ExceptionInterface       when a request of the job client failed, the job may still be running
      */
     public function wait(JobClientInterface $jobClient, JobHandle $handle, ?int $maxDuration = null, ?float $pollInterval = null, ?int $maxPolls = null): DeferredResult
     {

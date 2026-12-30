@@ -179,10 +179,16 @@ final class JobHandle implements \JsonSerializable
 
     /**
      * The handle as a single string, for storage that holds one column rather than a structure.
+     *
+     * @throws InvalidArgumentException when the data cannot be encoded, e.g. because it is not valid UTF-8
      */
     public function toString(): string
     {
-        return json_encode($this->toArray(), \JSON_THROW_ON_ERROR);
+        try {
+            return json_encode($this->toArray(), \JSON_THROW_ON_ERROR);
+        } catch (\JsonException $exception) {
+            throw new InvalidArgumentException(\sprintf('The job handle cannot be encoded as JSON: "%s"', $exception->getMessage()), previous: $exception);
+        }
     }
 
     /**

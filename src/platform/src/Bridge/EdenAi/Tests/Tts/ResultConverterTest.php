@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\EdenAi\Ocr;
 use Symfony\AI\Platform\Bridge\EdenAi\Tts;
 use Symfony\AI\Platform\Bridge\EdenAi\Tts\ResultConverter;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Result\BinaryResult;
@@ -199,6 +200,21 @@ final class ResultConverterTest extends TestCase
             'status' => 'success',
             'output' => ['audio_resource_url' => 'https://cdn.example.com/audio.mp3'],
         ]));
+    }
+
+    public function testAnInvalidAudioUrlIsNotRetryable()
+    {
+        $converter = new ResultConverter(new MockHttpClient(null, null));
+
+        try {
+            $converter->convert($this->rawResult([
+                'status' => 'success',
+                'output' => ['audio_resource_url' => 'cdn.example.com/audio.mp3?signature=super-secret'],
+            ]));
+            $this->fail('Expected an InvalidArgumentException.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringNotContainsString('super-secret', $e->getMessage());
+        }
     }
 
     public function testItThrowsWhenProviderFails()

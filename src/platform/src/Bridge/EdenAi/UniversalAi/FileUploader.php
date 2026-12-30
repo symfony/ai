@@ -74,6 +74,10 @@ final class FileUploader
 
             $data = $response->toArray(false);
         } catch (TransportExceptionInterface $e) {
+            if ($e instanceof \InvalidArgumentException) {
+                throw new InvalidArgumentException($e->getMessage(), 0, $e);
+            }
+
             throw new TransportException('Eden AI file upload failed.', 0, $e);
         } catch (DecodingExceptionInterface $e) {
             throw new RuntimeException('Eden AI file upload failed.', 0, $e);
