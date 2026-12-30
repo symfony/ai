@@ -18,7 +18,7 @@ Symfony\AI\Platform\Bridge\Venice\ModelCatalog::resolveTrait(): public function 
 Symfony\AI\Platform\Bridge\Venice\TokenUsageExtractor: final class implements Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface
 Symfony\AI\Platform\Bridge\Venice\TokenUsageExtractor::extract(): public function extract(Symfony\AI\Platform\Result\RawResultInterface $rawResult, array $options = []): Symfony\AI\Platform\TokenUsage\TokenUsageInterface|null
 Symfony\AI\Platform\Bridge\Venice\Venice: final class extends Symfony\AI\Platform\Model
-Symfony\AI\Platform\Bridge\Venice\VeniceClient: final class implements Symfony\AI\Platform\ModelClientInterface
+Symfony\AI\Platform\Bridge\Venice\VeniceClient: final class implements Symfony\AI\Platform\ModelClientInterface uses Symfony\AI\Platform\JsonBodyEncodingTrait
 Symfony\AI\Platform\Bridge\Venice\VeniceClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient)
 Symfony\AI\Platform\Bridge\Venice\VeniceClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawResultInterface
 Symfony\AI\Platform\Bridge\Venice\VeniceClient::supports(): public function supports(Symfony\AI\Platform\Model $model): bool

@@ -94,6 +94,20 @@ final class TogetherClientTest extends TestCase
         );
     }
 
+    public function testMalformedUtf8InTheEmbeddedTextDoesNotAbortTheRequest()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->assertSame('Content-Type: application/json', $options['normalized_headers']['content-type'][0]);
+            $this->assertStringContainsString('broken \ufffd text', $options['body']);
+
+            return new MockResponse();
+        }, 'https://api.together.xyz');
+
+        (new TogetherClient($httpClient))->request(new Together('BAAI/bge-large-en-v1.5', [Capability::INPUT_TEXT, Capability::EMBEDDINGS]), "broken \xB1 text");
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
     public function testItThrowsOnStringPayloadForCompletions()
     {
         $client = new TogetherClient(new MockHttpClient([], 'https://api.together.xyz'));

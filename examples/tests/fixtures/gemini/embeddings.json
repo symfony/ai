@@ -4,27 +4,17 @@
             "request": {
                 "method": "POST",
                 "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents",
-                "signature": "744141a6b4afa1664d3d1cb51a6bba27",
-                "signature_v2": "d8761c7417168b9d365833fa167dd1f2",
+                "signature": "045f5dad1288ec6a0734c7b77454e3f0",
+                "signature_v2": "5e88e1e1d4387064f97a446a23c328be",
                 "headers": {
                     "x-goog-api-key": [
                         "[redacted]"
+                    ],
+                    "content-type": [
+                        "application/json"
                     ]
                 },
-                "body": {
-                    "requests": [
-                        {
-                            "model": "models/gemini-embedding-001",
-                            "content": {
-                                "parts": [
-                                    {
-                                        "text": "Once upon a time, there was a country called Japan. It was a beautiful country with a lot of mountains and rivers.\nThe people of Japan were very kind and hardworking. They loved their country very much and took care of it. The\ncountry was very peaceful and prosperous. The people lived happily ever after."
-                                    }
-                                ]
-                            }
-                        }
-                    ]
-                }
+                "body": "{\"requests\":[{\"model\":\"models\\/gemini-embedding-001\",\"content\":{\"parts\":[{\"text\":\"Once upon a time, there was a country called Japan. It was a beautiful country with a lot of mountains and rivers.\\nThe people of Japan were very kind and hardworking. They loved their country very much and took care of it. The\\ncountry was very peaceful and prosperous. The people lived happily ever after.\"}]}}]}"
             },
             "response": {
                 "status": 200,

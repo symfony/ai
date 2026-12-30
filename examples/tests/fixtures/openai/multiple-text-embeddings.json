@@ -4,21 +4,17 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.openai.com/v1/embeddings",
-                "signature": "e071251d18f3ac7e085e9223479696a0",
-                "signature_v2": "3b11ba1bcaa6012cf4d9799ff42f85ec",
+                "signature": "2749de6f3244688035f4e05dc8a7a06d",
+                "signature_v2": "64b6a89c1c2e15bb4c1ddfd3948faaf5",
                 "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
                     "authorization": [
                         "[redacted]"
                     ]
                 },
-                "body": {
-                    "model": "text-embedding-3-small",
-                    "input": [
-                        "Once upon a time, there was a country called Japan. It was a beautiful country with a lot of mountains and rivers.",
-                        "The people of Japan were very kind and hardworking. They loved their country very much and took care of it.",
-                        "The country was very peaceful and prosperous. The people lived happily ever after."
-                    ]
-                }
+                "body": "{\"model\":\"text-embedding-3-small\",\"input\":[\"Once upon a time, there was a country called Japan. It was a beautiful country with a lot of mountains and rivers.\",\"The people of Japan were very kind and hardworking. They loved their country very much and took care of it.\",\"The country was very peaceful and prosperous. The people lived happily ever after.\"]}"
             },
             "response": {
                 "status": 200,
@@ -31,6 +27,9 @@
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "vary": [
+                        "Origin"
                     ],
                     "x-content-type-options": [
                         "nosniff"
@@ -69,6 +68,15 @@
                     ],
                     "x-ratelimit-reset-tokens": [
                         "0s"
+                    ],
+                    "x-sd-band": [
+                        "0"
+                    ],
+                    "x-sd-route-type": [
+                        "1"
+                    ],
+                    "x-sd-routed-to": [
+                        "u113"
                     ],
                     "set-cookie": [
                         "[redacted]"

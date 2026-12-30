@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Bridge\Together;
 
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\JsonBodyEncodingTrait;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
@@ -24,6 +25,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class TogetherClient implements ModelClientInterface
 {
+    use JsonBodyEncodingTrait;
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
     ) {
@@ -75,10 +78,11 @@ final class TogetherClient implements ModelClientInterface
     private function doEmbeddingsRequest(Model $model, array|string $payload, array $options, array $httpOptions): RawHttpResult
     {
         return new RawHttpResult($this->httpClient->request('POST', '/v1/embeddings', [
-            'json' => array_merge($options, [
+            'headers' => ['Content-Type' => 'application/json'],
+            'body' => $this->encodeJsonBody(array_merge($options, [
                 'model' => $model->getName(),
                 'input' => $payload,
-            ]),
+            ])),
         ] + $httpOptions));
     }
 

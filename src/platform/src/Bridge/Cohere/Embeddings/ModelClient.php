@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Bridge\Cohere\Embeddings;
 
 use Symfony\AI\Platform\Bridge\Cohere\Embeddings;
 use Symfony\AI\Platform\Bridge\Cohere\InputType;
+use Symfony\AI\Platform\JsonBodyEncodingTrait;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
@@ -24,6 +25,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class ModelClient implements ModelClientInterface
 {
+    use JsonBodyEncodingTrait;
+
     private readonly string $baseUrl;
 
     /**
@@ -65,7 +68,7 @@ final class ModelClient implements ModelClientInterface
             'headers' => [
                 'Content-Type' => 'application/json',
             ],
-            'json' => $body,
+            'body' => $this->encodeJsonBody($body),
         ] + $httpOptions));
     }
 }

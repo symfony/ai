@@ -79,6 +79,20 @@ final class VeniceClientTest extends TestCase
         ]), ['messages' => [['role' => 'user', 'content' => 'Hello']]], ['http_options' => ['max_duration' => 30, 'json' => ['overridden' => true]]]);
     }
 
+    public function testMalformedUtf8InTheEmbeddedTextDoesNotAbortTheRequest()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->assertSame('Content-Type: application/json', $options['normalized_headers']['content-type'][0]);
+            $this->assertStringContainsString('broken \ufffd text', $options['body']);
+
+            return new MockResponse();
+        }, 'https://api.venice.ai/api/v1/');
+
+        (new VeniceClient($httpClient))->request(new Venice('text-embedding-bge-m3', [Capability::EMBEDDINGS, Capability::INPUT_TEXT]), "broken \xB1 text");
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
     public function testClientCanTriggerCompletionAsStream()
     {
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options) {

@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://llm.example.amazee.ai/v1/embeddings",
-                "signature": "b48f8ad942d3463c689f9fc225aa8f79",
-                "signature_v2": "609232b99006bef059fbaebc4789c41a",
+                "signature": "5796ab90247f29bbaa95407957b7f314",
+                "signature_v2": "d306bea8def3270019888375993e1007",
                 "headers": {
                     "content-type": [
                         "application/json"
@@ -14,10 +14,7 @@
                         "[redacted]"
                     ]
                 },
-                "body": {
-                    "model": "titan-embed-text-v2:0",
-                    "input": "Once upon a time, there was a country called Japan. It was a beautiful country with a lot of mountains and rivers.\nThe people of Japan were very kind and hardworking. They loved their country very much and took care of it. The\ncountry was very peaceful and prosperous. The people lived happily ever after."
-                }
+                "body": "{\"model\":\"titan-embed-text-v2:0\",\"input\":\"Once upon a time, there was a country called Japan. It was a beautiful country with a lot of mountains and rivers.\\nThe people of Japan were very kind and hardworking. They loved their country very much and took care of it. The\\ncountry was very peaceful and prosperous. The people lived happily ever after.\"}"
             },
             "response": {
                 "status": 200,

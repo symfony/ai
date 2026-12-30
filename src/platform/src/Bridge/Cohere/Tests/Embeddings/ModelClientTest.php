@@ -116,6 +116,20 @@ final class ModelClientTest extends TestCase
 
         $client = new ModelClient($httpClient, 'test-key');
 
-        $client->request(new Embeddings('embed-english-v3.0'), 'Hello, world!', ['http_options' => ['max_duration' => 30, 'json' => ['overridden' => true]]]);
+        $client->request(new Embeddings('embed-english-v3.0'), 'Hello, world!', ['http_options' => ['max_duration' => 30, 'body' => 'overridden']]);
+    }
+
+    public function testMalformedUtf8InTheTextDoesNotAbortTheRequest()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->assertSame('Content-Type: application/json', $options['normalized_headers']['content-type'][0]);
+            $this->assertStringContainsString('broken \ufffd text', $options['body']);
+
+            return new MockResponse();
+        });
+
+        (new ModelClient($httpClient, 'test-key'))->request(new Embeddings('embed-english-v3.0'), "broken \xB1 text");
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
     }
 }

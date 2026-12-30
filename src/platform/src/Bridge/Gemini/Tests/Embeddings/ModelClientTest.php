@@ -35,8 +35,8 @@ final class ModelClientTest extends TestCase
                 'POST',
                 'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-exp-03-07:batchEmbedContents',
                 [
-                    'headers' => ['x-goog-api-key' => 'test'],
-                    'json' => [
+                    'headers' => ['x-goog-api-key' => 'test', 'Content-Type' => 'application/json'],
+                    'body' => json_encode([
                         'requests' => [
                             [
                                 'model' => 'models/gemini-embedding-exp-03-07',
@@ -51,7 +51,7 @@ final class ModelClientTest extends TestCase
                                 'taskType' => 'CLASSIFICATION',
                             ],
                         ],
-                    ],
+                    ], \JSON_THROW_ON_ERROR),
                 ],
             )
             ->willReturn($result);
@@ -75,7 +75,21 @@ final class ModelClientTest extends TestCase
             return new MockResponse($this->getEmbeddingStub());
         });
 
-        (new ModelClient($httpClient, 'test'))->request(new Embeddings('gemini-embedding-exp-03-07'), 'payload', ['http_options' => ['max_duration' => 30, 'json' => ['overridden' => true]]]);
+        (new ModelClient($httpClient, 'test'))->request(new Embeddings('gemini-embedding-exp-03-07'), 'payload', ['http_options' => ['max_duration' => 30, 'body' => 'overridden']]);
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testMalformedUtf8InTheTextDoesNotAbortTheRequest()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->assertSame('Content-Type: application/json', $options['normalized_headers']['content-type'][0]);
+            $this->assertStringContainsString('broken \ufffd text', $options['body']);
+
+            return new MockResponse();
+        });
+
+        (new ModelClient($httpClient, 'test'))->request(new Embeddings('gemini-embedding-exp-03-07'), "broken \xB1 text");
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }

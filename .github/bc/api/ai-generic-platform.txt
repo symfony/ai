@@ -25,7 +25,7 @@ Symfony\AI\Platform\Bridge\Generic\Completions\TokenUsageExtractor: final class 
 Symfony\AI\Platform\Bridge\Generic\Completions\TokenUsageExtractor::extract(): public function extract(Symfony\AI\Platform\Result\RawResultInterface $rawResult, array $options = []): Symfony\AI\Platform\TokenUsage\TokenUsageInterface|null
 Symfony\AI\Platform\Bridge\Generic\Completions\TokenUsageExtractor::extractFromArray(): public function extractFromArray(array $usage, null|string $model = null): Symfony\AI\Platform\TokenUsage\TokenUsage
 Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel: class extends Symfony\AI\Platform\Model
-Symfony\AI\Platform\Bridge\Generic\Embeddings\ModelClient: class implements Symfony\AI\Platform\ModelClientInterface
+Symfony\AI\Platform\Bridge\Generic\Embeddings\ModelClient: class implements Symfony\AI\Platform\ModelClientInterface uses Symfony\AI\Platform\JsonBodyEncodingTrait
 Symfony\AI\Platform\Bridge\Generic\Embeddings\ModelClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface|null $httpClient, string $baseUrl, null|string $apiKey = null, string $path = '/embeddings')
 Symfony\AI\Platform\Bridge\Generic\Embeddings\ModelClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult
 Symfony\AI\Platform\Bridge\Generic\Embeddings\ModelClient::supports(): public function supports(Symfony\AI\Platform\Model $model): bool

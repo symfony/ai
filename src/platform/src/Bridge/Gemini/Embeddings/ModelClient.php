@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Bridge\Gemini\Embeddings;
 
 use Symfony\AI\Platform\Bridge\Gemini\Embeddings;
+use Symfony\AI\Platform\JsonBodyEncodingTrait;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
@@ -23,6 +24,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class ModelClient implements ModelClientInterface
 {
+    use JsonBodyEncodingTrait;
+
     private readonly string $baseUrl;
 
     /**
@@ -53,8 +56,9 @@ final class ModelClient implements ModelClientInterface
         return new RawHttpResult($this->httpClient->request('POST', $url, [
             'headers' => [
                 'x-goog-api-key' => $this->apiKey,
+                'Content-Type' => 'application/json',
             ],
-            'json' => [
+            'body' => $this->encodeJsonBody([
                 'requests' => array_map(
                     static fn (string $text) => array_filter([
                         'model' => 'models/'.$model->getName(),
@@ -65,7 +69,7 @@ final class ModelClient implements ModelClientInterface
                     ]),
                     \is_array($payload) ? $payload : [$payload],
                 ),
-            ],
+            ]),
         ] + $httpOptions));
     }
 }

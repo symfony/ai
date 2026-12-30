@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\Azure\OpenAi;
 use Symfony\AI\Platform\Bridge\Azure\BaseUrlNormalizerTrait;
 use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\JsonBodyEncodingTrait;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
@@ -27,6 +28,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class EmbeddingsModelClient implements ModelClientInterface
 {
     use BaseUrlNormalizerTrait;
+    use JsonBodyEncodingTrait;
 
     private readonly EventSourceHttpClient $httpClient;
     private readonly string $baseUrl;
@@ -71,12 +73,13 @@ final class EmbeddingsModelClient implements ModelClientInterface
         return new RawHttpResult($this->httpClient->request('POST', $url, [
             'headers' => [
                 'api-key' => $this->apiKey,
+                'Content-Type' => 'application/json',
             ],
             'query' => ['api-version' => $this->apiVersion],
-            'json' => array_merge($options, [
+            'body' => $this->encodeJsonBody(array_merge($options, [
                 'model' => $model->getName(),
                 'input' => $payload,
-            ]),
+            ])),
         ] + $httpOptions));
     }
 }

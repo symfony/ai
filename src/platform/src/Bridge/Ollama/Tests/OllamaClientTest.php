@@ -492,6 +492,20 @@ final class OllamaClientTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testMalformedUtf8InTheEmbeddedTextDoesNotAbortTheRequest()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->assertSame('Content-Type: application/json', $options['normalized_headers']['content-type'][0]);
+            $this->assertStringContainsString('broken \ufffd text', $options['body']);
+
+            return new JsonMockResponse([]);
+        }, 'http://127.0.0.1:1234');
+
+        (new OllamaClient($httpClient))->request(new Ollama('embeddinggemma', [Capability::EMBEDDINGS]), "broken \xB1 text");
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
     public function testMalformedUtf8InPayloadDoesNotAbortTheRequest()
     {
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options) {

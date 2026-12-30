@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Bridge\VertexAi\Embeddings;
 
 use Symfony\AI\Platform\Bridge\VertexAi\RegionAwareTrait;
+use Symfony\AI\Platform\JsonBodyEncodingTrait;
 use Symfony\AI\Platform\Model as BaseModel;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
@@ -24,6 +25,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class ModelClient implements ModelClientInterface
 {
+    use JsonBodyEncodingTrait;
     use RegionAwareTrait;
 
     public function __construct(
@@ -76,7 +78,7 @@ final class ModelClient implements ModelClientInterface
                 $url,
                 [
                     'headers' => $headers,
-                    'json' => array_merge($payload, $modelOptions),
+                    'body' => $this->encodeJsonBody(array_merge($payload, $modelOptions)),
                 ] + $httpOptions
             )
         );

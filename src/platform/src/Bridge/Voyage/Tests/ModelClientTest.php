@@ -72,8 +72,22 @@ final class ModelClientTest extends TestCase
         $client = new ModelClient($httpClient, '');
 
         $client->request(new Voyage('some-text-embedding-model', []), 'Hello, world!', [
-            'http_options' => ['max_duration' => 30, 'json' => ['overridden' => true]],
+            'http_options' => ['max_duration' => 30, 'body' => 'overridden'],
         ]);
+    }
+
+    public function testMalformedUtf8InTheTextDoesNotAbortTheRequest()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->assertSame('Content-Type: application/json', $options['normalized_headers']['content-type'][0]);
+            $this->assertStringContainsString('broken \ufffd text', $options['body']);
+
+            return new MockResponse();
+        });
+
+        (new ModelClient($httpClient, ''))->request(new Voyage('some-text-embedding-model', []), "broken \xB1 text");
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
     public static function requestProvider(): \Generator
