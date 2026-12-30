@@ -258,6 +258,7 @@ Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::getSetupOptions(): prote
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::getVolumeDocumentCount(): protected static function getVolumeDocumentCount(): int
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::isHighVolumeRun(): protected static function isHighVolumeRun(): bool
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testAddDocuments(): public function testAddDocuments()
+Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testAddDocumentWithoutMetadata(): public function testAddDocumentWithoutMetadata()
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testClearRemovesDocumentsBeyondASingleBatch(): public function testClearRemovesDocumentsBeyondASingleBatch()
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testClearStore(): public function testClearStore()
 Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase::testCountDocumentsAfterInsert(): public function testCountDocumentsAfterInsert()
