@@ -204,6 +204,11 @@ deprecating over breaking: mark the old API `@deprecated`, call
 `trigger_deprecation()`, and keep it working. When you do break something, it
 needs an `UPGRADE.md` entry and the `BC Break` label.
 
+Model names and their capabilities are not covered by the promise. Removing a
+model that the provider has shut down needs neither the label nor an
+`UPGRADE.md` entry, only a line in the `CHANGELOG.md` of the bridge. Do it in a
+minor release, never in a patch release.
+
 The promise linked below is what Symfony AI adopts at `1.0`, and reading it now
 is the best guide to which changes will hurt later.
 
