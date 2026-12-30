@@ -1,0 +1,66 @@
+---------------------------------------------------------------------------
+
+by WebMamba at 2026-12-29T19:07:06Z
+
+Thanks a lot @chr-hertel ! We are building an agent harness on Symfony AI, and we tested this PR there. It fixes a real bug for us with Ollama and Venice: their reasoning never closes, so it stayed open across the tool call.
+
+We rewrote the thinking framing from #3249 as a stream listener on top of your PR, and the #3249 tests pass unchanged:
+
+```php
+final class ThinkingFramingStreamListener extends AbstractStreamListener
+{
+    private ?string $thinking = null;
+
+    public function onDelta(DeltaEvent $event): void
+    {
+        $delta = $event->getDelta();
+
+        if ($delta instanceof ThinkingDelta) {
+            if (null === $this->thinking) {
+                $event->prepend(new ThinkingStart());
+            }
+            $this->thinking .= $delta->getThinking();
+
+            return;
+        }
+
+        if (null !== $this->thinking && ($delta instanceof ToolCallStart || ($delta instanceof TextDelta && '' !== $delta->getText()))) {
+            $event->prepend(new ThinkingComplete($this->thinking));
+            $this->thinking = null;
+        }
+    }
+
+    public function onComplete(CompleteEvent $event): void
+    {
+        if (null !== $this->thinking) {
+            $event->append(new ThinkingComplete($this->thinking));
+        }
+    }
+}
+```
+
+In our harness, we plan to add it to every stream from `ResultConvertedEvent`, so each stream gets its own instance:
+
+```php
+#[AsEventListener]
+public function __invoke(ResultConvertedEvent $event): void
+{
+    if ($event->getResult() instanceof StreamResult) {
+        $event->getResult()->addListener(new ThinkingFramingStreamListener());
+    }
+}
+```
+
+Is this how you saw it being used?
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-30T13:21:39Z
+
+Thanks for testing @WebMamba :+1:
+
+Since #3249 is closed I pulled the framing in here - there's a `ThinkingFrameListener` now that `DeferredResult` registers on every stream, so you shouldn't need your own listener anymore. You're co-author on the commit.
+
+And yes, `ResultConvertedEvent` with a fresh instance per stream is the way to register your own listeners from user land - added that to the docs, incl. what to watch out for.
+
+I'll merge this now, but please feel free to open a follow up PR if you find sth while testing it with your harness.
