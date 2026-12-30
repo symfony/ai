@@ -22,6 +22,8 @@ use Symfony\AI\Agent\Exception\MissingResultException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Event\PreModelRequest;
 use Symfony\AI\Agent\Execution\Execution;
+use Symfony\AI\Agent\Execution\ExecutionEvent;
+use Symfony\AI\Agent\Execution\ProgressRecorder;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\MockAgent;
@@ -705,6 +707,38 @@ class MultiAgentTest extends TestCase
         }
 
         $this->assertSame('Hello world', $answer);
+    }
+
+    public function testAProgressRecorderSeesTheProgressOfOrchestratorAndSelectedAgent()
+    {
+        $orchestrator = $this->createStub(AgentInterface::class);
+        $orchestrator->method('getName')->willReturn('orchestrator');
+        $orchestrator->method('call')->willReturn(new Execution(static function (): \Generator {
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, '', 'router-model');
+            yield new ResultUpdate(new ObjectResult(new Decision('technical', 'This is a technical question')));
+        }));
+
+        $technicalAgent = $this->createStub(AgentInterface::class);
+        $technicalAgent->method('getName')->willReturn('technical');
+        $technicalAgent->method('call')->willReturn(new Execution(static function (): \Generator {
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, '', 'answer-model');
+            yield new Progress(Progress::STAGE_TOOL_CALL);
+            yield new ResultUpdate(new TextResult('Technical response'));
+        }));
+
+        $fallback = $this->createStub(AgentInterface::class);
+        $fallback->method('getName')->willReturn('fallback');
+
+        $multiAgent = new MultiAgent($orchestrator, [new Handoff($technicalAgent, ['technical'])], $fallback);
+        $recorder = new ProgressRecorder();
+        $multiAgent->call(new MessageBag(Message::ofUser('Help with code')))
+            ->onProgress($recorder)
+            ->getResult();
+
+        $this->assertSame(
+            [[1, 'model_request'], [2, MultiAgent::STAGE_HANDOFF], [3, 'model_request'], [4, 'tool_call']],
+            array_map(static fn (ExecutionEvent $event): array => [$event->getSequence(), $event->getStage()], $recorder->since()),
+        );
     }
 
     #[DataProvider('provideFallbackDecisions')]

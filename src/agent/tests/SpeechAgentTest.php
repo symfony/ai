@@ -17,7 +17,9 @@ use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\MissingResultException;
 use Symfony\AI\Agent\Exception\RuntimeException as AgentRuntimeException;
 use Symfony\AI\Agent\Execution\Execution;
+use Symfony\AI\Agent\Execution\ExecutionEvent;
 use Symfony\AI\Agent\Execution\ExecutionStatus;
+use Symfony\AI\Agent\Execution\ProgressRecorder;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\MockAgent;
@@ -513,6 +515,32 @@ final class SpeechAgentTest extends TestCase
         $this->assertSame('delta', $updates[1]->getStage());
         $this->assertInstanceOf(ResultUpdate::class, $updates[2]);
         $this->assertSame('hello', $updates[2]->getResult()->getContent());
+    }
+
+    public function testAProgressRecorderSeesTheProgressOfSpeechAndInnerAgent()
+    {
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willReturnOnConsecutiveCalls(
+            new DeferredResult(new PlainConverter(new TextResult('transcribed text')), new InMemoryRawResult()),
+            new DeferredResult(new PlainConverter(new BinaryResult('audio-binary')), new InMemoryRawResult()),
+        );
+
+        $innerAgent = $this->createStub(AgentInterface::class);
+        $innerAgent->method('call')->willReturn(new Execution(static function (): \Generator {
+            yield new Progress(Progress::STAGE_MODEL_REQUEST, '', 'gpt-4o');
+            yield new ResultUpdate(new TextResult('LLM response'));
+        }));
+
+        $agent = new SpeechAgent($innerAgent, new SpeechConfiguration('eleven_multilingual_v2', [], 'whisper-1'), $platform, $platform);
+        $recorder = new ProgressRecorder();
+        $agent->call(new MessageBag(Message::ofUser(Audio::fromFile(\dirname(__DIR__).'/../../fixtures/audio.mp3'))))
+            ->onProgress($recorder)
+            ->getResult();
+
+        $this->assertSame(
+            [[1, 'model_request', 'whisper-1'], [2, SpeechAgent::STAGE_TRANSCRIPTION, 'transcribed text'], [3, 'model_request', 'gpt-4o'], [4, 'model_request', 'eleven_multilingual_v2']],
+            array_map(static fn (ExecutionEvent $event): array => [$event->getSequence(), $event->getStage(), $event->getPayload()], $recorder->since()),
+        );
     }
 
     private function execution(ResultInterface $result): Execution

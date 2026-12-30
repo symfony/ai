@@ -18,6 +18,8 @@ use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Execution;
+use Symfony\AI\Agent\Execution\ExecutionEvent;
+use Symfony\AI\Agent\Execution\ProgressRecorder;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result;
 use Symfony\AI\Agent\MockAgent;
@@ -370,6 +372,35 @@ final class TraceableAgentTest extends TestCase
     {
         yield 'fibers' => [FiberToolExecutor::class, static fn (): mixed => \Fiber::suspend()];
         yield 'amp' => [AmpToolExecutor::class, static fn () => delay(0)];
+    }
+
+    #[DataProvider('provideTracingSetups')]
+    public function testAProgressRecorderSeesEveryProgressOnce(?Stopwatch $stopwatch, ?CallerStack $callerStack)
+    {
+        $execution = new Execution(static function (): \Generator {
+            yield new Progress('model_request');
+            yield new Progress('tool_call');
+            yield new Result(new TextResult('General Kenobi'));
+        });
+        $traceableAgent = new TraceableAgent($this->createAgent($execution), new MonotonicClock(), $stopwatch, $callerStack);
+
+        $recorder = new ProgressRecorder();
+        $traceableAgent->call('Hello there')->onProgress($recorder)->getResult();
+
+        $this->assertSame(
+            [[1, 'model_request'], [2, 'tool_call']],
+            array_map(static fn (ExecutionEvent $event): array => [$event->getSequence(), $event->getStage()], $recorder->since()),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{Stopwatch|null, CallerStack|null}>
+     */
+    public static function provideTracingSetups(): iterable
+    {
+        yield 'no tracing' => [null, null];
+        yield 'stopwatch' => [new Stopwatch(), null];
+        yield 'caller stack' => [null, new CallerStack()];
     }
 
     private function createAgent(Execution $execution, string $name = 'my_agent'): AgentInterface
