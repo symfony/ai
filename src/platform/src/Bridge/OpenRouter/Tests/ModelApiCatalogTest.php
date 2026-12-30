@@ -18,6 +18,7 @@ use Symfony\AI\Platform\Bridge\OpenRouter\DecisionModel;
 use Symfony\AI\Platform\Bridge\OpenRouter\ModelApiCatalog;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -418,7 +419,7 @@ final class ModelApiCatalogTest extends TestCase
         $catalog = new ModelApiCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot retrieve models from the OpenRouter API');
+        $this->expectExceptionMessage('The OpenRouter API returned a malformed response.');
 
         $catalog->getModels();
     }
@@ -427,7 +428,7 @@ final class ModelApiCatalogTest extends TestCase
     {
         $catalog = new ModelApiCatalog(new MockHttpClient(new MockResponse('', ['http_code' => 503]), 'https://example.com'));
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(ServerException::class);
         $this->expectExceptionMessage('Cannot retrieve models from the OpenRouter API');
 
         $catalog->getModels();

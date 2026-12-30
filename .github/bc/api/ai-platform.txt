@@ -563,6 +563,8 @@ Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog::$models: protected array
 Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog::getModel(): public function getModel(string $modelName): Symfony\AI\Platform\Model
 Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog::getModels(): public function getModels(): array
 Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog::parseModelName(): protected function parseModelName(string $modelName): array
+Symfony\AI\Platform\ModelCatalog\ApiExceptionConverter: final class uses Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait
+Symfony\AI\Platform\ModelCatalog\ApiExceptionConverter::convert(): public function convert(Symfony\Contracts\HttpClient\Exception\ExceptionInterface $exception, string $provider): Symfony\AI\Platform\Exception\ExceptionInterface
 Symfony\AI\Platform\ModelCatalog\CachedModelCatalog: final class implements Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface
 Symfony\AI\Platform\ModelCatalog\CachedModelCatalog::__construct(): public function __construct(Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface $catalog, Symfony\Contracts\Cache\CacheInterface $cache, int|null $ttl = null, null|string $namespace = null)
 Symfony\AI\Platform\ModelCatalog\CachedModelCatalog::getModel(): public function getModel(string $modelName): Symfony\AI\Platform\Model

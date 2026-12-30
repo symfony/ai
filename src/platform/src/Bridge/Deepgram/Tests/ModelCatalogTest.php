@@ -18,6 +18,7 @@ use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
+use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -172,7 +173,7 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog($httpClient);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Deepgram returned status "401" while listing models.');
+        $this->expectExceptionMessage('Cannot retrieve models from the Deepgram API: HTTP 401 returned for');
 
         $catalog->getModels();
     }
@@ -186,7 +187,7 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog($httpClient);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Deepgram returned a malformed JSON payload while listing models.');
+        $this->expectExceptionMessage('The Deepgram API returned a malformed response.');
 
         $catalog->getModels();
     }
@@ -244,7 +245,7 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog($httpClient);
 
         $this->expectException(TransportException::class);
-        $this->expectExceptionMessage('Could not reach the Deepgram API to fetch the model catalog.');
+        $this->expectExceptionMessage('Cannot connect to the Deepgram API: "host unreachable".');
 
         $catalog->getModels();
     }
@@ -261,5 +262,15 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog($httpClient);
 
         $this->assertSame(['nova-3-general'], array_keys($catalog->getModels()));
+    }
+
+    public function testInvalidRequestThrowsInvalidArgumentException()
+    {
+        $catalog = new ModelCatalog(HttpClient::create());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot send the request to the Deepgram API: "Invalid URL');
+
+        $catalog->getModels();
     }
 }

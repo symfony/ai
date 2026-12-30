@@ -18,6 +18,7 @@ use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -905,8 +906,8 @@ final class ModelCatalogTest extends TestCase
     {
         $modelCatalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['http_code' => 503])));
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot retrieve models from the Venice API (Status code: 503).');
+        $this->expectException(ServerException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the Venice API: HTTP 503 returned for');
 
         $modelCatalog->getModels();
     }
@@ -916,7 +917,7 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('The Venice API returned a malformed model list.');
+        $this->expectExceptionMessage('The Venice API returned a malformed response.');
 
         $catalog->getModels();
     }
@@ -926,7 +927,7 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot retrieve model traits from the Venice API');
+        $this->expectExceptionMessage('The Venice API returned a malformed response.');
 
         $catalog->resolveTrait('default');
     }
@@ -935,8 +936,8 @@ final class ModelCatalogTest extends TestCase
     {
         $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['http_code' => 503]), 'https://example.com'));
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot retrieve model traits from the Venice API');
+        $this->expectException(ServerException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the Venice API: HTTP 503 returned for');
 
         $catalog->resolveTrait('default');
     }

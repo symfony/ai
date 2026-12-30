@@ -2381,8 +2381,8 @@ For these exceptions, change something before you try again:
     Not every provider reports the reason in a way that the platform can recognize. In that case, you get a
     more general exception, e.g. a ``BadRequestException`` for an input that is too long.
 
-    The same applies to model catalogs that call an API. If the catalog can't be loaded because of an error
-    status, you get a ``RuntimeException``, even if the provider is only down for a moment.
+    Model catalogs that call an API throw a ``RateLimitExceededException`` or a ``ServerException`` if the
+    provider can't answer at the moment. For any other error status, you get a ``RuntimeException``.
 
 High Availability
 -----------------

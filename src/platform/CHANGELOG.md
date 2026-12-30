@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add `ModelCatalog\ApiExceptionConverter` to convert the exceptions of the HTTP client in a model catalog, telling a rate limit or a server error from other errors
  * Add `Exception\ErrorCodeAwareInterface` with machine readable codes to the platform exceptions
  * Add `prepend()` and `append()` to `Result\Stream\DeltaEvent` and `append()` to `Result\Stream\CompleteEvent`, for a stream listener to emit deltas of its own to the listeners after it and to the consumer
  * Add `MessageBag::branch()`, `getParent()`, `withParent()`, `getContinuation()` and `withContinuation()`, and `Message\BranchPoint`, to continue a conversation in a new one, kept by the `MessageBagNormalizer`

@@ -13,11 +13,9 @@ namespace Symfony\AI\Platform\Bridge\ElevenLabs;
 
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
-use Symfony\AI\Platform\Exception\RuntimeException;
-use Symfony\AI\Platform\Exception\TransportException;
+use Symfony\AI\Platform\ModelCatalog\ApiExceptionConverter;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -50,10 +48,8 @@ final class ModelCatalog implements ModelCatalogInterface
     {
         try {
             $models = $this->httpClient->request('GET', 'models')->toArray();
-        } catch (TransportExceptionInterface $e) {
-            throw new TransportException(\sprintf('Cannot connect to the ElevenLabs API: "%s".', $e->getMessage()), previous: $e);
         } catch (HttpClientExceptionInterface $e) {
-            throw new RuntimeException(\sprintf('Cannot retrieve models from the ElevenLabs API: "%s".', $e->getMessage()), previous: $e);
+            throw (new ApiExceptionConverter())->convert($e, 'ElevenLabs');
         }
 
         $capabilities = static fn (array $model): array => match (true) {

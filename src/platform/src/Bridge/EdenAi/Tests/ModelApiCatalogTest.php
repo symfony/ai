@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -149,18 +150,18 @@ final class ModelApiCatalogTest extends TestCase
         $catalog = new ModelApiCatalog($httpClient);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Could not discover the Eden AI models from "/v3/models".');
+        $this->expectExceptionMessage('Cannot retrieve models from the Eden AI API: HTTP 503 returned for "https://api.edenai.run/v3/models".');
 
         $catalog->getModels();
     }
 
     /**
-     * A gateway that could not be reached keeps saying so: the failure is not retried on every
+     * A gateway that rejects the discovery keeps saying so: the failure is not retried on every
      * lookup, but it is not swallowed into a "model not found" on the second call either.
      */
     public function testItKeepsReportingADiscoveryFailureWithoutRetryingIt()
     {
-        $httpClient = new MockHttpClient(new MockResponse('', ['http_code' => 503]));
+        $httpClient = new MockHttpClient(new MockResponse('', ['http_code' => 401]));
         $catalog = new ModelApiCatalog($httpClient);
 
         $first = null;
@@ -183,6 +184,25 @@ final class ModelApiCatalogTest extends TestCase
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
+    public function testItAsksAgainWhenTheGatewayWasDown()
+    {
+        $httpClient = new MockHttpClient([
+            new MockResponse('', ['http_code' => 503]),
+            new JsonMockResponse(['data' => [['id' => 'openai/gpt-4o-mini']]]),
+            new JsonMockResponse(['data' => []]),
+            new JsonMockResponse([]),
+        ]);
+        $catalog = new ModelApiCatalog($httpClient);
+
+        try {
+            $catalog->getModels();
+            $this->fail('Expected ServerException to be thrown.');
+        } catch (ServerException) {
+        }
+
+        $this->assertSame('openai/gpt-4o-mini', $catalog->getModel('openai/gpt-4o-mini')->getName());
+    }
+
     public function testItAsksAgainAfterAConnectionFailure()
     {
         $httpClient = new MockHttpClient([
@@ -197,7 +217,7 @@ final class ModelApiCatalogTest extends TestCase
             $catalog->getModels();
             $this->fail('Expected TransportException to be thrown.');
         } catch (TransportException $exception) {
-            $this->assertSame('Could not reach Eden AI to discover the models from "/v3/models".', $exception->getMessage());
+            $this->assertSame('Cannot connect to the Eden AI API: "Connection refused".', $exception->getMessage());
         }
 
         $this->assertSame('openai/gpt-4o-mini', $catalog->getModel('openai/gpt-4o-mini')->getName());

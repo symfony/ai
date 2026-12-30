@@ -276,7 +276,7 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog(new MockHttpClient(new JsonMockResponse(['error' => 'nope'], ['http_code' => 401])), 'api-key');
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot retrieve models from the Fireworks gateway');
+        $this->expectExceptionMessage('Cannot retrieve models from the Fireworks API');
 
         $catalog->getModels();
     }
@@ -286,7 +286,7 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['error' => 'Connection refused'])), 'api-key');
 
         $this->expectException(TransportException::class);
-        $this->expectExceptionMessage('Cannot connect to the Fireworks gateway');
+        $this->expectExceptionMessage('Cannot connect to the Fireworks API');
 
         $catalog->getModel('kimi-k2p6');
     }
@@ -296,7 +296,7 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['error' => 'Connection refused'])), 'api-key');
 
         $this->expectException(TransportException::class);
-        $this->expectExceptionMessage('Cannot connect to the Fireworks gateway');
+        $this->expectExceptionMessage('Cannot connect to the Fireworks API');
 
         $catalog->getModels();
     }

@@ -12,11 +12,10 @@
 namespace Symfony\AI\Platform\Bridge\HuggingFace;
 
 use Symfony\AI\Platform\Exception\RuntimeException;
-use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\ModelCatalog\ApiExceptionConverter;
 use Symfony\Component\HttpClient\HttpClient;
-use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -205,8 +204,8 @@ final class ApiClient
             ]);
             // Buffers the whole body, so reading the response later can't fail on the connection
             $response->getContent(false);
-        } catch (TransportExceptionInterface $e) {
-            throw new TransportException(\sprintf('Cannot connect to the Hugging Face API: "%s".', $e->getMessage()), previous: $e);
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new ApiExceptionConverter())->convert($e, 'Hugging Face');
         }
 
         return $response;
@@ -218,9 +217,9 @@ final class ApiClient
     private function decode(ResponseInterface $response): array
     {
         try {
-            return $response->toArray(false);
-        } catch (DecodingExceptionInterface $e) {
-            throw new RuntimeException(\sprintf('The Hugging Face API returned a malformed response (Status code: %d).', $response->getStatusCode()), previous: $e);
+            return $response->toArray();
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new ApiExceptionConverter())->convert($e, 'Hugging Face');
         }
     }
 
