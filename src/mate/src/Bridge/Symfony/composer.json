@@ -39,6 +39,7 @@
         "phpstan/phpstan-strict-rules": "^2.0",
         "phpunit/phpunit": "^11.5.53",
         "symfony/dotenv": "^7.4|^8.0",
+        "symfony/form": "^7.4|^8.0",
         "symfony/http-client": "^7.4|^8.0",
         "symfony/http-kernel": "^7.4|^8.0",
         "symfony/mailer": "^7.4|^8.0",
@@ -47,6 +48,7 @@
         "symfony/serializer": "^7.4|^8.0",
         "symfony/stopwatch": "^7.4|^8.0",
         "symfony/translation": "^7.4|^8.0",
+        "symfony/validator": "^7.4|^8.0",
         "symfony/var-dumper": "^7.4|^8.0",
         "symfony/web-profiler-bundle": "^7.4|^8.0"
     },
@@ -54,6 +56,7 @@
         "doctrine/dbal": "Required for the symfony-messenger-failed tool to read Doctrine transports",
         "doctrine/doctrine-bundle": "Required for Doctrine database profiler formatter",
         "symfony/dotenv": "Required for the symfony-dotenv-check tool, and for symfony-messenger-failed to read .env files",
+        "symfony/form": "Required for form profiler formatter",
         "symfony/http-client": "Required for HttpClient profiler formatter",
         "symfony/http-kernel": "Required for profiler data access tools",
         "symfony/mailer": "Required for mailer profiler formatter",

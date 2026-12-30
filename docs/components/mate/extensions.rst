@@ -306,6 +306,10 @@ Collector        Notes
 ``http_client``  Outbound HttpClient calls: method, URL, status, duration, error, redirects,
                  slowest first. Capped at 50 calls. Headers and bodies are never exposed;
                  secret-looking URL parts are masked.
+``form``         Forms with their type and whether they were submitted and valid, and the
+                 failing fields with their message templates. Capped at 50 forms and
+                 50 errors. Field values are omitted, but a hand-written error message
+                 can still repeat one.
 ===============  ===================================================================
 
 A collector without a formatter is exposed with its raw data.
