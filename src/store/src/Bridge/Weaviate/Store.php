@@ -193,10 +193,17 @@ final class Store implements ManagedStoreInterface, StoreInterface
                         _metadata
                     }
                 }
-            }', $this->collection, implode(', ', $vector->getData()), isset($options['limit']) ? \sprintf(', limit: %d', $options['limit']) : ''),
+            }', $this->getGraphQlName(), implode(', ', $vector->getData()), isset($options['limit']) ? \sprintf(', limit: %d', $options['limit']) : ''),
         ]);
 
-        foreach ($results['data']['Get'][$this->collection] as $item) {
+        // Weaviate only knows the properties of a collection once it has stored an object
+        if (str_starts_with($results['errors'][0]['message'] ?? '', 'Cannot query field "uuid" on type') && 0 === $this->count()) {
+            return;
+        }
+
+        $this->assertGraphQlSucceeded($results);
+
+        foreach ($results['data']['Get'][$this->getGraphQlName()] as $item) {
             yield $this->convertToVectorDocument($item);
         }
     }
@@ -217,10 +224,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
                         }
                     }
                 }
-            }', $this->collection),
+            }', $this->getGraphQlName()),
         ]);
 
-        return $result['data']['Aggregate'][$this->collection][0]['meta']['count'] ?? 0;
+        $this->assertGraphQlSucceeded($result);
+
+        return $result['data']['Aggregate'][$this->getGraphQlName()][0]['meta']['count'] ?? 0;
     }
 
     /**
@@ -253,6 +262,28 @@ final class Store implements ManagedStoreInterface, StoreInterface
         }
 
         return $this->httpClient->request($method, $endpoint, $options);
+    }
+
+    /**
+     * Weaviate capitalizes collection names, and only GraphQL is case-sensitive about it.
+     */
+    private function getGraphQlName(): string
+    {
+        return ucfirst($this->collection);
+    }
+
+    /**
+     * A GraphQL request is answered with 200 even when it failed.
+     *
+     * @param array<string, mixed> $result
+     */
+    private function assertGraphQlSucceeded(array $result): void
+    {
+        if (!\is_array($result['errors'] ?? null) || [] === $result['errors']) {
+            return;
+        }
+
+        throw new RuntimeException(\sprintf('The query on the "%s" collection failed: "%s".', $this->collection, implode('", "', array_column($result['errors'], 'message'))));
     }
 
     /**
