@@ -36,27 +36,29 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::RERANKING,
                 ],
             ],
+            'Amazon-FMR/Ergo' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
             'Arunavaonly/Bangla-twoclass-Sentiment-Analyzer' => [
                 'class' => Classification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'BAAI/bge-base-en' => [
-                'class' => Embeddings::class,
+            'Ateeqq/ai-vs-human-image-detector' => [
+                'class' => Classification::class,
                 'capabilities' => [
-                    Capability::INPUT_TEXT,
-                    Capability::EMBEDDINGS,
+                    Capability::INPUT_IMAGE,
                 ],
             ],
             'BAAI/bge-base-en-v1.5' => [
-                'class' => Embeddings::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                    Capability::EMBEDDINGS,
-                ],
-            ],
-            'BAAI/bge-base-zh-v1.5' => [
                 'class' => Embeddings::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -117,37 +119,20 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::EMBEDDINGS,
                 ],
             ],
-            'BSC-LT/ALIA-40b-instruct-2606' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
             'Babelscape/wikineural-multilingual-ner' => [
                 'class' => TokenClassification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'CohereLabs/aya-expanse-32b' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                ],
-            ],
-            'CohereLabs/aya-vision-32b' => [
+            'ByteDance-Seed/UI-TARS-1.5-7B' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::INPUT_IMAGE,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'CohereLabs/c4ai-command-a-03-2025' => [
@@ -170,6 +155,16 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
+            'CohereLabs/c4ai-command-r-plus-08-2024' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
             'CohereLabs/c4ai-command-r7b-12-2024' => [
                 'class' => Completions::class,
                 'capabilities' => [
@@ -180,93 +175,22 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'CohereLabs/c4ai-command-r7b-arabic-02-2025' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'CohereLabs/command-a-reasoning-08-2025' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'CohereLabs/command-a-translate-08-2025' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'CohereLabs/command-a-vision-07-2025' => [
+            'CohereLabs/command-a-plus-05-2026-bf16' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'CohereLabs/tiny-aya-earth' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                ],
-            ],
-            'CohereLabs/tiny-aya-fire' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                ],
-            ],
-            'CohereLabs/tiny-aya-global' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                ],
-            ],
-            'CohereLabs/tiny-aya-water' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                ],
-            ],
-            'Davlan/bert-base-multilingual-cased-ner-hrl' => [
-                'class' => TokenClassification::class,
+            'EbanLee/kobart-summary-v3' => [
+                'class' => Summarization::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
-                ],
-            ],
-            'Davlan/xlm-roberta-base-ner-hrl' => [
-                'class' => TokenClassification::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
-            'ElKulako/cryptobert' => [
-                'class' => Classification::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
+                    Capability::OUTPUT_TEXT,
                 ],
             ],
             'FacebookAI/roberta-base' => [
@@ -312,6 +236,15 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
+            'Gryphe/MythoMax-L2-13b' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
             'Helsinki-NLP/opus-mt-ROMANCE-en' => [
                 'class' => Translation::class,
                 'capabilities' => [
@@ -327,13 +260,6 @@ final class ModelCatalog extends AbstractModelCatalog
                 ],
             ],
             'Helsinki-NLP/opus-mt-de-en' => [
-                'class' => Translation::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                    Capability::OUTPUT_TEXT,
-                ],
-            ],
-            'Helsinki-NLP/opus-mt-en-az' => [
                 'class' => Translation::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -403,6 +329,13 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                 ],
             ],
+            'Helsinki-NLP/opus-mt-mul-en' => [
+                'class' => Translation::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                    Capability::OUTPUT_TEXT,
+                ],
+            ],
             'Helsinki-NLP/opus-mt-nl-en' => [
                 'class' => Translation::class,
                 'capabilities' => [
@@ -417,7 +350,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                 ],
             ],
-            'Helsinki-NLP/opus-mt-tc-big-ko-en' => [
+            'Helsinki-NLP/opus-mt-tc-big-ar-en' => [
                 'class' => Translation::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -444,17 +377,24 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                 ],
             ],
-            'IlyaGusev/rut5_base_sum_gazeta' => [
-                'class' => Summarization::class,
+            'LiquidAI/LFM2.5-24B-A2B' => [
+                'class' => Completions::class,
                 'capabilities' => [
-                    Capability::INPUT_TEXT,
+                    Capability::INPUT_MESSAGES,
                     Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'Jean-Baptiste/camembert-ner' => [
-                'class' => TokenClassification::class,
+            'LiquidAI/LFM3-1.7B' => [
+                'class' => Completions::class,
                 'capabilities' => [
-                    Capability::INPUT_TEXT,
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'MilaNLProc/xlm-emo-t' => [
@@ -463,25 +403,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'MiniMaxAI/MiniMax-M1-80k' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
             'MiniMaxAI/MiniMax-M2.5' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'MiniMaxAI/MiniMax-M2.7' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -510,6 +432,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STREAMING,
                     Capability::INPUT_IMAGE,
                     Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli' => [
@@ -519,6 +442,12 @@ final class ModelCatalog extends AbstractModelCatalog
                 ],
             ],
             'MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli' => [
+                'class' => ZeroShotClassification::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
+            'MoritzLaurer/DeBERTa-v3-xsmall-mnli-fever-anli-ling-binary' => [
                 'class' => ZeroShotClassification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -585,16 +514,25 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::EMBEDDINGS,
                 ],
             ],
-            'NousResearch/Hermes-3-Llama-3.1-70B' => [
-                'class' => Completions::class,
+            'OpenMed/OpenMed-NER-AnatomyDetect-ElectraMed-109M' => [
+                'class' => TokenClassification::class,
                 'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
+                    Capability::INPUT_TEXT,
+                ],
+            ],
+            'OpenMed/OpenMed-NER-DNADetect-SuperMedical-125M' => [
+                'class' => TokenClassification::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
                 ],
             ],
             'OpenMed/OpenMed-NER-DiseaseDetect-BioMed-335M' => [
+                'class' => TokenClassification::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
+            'OpenMed/OpenMed-NER-DiseaseDetect-SuperClinical-434M' => [
                 'class' => TokenClassification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -624,17 +562,27 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'OpenMed/OpenMed-PII-SuperClinical-Small-44M-v1' => [
-                'class' => TokenClassification::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
             'OrdalieTech/Solon-embeddings-large-0.1' => [
                 'class' => Embeddings::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
                     Capability::EMBEDDINGS,
+                ],
+            ],
+            'ParkJunSeong/PIILOT_NER_Model' => [
+                'class' => TokenClassification::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
+            'PrimeIntellect/INTELLECT-4' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'ProsusAI/finbert' => [
@@ -659,25 +607,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_MESSAGES,
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'Qwen/Qwen2.5-Coder-3B-Instruct' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'Qwen/Qwen2.5-Coder-7B-Instruct' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'Qwen/Qwen2.5-VL-72B-Instruct' => [
@@ -700,27 +629,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'Qwen/Qwen3-235B-A22B' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
             'Qwen/Qwen3-235B-A22B-Instruct-2507' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'Qwen/Qwen3-235B-A22B-Thinking-2507' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -750,7 +659,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'Qwen/Qwen3-4B-Instruct-2507' => [
+            'Qwen/Qwen3-Coder-30B-A3B-Instruct' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -759,7 +668,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::TOOL_CALLING,
                 ],
             ],
-            'Qwen/Qwen3-4B-Thinking-2507' => [
+            'Qwen/Qwen3-Coder-480B-A35B-Instruct' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -769,7 +678,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'Qwen/Qwen3-8B' => [
+            'Qwen/Qwen3-Coder-Next' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -818,14 +727,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'Qwen/Qwen3-VL-Reranker-2B' => [
-                'class' => Reranker::class,
-                'capabilities' => [
-                    Capability::INPUT_MULTIPLE,
-                    Capability::RERANKING,
-                ],
-            ],
-            'Qwen/Qwen3.5-122B-A10B' => [
+            'Qwen/Qwen3-VL-8B-Instruct' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -923,18 +825,46 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'SamLowe/roberta-base-go_emotions' => [
-                'class' => Classification::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
-            'Sao10K/L3-8B-Stheno-v3.2' => [
+            'Qwen/Qwen4-35B-A3B' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
+            'RadixArk/DaisyRose-27B' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
+            'RekaAI/reka-edge-2603' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
+            'Sao10K/L3-8B-Lunaris-v1' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'Snowflake/snowflake-arctic-embed-l-v2.0' => [
@@ -950,31 +880,24 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'WhereIsAI/UAE-Large-V1' => [
+            'StephanAkkerman/FinTwitBERT-sentiment' => [
+                'class' => Classification::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
+            'T-Systems-onsite/cross-en-de-roberta-sentence-transformer' => [
                 'class' => Embeddings::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
                     Capability::EMBEDDINGS,
                 ],
             ],
-            'XiaomiMiMo/MiMo-V2.5' => [
-                'class' => Completions::class,
+            'WhereIsAI/UAE-Large-V1' => [
+                'class' => Embeddings::class,
                 'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'XiaomiMiMo/MiMo-V2.5-Pro' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
+                    Capability::INPUT_TEXT,
+                    Capability::EMBEDDINGS,
                 ],
             ],
             'XiaomiMiMo/MiMo-V2.6-Flash-RL' => [
@@ -984,6 +907,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'XiaomiMiMo/MiMo-V2.6-Pro-RL' => [
@@ -993,6 +917,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'YituTech/conv-bert-base' => [
@@ -1000,18 +925,6 @@ final class ModelCatalog extends AbstractModelCatalog
                 'capabilities' => [
                     Capability::INPUT_TEXT,
                     Capability::EMBEDDINGS,
-                ],
-            ],
-            'ahotrod/electra_large_discriminator_squad2_512' => [
-                'class' => QuestionAnswering::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
-            'albert/albert-base-v2' => [
-                'class' => FillMask::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
                 ],
             ],
             'allenai/specter2_base' => [
@@ -1027,18 +940,16 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'alpindale/WizardLM-2-8x22B' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                ],
-            ],
             'amunchet/rorshark-vit-base' => [
                 'class' => Classification::class,
                 'capabilities' => [
                     Capability::INPUT_IMAGE,
+                ],
+            ],
+            'aubmindlab/bert-base-arabertv02' => [
+                'class' => FillMask::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
                 ],
             ],
             'cahya/t5-base-indonesian-summarization-cased' => [
@@ -1055,6 +966,12 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::EMBEDDINGS,
                 ],
             ],
+            'cardiffnlp/twitter-roberta-base-sentiment' => [
+                'class' => Classification::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
             'cardiffnlp/twitter-roberta-base-sentiment-latest' => [
                 'class' => Classification::class,
                 'capabilities' => [
@@ -1065,6 +982,12 @@ final class ModelCatalog extends AbstractModelCatalog
                 'class' => Classification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
+                ],
+            ],
+            'chriamue/bird-species-classifier' => [
+                'class' => Classification::class,
+                'capabilities' => [
+                    Capability::INPUT_IMAGE,
                 ],
             ],
             'cl-nagoya/ruri-v3-reranker-310m' => [
@@ -1122,14 +1045,14 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::RERANKING,
                 ],
             ],
-            'cross-encoder/ms-marco-TinyBERT-L2-v2' => [
+            'cross-encoder/ms-marco-TinyBERT-L2' => [
                 'class' => Reranker::class,
                 'capabilities' => [
                     Capability::INPUT_MULTIPLE,
                     Capability::RERANKING,
                 ],
             ],
-            'cross-encoder/ms-marco-TinyBERT-L6' => [
+            'cross-encoder/ms-marco-TinyBERT-L2-v2' => [
                 'class' => Reranker::class,
                 'capabilities' => [
                     Capability::INPUT_MULTIPLE,
@@ -1183,18 +1106,17 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                 ],
             ],
+            'cybersectony/phishing-email-detection-distilbert_v2.4.1' => [
+                'class' => Classification::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
             'd0rj/rut5-base-summ' => [
                 'class' => Summarization::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
                     Capability::OUTPUT_TEXT,
-                ],
-            ],
-            'datasocietyco/bge-base-en-v1.5-course-recommender-v5' => [
-                'class' => Embeddings::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                    Capability::EMBEDDINGS,
                 ],
             ],
             'dbmdz/bert-large-cased-finetuned-conll03-english' => [
@@ -1203,49 +1125,13 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'deepseek-ai/DeepSeek-R1' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
             'deepseek-ai/DeepSeek-R1-0528' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
                     Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'deepseek-ai/DeepSeek-R1-Distill-Llama-8B' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'deepseek-ai/DeepSeek-R1-Distill-Qwen-14B' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
                 ],
             ],
             'deepseek-ai/DeepSeek-V3' => [
@@ -1258,27 +1144,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'deepseek-ai/DeepSeek-V3-0324' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
             'deepseek-ai/DeepSeek-V3.1' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'deepseek-ai/DeepSeek-V3.1-Terminus' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -1371,6 +1237,17 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
+            'deepseek-ai/DeepSeek-V4.1-Flash-1214' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
             'deepset/bert-base-cased-squad2' => [
                 'class' => QuestionAnswering::class,
                 'capabilities' => [
@@ -1384,12 +1261,6 @@ final class ModelCatalog extends AbstractModelCatalog
                 ],
             ],
             'deepset/bert-medium-squad2-distilled' => [
-                'class' => QuestionAnswering::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
-            'deepset/deberta-v3-base-squad2' => [
                 'class' => QuestionAnswering::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -1413,7 +1284,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'deepset/roberta-large-squad2' => [
+            'deepset/roberta-base-squad2-distilled' => [
                 'class' => QuestionAnswering::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -1437,16 +1308,11 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'dima806/fairface_age_image_detection' => [
-                'class' => Classification::class,
+            'deepvk/USER2-base' => [
+                'class' => Embeddings::class,
                 'capabilities' => [
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
-            'dima806/man_woman_face_image_detection' => [
-                'class' => Classification::class,
-                'capabilities' => [
-                    Capability::INPUT_IMAGE,
+                    Capability::INPUT_TEXT,
+                    Capability::EMBEDDINGS,
                 ],
             ],
             'distilbert/distilbert-base-cased-distilled-squad' => [
@@ -1479,6 +1345,12 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
+            'dmis-lab/biobert-large-cased-v1.1-squad' => [
+                'class' => QuestionAnswering::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
             'dragonkue/bge-reranker-v2-m3-ko' => [
                 'class' => Reranker::class,
                 'capabilities' => [
@@ -1487,12 +1359,6 @@ final class ModelCatalog extends AbstractModelCatalog
                 ],
             ],
             'dslim/bert-base-NER' => [
-                'class' => TokenClassification::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
-            'dslim/bert-large-NER' => [
                 'class' => TokenClassification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -1524,18 +1390,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                 ],
             ],
-            'facebook/convnextv2-base-22k-384' => [
-                'class' => Classification::class,
-                'capabilities' => [
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
-            'facebook/convnextv2-tiny-22k-224' => [
-                'class' => Classification::class,
-                'capabilities' => [
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
             'facebook/deit-tiny-patch16-224' => [
                 'class' => Classification::class,
                 'capabilities' => [
@@ -1554,10 +1408,10 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
-            'facebook/esm2_t33_650M_UR50D' => [
-                'class' => FillMask::class,
+            'facebook/mask2former-swin-base-coco-panoptic' => [
+                'class' => ImageSegmentation::class,
                 'capabilities' => [
-                    Capability::INPUT_TEXT,
+                    Capability::INPUT_IMAGE,
                 ],
             ],
             'facebook/mask2former-swin-large-ade-semantic' => [
@@ -1566,25 +1420,19 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
-            'facebook/mask2former-swin-large-cityscapes-semantic' => [
+            'facebook/mask2former-swin-large-coco-panoptic' => [
                 'class' => ImageSegmentation::class,
                 'capabilities' => [
                     Capability::INPUT_IMAGE,
                 ],
             ],
-            'facebook/mask2former-swin-large-coco-instance' => [
+            'facebook/mask2former-swin-large-mapillary-vistas-panoptic' => [
                 'class' => ImageSegmentation::class,
                 'capabilities' => [
                     Capability::INPUT_IMAGE,
                 ],
             ],
             'facebook/mask2former-swin-large-mapillary-vistas-semantic' => [
-                'class' => ImageSegmentation::class,
-                'capabilities' => [
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
-            'facebook/mask2former-swin-small-coco-instance' => [
                 'class' => ImageSegmentation::class,
                 'capabilities' => [
                     Capability::INPUT_IMAGE,
@@ -1602,6 +1450,12 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
+            'finiteautomata/bertweet-base-sentiment-analysis' => [
+                'class' => Classification::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
             'giacomoarienti/nsfw-classifier' => [
                 'class' => Classification::class,
                 'capabilities' => [
@@ -1609,12 +1463,6 @@ final class ModelCatalog extends AbstractModelCatalog
                 ],
             ],
             'google-bert/bert-base-cased' => [
-                'class' => FillMask::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
-            'google-bert/bert-base-chinese' => [
                 'class' => FillMask::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -1633,6 +1481,18 @@ final class ModelCatalog extends AbstractModelCatalog
                 ],
             ],
             'google-bert/bert-base-uncased' => [
+                'class' => FillMask::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
+            'google-bert/bert-large-cased-whole-word-masking-finetuned-squad' => [
+                'class' => QuestionAnswering::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
+            'google-bert/bert-large-uncased' => [
                 'class' => FillMask::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -1666,6 +1526,13 @@ final class ModelCatalog extends AbstractModelCatalog
                 ],
             ],
             'google/bigbird-pegasus-large-arxiv' => [
+                'class' => Summarization::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                    Capability::OUTPUT_TEXT,
+                ],
+            ],
+            'google/bigbird-pegasus-large-pubmed' => [
                 'class' => Summarization::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -1708,7 +1575,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::INPUT_IMAGE,
-                    Capability::TOOL_CALLING,
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
@@ -1734,18 +1600,10 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'google/pegasus-cnn_dailymail' => [
-                'class' => Summarization::class,
+            'google/mobilenet_v2_1.0_224' => [
+                'class' => Classification::class,
                 'capabilities' => [
-                    Capability::INPUT_TEXT,
-                    Capability::OUTPUT_TEXT,
-                ],
-            ],
-            'google/pegasus-large' => [
-                'class' => Summarization::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                    Capability::OUTPUT_TEXT,
+                    Capability::INPUT_IMAGE,
                 ],
             ],
             'google/pegasus-xsum' => [
@@ -1773,29 +1631,30 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
-            'hotchpotch/japanese-reranker-cross-encoder-small-v1' => [
+            'google/vit-base-patch16-384' => [
+                'class' => Classification::class,
+                'capabilities' => [
+                    Capability::INPUT_IMAGE,
+                ],
+            ],
+            'google/vit-large-patch16-384' => [
+                'class' => Classification::class,
+                'capabilities' => [
+                    Capability::INPUT_IMAGE,
+                ],
+            ],
+            'hindsight-ai/hs-rerank-1' => [
                 'class' => Reranker::class,
                 'capabilities' => [
                     Capability::INPUT_MULTIPLE,
                     Capability::RERANKING,
                 ],
             ],
-            'ibm-granite/granite-4.2-30b' => [
-                'class' => Completions::class,
+            'hotchpotch/japanese-reranker-xsmall-v2' => [
+                'class' => Reranker::class,
                 'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'ibm-granite/granite-4.2-3b' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
+                    Capability::INPUT_MULTIPLE,
+                    Capability::RERANKING,
                 ],
             ],
             'ibm-granite/granite-4.2-8b' => [
@@ -1805,33 +1664,10 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'iiiorg/piiranha-v1-detect-personal-information' => [
-                'class' => TokenClassification::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
-            'inclusionAI/Ling-3.0-flash' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'inclusionAI/Ling-3.0-flash-Fin' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'inclusionAI/Ling-3.0-flash-VL' => [
+            'inclusionAI/LingSante-3.1-air-VL' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -1839,25 +1675,10 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STREAMING,
                     Capability::INPUT_IMAGE,
                     Capability::TOOL_CALLING,
-                ],
-            ],
-            'inclusionAI/Ling-3.1-flash' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'intfloat/e5-base-v2' => [
-                'class' => Embeddings::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                    Capability::EMBEDDINGS,
-                ],
-            ],
-            'intfloat/e5-small-v2' => [
                 'class' => Embeddings::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -1896,6 +1717,13 @@ final class ModelCatalog extends AbstractModelCatalog
                 'class' => Classification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
+                ],
+            ],
+            'jhgan/ko-sroberta-multitask' => [
+                'class' => Embeddings::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                    Capability::EMBEDDINGS,
                 ],
             ],
             'joeddav/xlm-roberta-large-xnli' => [
@@ -1941,6 +1769,15 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
+            'meta-llama/Llama-3.1-70B-Instruct' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::TOOL_CALLING,
+                ],
+            ],
             'meta-llama/Llama-3.1-8B-Instruct' => [
                 'class' => Completions::class,
                 'capabilities' => [
@@ -1948,6 +1785,15 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
+            'meta-llama/Llama-3.2-3B-Instruct' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
@@ -1961,13 +1807,14 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8' => [
+            'meta-llama/Llama-4-Maverick-17B-128E-Instruct' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
@@ -1978,7 +1825,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::INPUT_IMAGE,
-                    Capability::TOOL_CALLING,
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
@@ -1991,10 +1837,15 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
-            'meta-llama/Prompt-Guard-86M' => [
-                'class' => Classification::class,
+            'meta-models/Muse-Glimmer-1.5-30B' => [
+                'class' => Completions::class,
                 'capabilities' => [
-                    Capability::INPUT_TEXT,
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'meta-models/Muse-Glimmer-30B' => [
@@ -2019,16 +1870,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'meta-models/Muse-Spark-Open-816B-A42B-NVFP4' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
             'microsoft/deberta-v3-base' => [
                 'class' => FillMask::class,
                 'capabilities' => [
@@ -2041,19 +1882,13 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'microsoft/deberta-v3-small' => [
-                'class' => FillMask::class,
+            'microsoft/llmlingua-2-bert-base-multilingual-cased-meetingbank' => [
+                'class' => TokenClassification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'microsoft/dit-base-finetuned-rvlcdip' => [
-                'class' => Classification::class,
-                'capabilities' => [
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
-            'microsoft/llmlingua-2-bert-base-multilingual-cased-meetingbank' => [
+            'microsoft/llmlingua-2-xlm-roberta-large-meetingbank' => [
                 'class' => TokenClassification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -2074,12 +1909,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'microsoft/resnet-18' => [
-                'class' => Classification::class,
-                'capabilities' => [
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
             'microsoft/resnet-50' => [
                 'class' => Classification::class,
                 'capabilities' => [
@@ -2090,6 +1919,39 @@ final class ModelCatalog extends AbstractModelCatalog
                 'class' => Classification::class,
                 'capabilities' => [
                     Capability::INPUT_IMAGE,
+                ],
+            ],
+            'mistralai/Mistral-Large-4-1T-A52B' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
+            'mistralai/NemoChonk-Flash-422B-A24B-Preview' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
+            'mistralai/NemoChonk-Nano-95B-A7B-Preview' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'mixedbread-ai/deepset-mxbai-embed-de-large-v1' => [
@@ -2106,14 +1968,14 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::EMBEDDINGS,
                 ],
             ],
-            'mixedbread-ai/mxbai-rerank-base-v1' => [
+            'mixedbread-ai/mxbai-rerank-base-v2' => [
                 'class' => Reranker::class,
                 'capabilities' => [
                     Capability::INPUT_MULTIPLE,
                     Capability::RERANKING,
                 ],
             ],
-            'mixedbread-ai/mxbai-rerank-large-v1' => [
+            'mixedbread-ai/mxbai-rerank-large-v2' => [
                 'class' => Reranker::class,
                 'capabilities' => [
                     Capability::INPUT_MULTIPLE,
@@ -2125,6 +1987,12 @@ final class ModelCatalog extends AbstractModelCatalog
                 'capabilities' => [
                     Capability::INPUT_MULTIPLE,
                     Capability::RERANKING,
+                ],
+            ],
+            'ml6team/keyphrase-extraction-kbir-inspec' => [
+                'class' => TokenClassification::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
                 ],
             ],
             'monologg/koelectra-base-v3-finetuned-korquad' => [
@@ -2139,25 +2007,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'moonshotai/Kimi-K2-Instruct' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'moonshotai/Kimi-K2-Instruct-0905' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
             'moonshotai/Kimi-K2.5' => [
                 'class' => Completions::class,
                 'capabilities' => [
@@ -2166,7 +2015,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STREAMING,
                     Capability::INPUT_IMAGE,
                     Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'moonshotai/Kimi-K2.6' => [
@@ -2177,6 +2025,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STREAMING,
                     Capability::INPUT_IMAGE,
                     Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'moonshotai/Kimi-K2.7-Code' => [
@@ -2191,6 +2040,17 @@ final class ModelCatalog extends AbstractModelCatalog
                 ],
             ],
             'moonshotai/Kimi-K3' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
+            'moonshotai/Kimi-K3.1-Pro' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -2220,6 +2080,18 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
+            'neuralmind/bert-base-portuguese-cased' => [
+                'class' => FillMask::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
+            'neuralmind/bert-large-portuguese-cased' => [
+                'class' => FillMask::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                ],
+            ],
             'nlpai-lab/KURE-v1' => [
                 'class' => Embeddings::class,
                 'capabilities' => [
@@ -2239,7 +2111,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16' => [
+            'nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-FP8' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -2249,7 +2121,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4' => [
+            'nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -2269,7 +2141,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4' => [
+            'nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-BF16' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -2300,13 +2172,13 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
-            'nvidia/segformer-b0-finetuned-ade-512-512' => [
-                'class' => ImageSegmentation::class,
+            'nvidia/mit-b2' => [
+                'class' => Classification::class,
                 'capabilities' => [
                     Capability::INPUT_IMAGE,
                 ],
             ],
-            'nvidia/segformer-b1-finetuned-ade-512-512' => [
+            'nvidia/segformer-b0-finetuned-ade-512-512' => [
                 'class' => ImageSegmentation::class,
                 'capabilities' => [
                     Capability::INPUT_IMAGE,
@@ -2324,19 +2196,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
-            'nvidia/segformer-b4-finetuned-ade-512-512' => [
-                'class' => ImageSegmentation::class,
-                'capabilities' => [
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
             'nvidia/segformer-b5-finetuned-ade-640-640' => [
-                'class' => ImageSegmentation::class,
-                'capabilities' => [
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
-            'nvidia/segformer-b5-finetuned-cityscapes-1024-1024' => [
                 'class' => ImageSegmentation::class,
                 'capabilities' => [
                     Capability::INPUT_IMAGE,
@@ -2350,18 +2210,6 @@ final class ModelCatalog extends AbstractModelCatalog
             ],
             'oliverguhr/fullstop-punctuation-multilang-large' => [
                 'class' => TokenClassification::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
-            'oliverguhr/german-sentiment-bert' => [
-                'class' => Classification::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
-            'openai-community/roberta-base-openai-detector' => [
-                'class' => Classification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
                 ],
@@ -2393,7 +2241,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'openai/whisper-large-v3' => [
@@ -2412,6 +2259,12 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::SPEECH_TO_TEXT,
                 ],
             ],
+            'openmmlab/upernet-convnext-tiny' => [
+                'class' => ImageSegmentation::class,
+                'capabilities' => [
+                    Capability::INPUT_IMAGE,
+                ],
+            ],
             'philschmid/bart-large-cnn-samsum' => [
                 'class' => Summarization::class,
                 'capabilities' => [
@@ -2419,35 +2272,24 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                 ],
             ],
-            'prism-ml/Ternary-Bonsai-27B-AWQ-4bit' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'prism-ml/Ternary-Bonsai-27B-gguf' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'prithivMLmods/Gender-Classifier-Mini' => [
-                'class' => Classification::class,
-                'capabilities' => [
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
             'protectai/deberta-v3-base-prompt-injection-v2' => [
                 'class' => Classification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
+                ],
+            ],
+            'pszemraj/led-large-book-summary' => [
+                'class' => Summarization::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                    Capability::OUTPUT_TEXT,
+                ],
+            ],
+            'pszemraj/long-t5-tglobal-base-sci-simplify' => [
+                'class' => Summarization::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                    Capability::OUTPUT_TEXT,
                 ],
             ],
             'reflection/Beam-1.0-501B-A23B' => [
@@ -2458,15 +2300,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STREAMING,
                     Capability::TOOL_CALLING,
                     Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'reflection/Beam-1.0-501B-A23B-NVFP4' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
                 ],
             ],
             'rizvandwiki/gender-classification' => [
@@ -2481,6 +2314,12 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
+            'sayeed99/segformer_b3_clothes' => [
+                'class' => ImageSegmentation::class,
+                'capabilities' => [
+                    Capability::INPUT_IMAGE,
+                ],
+            ],
             'sentence-transformers/all-MiniLM-L12-v2' => [
                 'class' => Embeddings::class,
                 'capabilities' => [
@@ -2489,13 +2328,6 @@ final class ModelCatalog extends AbstractModelCatalog
                 ],
             ],
             'sentence-transformers/all-MiniLM-L6-v2' => [
-                'class' => Embeddings::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                    Capability::EMBEDDINGS,
-                ],
-            ],
-            'sentence-transformers/all-distilroberta-v1' => [
                 'class' => Embeddings::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -2516,7 +2348,21 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::EMBEDDINGS,
                 ],
             ],
+            'sentence-transformers/multi-qa-MiniLM-L6-cos-v1' => [
+                'class' => Embeddings::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                    Capability::EMBEDDINGS,
+                ],
+            ],
             'sentence-transformers/multi-qa-mpnet-base-dot-v1' => [
+                'class' => Embeddings::class,
+                'capabilities' => [
+                    Capability::INPUT_TEXT,
+                    Capability::EMBEDDINGS,
+                ],
+            ],
+            'sentence-transformers/paraphrase-MiniLM-L3-v2' => [
                 'class' => Embeddings::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -2581,14 +2427,11 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'speakleash/Bielik-11B-v3.0-Instruct' => [
-                'class' => Completions::class,
+            'skt/kobert-base-v1' => [
+                'class' => Embeddings::class,
                 'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
+                    Capability::INPUT_TEXT,
+                    Capability::EMBEDDINGS,
                 ],
             ],
             'sshleifer/distilbart-cnn-12-6' => [
@@ -2620,44 +2463,10 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::TEXT_TO_IMAGE,
                 ],
             ],
-            'stepfun-ai/Step-3.5-Flash' => [
-                'class' => Completions::class,
+            'tabularisai/multilingual-sentiment-analysis' => [
+                'class' => Classification::class,
                 'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'stepfun-ai/Step-3.7-Flash' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'swiss-ai/Apertus-70B-Instruct-2509' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'swiss-ai/Apertus-8B-Instruct-2509' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
+                    Capability::INPUT_TEXT,
                 ],
             ],
             'tasksource/ModernBERT-base-nli' => [
@@ -2672,34 +2481,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'tencent/Hy3' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'tencent/Hy4-preview' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'thenlper/gte-small' => [
-                'class' => Embeddings::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                    Capability::EMBEDDINGS,
-                ],
-            ],
-            'thinkingmachines/Inkling' => [
+            'tencent/Hy4' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -2710,7 +2492,40 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'thinkingmachines/Inkling-Small' => [
+            'tencent/Hy4-flash' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
+            'tencent/Hy4.1-flash' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
+            'thinkingmachines/Inkling-2-Mini' => [
+                'class' => Completions::class,
+                'capabilities' => [
+                    Capability::INPUT_MESSAGES,
+                    Capability::OUTPUT_TEXT,
+                    Capability::OUTPUT_STREAMING,
+                    Capability::INPUT_IMAGE,
+                    Capability::TOOL_CALLING,
+                    Capability::OUTPUT_STRUCTURED,
+                ],
+            ],
+            'thinkingmachines/Inkling-2-Small' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -2727,13 +2542,10 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'togethercomputer/Tev1-4B-experimental' => [
-                'class' => Completions::class,
+            'tue-mps/coco_panoptic_eomt_large_640' => [
+                'class' => ImageSegmentation::class,
                 'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
+                    Capability::INPUT_IMAGE,
                 ],
             ],
             'typeform/distilbert-base-uncased-mnli' => [
@@ -2742,19 +2554,13 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'unitary/unbiased-toxic-roberta' => [
+            'umm-maybe/AI-image-detector' => [
                 'class' => Classification::class,
                 'capabilities' => [
-                    Capability::INPUT_TEXT,
+                    Capability::INPUT_IMAGE,
                 ],
             ],
             'valhalla/distilbart-mnli-12-1' => [
-                'class' => ZeroShotClassification::class,
-                'capabilities' => [
-                    Capability::INPUT_TEXT,
-                ],
-            ],
-            'valhalla/distilbart-mnli-12-3' => [
                 'class' => ZeroShotClassification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
@@ -2766,49 +2572,10 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_TEXT,
                 ],
             ],
-            'yatharth97/T5-base-10K-summarization' => [
-                'class' => Summarization::class,
+            'yangheng/deberta-v3-base-absa-v1.1' => [
+                'class' => Classification::class,
                 'capabilities' => [
                     Capability::INPUT_TEXT,
-                    Capability::OUTPUT_TEXT,
-                ],
-            ],
-            'zai-org/AutoGLM-Phone-9B-Multilingual' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
-            'zai-org/GLM-4.5-Air' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'zai-org/GLM-4.5V' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'zai-org/GLM-4.5V-FP8' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
-                    Capability::TOOL_CALLING,
                 ],
             ],
             'zai-org/GLM-4.6' => [
@@ -2817,37 +2584,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_MESSAGES,
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'zai-org/GLM-4.6V' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'zai-org/GLM-4.6V-FP8' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'zai-org/GLM-4.6V-Flash' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
                     Capability::TOOL_CALLING,
                 ],
             ],
@@ -2859,15 +2595,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STREAMING,
                     Capability::TOOL_CALLING,
                     Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'zai-org/GLM-4.7-FP8' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
                 ],
             ],
             'zai-org/GLM-4.7-Flash' => [
@@ -2887,17 +2614,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
                     Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'zai-org/GLM-5.1' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
                 ],
             ],
             'zai-org/GLM-5.2' => [
@@ -2910,26 +2626,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'zai-org/GLM-5.2-FP8' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
             'zai-org/GLM-5.3' => [
-                'class' => Completions::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                ],
-            ],
-            'zai-org/GLM-5.3-BF16' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
@@ -2950,13 +2647,12 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                 ],
             ],
-            'zai-org/GLM-5.3-Flash-BF16' => [
+            'zai-org/GLM-5.4' => [
                 'class' => Completions::class,
                 'capabilities' => [
                     Capability::INPUT_MESSAGES,
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
                     Capability::TOOL_CALLING,
                     Capability::OUTPUT_STRUCTURED,
                 ],
