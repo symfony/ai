@@ -4,21 +4,17 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.mistral.ai/v1/audio/transcriptions",
-                "signature": "42492190d7358a0baf7279422af795ce",
-                "signature_v2": "ba20a3bbf0530d989a541fa8a6956232",
+                "signature": "7e7d7fe1bb9deeaa4dd4db668fecfffe",
+                "signature_v2": "bf9e04400f41361c9251058714faa44f",
                 "headers": {
                     "content-type": [
-                        "multipart/form-data"
+                        "multipart/form-data; boundary=[boundary]"
                     ],
                     "authorization": [
                         "[redacted]"
                     ]
                 },
-                "body": {
-                    "language": "en",
-                    "model": "voxtral-mini-latest",
-                    "file": "[resource audio.mp3, 51019 bytes]"
-                }
+                "body": "[multipart body, 51479 bytes, xxh128 be96bf6c8989a4dbbf9ccb995b54b8c3]"
             },
             "response": {
                 "status": 200,
@@ -30,19 +26,19 @@
                         "false"
                     ],
                     "x-ratelimit-limit-audio-seconds-minute": [
-                        "7200"
+                        "14400"
                     ],
                     "x-ratelimit-remaining-audio-seconds-minute": [
-                        "7195"
+                        "14398"
                     ],
                     "x-ratelimit-audio-seconds-query-cost": [
                         "2"
                     ],
                     "x-ratelimit-limit-req-minute": [
-                        "360"
+                        "720"
                     ],
                     "x-ratelimit-remaining-req-minute": [
-                        "358"
+                        "719"
                     ],
                     "server": [
                         "cloudflare"
@@ -50,21 +46,21 @@
                     "access-control-allow-origin": [
                         "*"
                     ],
+                    "set-cookie": [
+                        "[redacted]"
+                    ],
                     "strict-transport-security": [
                         "max-age=15552000; includeSubDomains; preload"
                     ],
                     "x-content-type-options": [
                         "nosniff"
                     ],
-                    "set-cookie": [
-                        "[redacted]"
-                    ],
                     "content-encoding": [
                         "gzip"
                     ]
                 },
                 "body_format": "json",
-                "body": "{\"model\":\"voxtral-mini-latest\",\"text\":\"Wishing you a Merry Christmas and a Happy New Year.\",\"language\":null,\"segments\":[],\"usage\":{\"prompt_audio_seconds\":2,\"prompt_tokens\":5,\"total_tokens\":393,\"completion_tokens\":13,\"prompt_tokens_details\":{\"cached_tokens\":0,\"audio_tokens\":375},\"service_tier\":\"standard\"},\"finish_reason\":null}"
+                "body": "{\"model\":\"voxtral-mini-latest\",\"text\":\"Wishing you a Merry Christmas and a Happy New Year.\",\"language\":null,\"segments\":[],\"usage\":{\"prompt_audio_seconds\":2,\"prompt_tokens\":5,\"total_tokens\":393,\"completion_tokens\":13,\"prompt_tokens_details\":{\"cached_tokens\":1,\"audio_tokens\":375},\"service_tier\":\"standard\"},\"finish_reason\":null}"
             }
         }
     ]
