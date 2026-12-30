@@ -1,0 +1,23 @@
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-21T09:43:05Z
+
+@chr-hertel I went through the open interface items for 1.0. Here is where I landed.
+
+**#2807 and #2810: error codes and the event cursor.** Both are rebased on main and mergeable. #2810 adds `getErrorCode()` and `getEventsSince()` to `ExecutionInterface` as real methods. `Execution` is final, so the break only hits other implementers.
+
+**#3240: `AgentInterface::getModel(): string|Model|null`.** This fixes #2164. `TraceableAgent` hid the model of the inner agent under `kernel.debug`, and three users hit that. An opt-in interface does not help, because the decorator would have to implement it unconditionally. It breaks custom `AgentInterface` implementations.
+
+**#1406:** closed. Progress, interaction and result are covered by `ExecutionInterface`. The rest moved to #3241 (instructions), #3242 (description and examples) and #3243 (metadata). None of them needs to change `AgentInterface` before 1.0.
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-30T21:09:31Z
+
+The cursor moved out of #2810 into #3324.
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-12-30T21:39:42Z
+
+Both gaps are closed. `getErrorCode()` now falls back to `tool_execution_failed` for every `ToolExecutionExceptionInterface` without a code of its own. The new `MissingResultException` carries `finished_without_result` and is thrown by `Execution`, `SpeechAgent` and `MultiAgent`. Both cases have tests, and the branch is rebased on main.
