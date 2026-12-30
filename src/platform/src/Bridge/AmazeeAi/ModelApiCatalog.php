@@ -14,12 +14,10 @@ namespace Symfony\AI\Platform\Bridge\AmazeeAi;
 use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
 use Symfony\AI\Platform\Capability;
-use Symfony\AI\Platform\Exception\RuntimeException;
-use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog;
+use Symfony\AI\Platform\ModelCatalog\ApiExceptionConverter;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -67,10 +65,8 @@ final class ModelApiCatalog extends AbstractModelCatalog
 
         try {
             $this->models = [...$this->models, ...$this->fetchRemoteModels()];
-        } catch (TransportExceptionInterface $e) {
-            throw new TransportException(\sprintf('Cannot connect to the amazee.ai API: "%s".', $e->getMessage()), previous: $e);
         } catch (HttpClientExceptionInterface $e) {
-            throw new RuntimeException(\sprintf('Cannot retrieve models from the amazee.ai API: "%s".', $e->getMessage()), previous: $e);
+            throw (new ApiExceptionConverter())->convert($e, 'amazee.ai');
         }
 
         $this->modelsAreLoaded = true;

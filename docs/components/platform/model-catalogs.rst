@@ -250,12 +250,20 @@ the signal ``CompositeModelCatalog`` uses to fall through to the next catalog. F
 serves arbitrary models, return them with the full capability set instead; see
 :class:`Symfony\\AI\\Platform\\ModelCatalog\\FallbackModelCatalog`.
 
-If your catalog calls an API, convert the exceptions of the HTTP client. Throw a
-:class:`Symfony\\AI\\Platform\\Exception\\TransportException` for a ``TransportExceptionInterface`` and a
-:class:`Symfony\\AI\\Platform\\Exception\\RuntimeException` for the others. The HTTP client also throws an
-``InvalidArgumentException``, e.g. for an invalid URL. Catch it first and throw an
-:class:`Symfony\\AI\\Platform\\Exception\\InvalidArgumentException`, because trying again doesn't help. See :ref:`platform-error-handling` for how
-your application can handle them.
+If your catalog calls an API, convert the exceptions of the HTTP client with the
+:class:`Symfony\\AI\\Platform\\ModelCatalog\\ApiExceptionConverter`::
+
+    use Symfony\AI\Platform\ModelCatalog\ApiExceptionConverter;
+    use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+
+    try {
+        $models = $this->httpClient->request('GET', 'https://api.example.com/models')->toArray();
+    } catch (ExceptionInterface $e) {
+        // the second argument is the name of the provider in the message
+        throw (new ApiExceptionConverter())->convert($e, 'Acme');
+    }
+
+See :ref:`platform-error-handling` for how your application can handle the converted exceptions.
 
 Caching an API-Based Catalog
 ----------------------------

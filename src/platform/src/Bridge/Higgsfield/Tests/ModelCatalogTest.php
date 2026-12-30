@@ -18,6 +18,7 @@ use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -132,8 +133,8 @@ final class ModelCatalogTest extends TestCase
     {
         $catalog = new ModelCatalog(new MockHttpClient([new JsonMockResponse([], ['http_code' => 500])], self::BASE_URL));
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot retrieve models from the Higgsfield API (Status code: 500).');
+        $this->expectException(ServerException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the Higgsfield API: HTTP 500 returned for');
 
         $catalog->getModels();
     }
@@ -182,7 +183,7 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('The Higgsfield API returned a malformed model list.');
+        $this->expectExceptionMessage('The Higgsfield API returned a malformed response.');
 
         $catalog->getModels();
     }

@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add `ModelCatalog\ApiExceptionConverter` to convert the exceptions of the HTTP client in a model catalog, telling a rate limit or a server error from other errors
  * Add `Exception\ErrorCodeAwareInterface` with machine readable codes to the platform exceptions
  * Add the `missing_properties_only` option to ask only for the properties that an object given as `response_format` is still missing
  * [BC BREAK] Add argument `$context` to `StructuredOutput\ResponseFormatFactoryInterface::create()`

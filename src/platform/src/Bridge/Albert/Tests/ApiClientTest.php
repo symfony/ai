@@ -77,7 +77,7 @@ final class ApiClientTest extends TestCase
     public static function provideFailedResponses(): iterable
     {
         yield 'error status' => [new MockResponse('', ['http_code' => 401]), RuntimeException::class, 'Cannot retrieve models from the Albert API'];
-        yield 'invalid JSON' => [new MockResponse('<html>'), RuntimeException::class, 'Cannot retrieve models from the Albert API'];
+        yield 'invalid JSON' => [new MockResponse('<html>'), RuntimeException::class, 'The Albert API returned a malformed response.'];
         yield 'lost connection' => [new MockResponse('', ['error' => 'Connection refused']), TransportException::class, 'Cannot connect to the Albert API'];
     }
 

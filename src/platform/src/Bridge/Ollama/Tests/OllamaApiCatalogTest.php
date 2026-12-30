@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Bridge\Ollama\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Ollama\Decision;
@@ -21,6 +22,7 @@ use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -405,6 +407,29 @@ final class OllamaApiCatalogTest extends TestCase
         $modelCatalog->getModel('nonexistent');
     }
 
+    #[DataProvider('provideNotFoundResponsesOfWrongEndpoint')]
+    #[TestDox('Reports the HTTP error when a 404 is not about the model')]
+    public function testGetModelReportsHttpErrorOn404OfWrongEndpoint(string $body)
+    {
+        $modelCatalog = new ModelCatalog(new MockHttpClient(new MockResponse($body, ['http_code' => 404]), 'http://127.0.0.1:11434'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('HTTP 404 returned for "http://127.0.0.1:11434/api/show"');
+
+        $modelCatalog->getModel('llama3.2');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideNotFoundResponsesOfWrongEndpoint(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'plain text' => ['404 page not found'];
+        yield 'HTML' => ['<html>'];
+        yield 'JSON of a proxy' => ['{"message":"no Route matched"}'];
+    }
+
     #[TestDox('Throws RuntimeException when API returns 400 with "not found" in message')]
     public function testGetModelThrowsRuntimeExceptionOn400WithNotFoundMessage()
     {
@@ -416,13 +441,13 @@ final class OllamaApiCatalogTest extends TestCase
         $modelCatalog = new ModelCatalog($httpClient);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot load model information from the Ollama API (Status code: 400): "model \'kimi-v2.5:cloud\' not found".');
+        $this->expectExceptionMessage('Cannot retrieve models from the Ollama API: HTTP 400 returned for "http://127.0.0.1:11434/api/show": model \'kimi-v2.5:cloud\' not found');
 
         $modelCatalog->getModel('kimi-v2.5:cloud');
     }
 
-    #[TestDox('Throws RuntimeException for other API errors with JSON error')]
-    public function testGetModelThrowsRuntimeExceptionForOtherJsonErrors()
+    #[TestDox('Throws ServerException for other API errors with JSON error')]
+    public function testGetModelThrowsServerExceptionForOtherJsonErrors()
     {
         $httpClient = new MockHttpClient(
             new JsonMockResponse(['error' => 'Internal server error'], ['http_code' => 500]),
@@ -431,14 +456,14 @@ final class OllamaApiCatalogTest extends TestCase
 
         $modelCatalog = new ModelCatalog($httpClient);
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot load model information from the Ollama API (Status code: 500): "Internal server error".');
+        $this->expectException(ServerException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the Ollama API: HTTP 500 returned for "http://127.0.0.1:11434/api/show": Internal server error');
 
         $modelCatalog->getModel('some-model');
     }
 
-    #[TestDox('Throws RuntimeException for API errors with plain text response')]
-    public function testGetModelThrowsRuntimeExceptionForPlainTextErrors()
+    #[TestDox('Throws ServerException for API errors with plain text response')]
+    public function testGetModelThrowsServerExceptionForPlainTextErrors()
     {
         $httpClient = new MockHttpClient(
             new MockResponse('Service temporarily unavailable', ['http_code' => 503]),
@@ -447,14 +472,14 @@ final class OllamaApiCatalogTest extends TestCase
 
         $modelCatalog = new ModelCatalog($httpClient);
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot load model information from the Ollama API (Status code: 503): "Service temporarily unavailable".');
+        $this->expectException(ServerException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the Ollama API: HTTP 503 returned for');
 
         $modelCatalog->getModel('some-model');
     }
 
-    #[TestDox('Throws RuntimeException for API errors with empty response body')]
-    public function testGetModelThrowsRuntimeExceptionForEmptyResponse()
+    #[TestDox('Throws ServerException for API errors with empty response body')]
+    public function testGetModelThrowsServerExceptionForEmptyResponse()
     {
         $httpClient = new MockHttpClient(
             new MockResponse('', ['http_code' => 502]),
@@ -463,14 +488,14 @@ final class OllamaApiCatalogTest extends TestCase
 
         $modelCatalog = new ModelCatalog($httpClient);
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot load model information from the Ollama API (Status code: 502)');
+        $this->expectException(ServerException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the Ollama API: HTTP 502 returned for');
 
         $modelCatalog->getModel('some-model');
     }
 
-    #[TestDox('Throws RuntimeException when getModels API returns error with JSON')]
-    public function testGetModelsThrowsRuntimeExceptionForJsonErrors()
+    #[TestDox('Throws ServerException when getModels API returns error with JSON')]
+    public function testGetModelsThrowsServerExceptionForJsonErrors()
     {
         $httpClient = new MockHttpClient(
             new JsonMockResponse(['error' => 'Unable to list models'], ['http_code' => 500]),
@@ -479,14 +504,14 @@ final class OllamaApiCatalogTest extends TestCase
 
         $modelCatalog = new ModelCatalog($httpClient);
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot retrieve models from the Ollama API (Status code: 500): "Unable to list models".');
+        $this->expectException(ServerException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the Ollama API: HTTP 500 returned for "http://127.0.0.1:11434/api/tags": Unable to list models');
 
         $modelCatalog->getModels();
     }
 
-    #[TestDox('Throws RuntimeException when getModels API returns plain text error')]
-    public function testGetModelsThrowsRuntimeExceptionForPlainTextErrors()
+    #[TestDox('Throws ServerException when getModels API returns plain text error')]
+    public function testGetModelsThrowsServerExceptionForPlainTextErrors()
     {
         $httpClient = new MockHttpClient(
             new MockResponse('Connection refused', ['http_code' => 503]),
@@ -495,8 +520,8 @@ final class OllamaApiCatalogTest extends TestCase
 
         $modelCatalog = new ModelCatalog($httpClient);
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot retrieve models from the Ollama API (Status code: 503): "Connection refused".');
+        $this->expectException(ServerException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the Ollama API: HTTP 503 returned for');
 
         $modelCatalog->getModels();
     }
@@ -506,7 +531,7 @@ final class OllamaApiCatalogTest extends TestCase
         $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('The Ollama API returned a malformed model list.');
+        $this->expectExceptionMessage('The Ollama API returned a malformed response.');
 
         $catalog->getModels();
     }
@@ -516,7 +541,7 @@ final class OllamaApiCatalogTest extends TestCase
         $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('The Ollama API returned a malformed model description.');
+        $this->expectExceptionMessage('The Ollama API returned a malformed response.');
 
         $catalog->getModel('llama3.2');
     }

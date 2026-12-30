@@ -17,7 +17,9 @@ use Symfony\AI\Platform\Bridge\ElevenLabs\ModelCatalog;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\Exception\TransportException;
+use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -224,7 +226,7 @@ final class ModelCatalogTest extends TestCase
         $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Cannot retrieve models from the ElevenLabs API');
+        $this->expectExceptionMessage('The ElevenLabs API returned a malformed response.');
 
         $catalog->getModels();
     }
@@ -233,8 +235,18 @@ final class ModelCatalogTest extends TestCase
     {
         $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['http_code' => 503]), 'https://example.com'));
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(ServerException::class);
         $this->expectExceptionMessage('Cannot retrieve models from the ElevenLabs API');
+
+        $catalog->getModels();
+    }
+
+    public function testInvalidRequestThrowsInvalidArgumentException()
+    {
+        $catalog = new ModelCatalog(HttpClient::create());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot send the request to the ElevenLabs API: "Invalid URL');
 
         $catalog->getModels();
     }

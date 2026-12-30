@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\HuggingFace\ApiClient;
+use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
@@ -230,8 +231,8 @@ final class ApiClientTest extends TestCase
     {
         $httpClient = new MockHttpClient(new JsonMockResponse(['error' => 'Rate limit reached'], ['http_code' => 429]));
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Error fetching chat model "openai/gpt-oss-120b": "Rate limit reached"');
+        $this->expectException(RateLimitExceededException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the Hugging Face API: HTTP 429 returned for "https://router.huggingface.co/v1/models/openai/gpt-oss-120b": Rate limit reached');
 
         (new ApiClient($httpClient))->getChatModel('openai/gpt-oss-120b');
     }
@@ -278,7 +279,7 @@ final class ApiClientTest extends TestCase
         $apiClient = new ApiClient(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('The Hugging Face API returned a malformed response (Status code: 200).');
+        $this->expectExceptionMessage('The Hugging Face API returned a malformed response.');
 
         $apiClient->getModels();
     }

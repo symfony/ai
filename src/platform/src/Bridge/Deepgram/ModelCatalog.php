@@ -14,12 +14,9 @@ namespace Symfony\AI\Platform\Bridge\Deepgram;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
-use Symfony\AI\Platform\Exception\RuntimeException;
-use Symfony\AI\Platform\Exception\TransportException;
+use Symfony\AI\Platform\ModelCatalog\ApiExceptionConverter;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
-use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -62,12 +59,8 @@ final class ModelCatalog implements ModelCatalogInterface
 
         try {
             $payload = $this->httpClient->request('GET', 'models')->toArray();
-        } catch (HttpExceptionInterface $exception) {
-            throw new RuntimeException(\sprintf('Deepgram returned status "%d" while listing models.', $exception->getResponse()->getStatusCode()), 0, $exception);
-        } catch (DecodingExceptionInterface $exception) {
-            throw new RuntimeException('Deepgram returned a malformed JSON payload while listing models.', 0, $exception);
-        } catch (TransportExceptionInterface $exception) {
-            throw new TransportException('Could not reach the Deepgram API to fetch the model catalog.', 0, $exception);
+        } catch (HttpClientExceptionInterface $e) {
+            throw (new ApiExceptionConverter())->convert($e, 'Deepgram');
         }
 
         $capabilities = [
