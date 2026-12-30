@@ -14,8 +14,11 @@ namespace Symfony\AI\Agent\Tests\Command;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Command\DropMessageStoreCommand;
 use Symfony\AI\Agent\Exception\RuntimeException;
+use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
+use Symfony\AI\Agent\MessageStore\TraceableMessageStore;
+use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\DependencyInjection\ServiceLocator;
 
@@ -68,6 +71,25 @@ final class DropMessageStoreCommandTest extends TestCase
         ]);
     }
 
+    public function testCommandCannotDropInvalidStoreDecoratedWithTraceableMessageStore()
+    {
+        $store = new TraceableMessageStore(new InMemoryMessageStore(), new MonotonicClock());
+
+        $command = new DropMessageStoreCommand(new ServiceLocator([
+            'foo' => static fn (): object => $store,
+        ]));
+
+        $tester = new CommandTester($command);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The "foo" message store does not support to be dropped.');
+        $this->expectExceptionCode(0);
+        $tester->execute([
+            'store' => 'foo',
+            '--force' => true,
+        ]);
+    }
+
     public function testCommandCannotDropStoreWithException()
     {
         $store = $this->createMock(ManagedMessageStoreInterface::class);
@@ -113,6 +135,25 @@ final class DropMessageStoreCommandTest extends TestCase
 
         $command = new DropMessageStoreCommand(new ServiceLocator([
             'foo' => static fn (): object => $store,
+        ]));
+
+        $tester = new CommandTester($command);
+
+        $tester->execute([
+            'store' => 'foo',
+            '--force' => true,
+        ]);
+
+        $this->assertStringContainsString('The "foo" message store was dropped successfully.', $tester->getDisplay());
+    }
+
+    public function testCommandCanDropStoreDecoratedWithTraceableMessageStore()
+    {
+        $store = $this->createMockForIntersectionOfInterfaces([ManagedMessageStoreInterface::class, MessageStoreInterface::class]);
+        $store->expects($this->once())->method('drop');
+
+        $command = new DropMessageStoreCommand(new ServiceLocator([
+            'foo' => static fn (): object => new TraceableMessageStore($store, new MonotonicClock()),
         ]));
 
         $tester = new CommandTester($command);

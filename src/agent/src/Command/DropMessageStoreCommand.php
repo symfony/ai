@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Command;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\MessageStore\ManagedMessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
+use Symfony\AI\Agent\MessageStore\TraceableMessageStore;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Completion\CompletionInput;
@@ -69,6 +70,9 @@ EOF
         }
 
         $store = $this->stores->get($storeName);
+        if ($store instanceof TraceableMessageStore) {
+            $store = $store->getDecoratedStore();
+        }
         if (!$store instanceof ManagedMessageStoreInterface) {
             throw new RuntimeException(\sprintf('The "%s" message store does not support to be dropped.', $storeName));
         }
