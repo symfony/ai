@@ -72,7 +72,7 @@ final class ValidatorConstraintsEnricher implements PropertySchemaEnricherInterf
             $constraint instanceof Assert\CssColor => $this->appendDescription('CSS color in one of the following formats: '.implode(', ', $constraint->formats), $schema),
             $constraint instanceof Assert\Currency => $this->describeCurrency($schema),
             $constraint instanceof Assert\Date => $schema['format'] = 'date',
-            $constraint instanceof Assert\DateTime => $schema['format'] = 'date-time',
+            $constraint instanceof Assert\DateTime => $this->describeDateTime($schema, $constraint),
             $constraint instanceof Assert\DivisibleBy => $this->describeDivisibleBy($schema, $constraint),
             $constraint instanceof Assert\Email => $schema['format'] = 'email',
             $constraint instanceof Assert\EqualTo, $constraint instanceof Assert\IdenticalTo => $this->describeEqualTo($schema, $constraint),
@@ -105,7 +105,7 @@ final class ValidatorConstraintsEnricher implements PropertySchemaEnricherInterf
             $constraint instanceof Assert\Unique => $schema['uniqueItems'] = true,
             $constraint instanceof Assert\Url => $schema['format'] = 'uri',
             $constraint instanceof Assert\Uuid => $schema['format'] = 'uuid',
-            $constraint instanceof Assert\Week => $schema['pattern'] = '^[0-9]{4}W[0-9]{2}$',
+            $constraint instanceof Assert\Week => $schema['pattern'] = '^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$',
             $constraint instanceof Assert\WordCount => $this->describeWordCount($schema, $constraint),
             $constraint instanceof Assert\Xml => $schema['contentMediaType'] = 'application/xml',
             $constraint instanceof Assert\Yaml => $schema['contentMediaType'] = 'application/yaml',
@@ -353,13 +353,23 @@ final class ValidatorConstraintsEnricher implements PropertySchemaEnricherInterf
      */
     private function describeTime(?array &$schema, Assert\Time $constraint): void
     {
-        if ($constraint->withSeconds) {
-            $schema['format'] = 'time';
+        // the "time" format requires a UTC offset, which the constraint rejects
+        $schema['pattern'] = $constraint->withSeconds ? '^([01]\d|2[0-3]):[0-5]\d:[0-5]\d$' : '^([01]\d|2[0-3]):[0-5]\d$';
+    }
 
-            return;
-        }
-
-        $schema['pattern'] = '^([01]\d|2[0-3]):[0-5]\d$';
+    /**
+     * @param JsonSchema|array<string, mixed>|null $schema
+     *
+     * @param-out JsonSchema|array<string, mixed> $schema
+     */
+    private function describeDateTime(?array &$schema, Assert\DateTime $constraint): void
+    {
+        match ($constraint->format) {
+            \DateTimeInterface::RFC3339, \DateTimeInterface::ISO8601 => $schema['format'] = 'date-time',
+            'Y-m-d' => $schema['format'] = 'date',
+            'Y-m-d H:i:s' => $schema['pattern'] = '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$',
+            default => $this->appendDescription(\sprintf('Date and time in the PHP format "%s".', $constraint->format), $schema),
+        };
     }
 
     /**
