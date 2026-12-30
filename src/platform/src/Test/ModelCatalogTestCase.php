@@ -119,5 +119,21 @@ abstract class ModelCatalogTestCase extends TestCase
         }
     }
 
+    public function testModelsKeepTheLabelOfTheCatalog()
+    {
+        $catalog = $this->createModelCatalog();
+
+        // Skip this test for catalogs that accept any model (like FallbackModelCatalog)
+        if ($catalog instanceof FallbackModelCatalog) {
+            $this->markTestSkipped('This catalog accepts any model name');
+        }
+
+        foreach ($catalog->getModels() as $modelName => $modelDefinition) {
+            $model = new $modelDefinition['class']($modelName, $modelDefinition['capabilities'], [], 'Custom Label');
+
+            $this->assertSame('Custom Label', $model->getLabel(), \sprintf('Model class "%s" drops the label', $modelDefinition['class']));
+        }
+    }
+
     abstract protected function createModelCatalog(): ModelCatalogInterface;
 }

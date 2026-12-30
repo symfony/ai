@@ -75,7 +75,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
             $this->modelsAreListed = true;
         }
 
-        return $this->models;
+        return parent::getModels();
     }
 
     /**

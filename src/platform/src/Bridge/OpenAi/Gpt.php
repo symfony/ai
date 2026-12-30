@@ -20,10 +20,11 @@ use Symfony\AI\Platform\Bridge\OpenResponses\ResponsesModel;
 class Gpt extends ResponsesModel
 {
     /**
-     * @param array<mixed> $options The default options for the model usage
+     * @param array<mixed>          $options The default options for the model usage
+     * @param non-empty-string|null $label
      */
-    public function __construct(string $name, array $capabilities = [], array $options = [])
+    public function __construct(string $name, array $capabilities = [], array $options = [], ?string $label = null)
     {
-        parent::__construct($name, $capabilities, $options);
+        parent::__construct($name, $capabilities, $options, $label);
     }
 }

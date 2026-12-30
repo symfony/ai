@@ -60,6 +60,10 @@ final class CuratedModelCatalog implements ModelCatalogInterface
         foreach (self::ALIASES as $alias => $modelName) {
             if (isset($models[$modelName])) {
                 $models[$alias] = $models[$modelName];
+
+                if ($modelName === ($models[$modelName]['label'] ?? $modelName)) {
+                    $models[$alias]['label'] = $alias;
+                }
             }
         }
 

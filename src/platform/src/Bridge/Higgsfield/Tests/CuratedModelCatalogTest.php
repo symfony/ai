@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Bridge\Higgsfield\Higgsfield;
 use Symfony\AI\Platform\Bridge\Higgsfield\ModelCatalog;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
+use Symfony\AI\Platform\ModelCatalog\InMemoryModelCatalog;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
@@ -79,7 +80,23 @@ final class CuratedModelCatalogTest extends TestCase
 
         $this->assertArrayHasKey('soul-2', $models);
         $this->assertArrayHasKey('higgsfield-ai/soul/v2/standard', $models);
-        $this->assertSame($models['higgsfield-ai/soul/v2/standard'], $models['soul-2']);
+        $this->assertSame($models['higgsfield-ai/soul/v2/standard']['class'], $models['soul-2']['class']);
+        $this->assertSame($models['higgsfield-ai/soul/v2/standard']['capabilities'], $models['soul-2']['capabilities']);
+        $this->assertSame('higgsfield-ai/soul/v2/standard', $models['higgsfield-ai/soul/v2/standard']['label']);
+        $this->assertSame('soul-2', $models['soul-2']['label']);
+    }
+
+    public function testAnAliasKeepsTheLabelOfItsModel()
+    {
+        $catalog = new CuratedModelCatalog(new InMemoryModelCatalog([
+            'higgsfield-ai/soul/v2/standard' => [
+                'class' => Higgsfield::class,
+                'capabilities' => [Capability::TEXT_TO_IMAGE],
+                'label' => 'Soul 2',
+            ],
+        ]));
+
+        $this->assertSame('Soul 2', $catalog->getModels()['soul-2']['label']);
     }
 
     public function testItStillThrowsForAnUnknownModel()

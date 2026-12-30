@@ -133,6 +133,7 @@ final class ModelApiCatalogTest extends TestCase
         $this->assertSame(Completions::class, $models['meta-llama/Llama-3.1-8B-Instruct']['class']);
         $this->assertContains(Capability::TOOL_CALLING, $models['meta-llama/Llama-3.1-8B-Instruct']['capabilities']);
         $this->assertSame(Embeddings::class, $models['BAAI/bge-small-en-v1.5']['class']);
+        $this->assertSame('BAAI/bge-small-en-v1.5', $models['BAAI/bge-small-en-v1.5']['label']);
         $this->assertCount(3, $requests);
         $this->assertSame('https://router.huggingface.co/v1/models', $requests[0]['url']);
         $this->assertStringContainsString('inference_provider=deepinfra', $requests[1]['url']);

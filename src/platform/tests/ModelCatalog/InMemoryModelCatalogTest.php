@@ -40,10 +40,9 @@ final class InMemoryModelCatalogTest extends TestCase
             'qwen3-coder-next' => [
                 'class' => Model::class,
                 'capabilities' => [Capability::INPUT_MESSAGES],
+                'label' => 'Qwen3 Coder Next',
             ],
         ];
-
-        $models['qwen3-coder-next']['label'] = 'Qwen3 Coder Next';
 
         $this->assertSame($models, (new InMemoryModelCatalog($models))->getModels());
     }
