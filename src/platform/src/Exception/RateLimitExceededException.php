@@ -19,13 +19,14 @@ final class RateLimitExceededException extends RuntimeException implements Error
     public function __construct(
         private readonly ?int $retryAfter = null,
         ?string $errorMessage = null,
+        ?\Throwable $previous = null,
     ) {
         $message = 'Rate limit exceeded.';
         if (null !== $errorMessage && '' !== $errorMessage) {
             $message .= ' '.$errorMessage;
         }
 
-        parent::__construct($message);
+        parent::__construct($message, previous: $previous);
     }
 
     public function getRetryAfter(): ?int

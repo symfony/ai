@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Together\ModelCatalog;
 use Symfony\AI\Platform\Bridge\Together\Together;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
@@ -220,6 +221,26 @@ final class ModelCatalogTest extends TestCase
 
         $this->expectException(TransportException::class);
         $this->expectExceptionMessage('Cannot connect to the Together API:');
+
+        $catalog->getModels();
+    }
+
+    public function testMalformedResponseThrowsRuntimeException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The Together API returned a malformed model list.');
+
+        $catalog->getModels();
+    }
+
+    public function testInvalidRequestThrowsInvalidArgumentException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient([], null));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot send the request to the Together API: "Invalid URL');
 
         $catalog->getModels();
     }

@@ -111,6 +111,21 @@ next to the answer, is narrowed to that part::
 Reading the result (``getContent()``, ``getResult()``, ``asText()``, ...) is idempotent, but an execution runs the agent
 including its side effects, so it can only be *iterated* once. Call ``call()`` again for a new execution.
 
+If the execution fails, the exception is thrown when you read or iterate it, and not by ``call()``. A failed call of
+the model throws an exception of the platform, see :ref:`platform-error-handling`. Other failures of the agent throw
+an exception that implements :class:`Symfony\\AI\\Agent\\Exception\\ExceptionInterface`, e.g. a
+:class:`Symfony\\AI\\Agent\\Exception\\MaxIterationsExceededException`. Catch both interfaces to handle all of
+them::
+
+    use Symfony\AI\Agent\Exception\ExceptionInterface as AgentExceptionInterface;
+    use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformExceptionInterface;
+
+    try {
+        $answer = $agent->call('What time is it?')->asText();
+    } catch (AgentExceptionInterface|PlatformExceptionInterface $e) {
+        // the agent could not answer
+    }
+
 Iterating fits when you drive the loop yourself, e.g. to stream updates to a client, while callbacks fit when you
 would read the result anyway and just want to observe the run on the side. See the
 `execution-iterable.php <https://github.com/symfony/ai/blob/main/examples/agent/execution-iterable.php>`_ and

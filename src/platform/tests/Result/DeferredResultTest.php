@@ -11,9 +11,13 @@
 
 namespace Symfony\AI\Platform\Tests\Result;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Exception\AuthenticationException;
+use Symfony\AI\Platform\Exception\ExceptionInterface;
 use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
 use Symfony\AI\Platform\Message\Content\Text;
@@ -49,6 +53,7 @@ use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\AI\Platform\TokenUsage\TokenUsageInterface;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface as SymfonyHttpResponse;
 
@@ -785,6 +790,40 @@ final class DeferredResultTest extends TestCase
         } catch (TransportException $second) {
             $this->assertSame($exception, $second);
         }
+    }
+
+    /**
+     * @param class-string<\Throwable> $expected
+     */
+    #[DataProvider('failedResponseProvider')]
+    public function testExceptionOfTheHttpClientIsConverted(string $body, int $statusCode, string $expected, string $message)
+    {
+        $response = (new MockHttpClient(new MockResponse($body, ['http_code' => $statusCode])))->request('GET', 'https://example.com/chat?key=secret');
+
+        $resultConverter = $this->createStub(ResultConverterInterface::class);
+        $resultConverter->method('convert')->willReturnCallback(static fn (RawHttpResult $result): ResultInterface => new ObjectResult($result->getObject()->toArray()));
+
+        try {
+            (new DeferredResult($resultConverter, new RawHttpResult($response)))->getResult();
+            $this->fail('Expected an exception of the platform to be thrown.');
+        } catch (ExceptionInterface $exception) {
+            $this->assertSame($expected, $exception::class);
+            $this->assertStringContainsString($message, $exception->getMessage());
+            $this->assertStringNotContainsString('secret', $exception->getMessage());
+            $this->assertInstanceOf(HttpClientExceptionInterface::class, $exception->getPrevious());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, int, class-string<\Throwable>, string}>
+     */
+    public static function failedResponseProvider(): iterable
+    {
+        yield 'unauthorized' => ['{"error":"Invalid key"}', 401, AuthenticationException::class, 'Invalid key'];
+        yield 'rate limit' => ['{}', 429, RateLimitExceededException::class, ''];
+        yield 'server error' => ['<html>Bad Gateway</html>', 502, ServerException::class, 'HTTP 502 returned'];
+        yield 'other client error' => ['{"error":"No access"}', 403, RuntimeException::class, 'HTTP 403 returned for "https://example.com/chat": No access'];
+        yield 'invalid JSON' => ['<html>Proxy</html>', 200, RuntimeException::class, 'The response of the provider could not be decoded.'];
     }
 
     /**

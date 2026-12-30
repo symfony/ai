@@ -16,7 +16,7 @@ namespace Symfony\AI\Platform\Exception;
  *
  * @author Johannes Wachter <johannes@sulu.io>
  */
-interface ErrorCodeAwareInterface
+interface ErrorCodeAwareInterface extends \Throwable
 {
     /**
      * @return non-empty-string

@@ -26,6 +26,7 @@ class ServerException extends RuntimeException implements ErrorCodeAwareInterfac
     public function __construct(
         private readonly ?int $statusCode = null,
         ?string $errorMessage = null,
+        ?\Throwable $previous = null,
     ) {
         $message = null !== $statusCode
             ? \sprintf('Server error (HTTP %d).', $statusCode)
@@ -35,7 +36,7 @@ class ServerException extends RuntimeException implements ErrorCodeAwareInterfac
             $message .= ' '.$errorMessage;
         }
 
-        parent::__construct($message);
+        parent::__construct($message, previous: $previous);
     }
 
     public function getStatusCode(): ?int

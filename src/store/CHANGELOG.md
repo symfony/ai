@@ -23,6 +23,7 @@ CHANGELOG
  * [BC BREAK] Add `find` method to `StoreInterface`, returning a document by id
  * Add `Query\SimilarQuery` to search for the documents nearest to a document of the store
  * Add `SimilarQueryTrait` to answer a `SimilarQuery` with a vector query on the vector of the document
+ * Let `Exception\UnsupportedQueryTypeException` implement `Exception\ExceptionInterface`, like all exceptions of the component
 
 0.14
 ----

@@ -13,7 +13,6 @@ namespace Symfony\AI\Agent;
 
 use Symfony\AI\Agent\Exception\ConflictException;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
-use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Cancellation;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
@@ -27,7 +26,6 @@ use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
-use Symfony\AI\Platform\Exception\ExceptionInterface;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\SystemMessage;
@@ -103,10 +101,6 @@ final class Agent implements AgentInterface
      * set, `->getContent()` yields the answer's deltas.
      *
      * @param array<string, mixed> $options
-     *
-     * @throws InvalidArgumentException When the platform returns a client error (4xx) indicating invalid request parameters
-     * @throws RuntimeException         When the platform returns a server error (5xx) or network failure occurs
-     * @throws ExceptionInterface       When the platform converter throws an exception
      */
     public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
     {

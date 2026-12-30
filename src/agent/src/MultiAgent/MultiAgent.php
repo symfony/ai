@@ -14,7 +14,6 @@ namespace Symfony\AI\Agent\MultiAgent;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\AI\Agent\AgentInterface;
-use Symfony\AI\Agent\Exception\ExceptionInterface;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Exception\RuntimeException;
@@ -80,9 +79,6 @@ final class MultiAgent implements AgentInterface
         return $this->name;
     }
 
-    /**
-     * @throws ExceptionInterface When the agent encounters an error during orchestration or handoffs
-     */
     public function call(string|MessageBag|UserMessage $input, array $options = []): ExecutionInterface
     {
         $cancellation = new Cancellation();

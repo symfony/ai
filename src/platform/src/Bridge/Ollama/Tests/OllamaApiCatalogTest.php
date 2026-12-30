@@ -500,4 +500,44 @@ final class OllamaApiCatalogTest extends TestCase
 
         $modelCatalog->getModels();
     }
+
+    public function testMalformedResponseThrowsRuntimeException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The Ollama API returned a malformed model list.');
+
+        $catalog->getModels();
+    }
+
+    public function testMalformedModelDescriptionThrowsRuntimeException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The Ollama API returned a malformed model description.');
+
+        $catalog->getModel('llama3.2');
+    }
+
+    public function testInvalidRequestThrowsInvalidArgumentException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient([], null));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot send the request to the Ollama API: "Invalid URL');
+
+        $catalog->getModels();
+    }
+
+    public function testInvalidModelDescriptionRequestThrowsInvalidArgumentException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient([], null));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot send the request to the Ollama API: "Invalid URL');
+
+        $catalog->getModel('llama3.2');
+    }
 }

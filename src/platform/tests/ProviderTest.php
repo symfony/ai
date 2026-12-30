@@ -20,6 +20,8 @@ use Symfony\AI\Platform\Event\ResultConvertedEvent;
 use Symfony\AI\Platform\Event\ResultErrorEvent;
 use Symfony\AI\Platform\Event\ResultEvent;
 use Symfony\AI\Platform\EventListener\TemplateRendererListener;
+use Symfony\AI\Platform\Exception\AuthenticationException;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\MissingModelSupportException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
@@ -38,6 +40,8 @@ use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\Provider;
 use Symfony\AI\Platform\Result\DeferredResult;
+use Symfony\AI\Platform\Result\InMemoryRawResult;
+use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\ResultConverterInterface;
@@ -47,6 +51,8 @@ use Symfony\AI\Platform\Test\MockResultConverter;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\User;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpClient\Exception\TransportException as HttpClientTransportException;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final class ProviderTest extends TestCase
@@ -484,5 +490,53 @@ final class ProviderTest extends TestCase
             $this->assertSame('Connection refused', $exception->getMessage());
             $this->assertSame($transportException, $exception->getPrevious());
         }
+    }
+
+    public function testInvokeConvertsErrorStatusReadByTheModelClient()
+    {
+        $modelClient = $this->createStub(ModelClientInterface::class);
+        $modelClient->method('supports')->willReturn(true);
+        $modelClient->method('request')->willReturnCallback(static fn (): RawResultInterface => new InMemoryRawResult(
+            (new MockHttpClient(new MockResponse('{"error":"Invalid key"}', ['http_code' => 401])))->request('POST', 'https://example.com/upload')->toArray(),
+        ));
+
+        $provider = new Provider('openai', [$modelClient], [], new FallbackModelCatalog());
+
+        $this->expectException(AuthenticationException::class);
+        $this->expectExceptionMessage('Invalid key');
+
+        $provider->invoke('gpt-4o', 'Hello');
+    }
+
+    public function testInvokeConvertsRequestThatCannotBeEncoded()
+    {
+        $modelClient = $this->createStub(ModelClientInterface::class);
+        $modelClient->method('supports')->willReturn(true);
+        $modelClient->method('request')->willReturnCallback(static fn (): RawResultInterface => new InMemoryRawResult(
+            ['body' => json_encode("\xB1", \JSON_THROW_ON_ERROR)],
+        ));
+
+        $provider = new Provider('openai', [$modelClient], [], new FallbackModelCatalog());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The request could not be encoded: "Malformed UTF-8 characters');
+
+        $provider->invoke('gpt-4o', 'Hello');
+    }
+
+    public function testInvokeConvertsRequestThatTheHttpClientCannotEncode()
+    {
+        $modelClient = $this->createStub(ModelClientInterface::class);
+        $modelClient->method('supports')->willReturn(true);
+        $modelClient->method('request')->willReturnCallback(static fn (): RawResultInterface => new RawHttpResult(
+            (new MockHttpClient())->request('POST', 'https://example.com/embeddings', ['json' => ['input' => "\xE9"]]),
+        ));
+
+        $provider = new Provider('openai', [$modelClient], [], new FallbackModelCatalog());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Malformed UTF-8 characters');
+
+        $provider->invoke('text-embedding-3-small', 'Hello');
     }
 }

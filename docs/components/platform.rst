@@ -411,41 +411,6 @@ not trigger ``ResultErrorEvent``, which fires only when the conversion itself fa
 For a streamed result, ``ResultConvertedEvent`` fires when the stream result is created,
 not when it is fully consumed.
 
-Error Codes
------------
-
-Exceptions with a clear, provider independent meaning implement
-:class:`Symfony\\AI\\Platform\\Exception\\ErrorCodeAwareInterface`. Its ``getErrorCode()``
-returns a code that stays the same across providers. Whether repeating the same request
-may succeed is told by :class:`Symfony\\AI\\Platform\\Exception\\RetryableExceptionInterface`::
-
-    use Symfony\AI\Platform\Exception\ErrorCodeAwareInterface;
-    use Symfony\AI\Platform\Exception\RetryableExceptionInterface;
-
-    try {
-        $platform->invoke('gpt-4o-mini', $input)->asText();
-    } catch (ErrorCodeAwareInterface $exception) {
-        $logger->warning($exception->getErrorCode(), [
-            'retry' => $exception instanceof RetryableExceptionInterface,
-        ]);
-    }
-
-========================================  ==============================
-Exception                                 Code
-========================================  ==============================
-``RateLimitExceededException``            ``rate_limit_exceeded``
-``ServerException``                       ``provider_error``
-``TransportException``                    ``transport_error``
-``IncompleteStreamException``             ``incomplete_stream``
-``AuthenticationException``               ``authentication_failed``
-``BadRequestException``                   ``bad_request``
-``ExceedContextSizeException``            ``context_length_exceeded``
-``MaxOutputTokensException``              ``max_output_tokens_exceeded``
-``ModelNotFoundException``                ``model_not_found``
-``MissingModelSupportException``          ``unsupported_capability``
-``ContentFilterException``                ``content_filtered``
-========================================  ==============================
-
 Options
 -------
 
@@ -2349,6 +2314,76 @@ Thanks to Symfony's Cache component, platform calls can be cached to reduce call
 
     echo $secondResult->asText().\PHP_EOL;
 
+.. _platform-error-handling:
+
+Handling Errors
+---------------
+
+Calling a model can fail for many reasons, e.g. a wrong API key, a rate limit or a lost connection. The
+platform throws its own exceptions for these failures, whichever provider you use. All of them implement
+:class:`Symfony\\AI\\Platform\\Exception\\ExceptionInterface`.
+
+The request is only completed when you read the result. That's why most failures are thrown by methods like
+``asText()`` or ``getResult()``, and not by ``invoke()``. Put both calls in the ``try`` block::
+
+    use Symfony\AI\Platform\Exception\ExceptionInterface;
+    use Symfony\AI\Platform\Exception\RetryableExceptionInterface;
+
+    try {
+        $text = $platform->invoke('gpt-6-astra', $messages)->asText();
+    } catch (RetryableExceptionInterface $e) {
+        // the same call may work later, e.g. try again in a message handler
+    } catch (ExceptionInterface $e) {
+        // the call usually fails again until you change something, e.g. log the error
+    }
+
+When you stream a result, the connection can also fail between two deltas. Put the loop that reads the
+stream in the ``try`` block too. If the provider ends the stream too early, you get an
+:class:`Symfony\\AI\\Platform\\Exception\\IncompleteStreamException` (``incomplete_stream``). It isn't
+marked as retryable, but the same call may work later.
+
+The exceptions below have a code that is the same for every provider, e.g. to log it or to send it to a
+client. They implement :class:`Symfony\\AI\\Platform\\Exception\\ErrorCodeAwareInterface`, and
+``getErrorCode()`` returns the code in parentheses.
+
+These exceptions implement :class:`Symfony\\AI\\Platform\\Exception\\RetryableExceptionInterface`:
+
+:class:`Symfony\\AI\\Platform\\Exception\\TransportException` (``transport_error``)
+    The provider can't be reached, doesn't answer in time or the connection is lost. For providers called
+    over HTTP, ``getPrevious()`` returns the exception of the HTTP client.
+:class:`Symfony\\AI\\Platform\\Exception\\ServerException` (``provider_error``)
+    The provider reports an error on its side.
+:class:`Symfony\\AI\\Platform\\Exception\\RateLimitExceededException` (``rate_limit_exceeded``)
+    You sent too many requests. ``getRetryAfter()`` returns the seconds to wait, or ``null`` if the
+    provider doesn't tell.
+
+For these exceptions, change something before you try again:
+
+:class:`Symfony\\AI\\Platform\\Exception\\AuthenticationException` (``authentication_failed``)
+    The provider rejects the API key.
+:class:`Symfony\\AI\\Platform\\Exception\\ModelNotFoundException` (``model_not_found``)
+    No provider can serve the model. Check the name of the model.
+:class:`Symfony\\AI\\Platform\\Exception\\BadRequestException` (``bad_request``)
+    The provider rejects the request, e.g. because of an unknown option. DeepSeek, Fireworks and Together
+    can also throw an :class:`Symfony\\AI\\Platform\\Exception\\InvalidRequestException` with the same code.
+:class:`Symfony\\AI\\Platform\\Exception\\ExceedContextSizeException` (``context_length_exceeded``)
+    The input is too long for the model. Shorten the conversation or use a model with a larger context
+    window.
+:class:`Symfony\\AI\\Platform\\Exception\\MaxOutputTokensException` (``max_output_tokens_exceeded``)
+    The answer was cut at the output limit before it was usable. Raise the limit or ask for less.
+:class:`Symfony\\AI\\Platform\\Exception\\ContentFilterException` (``content_filtered``)
+    The provider filtered the input or the answer.
+:class:`Symfony\\AI\\Platform\\Exception\\MissingModelSupportException` (``unsupported_capability``)
+    The model doesn't support a feature that you use, e.g. structured output.
+
+.. note::
+
+    Not every provider reports the reason in a way that the platform can recognize. In that case, you get a
+    more general exception, e.g. a ``BadRequestException`` for an input that is too long.
+
+    The same applies to model catalogs that call an API. If the catalog can't be loaded because of an error
+    status, you get a ``RuntimeException``, even if the provider is only down for a moment.
+
 High Availability
 -----------------
 
@@ -2459,31 +2494,6 @@ The platform is available as the ``ai.platform.failover.main`` service. The ``mo
 ``rate_limiter`` options can be left out. The ``platforms`` have to be configured under
 ``ai.platform``. Only their configuration is used, so decorators of these services don't apply inside the
 failover; decorate the ``ai.platform.failover.main`` service instead. To cache the answers, configure a ``cache`` platform that uses the failover platform.
-
-.. _platform-temporary-failures:
-
-Handling Temporary Failures
-~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Some failures go away when you try again later. The exceptions for these failures implement
-:class:`Symfony\\AI\\Platform\\Exception\\RetryableExceptionInterface`, so you can catch all of them at once::
-
-    use Symfony\AI\Platform\Exception\RetryableExceptionInterface;
-
-    try {
-        $text = $platform->invoke('gpt-6-astra', $messages)->asText();
-    } catch (RetryableExceptionInterface $e) {
-        // try again later, e.g. in a message handler
-    }
-
-These exceptions implement the interface:
-
-* :class:`Symfony\\AI\\Platform\\Exception\\TransportException`: the provider can't be reached, doesn't answer
-  in time or the connection is lost, also while reading a stream. For providers called over HTTP,
-  ``getPrevious()`` returns the exception of the HTTP client.
-* :class:`Symfony\\AI\\Platform\\Exception\\ServerException`: the provider reports an error on its side.
-* :class:`Symfony\\AI\\Platform\\Exception\\RateLimitExceededException`: you sent too many requests.
-  ``getRetryAfter()`` returns the seconds to wait, or ``null`` if the provider doesn't tell.
 
 Testing Tools
 -------------

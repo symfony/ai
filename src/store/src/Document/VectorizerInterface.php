@@ -11,7 +11,9 @@
 
 namespace Symfony\AI\Store\Document;
 
+use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformExceptionInterface;
 use Symfony\AI\Platform\Vector\Vector;
+use Symfony\AI\Store\Exception\RuntimeException;
 
 /**
  * Interface for vectorizing strings and documents into Vectors and VectorDocuments.
@@ -35,6 +37,9 @@ interface VectorizerInterface
      *         )
      *     )
      * )
+     *
+     * @throws RuntimeException           when the values are of different types or the model returns no vector
+     * @throws PlatformExceptionInterface when the call of the model fails
      */
     public function vectorize(string|\Stringable|DocumentInterface|array $values, array $options = []): Vector|VectorDocumentInterface|array;
 }

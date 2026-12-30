@@ -891,7 +891,26 @@ Platform
     }
    ```
 
-   Calling a model catalog, a job client or a batch client directly can still throw the exception of the HTTP client.
+   Calling a job client or a batch client directly can still throw the exception of the HTTP client.
+
+ * Calling a model or a model catalog doesn't throw the other exceptions of the HTTP client or a `\JsonException`
+   anymore. When you call a model, an error status throws the matching exception of the platform (e.g.
+   `Exception\AuthenticationException` for a 401). A response that can't be decoded throws an
+   `Exception\RuntimeException`, and a request that can't be encoded an `Exception\InvalidArgumentException`. A model
+   catalog that can't be loaded because of an error status throws an `Exception\RuntimeException`. If you read details
+   from the original exception, like the error code of AWS, get it with `getPrevious()`. Catch
+   `Exception\ExceptionInterface` for all of them:
+
+   ```diff
+   -use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+   +use Symfony\AI\Platform\Exception\ExceptionInterface;
+
+    try {
+        $text = $platform->invoke($model, $messages)->asText();
+    } catch (ExceptionInterface $e) {
+        // the call failed
+    }
+   ```
 
 Store
 -----

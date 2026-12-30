@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Bridge\Cache\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Cache\MessageBagCacheKeyGenerator;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -39,5 +40,13 @@ final class MessageBagCacheKeyGeneratorTest extends TestCase
         $key = $generator->generate(new MessageBag(Message::ofUser('Time?'), (new AssistantMessage($toolCall))->withToolRound(3)));
 
         $this->assertSame($generator->generate(new MessageBag(Message::ofUser('Time?'), new AssistantMessage($toolCall))), $key);
+    }
+
+    public function testMessagesThatCannotBeEncodedThrowAnExceptionOfThePlatform()
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The messages could not be encoded');
+
+        (new MessageBagCacheKeyGenerator())->generate(new MessageBag(Message::ofUser("\xB1")));
     }
 }

@@ -19,6 +19,7 @@ use Symfony\AI\Store\CombinedStore;
 use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
+use Symfony\AI\Store\Exception\ExceptionInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
 use Symfony\AI\Store\InMemory\Store as InMemoryStore;
@@ -334,6 +335,16 @@ final class CombinedStoreTest extends TestCase
         $results = iterator_to_array($store->query($query));
 
         $this->assertCount(1, $results);
+    }
+
+    public function testUnsupportedQueryThrowsAnExceptionOfTheComponent()
+    {
+        $innerStore = $this->createStub(StoreInterface::class);
+        $innerStore->method('supports')->willReturn(false);
+
+        $this->expectException(ExceptionInterface::class);
+
+        (new CombinedStore($innerStore, $innerStore))->query(new VectorQuery(new Vector([0.1, 0.2])));
     }
 
     public function testUnsupportedQueryThrowsException()

@@ -11,8 +11,12 @@
 
 namespace Symfony\AI\Platform\Result;
 
+use Symfony\AI\Platform\Exception\AuthenticationException;
+use Symfony\AI\Platform\Exception\ContentFilterException;
+use Symfony\AI\Platform\Exception\ExceedContextSizeException;
 use Symfony\AI\Platform\Exception\ExceptionInterface;
-use Symfony\AI\Platform\Exception\TransportException;
+use Symfony\AI\Platform\Exception\RateLimitExceededException;
+use Symfony\AI\Platform\Exception\RetryableExceptionInterface;
 use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Metadata\MetadataAwareTrait;
@@ -21,7 +25,7 @@ use Symfony\AI\Platform\Result\Stream\ThinkingFrameListener;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
 use Symfony\AI\Platform\TokenUsage\StreamListener as TokenUsageStreamListener;
-use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -109,6 +113,11 @@ final class DeferredResult
     }
 
     /**
+     * @throws AuthenticationException     when the provider rejects the API key
+     * @throws ContentFilterException      when the provider filters the input or the answer
+     * @throws ExceedContextSizeException  when the input is too long for the model
+     * @throws RateLimitExceededException  when too many requests were sent
+     * @throws RetryableExceptionInterface when the same call may work later
      * @throws ExceptionInterface
      */
     public function getResult(): ResultInterface
@@ -146,8 +155,8 @@ final class DeferredResult
 
             $this->isConverted = true;
         } catch (\Throwable $exception) {
-            if ($exception instanceof TransportExceptionInterface) {
-                $exception = new TransportException($exception->getMessage(), previous: $exception);
+            if ($exception instanceof HttpClientExceptionInterface || $exception instanceof \JsonException) {
+                $exception = (new HttpExceptionConverter())->convert($exception);
             }
 
             $this->conversionFailure = $exception;

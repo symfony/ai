@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Bridge\ElevenLabs\ElevenLabs;
 use Symfony\AI\Platform\Bridge\ElevenLabs\ModelCatalog;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -216,5 +217,25 @@ final class ModelCatalogTest extends TestCase
         }
 
         $this->assertArrayHasKey('scribe_v1', $catalog->getModels());
+    }
+
+    public function testMalformedResponseThrowsRuntimeException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the ElevenLabs API');
+
+        $catalog->getModels();
+    }
+
+    public function testErrorStatusThrowsRuntimeException()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['http_code' => 503]), 'https://example.com'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the ElevenLabs API');
+
+        $catalog->getModels();
     }
 }

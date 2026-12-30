@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
+use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -180,6 +181,26 @@ final class ModelApiCatalogTest extends TestCase
         }
 
         $this->assertArrayHasKey('claude-3-5-haiku', $catalog->getModels());
+    }
+
+    public function testMalformedResponseThrowsRuntimeException()
+    {
+        $catalog = new ModelApiCatalog(new MockHttpClient(new MockResponse('<html>'), 'https://example.com'), 'https://example.com');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the amazee.ai API');
+
+        $catalog->getModels();
+    }
+
+    public function testErrorStatusThrowsRuntimeException()
+    {
+        $catalog = new ModelApiCatalog(new MockHttpClient(new MockResponse('', ['http_code' => 503]), 'https://example.com'), 'https://example.com');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Cannot retrieve models from the amazee.ai API');
+
+        $catalog->getModels();
     }
 
     /**

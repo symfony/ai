@@ -213,7 +213,7 @@ Symfony\AI\Platform\Exception\BadRequestException::getErrorType(): public functi
 Symfony\AI\Platform\Exception\BadRequestException::getProviderCode(): public function getProviderCode(): null|string
 Symfony\AI\Platform\Exception\ContentFilterException: class extends Symfony\AI\Platform\Exception\InvalidArgumentException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
 Symfony\AI\Platform\Exception\ContentFilterException::getErrorCode(): public function getErrorCode(): string
-Symfony\AI\Platform\Exception\ErrorCodeAwareInterface: interface
+Symfony\AI\Platform\Exception\ErrorCodeAwareInterface: interface extends Throwable
 Symfony\AI\Platform\Exception\ErrorCodeAwareInterface::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Platform\Exception\ExceedContextSizeException: class extends Symfony\AI\Platform\Exception\InvalidArgumentException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
 Symfony\AI\Platform\Exception\ExceedContextSizeException::getErrorCode(): public function getErrorCode(): string
@@ -222,7 +222,8 @@ Symfony\AI\Platform\Exception\IOException: class extends Symfony\AI\Platform\Exc
 Symfony\AI\Platform\Exception\IncompleteStreamException: class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
 Symfony\AI\Platform\Exception\IncompleteStreamException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Platform\Exception\InvalidArgumentException: class extends InvalidArgumentException implements Symfony\AI\Platform\Exception\ExceptionInterface
-Symfony\AI\Platform\Exception\InvalidRequestException: class extends Symfony\AI\Platform\Exception\InvalidArgumentException
+Symfony\AI\Platform\Exception\InvalidRequestException: class extends Symfony\AI\Platform\Exception\InvalidArgumentException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
+Symfony\AI\Platform\Exception\InvalidRequestException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Platform\Exception\JobFailedException: class extends Symfony\AI\Platform\Exception\RuntimeException
 Symfony\AI\Platform\Exception\JobFailedException::__construct(): public function __construct(Symfony\AI\Platform\Job\JobStatus $status, string $message)
 Symfony\AI\Platform\Exception\JobFailedException::getStatus(): public function getStatus(): Symfony\AI\Platform\Job\JobStatus
@@ -243,13 +244,13 @@ Symfony\AI\Platform\Exception\MissingModelSupportException::getErrorCode(): publ
 Symfony\AI\Platform\Exception\ModelNotFoundException: class extends InvalidArgumentException implements Symfony\AI\Platform\Exception\ExceptionInterface, Symfony\AI\Platform\Exception\ErrorCodeAwareInterface
 Symfony\AI\Platform\Exception\ModelNotFoundException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Platform\Exception\RateLimitExceededException: final class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface, Symfony\AI\Platform\Exception\RetryableExceptionInterface
-Symfony\AI\Platform\Exception\RateLimitExceededException::__construct(): public function __construct(int|null $retryAfter = null, null|string $errorMessage = null)
+Symfony\AI\Platform\Exception\RateLimitExceededException::__construct(): public function __construct(int|null $retryAfter = null, null|string $errorMessage = null, Throwable|null $previous = null)
 Symfony\AI\Platform\Exception\RateLimitExceededException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Platform\Exception\RateLimitExceededException::getRetryAfter(): public function getRetryAfter(): int|null
 Symfony\AI\Platform\Exception\RetryableExceptionInterface: interface extends Symfony\AI\Platform\Exception\ExceptionInterface
 Symfony\AI\Platform\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\Platform\Exception\ExceptionInterface
 Symfony\AI\Platform\Exception\ServerException: class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\ErrorCodeAwareInterface, Symfony\AI\Platform\Exception\RetryableExceptionInterface
-Symfony\AI\Platform\Exception\ServerException::__construct(): public function __construct(int|null $statusCode = null, null|string $errorMessage = null)
+Symfony\AI\Platform\Exception\ServerException::__construct(): public function __construct(int|null $statusCode = null, null|string $errorMessage = null, Throwable|null $previous = null)
 Symfony\AI\Platform\Exception\ServerException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Platform\Exception\ServerException::getStatusCode(): public function getStatusCode(): int|null
 Symfony\AI\Platform\Exception\TransportException: class extends Symfony\AI\Platform\Exception\RuntimeException implements Symfony\AI\Platform\Exception\RetryableExceptionInterface, Symfony\AI\Platform\Exception\ErrorCodeAwareInterface

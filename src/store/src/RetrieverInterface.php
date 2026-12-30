@@ -11,7 +11,9 @@
 
 namespace Symfony\AI\Store;
 
+use Symfony\AI\Platform\Exception\ExceptionInterface as PlatformExceptionInterface;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
+use Symfony\AI\Store\Exception\ExceptionInterface;
 
 /**
  * Retrieves documents from a vector store based on a query string.
@@ -26,10 +28,15 @@ interface RetrieverInterface
     /**
      * Retrieve documents from the store that are similar to the given query.
      *
+     * Most stores only run the query while the documents are iterated, so their failures are thrown there.
+     *
      * @param string               $query   The search query to vectorize and use for similarity search
      * @param array<string, mixed> $options Options to pass to the store query (e.g., limit, filters)
      *
      * @return iterable<VectorDocumentInterface> The retrieved documents with similarity scores
+     *
+     * @throws ExceptionInterface         when the retrieval fails, e.g. because the store does not support the type of the query
+     * @throws PlatformExceptionInterface when the call of a model fails
      */
     public function retrieve(string $query, array $options = []): iterable;
 }

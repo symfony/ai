@@ -43,28 +43,28 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  */
 trait HttpStatusErrorHandlingTrait
 {
-    private function throwOnHttpError(ResponseInterface $response): void
+    private function throwOnHttpError(ResponseInterface $response, ?\Throwable $previous = null): void
     {
         $status = $response->getStatusCode();
 
         if (401 === $status) {
-            throw new AuthenticationException($this->buildHttpErrorMessage($response));
+            throw new AuthenticationException($this->buildHttpErrorMessage($response), previous: $previous);
         }
 
         if (400 === $status || 422 === $status) {
-            throw new BadRequestException($this->buildHttpErrorMessage($response), providerCode: $this->extractErrorField($response, 'code'), errorType: $this->extractErrorField($response, 'type'));
+            throw new BadRequestException($this->buildHttpErrorMessage($response), previous: $previous, providerCode: $this->extractErrorField($response, 'code'), errorType: $this->extractErrorField($response, 'type'));
         }
 
         if (404 === $status) {
-            throw new ModelNotFoundException($this->buildHttpErrorMessage($response));
+            throw new ModelNotFoundException($this->buildHttpErrorMessage($response), previous: $previous);
         }
 
         if (429 === $status) {
-            throw new RateLimitExceededException($this->extractRetryAfter($response), $this->buildHttpErrorMessage($response));
+            throw new RateLimitExceededException($this->extractRetryAfter($response), $this->buildHttpErrorMessage($response), $previous);
         }
 
         if ($status >= 500) {
-            throw new ServerException($status, $this->buildHttpErrorMessage($response));
+            throw new ServerException($status, $this->buildHttpErrorMessage($response), $previous);
         }
     }
 
