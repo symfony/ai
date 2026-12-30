@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -180,6 +181,26 @@ final class ModelApiCatalogTest extends TestCase
         }
 
         $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testItAsksAgainAfterAConnectionFailure()
+    {
+        $httpClient = new MockHttpClient([
+            new MockResponse('', ['error' => 'Connection refused']),
+            new JsonMockResponse(['data' => [['id' => 'openai/gpt-4o-mini']]]),
+            new JsonMockResponse(['data' => []]),
+            new JsonMockResponse([]),
+        ]);
+        $catalog = new ModelApiCatalog($httpClient);
+
+        try {
+            $catalog->getModels();
+            $this->fail('Expected TransportException to be thrown.');
+        } catch (TransportException $exception) {
+            $this->assertSame('Could not reach Eden AI to discover the models from "/v3/models".', $exception->getMessage());
+        }
+
+        $this->assertSame('openai/gpt-4o-mini', $catalog->getModel('openai/gpt-4o-mini')->getName());
     }
 
     /**

@@ -12,11 +12,14 @@
 namespace Symfony\AI\Platform\Tests\Result;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\Stream\SseStream;
 use Symfony\Component\HttpClient\EventSourceHttpClient;
+use Symfony\Component\HttpClient\Exception\TransportException as HttpClientTransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
@@ -157,5 +160,26 @@ final class RawHttpResultTest extends TestCase
         $debugInfo = $rawResult->__debugInfo();
 
         $this->assertSame($httpStream, $debugInfo["\0Symfony\\AI\\Platform\\Result\\RawHttpResult\0httpStream"]);
+    }
+
+    public function testGetDataStreamConvertsConnectionLostMidStream()
+    {
+        $body = static function (): \Generator {
+            yield "data: {\"text\": \"Hello\"}\n\n";
+            throw new HttpClientTransportException('Connection reset by peer');
+        };
+        $httpClient = new MockHttpClient(new MockResponse($body(), ['response_headers' => ['content-type' => 'text/event-stream']]));
+        $response = (new EventSourceHttpClient($httpClient))->request('GET', 'https://example.com');
+
+        $stream = (new RawHttpResult($response))->getDataStream();
+        $this->assertInstanceOf(\Generator::class, $stream);
+        $this->assertSame(['text' => 'Hello'], $stream->current());
+
+        try {
+            $stream->next();
+            $this->fail('Expected TransportException to be thrown.');
+        } catch (TransportException $exception) {
+            $this->assertInstanceOf(TransportExceptionInterface::class, $exception->getPrevious());
+        }
     }
 }

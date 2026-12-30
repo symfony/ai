@@ -17,14 +17,17 @@ use Symfony\AI\Platform\Bridge\ElevenLabs\ElevenLabsResultConverter;
 use Symfony\AI\Platform\Bridge\ElevenLabs\Result\AdditionalFormat;
 use Symfony\AI\Platform\Bridge\ElevenLabs\Result\Transcript;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\ResultInterface;
+use Symfony\AI\Platform\Result\Stream\Delta\BinaryDelta;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\Component\HttpClient\Exception\TransportException as HttpClientTransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -192,6 +195,29 @@ final class ElevenLabsConverterTest extends TestCase
         ]);
 
         $this->assertInstanceOf(StreamResult::class, $result);
+    }
+
+    public function testStreamConvertsConnectionLostMidStream()
+    {
+        $body = static function (): \Generator {
+            yield 'chunk1';
+            throw new HttpClientTransportException('Connection reset by peer');
+        };
+        $httpClient = new MockHttpClient(new MockResponse($body()), 'https://api.elevenlabs.io/v1/');
+        $response = $httpClient->request('POST', 'text-to-speech/voice/stream');
+
+        $result = (new ElevenLabsResultConverter($httpClient))->convert(new RawHttpResult($response), ['stream' => true]);
+        $this->assertInstanceOf(StreamResult::class, $result);
+
+        $stream = $result->getContent();
+        $delta = $stream->current();
+        $this->assertInstanceOf(BinaryDelta::class, $delta);
+        $this->assertSame('chunk1', $delta->getData());
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Connection reset by peer');
+
+        $stream->next();
     }
 
     public function testConvertTextToSpeechResponse()

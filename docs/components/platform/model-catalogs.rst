@@ -250,6 +250,10 @@ the signal ``CompositeModelCatalog`` uses to fall through to the next catalog. F
 serves arbitrary models, return them with the full capability set instead; see
 :class:`Symfony\\AI\\Platform\\ModelCatalog\\FallbackModelCatalog`.
 
+If your catalog calls an API, catch the ``TransportExceptionInterface`` of the HTTP client and throw a
+:class:`Symfony\\AI\\Platform\\Exception\\TransportException` instead, so that a failed connection can be
+handled like any other :ref:`temporary failure <platform-temporary-failures>`.
+
 Caching an API-Based Catalog
 ----------------------------
 

@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Result;
 
 use Symfony\AI\Platform\Exception\ExceptionInterface;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Exception\UnexpectedResultTypeException;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Metadata\MetadataAwareTrait;
@@ -20,6 +21,7 @@ use Symfony\AI\Platform\Result\Stream\ThinkingFrameListener;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\StructuredOutput\Streaming\PartialObjectStreamListener;
 use Symfony\AI\Platform\TokenUsage\StreamListener as TokenUsageStreamListener;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -144,6 +146,10 @@ final class DeferredResult
 
             $this->isConverted = true;
         } catch (\Throwable $exception) {
+            if ($exception instanceof TransportExceptionInterface) {
+                $exception = new TransportException($exception->getMessage(), previous: $exception);
+            }
+
             $this->conversionFailure = $exception;
 
             foreach ($this->onError as $callback) {

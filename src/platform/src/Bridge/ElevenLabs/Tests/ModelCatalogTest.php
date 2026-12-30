@@ -16,8 +16,10 @@ use Symfony\AI\Platform\Bridge\ElevenLabs\ElevenLabs;
 use Symfony\AI\Platform\Bridge\ElevenLabs\ModelCatalog;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ModelCatalogTest extends TestCase
 {
@@ -196,5 +198,23 @@ final class ModelCatalogTest extends TestCase
             Capability::INPUT_TEXT,
             Capability::OUTPUT_AUDIO,
         ], $models['bar']['capabilities']);
+    }
+
+    public function testUnreachableApiThrowsTransportExceptionAndCanBeRetried()
+    {
+        $httpClient = new MockHttpClient([
+            new MockResponse('', ['error' => 'Connection refused']),
+            new JsonMockResponse([]),
+        ]);
+        $catalog = new ModelCatalog($httpClient);
+
+        try {
+            $catalog->getModels();
+            $this->fail('Expected TransportException to be thrown.');
+        } catch (TransportException $exception) {
+            $this->assertSame('Cannot connect to the ElevenLabs API: "Connection refused".', $exception->getMessage());
+        }
+
+        $this->assertArrayHasKey('scribe_v1', $catalog->getModels());
     }
 }

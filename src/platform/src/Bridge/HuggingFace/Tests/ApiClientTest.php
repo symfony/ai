@@ -11,13 +11,17 @@
 
 namespace Symfony\AI\Platform\Bridge\HuggingFace\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\HuggingFace\ApiClient;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
+use Symfony\Component\HttpClient\Exception\TransportException as HttpClientTransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * @author Oskar Stark <oskarstark@googlemail.com>
@@ -241,5 +245,31 @@ final class ApiClientTest extends TestCase
         });
 
         (new ApiClient($httpClient, 'hf_test'))->getModels();
+    }
+
+    #[DataProvider('requestProvider')]
+    public function testThrowsTransportExceptionWhenTheConnectionIsLost(\Closure $request)
+    {
+        $body = static function (): \Generator {
+            yield '[';
+            throw new HttpClientTransportException('Connection reset by peer');
+        };
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Cannot connect to the Hugging Face API: "Connection reset by peer".');
+
+        $request(new ApiClient(new MockHttpClient(new MockResponse($body()))));
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(ApiClient): mixed}>
+     */
+    public static function requestProvider(): iterable
+    {
+        yield 'getModel' => [static fn (ApiClient $client) => $client->getModel('acme/model')];
+        yield 'getModels' => [static fn (ApiClient $client) => $client->getModels()];
+        yield 'findModel' => [static fn (ApiClient $client) => $client->findModel('acme/model')];
+        yield 'listChatModels' => [static fn (ApiClient $client) => $client->listChatModels()];
+        yield 'getChatModel' => [static fn (ApiClient $client) => $client->getChatModel('acme/model')];
     }
 }

@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\ModelCatalog;
 
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\ExceptionInterface;
 use Symfony\AI\Platform\Model;
 
 /**
@@ -21,11 +22,15 @@ interface ModelCatalogInterface
 {
     /**
      * @param non-empty-string $modelName
+     *
+     * @throws ExceptionInterface
      */
     public function getModel(string $modelName): Model;
 
     /**
      * @return array<string, array{class: string, capabilities: list<Capability>}>
+     *
+     * @throws ExceptionInterface
      */
     public function getModels(): array;
 }

@@ -11,7 +11,9 @@
 
 namespace Symfony\AI\Platform;
 
+use Symfony\AI\Platform\Exception\ExceptionInterface;
 use Symfony\AI\Platform\Result\RawResultInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -23,6 +25,9 @@ interface ModelClientInterface
     /**
      * @param array<string|int, mixed> $payload
      * @param array<string, mixed>     $options
+     *
+     * @throws ExceptionInterface
+     * @throws TransportExceptionInterface converted to a TransportException by {@see Provider}
      */
     public function request(Model $model, array|string $payload, array $options = []): RawResultInterface;
 }

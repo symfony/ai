@@ -15,9 +15,11 @@ use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -134,9 +136,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
 
     private function preloadRemoteModels(): void
     {
-        // Discovery is attempted once. A failure is remembered and rethrown rather than retried on
-        // every lookup, so an unreachable gateway keeps reporting why instead of degrading into a
-        // "model not found" on the second call.
+        // A failed discovery is remembered and rethrown, only a connection failure is worth another attempt.
         if (null !== $this->discoveryFailure) {
             throw $this->discoveryFailure;
         }
@@ -153,6 +153,8 @@ final class ModelApiCatalog extends AbstractModelCatalog
                 // Explicitly registered models win over the discovered ones.
                 ...$this->additionalModels,
             ];
+        } catch (TransportException $e) {
+            throw $e;
         } catch (RuntimeException $e) {
             throw $this->discoveryFailure = $e;
         }
@@ -292,6 +294,8 @@ final class ModelApiCatalog extends AbstractModelCatalog
     {
         try {
             return $this->httpClient->request('GET', $this->baseUrl.$path)->toArray();
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException(\sprintf('Could not reach Eden AI to discover the models from "%s".', $path), 0, $e);
         } catch (HttpClientExceptionInterface $e) {
             throw new RuntimeException(\sprintf('Could not discover the Eden AI models from "%s".', $path), 0, $e);
         }

@@ -13,9 +13,11 @@ namespace Symfony\AI\Platform\Bridge\Fireworks;
 
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -110,6 +112,8 @@ final class ModelCatalog extends AbstractModelCatalog
             }
 
             $model = $response->toArray();
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException(\sprintf('Cannot connect to the Fireworks gateway: "%s".', $e->getMessage()), previous: $e);
         } catch (HttpExceptionInterface $e) {
             throw new RuntimeException(\sprintf('Cannot retrieve model "%s" from the Fireworks gateway: "%s".', $modelName, $e->getMessage()), previous: $e);
         }
@@ -140,6 +144,8 @@ final class ModelCatalog extends AbstractModelCatalog
                 ]);
 
                 $payload = $response->toArray();
+            } catch (TransportExceptionInterface $e) {
+                throw new TransportException(\sprintf('Cannot connect to the Fireworks gateway: "%s".', $e->getMessage()), previous: $e);
             } catch (HttpExceptionInterface $e) {
                 throw new RuntimeException(\sprintf('Cannot retrieve models from the Fireworks gateway: "%s".', $e->getMessage()), previous: $e);
             }

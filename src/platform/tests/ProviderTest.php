@@ -23,6 +23,7 @@ use Symfony\AI\Platform\EventListener\TemplateRendererListener;
 use Symfony\AI\Platform\Exception\MissingModelSupportException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Message\Content\Collection;
 use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Content\Text;
@@ -45,6 +46,7 @@ use Symfony\AI\Platform\Test\MockModelClient;
 use Symfony\AI\Platform\Test\MockResultConverter;
 use Symfony\AI\Platform\Tests\Fixtures\StructuredOutput\User;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\HttpClient\Exception\TransportException as HttpClientTransportException;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final class ProviderTest extends TestCase
@@ -463,5 +465,24 @@ final class ProviderTest extends TestCase
         $provider = new Provider('openai', [], [], $catalog);
 
         $this->assertSame($catalog, $provider->getModelCatalog());
+    }
+
+    public function testInvokeConvertsTransportErrorOfTheModelClient()
+    {
+        $transportException = new HttpClientTransportException('Connection refused');
+
+        $modelClient = $this->createStub(ModelClientInterface::class);
+        $modelClient->method('supports')->willReturn(true);
+        $modelClient->method('request')->willThrowException($transportException);
+
+        $provider = new Provider('openai', [$modelClient], [], new FallbackModelCatalog());
+
+        try {
+            $provider->invoke('gpt-4o', 'Hello');
+            $this->fail('Expected TransportException to be thrown.');
+        } catch (TransportException $exception) {
+            $this->assertSame('Connection refused', $exception->getMessage());
+            $this->assertSame($transportException, $exception->getPrevious());
+        }
     }
 }

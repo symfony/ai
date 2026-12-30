@@ -17,8 +17,10 @@ use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Generic\EmbeddingsModel;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class ModelApiCatalogTest extends TestCase
 {
@@ -137,6 +139,24 @@ final class ModelApiCatalogTest extends TestCase
         $models = $catalog->getModels();
 
         $this->assertNotEmpty($models);
+    }
+
+    public function testUnreachableApiThrowsTransportExceptionAndCanBeRetried()
+    {
+        $httpClient = new MockHttpClient([
+            new MockResponse('', ['error' => 'Connection refused']),
+            new JsonMockResponse($this->getModelInfoResponse()),
+        ]);
+        $catalog = new ModelApiCatalog($httpClient, 'https://litellm.example.com');
+
+        try {
+            $catalog->getModels();
+            $this->fail('Expected TransportException to be thrown.');
+        } catch (TransportException $exception) {
+            $this->assertSame('Cannot connect to the amazee.ai API: "Connection refused".', $exception->getMessage());
+        }
+
+        $this->assertArrayHasKey('claude-3-5-haiku', $catalog->getModels());
     }
 
     /**

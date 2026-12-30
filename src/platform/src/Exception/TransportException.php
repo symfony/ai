@@ -12,10 +12,10 @@
 namespace Symfony\AI\Platform\Exception;
 
 /**
- * Thrown when a provider API cannot be reached due to a network or transport failure.
+ * Thrown when a provider cannot be reached, does not answer in time or the connection is lost.
  *
  * @author Mohannad Elemary <20709195+MohannadElemary@users.noreply.github.com>
  */
-class ConnectionException extends RuntimeException implements RetryableExceptionInterface
+class TransportException extends RuntimeException implements RetryableExceptionInterface
 {
 }

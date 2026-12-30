@@ -12,8 +12,10 @@
 namespace Symfony\AI\Platform\Bridge\HuggingFace;
 
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
 use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -195,10 +197,18 @@ final class ApiClient
      */
     private function request(string $url, array $query): ResponseInterface
     {
-        return $this->httpClient->request('GET', $url, [
-            'query' => $query,
-            ...null !== $this->apiKey ? ['auth_bearer' => $this->apiKey] : [],
-        ]);
+        try {
+            $response = $this->httpClient->request('GET', $url, [
+                'query' => $query,
+                ...null !== $this->apiKey ? ['auth_bearer' => $this->apiKey] : [],
+            ]);
+            // Buffers the whole body, so reading the response later can't fail on the connection
+            $response->getContent(false);
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException(\sprintf('Cannot connect to the Hugging Face API: "%s".', $e->getMessage()), previous: $e);
+        }
+
+        return $response;
     }
 
     private function getNextPageUrl(ResponseInterface $response): ?string

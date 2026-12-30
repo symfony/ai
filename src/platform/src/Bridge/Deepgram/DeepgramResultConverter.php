@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Bridge\Deepgram;
 
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
@@ -24,6 +25,7 @@ use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
 use Symfony\Component\HttpClient\Exception\JsonException;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -120,17 +122,21 @@ final class DeepgramResultConverter implements ResultConverterInterface
 
     private function streamBinary(ResponseInterface $response): \Generator
     {
-        foreach ($this->httpClient->stream($response) as $chunk) {
-            if ($chunk->isFirst() || $chunk->isLast()) {
-                continue;
-            }
+        try {
+            foreach ($this->httpClient->stream($response) as $chunk) {
+                if ($chunk->isFirst() || $chunk->isLast()) {
+                    continue;
+                }
 
-            $content = $chunk->getContent();
-            if ('' === $content) {
-                continue;
-            }
+                $content = $chunk->getContent();
+                if ('' === $content) {
+                    continue;
+                }
 
-            yield new BinaryDelta($content);
+                yield new BinaryDelta($content);
+            }
+        } catch (TransportExceptionInterface $e) {
+            throw new TransportException($e->getMessage(), previous: $e);
         }
     }
 

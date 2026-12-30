@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -234,7 +235,7 @@ final class ModelCatalogTest extends TestCase
         $catalog->getModel('aura-2');
     }
 
-    public function testRaisesRuntimeExceptionOnTransportError()
+    public function testRaisesTransportExceptionOnTransportError()
     {
         $httpClient = new MockHttpClient([
             new MockResponse('', ['error' => 'host unreachable']),
@@ -242,7 +243,7 @@ final class ModelCatalogTest extends TestCase
 
         $catalog = new ModelCatalog($httpClient);
 
-        $this->expectException(RuntimeException::class);
+        $this->expectException(TransportException::class);
         $this->expectExceptionMessage('Could not reach the Deepgram API to fetch the model catalog.');
 
         $catalog->getModels();

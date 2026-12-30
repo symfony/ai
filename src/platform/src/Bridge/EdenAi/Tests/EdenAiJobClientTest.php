@@ -18,13 +18,16 @@ use Symfony\AI\Platform\Exception\AuthenticationException;
 use Symfony\AI\Platform\Exception\JobFailedException;
 use Symfony\AI\Platform\Exception\JobTimeoutException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Job\JobRunner;
 use Symfony\AI\Platform\Job\JobStateCase;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpClient\Exception\TransportException as HttpClientTransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * @author Mathieu Santostefano <msantostefano@proton.me>
@@ -154,6 +157,19 @@ final class EdenAiJobClientTest extends TestCase
         $this->expectExceptionMessage('Invalid token');
 
         (new EdenAiJobClient($httpClient, 'test-key'))->getStatus($this->handle());
+    }
+
+    public function testItThrowsTransportExceptionWhenTheConnectionIsLost()
+    {
+        $body = static function (): \Generator {
+            yield '{';
+            throw new HttpClientTransportException('Connection reset by peer');
+        };
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Could not read the Eden AI job');
+
+        (new EdenAiJobClient(new MockHttpClient(new MockResponse($body())), 'test-key'))->getStatus($this->handle());
     }
 
     /**

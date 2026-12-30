@@ -17,8 +17,10 @@ use Symfony\AI\Platform\Bridge\Fireworks\ModelCatalog;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * @author Guillaume Loulier <personal@guillaumeloulier.fr>
@@ -275,6 +277,26 @@ final class ModelCatalogTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Cannot retrieve models from the Fireworks gateway');
+
+        $catalog->getModels();
+    }
+
+    public function testGetModelThrowsTransportExceptionWhenTheGatewayIsUnreachable()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['error' => 'Connection refused'])), 'api-key');
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Cannot connect to the Fireworks gateway');
+
+        $catalog->getModel('kimi-k2p6');
+    }
+
+    public function testGetModelsThrowsTransportExceptionWhenTheGatewayIsUnreachable()
+    {
+        $catalog = new ModelCatalog(new MockHttpClient(new MockResponse('', ['error' => 'Connection refused'])), 'api-key');
+
+        $this->expectException(TransportException::class);
+        $this->expectExceptionMessage('Cannot connect to the Fireworks gateway');
 
         $catalog->getModels();
     }

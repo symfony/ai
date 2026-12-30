@@ -17,11 +17,13 @@ use Symfony\AI\Platform\Event\ResultErrorEvent;
 use Symfony\AI\Platform\Event\ResultEvent;
 use Symfony\AI\Platform\Exception\ModelNotFoundException;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\AI\Platform\Exception\TransportException;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
  * A provider encapsulating a single inference backend.
@@ -154,7 +156,11 @@ final class Provider implements ProviderInterface
     {
         foreach ($this->modelClients as $modelClient) {
             if ($modelClient->supports($model)) {
-                return $modelClient->request($model, $payload, $options);
+                try {
+                    return $modelClient->request($model, $payload, $options);
+                } catch (TransportExceptionInterface $e) {
+                    throw new TransportException($e->getMessage(), previous: $e);
+                }
             }
         }
 
