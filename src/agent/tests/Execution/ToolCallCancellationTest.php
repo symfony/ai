@@ -14,12 +14,20 @@ namespace Symfony\AI\Agent\Tests\Execution;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Agent;
+use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\CancellationException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Execution\ExecutionStatus;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
+use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
+use Symfony\AI\Agent\MockAgent;
+use Symfony\AI\Agent\MultiAgent\Handoff;
+use Symfony\AI\Agent\MultiAgent\Handoff\Decision;
+use Symfony\AI\Agent\MultiAgent\MultiAgent;
+use Symfony\AI\Agent\Speech\SpeechConfiguration;
+use Symfony\AI\Agent\SpeechAgent;
 use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
@@ -28,15 +36,20 @@ use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
+use Symfony\AI\Agent\TraceableAgent;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Message\ToolCallMessage;
+use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\Result\ToolCallState;
 use Symfony\AI\Platform\Test\MockPlatformFactory;
+use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Stopwatch\Stopwatch;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -236,6 +249,131 @@ final class ToolCallCancellationTest extends TestCase
         $this->assertSame([], $this->storedAnswers($store, $messages));
     }
 
+    #[DataProvider('provideToolExecutors')]
+    public function testFailedSaveOfACanceledRoundIsThePreviousException(ToolExecutorInterface $toolExecutor)
+    {
+        $execution = null;
+        $executed = [];
+        $error = new RuntimeException('DB down');
+
+        $execution = $this->createAgent($this->cancelingToolbox($execution, $executed), $this->failingStore($error), $toolExecutor)->call('Run the tools.');
+
+        $this->assertSame($error, $this->cancellationOf($execution)->getPrevious());
+        $this->assertSame(ExecutionStatus::Cancelled, $execution->getStatus());
+        $this->assertNull($execution->getError());
+    }
+
+    public function testFailedSaveOfACanceledResumedRoundIsThePreviousException()
+    {
+        $execution = null;
+        $executed = [];
+        $error = new RuntimeException('DB down');
+        $toolCall = (new ToolCall('id1', 'first'))->suspend();
+        $messages = new MessageBag(Message::ofUser('Run the tools.'), new AssistantMessage($toolCall));
+
+        $agent = $this->createAgent($this->cancelingToolbox($execution, $executed), $this->failingStore($error, $messages));
+        $execution = $agent->call($messages->withToolCall($toolCall->approve()));
+
+        $this->assertSame($error, $this->cancellationOf($execution)->getPrevious());
+        $this->assertSame(['first'], $executed);
+        $this->assertSame(ExecutionStatus::Cancelled, $execution->getStatus());
+        $this->assertNull($execution->getError());
+    }
+
+    /**
+     * @param list<ToolCall> $toolCalls
+     */
+    #[DataProvider('provideCanceledRounds')]
+    public function testFailedConversionOfACanceledRoundIsThePreviousException(array $toolCalls)
+    {
+        $execution = null;
+        $executed = [];
+        $toolbox = $this->cancelingToolbox($execution, $executed, null, ["M\xfcller"]);
+        $platform = MockPlatformFactory::createPlatform(static fn (): ToolCallResult => new ToolCallResult($toolCalls));
+
+        $agent = new Agent($platform, 'gpt-4o', [], [], 'agent', $toolbox, null, 50, false, null, new ToolResultConverter(), new InMemoryMessageStore());
+        $execution = $agent->call('Run the tools.');
+
+        $this->assertSame('Cannot serialize the tool result.', $this->cancellationOf($execution)->getPrevious()?->getMessage());
+        $this->assertSame(ExecutionStatus::Cancelled, $execution->getStatus());
+        $this->assertNull($execution->getError());
+    }
+
+    /**
+     * @return iterable<string, array{list<ToolCall>}>
+     */
+    public static function provideCanceledRounds(): iterable
+    {
+        yield 'canceled by the last tool' => [[new ToolCall('id1', 'first')]];
+        yield 'canceled before the last tool' => [[new ToolCall('id1', 'first'), new ToolCall('id2', 'second')]];
+    }
+
+    /**
+     * @param \Closure(AgentInterface): AgentInterface $decorate
+     */
+    #[DataProvider('provideDelegatingAgents')]
+    public function testFailedSaveOfADelegatedAgentIsThePreviousException(\Closure $decorate)
+    {
+        $execution = null;
+        $executed = [];
+        $error = new RuntimeException('DB down');
+
+        $execution = $decorate($this->createAgent($this->cancelingToolbox($execution, $executed), $this->failingStore($error)))->call('Run the tools.');
+
+        $this->assertSame($error, $this->cancellationOf($execution)->getPrevious());
+        $this->assertSame(ExecutionStatus::Cancelled, $execution->getStatus());
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(AgentInterface): AgentInterface}>
+     */
+    public static function provideDelegatingAgents(): iterable
+    {
+        yield 'traceable' => [static fn (AgentInterface $agent): AgentInterface => new TraceableAgent($agent, new MonotonicClock(), new Stopwatch())];
+        yield 'speech' => [static fn (AgentInterface $agent): AgentInterface => new SpeechAgent($agent, new SpeechConfiguration())];
+        yield 'multi' => [static fn (AgentInterface $agent): AgentInterface => new MultiAgent(
+            new Agent(MockPlatformFactory::createPlatform(static fn (): ObjectResult => new ObjectResult(new Decision('agent', 'Runs tools'))), 'gpt-4o'),
+            [new Handoff($agent, ['tools'])],
+            new MockAgent([], 'fallback'),
+        )];
+        yield 'nested' => [static fn (AgentInterface $agent): AgentInterface => new TraceableAgent(new SpeechAgent($agent, new SpeechConfiguration()), new MonotonicClock(), new Stopwatch())];
+    }
+
+    public function testFailedSaveReachesTheLoopThatIsLeftAfterTheCancellation()
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('getTools')->willReturn([]);
+        $toolbox->method('execute')->willReturnCallback(static fn (ToolCall $toolCall): ToolResult => new ToolResult($toolCall, 'done'));
+        $error = new RuntimeException('DB down');
+        $execution = $this->createAgent($toolbox, $this->failingStore($error))->call('Run the tools.');
+
+        $thrown = null;
+        try {
+            foreach ($execution as $update) {
+                if ($update instanceof Progress && Progress::STAGE_TOOL_RESULT === $update->getStage()) {
+                    $execution->cancel();
+                    break;
+                }
+            }
+        } catch (RuntimeException $exception) {
+            $thrown = $exception;
+        }
+
+        $this->assertSame($error, $thrown);
+        $this->assertSame($error, $this->cancellationOf($execution)->getPrevious());
+    }
+
+    public function testFailingToolIsNotThePreviousExceptionOfTheCancellation()
+    {
+        $execution = null;
+        $executed = [];
+        $toolbox = $this->cancelingToolbox($execution, $executed, new RuntimeException('Connection lost.'));
+
+        $execution = $this->createAgent($toolbox, new InMemoryMessageStore())->call('Run the tools.');
+
+        $this->assertNull($this->cancellationOf($execution)->getPrevious());
+    }
+
     /**
      * @return iterable<string, array{ToolExecutorInterface}>
      */
@@ -246,14 +384,45 @@ final class ToolCallCancellationTest extends TestCase
         yield 'amp' => [new AmpToolExecutor()];
     }
 
+    private function createAgent(ToolboxInterface $toolbox, MessageStoreInterface $store, ?ToolExecutorInterface $toolExecutor = null): Agent
+    {
+        $platform = MockPlatformFactory::createPlatform(static fn (): ToolCallResult => new ToolCallResult([new ToolCall('id1', 'first')]));
+
+        return new Agent($platform, 'gpt-4o', [], [], 'agent', $toolbox, $toolExecutor, 50, false, null, new ToolResultConverter(), $store);
+    }
+
+    private function failingStore(\Throwable $error, MessageBag $stored = new MessageBag()): MessageStoreInterface
+    {
+        $store = $this->createStub(MessageStoreInterface::class);
+        $store->method('load')->willReturn($stored);
+        $store->method('save')->willReturnCallback(static function (MessageBag $messages) use ($error): void {
+            if ($messages->isLastMessageFrom(Role::ToolCall)) {
+                throw $error;
+            }
+        });
+
+        return $store;
+    }
+
+    private function cancellationOf(ExecutionInterface $execution): CancellationException
+    {
+        try {
+            $execution->getResult();
+        } catch (CancellationException $exception) {
+            return $exception;
+        }
+
+        $this->fail('The canceled execution must not have a result.');
+    }
+
     /**
      * @param list<string> $executed
      */
-    private function cancelingToolbox(?ExecutionInterface &$execution, array &$executed, ?\Throwable $error = null): ToolboxInterface
+    private function cancelingToolbox(?ExecutionInterface &$execution, array &$executed, ?\Throwable $error = null, mixed $result = 'done'): ToolboxInterface
     {
         $toolbox = $this->createStub(ToolboxInterface::class);
         $toolbox->method('getTools')->willReturn([]);
-        $toolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall) use (&$execution, &$executed, $error): ToolResult {
+        $toolbox->method('execute')->willReturnCallback(static function (ToolCall $toolCall) use (&$execution, &$executed, $error, $result): ToolResult {
             $executed[] = $toolCall->getName();
             $execution?->cancel('Stopped by the user');
 
@@ -261,7 +430,7 @@ final class ToolCallCancellationTest extends TestCase
                 throw $error;
             }
 
-            return new ToolResult($toolCall, 'done');
+            return new ToolResult($toolCall, $result);
         });
 
         return $toolbox;

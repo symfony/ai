@@ -20,8 +20,9 @@ final class CancellationException extends RuntimeException
 {
     public function __construct(
         private readonly ?string $reason = null,
+        ?\Throwable $previous = null,
     ) {
-        parent::__construct('The agent execution was canceled.');
+        parent::__construct('The agent execution was canceled.', previous: $previous);
     }
 
     public function hasReason(): bool

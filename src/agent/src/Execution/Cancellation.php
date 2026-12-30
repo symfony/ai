@@ -30,6 +30,10 @@ final class Cancellation
      */
     private ?\Closure $onCancel = null;
 
+    private ?ExecutionInterface $delegate = null;
+
+    private ?\Throwable $saveError = null;
+
     public function request(?string $reason = null): void
     {
         if ($this->requested) {
@@ -61,6 +65,7 @@ final class Cancellation
      */
     public function forward(ExecutionInterface $execution): ExecutionInterface
     {
+        $this->delegate = $execution;
         $this->watch($execution->cancel(...));
 
         return $execution;
@@ -79,6 +84,21 @@ final class Cancellation
     public function getReason(): ?string
     {
         return $this->reason;
+    }
+
+    public function getDelegate(): ?ExecutionInterface
+    {
+        return $this->delegate;
+    }
+
+    public function setSaveError(\Throwable $error): void
+    {
+        $this->saveError = $error;
+    }
+
+    public function getSaveError(): ?\Throwable
+    {
+        return $this->saveError;
     }
 
     /**

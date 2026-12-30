@@ -96,12 +96,12 @@ final class ToolCallHandler
             $completed = true;
         } finally {
             if (!$completed && null !== $onCancel && $cancellation?->isRequested()) {
-                [$messages, , , $delegated] = $this->answer($messages, $sources, $toolCalls, $this->resultsOfCanceled($executable, $started, $finished));
+                [$messages, , , $delegated] = $this->answer($messages, $sources, $toolCalls, $this->resultsOfCanceled($executable, $started, $finished), $cancellation);
                 $onCancel($messages, $delegated);
             }
         }
 
-        [$messages, $sources, $toolResults, $delegated, $answers] = $this->answer($messages, $sources, $toolCalls, $toolResults);
+        [$messages, $sources, $toolResults, $delegated, $answers] = $this->answer($messages, $sources, $toolCalls, $toolResults, $cancellation);
 
         yield from $this->report($answers, $cancellation, null === $onCancel ? null : static fn () => $onCancel($messages, $delegated));
 
@@ -143,7 +143,7 @@ final class ToolCallHandler
      *
      * @return array{MessageBag, SourceCollection, list<ToolResult>, list<ToolCall>, list<ToolCallMessage>}
      */
-    private function answer(MessageBag $messages, SourceCollection $sources, array $toolCalls, array $toolResults): array
+    private function answer(MessageBag $messages, SourceCollection $sources, array $toolCalls, array $toolResults, ?Cancellation $cancellation): array
     {
         $delegated = [];
         foreach ($toolResults as $id => $toolResult) {
@@ -175,7 +175,15 @@ final class ToolCallHandler
         $round = $messages->getToolCallRound();
         \assert($round instanceof ToolCallRound);
 
-        $contents = array_map(fn (ToolResult $toolResult): string => $this->convert($toolResult, $round), $answered);
+        try {
+            $contents = array_map(fn (ToolResult $toolResult): string => $this->convert($toolResult, $round), $answered);
+        } catch (\Throwable $exception) {
+            // a round without its answers can't be saved
+            $cancellation?->setSaveError($exception);
+
+            throw $exception;
+        }
+
         $answers = [];
         foreach ($answered as $i => $toolResult) {
             $answer = Message::ofToolCall($toolResult->getToolCall(), $contents[$i])->withIsError($toolResult->isError());

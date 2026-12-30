@@ -380,6 +380,11 @@ finished tool calls keep their results, calls that still wait for a decision sta
 canceled. This way, the model knows with the next message which tools already ran. An approved tool call that was
 started but has no result stays open as well, see `Handling Interrupted Tool Calls`_.
 
+If the canceled round can't be saved, for example because the store fails or a tool result can't be serialized, the
+execution stays canceled, and the error is the previous exception of the ``CancellationException`` that
+``getResult()`` throws. If you leave the loop over the execution with ``break`` after canceling it during a round of
+tool calls, the loop throws the error as well.
+
 See the
 `execution-cancellation.php <https://github.com/symfony/ai/blob/main/examples/agent/execution-cancellation.php>`_
 example.
