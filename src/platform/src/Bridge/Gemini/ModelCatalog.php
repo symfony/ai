@@ -27,34 +27,6 @@ final class ModelCatalog extends AbstractModelCatalog
         // STATIC LIST START
         // This list is generated from external metadata. Run dev/update-model-catalogs.php to refresh it.
         $defaultModels = [
-            'deep-research-max-preview-04-2026' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::THINKING,
-                    Capability::INPUT_IMAGE,
-                    Capability::INPUT_PDF,
-                    Capability::INPUT_AUDIO,
-                    Capability::OUTPUT_IMAGE,
-                ],
-            ],
-            'deep-research-preview-04-2026' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::THINKING,
-                    Capability::INPUT_IMAGE,
-                    Capability::INPUT_PDF,
-                    Capability::INPUT_AUDIO,
-                    Capability::OUTPUT_IMAGE,
-                ],
-            ],
             'gemini-2.0-flash' => [
                 'class' => Gemini::class,
                 'capabilities' => [
@@ -552,16 +524,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                     Capability::INPUT_PDF,
                     Capability::INPUT_AUDIO,
-                ],
-            ],
-            'gemini-omni-flash-preview' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::THINKING,
-                    Capability::INPUT_IMAGE,
                 ],
             ],
             'gemini-pro-latest' => [

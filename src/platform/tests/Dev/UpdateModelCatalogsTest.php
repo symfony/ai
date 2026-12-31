@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Tests\Dev;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Anthropic\Claude;
+use Symfony\AI\Platform\Bridge\OpenAi\Gpt;
 use Symfony\AI\Platform\Bridge\OpenAi\ModelCatalog as OpenAiModelCatalog;
 use Symfony\AI\Platform\Bridge\OpenRouter\ModelCatalog;
 use Symfony\AI\Platform\Capability;
@@ -40,6 +41,19 @@ final class UpdateModelCatalogsTest extends TestCase
 
         $this->assertTrue(writeCatalog($io, 'OpenAi', [], true, true));
         $this->assertStringContainsString(\sprintf('%d models (0 new, 0 removed)', \count((new OpenAiModelCatalog())->getModels())), $output->fetch());
+    }
+
+    public function testExcludedModelsAreNeitherAddedNorKept()
+    {
+        $listed = array_key_first((new OpenAiModelCatalog())->getModels());
+        $output = new BufferedOutput();
+        $io = new SymfonyStyle(new ArrayInput([]), $output);
+        $fresh = ['excluded-model' => ['class' => Gpt::class, 'capabilities' => [Capability::INPUT_MESSAGES]]];
+
+        $this->assertTrue(writeCatalog($io, 'OpenAi', $fresh, true, true, exclude: static fn (string $id): bool => \in_array($id, ['excluded-model', $listed], true)));
+        $text = $output->fetch();
+        $this->assertStringContainsString('(0 new, 1 removed)', $text);
+        $this->assertStringContainsString($listed, $text);
     }
 
     public function testPruneRejectsEmptyAndPartialFeedsWithoutWriting()

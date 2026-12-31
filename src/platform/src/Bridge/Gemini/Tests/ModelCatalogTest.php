@@ -41,6 +41,13 @@ final class ModelCatalogTest extends ModelCatalogTestCase
         yield 'gemini-embedding-001' => ['gemini-embedding-001', Embeddings::class, [Capability::INPUT_TEXT, Capability::EMBEDDINGS]];
     }
 
+    public function testModelsOfTheInteractionsApiAreNotListed()
+    {
+        $models = array_keys($this->createModelCatalog()->getModels());
+
+        $this->assertSame([], preg_grep('/^(antigravity|deep-research|gemini-omni)-/', $models));
+    }
+
     protected function createModelCatalog(): ModelCatalogInterface
     {
         return new ModelCatalog();
