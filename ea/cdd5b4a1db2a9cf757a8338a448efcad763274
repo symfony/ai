@@ -1,0 +1,12 @@
+---------------------------------------------------------------------------
+
+by nicolas-grekas at 2026-10-27T21:10:17Z
+
+Thanks for the review, I added the UPGRADE.md entry. The `BC Break` label was already there.
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-11-11T22:39:47Z
+
+for the url path i think this is the more expected way, but for service names underscores are basically the standard way to go, no?
+i don't have a real opinion on session and cache prefix, but feels more expected to have the name a user defined there as well.
