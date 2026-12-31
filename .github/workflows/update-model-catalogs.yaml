@@ -86,7 +86,7 @@ jobs:
                       | Q             | A
                       | ------------- | ---
                       | Bug fix?      | no
-                      | New feature?  | yes
+                      | New feature?  | no
                       | Docs?         | no
                       | Issues        | -
                       | License       | MIT
