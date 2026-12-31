@@ -44,7 +44,7 @@ class NovaModelClient implements ModelClientInterface
         unset($payload['model']);
 
         $modelOptions = [];
-        if (isset($options['tools'])) {
+        if ([] !== ($options['tools'] ?? [])) {
             $modelOptions['toolConfig']['tools'] = $options['tools'];
         }
 

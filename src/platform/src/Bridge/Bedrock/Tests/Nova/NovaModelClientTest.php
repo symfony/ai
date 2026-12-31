@@ -107,6 +107,22 @@ final class NovaModelClientTest extends TestCase
         $this->assertInstanceOf(RawBedrockResult::class, $response);
     }
 
+    public function testSetsNoToolConfigIfToolsAreEmpty()
+    {
+        $this->bedrockClient->expects($this->once())
+            ->method('invokeModel')
+            ->with($this->callback(function ($arg) {
+                $this->assertArrayNotHasKey('toolConfig', json_decode($arg->getBody(), true));
+
+                return true;
+            }))
+            ->willReturn($this->createMock(InvokeModelResponse::class));
+
+        $this->modelClient = new NovaModelClient($this->bedrockClient);
+
+        $this->modelClient->request($this->model, ['message' => 'test'], ['tools' => []]);
+    }
+
     public function testPassesTemperature()
     {
         $this->bedrockClient->expects($this->once())
