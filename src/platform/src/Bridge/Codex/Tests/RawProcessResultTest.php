@@ -126,7 +126,7 @@ final class RawProcessResultTest extends TestCase
         $this->assertSame('symfony-ai-mate', $data['tool_calls'][0]['server']);
     }
 
-    public function testGetDataCollectsEventMessageMcpToolCalls()
+    public function testGetDataIgnoresSessionFileEventLines()
     {
         $jsonOutput = implode(\PHP_EOL, [
             json_encode([
@@ -157,10 +157,8 @@ final class RawProcessResultTest extends TestCase
         $rawResult = new RawProcessResult($process);
         $data = $rawResult->getData();
 
-        $this->assertCount(1, $data['tool_calls']);
-        $this->assertSame('call-I1oCGF', $data['tool_calls'][0]['id']);
-        $this->assertSame('monolog-search', $data['tool_calls'][0]['name']);
-        $this->assertSame(['term' => 'service', 'level' => 'ERROR', 'limit' => 20], $data['tool_calls'][0]['arguments']);
+        $this->assertSame('Final answer', $data['item']['text']);
+        $this->assertArrayNotHasKey('tool_calls', $data);
     }
 
     public function testGetDataReturnsEmptyArrayWhenNoAgentMessage()
