@@ -166,8 +166,14 @@ final class Agent implements AgentInterface
             };
             if (null !== $this->messageStore) {
                 $store = $this->messageStore;
-                $onToolRound = static function (MessageBag $round) use ($store, $toConversation): void {
-                    $store->save($toConversation($round));
+                $onToolRound = static function (MessageBag $round) use ($store, $toConversation, $cancellation): void {
+                    try {
+                        $store->save($toConversation($round));
+                    } catch (\Throwable $exception) {
+                        $cancellation->setSaveError($exception);
+
+                        throw $exception;
+                    }
                 };
             }
 

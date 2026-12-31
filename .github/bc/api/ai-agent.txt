@@ -26,7 +26,7 @@ Symfony\AI\Agent\Command\SetupMessageStoreCommand: final class extends Symfony\C
 Symfony\AI\Agent\Command\SetupMessageStoreCommand::__construct(): public function __construct(Symfony\Contracts\Service\ServiceProviderInterface $stores)
 Symfony\AI\Agent\Command\SetupMessageStoreCommand::complete(): public function complete(Symfony\Component\Console\Completion\CompletionInput $input, Symfony\Component\Console\Completion\CompletionSuggestions $suggestions): void
 Symfony\AI\Agent\Exception\CancellationException: final class extends Symfony\AI\Agent\Exception\RuntimeException
-Symfony\AI\Agent\Exception\CancellationException::__construct(): public function __construct(null|string $reason = null)
+Symfony\AI\Agent\Exception\CancellationException::__construct(): public function __construct(null|string $reason = null, Throwable|null $previous = null)
 Symfony\AI\Agent\Exception\CancellationException::getReason(): public function getReason(): null|string
 Symfony\AI\Agent\Exception\CancellationException::hasReason(): public function hasReason(): bool
 Symfony\AI\Agent\Exception\ConflictException: final class extends Symfony\AI\Agent\Exception\RuntimeException

@@ -281,7 +281,7 @@ final class Execution implements ExecutionInterface
         }
 
         if ($this->consumed && $this->canceled) {
-            throw new CancellationException($this->cancellation->getReason());
+            throw new CancellationException($this->cancellation->getReason(), $this->getSaveError());
         }
 
         foreach ($this->consume() as $update) {
@@ -291,7 +291,7 @@ final class Execution implements ExecutionInterface
         }
 
         if ($this->canceled) {
-            throw new CancellationException($this->cancellation->getReason());
+            throw new CancellationException($this->cancellation->getReason(), $this->getSaveError());
         }
 
         throw new MissingResultException();
@@ -383,6 +383,16 @@ final class Execution implements ExecutionInterface
 
             throw new LogicException(\sprintf('The execution waits for a decision on the tool calls "%s"; approve, reject or fulfill them and call the agent again for its answer.', implode('", "', array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $suspended))), previous: $exception);
         }
+    }
+
+    /**
+     * Why the tool call round could not be saved, also when a delegated agent ran it.
+     */
+    private function getSaveError(): ?\Throwable
+    {
+        $delegate = $this->cancellation->getDelegate();
+
+        return $this->cancellation->getSaveError() ?? ($delegate instanceof self ? $delegate->getSaveError() : null);
     }
 
     /**
