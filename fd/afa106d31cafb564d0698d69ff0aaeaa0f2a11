@@ -1,0 +1,30 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-31T11:10:49Z
+
+Thanks for working on this - I'd prefer to support images here instead of throwing, since both CLIs can take them: `codex exec --image <file>`, and Claude Code accepts base64 image blocks on stdin with `--input-format stream-json`. Throwing still makes sense for audio tho. Could you please go in that direction? Please also have a look at #3114, which targets the same issue.
+
+---------------------------------------------------------------------------
+
+by prateekbhujel at 2026-12-31T11:24:22Z
+
+Updated and rebased on `main` to pass images through on both CLIs and keep throwing `MissingModelSupportException` for audio:
+
+- Claude Code: added `Capability::INPUT_IMAGE`. Active user messages with `Image` or `ImageUrl` blocks serialize as Anthropic content blocks and go over stdin with `--input-format stream-json` (and `-p` without a positional prompt arg). Text-only calls stay on `-p <prompt>`.
+- Codex: added `Capability::INPUT_IMAGE`. Local `Image::fromFile()` paths go straight to `--image`, binary images are written to temp files and removed by `RawProcessResult` after the process ends (or on build/start failure), and `--` separates `--image` from the positional prompt so clap's variadic `--image` flag does not eat the prompt. `ImageUrl` throws `InvalidArgumentException` since `codex exec --image` only takes file paths.
+
+Checked #3114 as well; it took the same throw-only approach we had before, so this covers both.
+
+---------------------------------------------------------------------------
+
+by prateekbhujel at 2026-12-31T12:09:46Z
+
+Pushed a follow-up commit covering all of these:
+
+- **Codex image paths**: Switched to `realpath()` + `is_file()` + `is_readable()` (also checking for commas since codex's clap `--image` splits on `,`), falling back to `asBase64()` when the file is gone or unreadable. Fixes both relative paths with a different `cwd`/`workingDirectory` and unserialized `Image` objects whose original file was removed.
+- **Temp file perms**: Restricted to `0600` via `fopen(..., 'x')` + `chmod(0600)` *before* `fwrite()` so the bytes never sit world-readable on disk even briefly, and tightened `resolveImagePaths()` to throw on malformed image entries instead of skipping them.
+- **`gpt-5.3-codex-spark` & capability check**: Double-checked OpenAI's docs and yeah, `gpt-5.3-codex-spark` is text-only while the other 4 take images, so dropped `INPUT_IMAGE` from spark. Removing it from the catalog alone wasn't enough tho since `Platform`/`Provider`/`Contract` don't auto-check `INPUT_IMAGE`, so both normalizers now also check `$model->supports(Capability::INPUT_IMAGE)` (when capabilities are declared) and throw `MissingModelSupportException::forImageInput()` before spawning the CLI or writing temp files.
+- **No silent drops**: Both normalizers now throw `InvalidArgumentException` for any unsupported content or custom normalized block (like a `document` block) instead of ignoring it.
+- **Examples**: Added `examples/claude-code/image-input.php` and `examples/codex/image-input.php`.
+
+One cool thing I noticed while poking at the real `claude` binary locally: `--input-format stream-json` also passes Anthropic `document` (base64 PDF) blocks straight through to `/v1/messages` untouched. Once this lands, wiring `Document` / `DocumentUrl` (`Capability::INPUT_PDF`) into the Claude Code bridge would basically be ~10 lines reusing this exact stdin path, lmk if you'd want a quick follow-up PR for PDFs too.
