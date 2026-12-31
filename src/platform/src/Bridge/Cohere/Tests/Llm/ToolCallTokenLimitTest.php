@@ -30,7 +30,7 @@ final class ToolCallTokenLimitTest extends TestCase
 {
     /** @param array<string, mixed> $options */
     #[DataProvider('provideToolCalls')]
-    public function testToolCallsAtTheOutputLimit(bool $stream, array $options, ?int $limit, int|float|null $outputTokens, string $arguments, ?string $expectedException)
+    public function testToolCallsAtTheOutputLimit(bool $stream, array $options, ?int $limit, int|float|null $outputTokens, string $arguments, ?string $expectedException, string $finishReason = 'TOOL_CALL')
     {
         $usage = ['billed_units' => ['output_tokens' => 999]];
         if (null !== $outputTokens) {
@@ -42,11 +42,11 @@ final class ToolCallTokenLimitTest extends TestCase
             $events = [
                 ['type' => 'tool-call-start', 'delta' => ['message' => ['tool_calls' => ['id' => 'call_1', 'type' => 'function', 'function' => ['name' => 'get_weather', 'arguments' => '']]]]],
                 ['type' => 'tool-call-delta', 'delta' => ['message' => ['tool_calls' => ['function' => ['arguments' => $arguments]]]]],
-                ['type' => 'message-end', 'delta' => ['finish_reason' => 'TOOL_CALL', 'usage' => $usage]],
+                ['type' => 'message-end', 'delta' => ['finish_reason' => $finishReason, 'usage' => $usage]],
             ];
             $body = implode('', array_map(static fn (array $event): string => 'data: '.json_encode($event, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION)."\n\n", $events));
         } else {
-            $body = json_encode(['finish_reason' => 'TOOL_CALL', 'message' => ['tool_calls' => [$call]], 'usage' => $usage], \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION);
+            $body = json_encode(['finish_reason' => $finishReason, 'message' => ['tool_calls' => [$call]], 'usage' => $usage], \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION);
         }
 
         $httpClient = new MockHttpClient(function (string $method, string $url, array $request) use ($body, $stream, $limit): MockResponse {
@@ -112,7 +112,7 @@ final class ToolCallTokenLimitTest extends TestCase
         $this->assertTrue($result->getMetadata()->get('finish_reason')->is(FinishReasonCase::LENGTH));
     }
 
-    /** @return iterable<string, array{bool, array<string, mixed>, ?int, int|float|null, string, ?class-string<\Throwable>}> */
+    /** @return iterable<string, array{bool, array<string, mixed>, ?int, int|float|null, string, ?class-string<\Throwable>, 6?: string}> */
     public static function provideToolCalls(): iterable
     {
         foreach ([false, true] as $stream) {
@@ -128,6 +128,9 @@ final class ToolCallTokenLimitTest extends TestCase
             yield $prefix.'without explicit limit' => [$stream, [], null, 40, '{}', null];
             yield $prefix.'without actual usage' => [$stream, ['max_tokens' => 40], 40, null, '{}', null];
             yield $prefix.'malformed below limit' => [$stream, ['max_tokens' => 40], 40, 39, '{"city":', MalformedToolCallException::class];
+            yield $prefix.'MAX_TOKENS empty arguments' => [$stream, ['max_tokens' => 40], 40, 40, '', MaxOutputTokensException::class, 'MAX_TOKENS'];
+            yield $prefix.'MAX_TOKENS partial arguments' => [$stream, ['max_tokens' => 40], 40, 40, '{"city":', MaxOutputTokensException::class, 'MAX_TOKENS'];
+            yield $prefix.'MAX_TOKENS complete-looking arguments without usage or explicit limit' => [$stream, [], null, null, '{"city":"Paris"}', MaxOutputTokensException::class, 'MAX_TOKENS'];
         }
     }
 }

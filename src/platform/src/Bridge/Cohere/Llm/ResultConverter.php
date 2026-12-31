@@ -174,6 +174,10 @@ final class ResultConverter implements ResultConverterInterface
                     throw new RuntimeException(\sprintf('Cohere stream error: "%s".', $message));
                 }
 
+                if ('MAX_TOKENS' === $finishReason && [] !== $toolCalls) {
+                    throw new MaxOutputTokensException('Model truncated a tool call after reaching the output token limit. Raise the output token budget or reduce the request scope.');
+                }
+
                 if ('TOOL_CALL' === $finishReason) {
                     $this->throwIfToolCallReachedOutputLimit($options, $data['delta']['usage']['tokens']['output_tokens'] ?? null);
                 }
