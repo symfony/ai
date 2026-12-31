@@ -11,14 +11,17 @@
 
 namespace Symfony\AI\Platform\Tests\Dev;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Anthropic\Claude;
 use Symfony\AI\Platform\Bridge\OpenAi\ModelCatalog as OpenAiModelCatalog;
 use Symfony\AI\Platform\Bridge\OpenRouter\ModelCatalog;
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Symfony\Component\HttpClient\Exception\TransportException;
 
 /**
  * @author Andrey Bolonin <andreybolonin1989@gmail.com>
@@ -112,6 +115,40 @@ final class UpdateModelCatalogsTest extends TestCase
 
         $this->assertFalse(writeCatalog($io, 'OpenRouter', [], true, false, OPENROUTER_ROUTING_KEYS, prune: true, allowLargePrune: true));
         $this->assertSame($source, file_get_contents($file));
+    }
+
+    /**
+     * @param callable(): bool $update
+     */
+    #[DataProvider('provideFailingUpdates')]
+    public function testFailingUpdateIsReportedAsSkipped(callable $update, string $message)
+    {
+        $output = new BufferedOutput();
+        $io = new SymfonyStyle(new ArrayInput([]), $output);
+
+        $this->assertFalse(updateCatalog($io, 'OpenRouter', $update));
+        $text = $output->fetch();
+        $this->assertStringContainsString($message, $text);
+        $this->assertMatchesRegularExpression('/^\[skipped\] OpenRouter$/m', $text);
+    }
+
+    /**
+     * @return iterable<string, array{callable(): bool, string}>
+     */
+    public static function provideFailingUpdates(): iterable
+    {
+        yield 'refused update' => [static fn (): bool => false, '[skipped]'];
+        yield 'platform exception' => [static fn (): bool => throw new InvalidArgumentException('Unknown modality.'), 'OpenRouter: Unknown modality.'];
+        yield 'HTTP client exception' => [static fn (): bool => throw new TransportException('Timeout.'), 'OpenRouter: Timeout.'];
+        yield 'PHP error' => [static fn (): bool => throw new \TypeError('Unexpected null.'), 'OpenRouter: Unexpected null.'];
+    }
+
+    public function testSuccessfulUpdateIsNotReportedAsSkipped()
+    {
+        $output = new BufferedOutput();
+
+        $this->assertTrue(updateCatalog(new SymfonyStyle(new ArrayInput([]), $output), 'OpenRouter', static fn (): bool => true));
+        $this->assertSame('', $output->fetch());
     }
 
     public function testStaticListKeepsBackslashesAndDollarSigns()

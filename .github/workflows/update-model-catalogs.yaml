@@ -48,14 +48,27 @@ jobs:
               run: composer install -d src/platform --no-interaction --no-progress --prefer-dist
 
             - name: Update catalogs from upstream metadata
+              id: update
               env:
                   ALLOW_LARGE_PRUNE: ${{ inputs.allow_large_prune }}
+              # "bash" sets pipefail
+              shell: bash
               run: |
+                  args=()
                   if [ "$ALLOW_LARGE_PRUNE" = "true" ]; then
-                      php src/platform/dev/update-model-catalogs.php --allow-large-prune
-                  else
-                      php src/platform/dev/update-model-catalogs.php
+                      args+=(--allow-large-prune)
                   fi
+
+                  status=0
+                  php src/platform/dev/update-model-catalogs.php "${args[@]}" | tee "$RUNNER_TEMP/update.log" || status=$?
+                  skipped="$(sed -n 's/^\[skipped\] //p' "$RUNNER_TEMP/update.log" | paste -sd, | sed 's/,/, /g')"
+
+                  # Without any updated catalog, an open pull request must stay as it is
+                  if [ "$status" -gt 1 ] || { [ "$status" -eq 1 ] && { [ -z "$skipped" ] || git diff --quiet; }; }; then
+                      exit "$status"
+                  fi
+
+                  echo "skipped=$skipped" >> "$GITHUB_OUTPUT"
 
             - name: Fix code style
               run: vendor/bin/php-cs-fixer fix src/platform/src/Bridge
@@ -86,7 +99,7 @@ jobs:
                       | Q             | A
                       | ------------- | ---
                       | Bug fix?      | no
-                      | New feature?  | yes
+                      | New feature?  | no
                       | Docs?         | no
                       | Issues        | -
                       | License       | MIT
@@ -100,3 +113,13 @@ jobs:
                       the HuggingFace list is rewritten.
                       Review the diff before merging, and adjust capabilities or model classes where
                       the heuristics need a human.
+
+                      ${{ steps.update.outputs.skipped && format('**Skipped, as the update failed:** {0} ([details]({1}/{2}/actions/runs/{3}))', steps.update.outputs.skipped, github.server_url, github.repository, github.run_id) || '' }}
+
+            - name: Fail on skipped catalogs
+              if: steps.update.outputs.skipped != ''
+              env:
+                  SKIPPED: ${{ steps.update.outputs.skipped }}
+              run: |
+                  echo "::error::Skipped catalogs: $SKIPPED"
+                  exit 1

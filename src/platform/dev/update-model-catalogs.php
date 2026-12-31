@@ -29,6 +29,9 @@
  * Capability corrections stay manual. The content between the "// STATIC LIST START" and
  * "// STATIC LIST END" markers is rewritten; everything else in the file is left untouched.
  *
+ * A catalog that cannot be updated is reported as "[skipped]" and doesn't stop the others; the script
+ * then exits with 1.
+ *
  * Usage:
  *   php dev/update-model-catalogs.php [--dry-run] [--allow-large-prune] [<bridge>]
  *
@@ -179,37 +182,39 @@ $application = (new SingleCommandApplication())
                 continue;
             }
 
-            $modelsDevData ??= fetchModelsDev($http);
-            $providerData = $modelsDevData[$config['provider']]['models'] ?? null;
-            if (null === $providerData) {
-                $io->warning(sprintf('%s: provider "%s" absent from models.dev, skipped.', $bridge, $config['provider']));
-                continue;
-            }
+            $failed = !updateCatalog($io, $bridge, static function () use ($io, $http, &$modelsDevData, $bridge, $config, $dryRun): bool {
+                $modelsDevData ??= fetchModelsDev($http);
+                $providerData = $modelsDevData[$config['provider']]['models'] ?? null;
+                if (null === $providerData) {
+                    $io->warning(sprintf('%s: provider "%s" absent from models.dev.', $bridge, $config['provider']));
 
-            $fresh = [];
-            foreach ($providerData as $id => $model) {
-                $model = normalizeModelData((string) $id, $model);
-                if ($config['single'] && CapabilityMapper::isEmbeddingModel($model)) {
-                    continue;
+                    return false;
                 }
 
-                $fresh[(string) $id] = [
-                    'class' => pickClass($model, $config),
-                    'capabilities' => CapabilityMapper::map($model),
-                ];
-            }
+                $fresh = [];
+                foreach ($providerData as $id => $model) {
+                    $model = normalizeModelData((string) $id, $model);
+                    if ($config['single'] && CapabilityMapper::isEmbeddingModel($model)) {
+                        continue;
+                    }
 
-            $failed = !writeCatalog($io, $bridge, $fresh, true, $dryRun) || $failed;
+                    $fresh[(string) $id] = [
+                        'class' => pickClass($model, $config),
+                        'capabilities' => CapabilityMapper::map($model),
+                    ];
+                }
+
+                return writeCatalog($io, $bridge, $fresh, true, $dryRun);
+            }) || $failed;
         }
 
         if (null === $filter || 'openrouter' === strtolower($filter)) {
-            $openRouter = fetchOpenRouter($http);
-            $failed = !writeCatalog($io, 'OpenRouter', $openRouter, true, $dryRun, OPENROUTER_ROUTING_KEYS, prune: true, allowLargePrune: (bool) $input->getOption('allow-large-prune')) || $failed;
+            $allowLargePrune = (bool) $input->getOption('allow-large-prune');
+            $failed = !updateCatalog($io, 'OpenRouter', static fn (): bool => writeCatalog($io, 'OpenRouter', fetchOpenRouter($http), true, $dryRun, OPENROUTER_ROUTING_KEYS, prune: true, allowLargePrune: $allowLargePrune)) || $failed;
         }
 
         if (null === $filter || 'huggingface' === strtolower($filter)) {
-            $huggingFace = fetchHuggingFace($http);
-            $failed = !writeCatalog($io, 'HuggingFace', $huggingFace, false, $dryRun) || $failed;
+            $failed = !updateCatalog($io, 'HuggingFace', static fn (): bool => writeCatalog($io, 'HuggingFace', fetchHuggingFace($http), false, $dryRun)) || $failed;
         }
 
         if ($failed) {
@@ -225,6 +230,28 @@ $application = (new SingleCommandApplication())
 
 if (__FILE__ === realpath($_SERVER['SCRIPT_FILENAME'])) {
     $application->run();
+}
+
+/**
+ * Runs the update of one catalog, so that its failure doesn't stop the others.
+ *
+ * @param callable(): bool $update
+ */
+function updateCatalog(SymfonyStyle $io, string $bridge, callable $update): bool
+{
+    try {
+        $updated = $update();
+    } catch (Throwable $e) {
+        $io->error(sprintf('%s: %s', $bridge, $e->getMessage()));
+        $updated = false;
+    }
+
+    if (!$updated) {
+        // The workflow reads this line
+        $io->writeln('<error>[skipped]</error> '.$bridge);
+    }
+
+    return $updated;
 }
 
 /**
