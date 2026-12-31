@@ -28,9 +28,17 @@ final class ModelCatalog extends AbstractModelCatalog
      */
     public function __construct(array $additionalModels = [])
     {
-        $capabilities = [
+        $textCapabilities = [
             Capability::INPUT_MESSAGES,
             Capability::INPUT_TEXT,
+            Capability::OUTPUT_TEXT,
+            Capability::OUTPUT_STREAMING,
+        ];
+
+        $imageCapabilities = [
+            Capability::INPUT_MESSAGES,
+            Capability::INPUT_TEXT,
+            Capability::INPUT_IMAGE,
             Capability::OUTPUT_TEXT,
             Capability::OUTPUT_STREAMING,
         ];
@@ -38,23 +46,23 @@ final class ModelCatalog extends AbstractModelCatalog
         $defaultModels = [
             'gpt-5.4' => [
                 'class' => Codex::class,
-                'capabilities' => $capabilities,
+                'capabilities' => $imageCapabilities,
             ],
             'gpt-5.4-mini' => [
                 'class' => Codex::class,
-                'capabilities' => $capabilities,
+                'capabilities' => $imageCapabilities,
             ],
             'gpt-5.3-codex' => [
                 'class' => Codex::class,
-                'capabilities' => $capabilities,
+                'capabilities' => $imageCapabilities,
             ],
             'gpt-5.3-codex-spark' => [
                 'class' => Codex::class,
-                'capabilities' => $capabilities,
+                'capabilities' => $textCapabilities,
             ],
             'gpt-5.2' => [
                 'class' => Codex::class,
-                'capabilities' => $capabilities,
+                'capabilities' => $imageCapabilities,
             ],
         ];
 

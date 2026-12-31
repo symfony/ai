@@ -921,6 +921,11 @@ Platform
    +$platform->invoke('gpt-5.4', $messages);
    ```
 
+ * The Claude Code and Codex bridges now send images to the CLI and throw a `MissingModelSupportException` for audio
+   input. The Codex bridge throws an `InvalidArgumentException` for an `ImageUrl`. Before, both were dropped without an
+   error. Pass a local or binary `Image` to Codex instead. Models added to the catalog need `Capability::INPUT_IMAGE`
+   to receive images.
+
  * The Anthropic result converter throws `Exception\MaxOutputTokensException` when the output token limit cuts a
    buffered response that does not end in text, as the streamed converter already did. This also applies to the
    Messages API of Bedrock Mantle. Before, such a response came back with the `LENGTH` finish reason: a

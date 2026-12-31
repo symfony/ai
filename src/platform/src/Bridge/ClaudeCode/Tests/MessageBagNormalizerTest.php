@@ -15,9 +15,18 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Anthropic\Claude;
 use Symfony\AI\Platform\Bridge\ClaudeCode\ClaudeCode;
 use Symfony\AI\Platform\Bridge\ClaudeCode\Contract\MessageBagNormalizer;
+use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Contract;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Exception\MissingModelSupportException;
+use Symfony\AI\Platform\Message\Content\Audio;
+use Symfony\AI\Platform\Message\Content\ContentInterface;
+use Symfony\AI\Platform\Message\Content\Document;
+use Symfony\AI\Platform\Message\Content\Image;
+use Symfony\AI\Platform\Message\Content\ImageUrl;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -119,6 +128,187 @@ final class MessageBagNormalizerTest extends TestCase
         $result = $this->normalize($messageBag);
 
         $this->assertSame("The task: FIRST\n\nThe diff: SECOND", $result['prompt']);
+        $this->assertArrayNotHasKey('content', $result);
+    }
+
+    public function testNormalizeExtractsBase64ImagesAndTextInOrder()
+    {
+        $messageBag = new MessageBag(
+            Message::ofUser(
+                'Before:',
+                new Image('png-bytes', 'image/png'),
+                'After:',
+                new Image('jpg-bytes', 'image/jpg'),
+            ),
+        );
+
+        $result = $this->normalize($messageBag);
+
+        $this->assertSame("Before:\n\nAfter:", $result['prompt']);
+        $this->assertSame([
+            ['type' => 'text', 'text' => 'Before:'],
+            [
+                'type' => 'image',
+                'source' => [
+                    'type' => 'base64',
+                    'media_type' => 'image/png',
+                    'data' => base64_encode('png-bytes'),
+                ],
+            ],
+            ['type' => 'text', 'text' => 'After:'],
+            [
+                'type' => 'image',
+                'source' => [
+                    'type' => 'base64',
+                    'media_type' => 'image/jpeg',
+                    'data' => base64_encode('jpg-bytes'),
+                ],
+            ],
+        ], $result['content']);
+    }
+
+    public function testNormalizeExtractsImageUrl()
+    {
+        $messageBag = new MessageBag(
+            Message::ofUser('Describe this', new ImageUrl('https://example.com/cat.png')),
+        );
+
+        $result = $this->normalize($messageBag);
+
+        $this->assertSame('Describe this', $result['prompt']);
+        $this->assertSame([
+            ['type' => 'text', 'text' => 'Describe this'],
+            [
+                'type' => 'image',
+                'source' => [
+                    'type' => 'url',
+                    'url' => 'https://example.com/cat.png',
+                ],
+            ],
+        ], $result['content']);
+    }
+
+    public function testNormalizeHandlesImageOnlyUserMessage()
+    {
+        $messageBag = new MessageBag(
+            Message::ofUser(new Image('png-bytes', 'image/png')),
+        );
+
+        $result = $this->normalize($messageBag);
+
+        $this->assertSame('', $result['prompt']);
+        $this->assertSame([
+            [
+                'type' => 'image',
+                'source' => [
+                    'type' => 'base64',
+                    'media_type' => 'image/png',
+                    'data' => base64_encode('png-bytes'),
+                ],
+            ],
+        ], $result['content']);
+    }
+
+    public function testNormalizeIgnoresImagesAndAudioFromEarlierTurns()
+    {
+        $messageBag = new MessageBag(
+            Message::ofUser('Old turn', new Image('old-bytes', 'image/png'), new Audio('audio-bytes', 'audio/mpeg')),
+            Message::ofAssistant('Old answer'),
+            Message::ofUser('Follow-up question'),
+        );
+
+        $result = $this->normalize($messageBag);
+
+        $this->assertSame('Follow-up question', $result['prompt']);
+        $this->assertArrayNotHasKey('content', $result);
+    }
+
+    public function testNormalizeIncludesImagesFromLastUserMessageWhenBagEndsWithAssistantMessage()
+    {
+        $messageBag = new MessageBag(
+            Message::ofUser('Describe', new Image('png-bytes', 'image/png')),
+            Message::ofAssistant('Answer'),
+        );
+
+        $result = $this->normalize($messageBag);
+
+        $this->assertSame('Describe', $result['prompt']);
+        $this->assertCount(2, $result['content']);
+        $this->assertSame('image', $result['content'][1]['type']);
+    }
+
+    public function testNormalizeThrowsOnAudioInput()
+    {
+        $messageBag = new MessageBag(
+            Message::ofUser('Transcribe this', new Audio('audio-bytes', 'audio/mpeg')),
+        );
+
+        $this->expectException(MissingModelSupportException::class);
+        $this->expectExceptionMessage('does not support "audio input"');
+
+        $this->normalize($messageBag);
+    }
+
+    public function testNormalizeThrowsOnImageForTextOnlyModel()
+    {
+        $model = new ClaudeCode('sonnet', [Capability::INPUT_MESSAGES, Capability::INPUT_TEXT]);
+        $contract = Contract::create([new MessageBagNormalizer()]);
+
+        $this->expectException(MissingModelSupportException::class);
+        $this->expectExceptionMessage('does not support "image input"');
+
+        $contract->createRequestPayload($model, new MessageBag(
+            Message::ofUser('What is in this image?', new Image('png-bytes', 'image/png')),
+        ));
+    }
+
+    public function testNormalizeThrowsOnUnsupportedDocumentContent()
+    {
+        $messageBag = new MessageBag(
+            Message::ofUser('Summarize this', new Document('pdf-bytes', 'application/pdf')),
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('is not supported by Claude Code user messages');
+
+        $this->normalize($messageBag);
+    }
+
+    public function testNormalizeThrowsOnUnsupportedCustomNormalizedBlock()
+    {
+        $customContent = new class implements ContentInterface {};
+        $customNormalizer = new class($customContent::class) implements NormalizerInterface {
+            public function __construct(private readonly string $class)
+            {
+            }
+
+            /**
+             * @return array{type: 'document', data: string}
+             */
+            public function normalize(mixed $data, ?string $format = null, array $context = []): array
+            {
+                return ['type' => 'document', 'data' => 'pdf-bytes'];
+            }
+
+            public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
+            {
+                return $data instanceof $this->class;
+            }
+
+            public function getSupportedTypes(?string $format): array
+            {
+                return [$this->class => true];
+            }
+        };
+
+        $contract = Contract::create([new MessageBagNormalizer(), $customNormalizer]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('is not supported by Claude Code user messages');
+
+        $contract->createRequestPayload(new ClaudeCode('sonnet'), new MessageBag(
+            Message::ofUser('Summarize this', $customContent),
+        ));
     }
 
     /**

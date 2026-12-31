@@ -24,13 +24,14 @@ final class ModelCatalogTest extends ModelCatalogTestCase
 {
     public static function modelsProvider(): iterable
     {
-        $capabilities = [Capability::INPUT_MESSAGES, Capability::INPUT_TEXT, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING];
+        $textCapabilities = [Capability::INPUT_MESSAGES, Capability::INPUT_TEXT, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING];
+        $imageCapabilities = [Capability::INPUT_MESSAGES, Capability::INPUT_TEXT, Capability::INPUT_IMAGE, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING];
 
-        yield 'gpt-5.4' => ['gpt-5.4', Codex::class, $capabilities];
-        yield 'gpt-5.4-mini' => ['gpt-5.4-mini', Codex::class, $capabilities];
-        yield 'gpt-5.3-codex' => ['gpt-5.3-codex', Codex::class, $capabilities];
-        yield 'gpt-5.3-codex-spark' => ['gpt-5.3-codex-spark', Codex::class, $capabilities];
-        yield 'gpt-5.2' => ['gpt-5.2', Codex::class, $capabilities];
+        yield 'gpt-5.4' => ['gpt-5.4', Codex::class, $imageCapabilities];
+        yield 'gpt-5.4-mini' => ['gpt-5.4-mini', Codex::class, $imageCapabilities];
+        yield 'gpt-5.3-codex' => ['gpt-5.3-codex', Codex::class, $imageCapabilities];
+        yield 'gpt-5.3-codex-spark' => ['gpt-5.3-codex-spark', Codex::class, $textCapabilities];
+        yield 'gpt-5.2' => ['gpt-5.2', Codex::class, $imageCapabilities];
     }
 
     protected function createModelCatalog(): ModelCatalogInterface
