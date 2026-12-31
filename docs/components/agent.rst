@@ -1082,6 +1082,10 @@ complex logic or to reuse an agent in multiple places or hide sub-agents from th
         ->addTool($subagent, 'research_agent', 'Meaningful description for sub-agent');
     $toolbox = new Toolbox([$subagent], $metadataFactory);
 
+When you :ref:`cancel the execution <agent-cancellation>` of the agent, the running subagents are canceled as well. If
+you decorate the toolbox, pass the ``$cancellation`` argument of ``execute()`` on to the inner toolbox. Otherwise, the
+subagents continue until they have their answer.
+
 Fault Tolerance
 ~~~~~~~~~~~~~~~
 

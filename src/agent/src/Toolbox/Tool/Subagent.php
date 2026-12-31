@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Toolbox\Tool;
 
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\LogicException;
+use Symfony\AI\Agent\Execution\CancellationInterface;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
@@ -53,9 +54,10 @@ final class Subagent
      *
      * @internal
      */
-    public function run(string $message, SourceCollection $sources, ?MessageBag $delegation = null): string|SuspendedDelegation
+    public function run(string $message, SourceCollection $sources, ?MessageBag $delegation = null, ?CancellationInterface $cancellation = null): string|SuspendedDelegation
     {
         $execution = $this->agent->call($delegation ?? $message);
+        $cancellation?->onRequest($execution->cancel(...));
         $result = $execution->getResult();
 
         if ($execution->isSuspended()) {

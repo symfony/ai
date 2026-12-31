@@ -35,6 +35,7 @@ This implements the decorator pattern::
 
     namespace App;
 
+    use Symfony\AI\Agent\Execution\CancellationInterface;
     use Symfony\AI\Agent\Toolbox\ToolboxInterface;
     use Symfony\AI\Agent\Toolbox\ToolResult;
     use Symfony\AI\Platform\Result\ToolCall;
@@ -56,9 +57,9 @@ This implements the decorator pattern::
             return $this->innerToolbox->getTools();
         }
 
-        public function execute(ToolCall $toolCall): ToolResult
+        public function execute(ToolCall $toolCall, ?CancellationInterface $cancellation = null): ToolResult
         {
-            return $this->innerToolbox->execute($toolCall);
+            return $this->innerToolbox->execute($toolCall, $cancellation);
         }
     }
 
@@ -157,14 +158,14 @@ uppercased version of the input::
         return $tools;
     }
 
-    public function execute(ToolCall $toolCall): ToolResult
+    public function execute(ToolCall $toolCall, ?CancellationInterface $cancellation = null): ToolResult
     {
         if ($toolCall->getName() === 'echo') {
             $args = $toolCall->getArguments();
             return new ToolResult($toolCall, \strtoupper($args['input']));
         }
 
-        return $this->innerToolbox->execute($toolCall);
+        return $this->innerToolbox->execute($toolCall, $cancellation);
     }
 
 The ``echo`` tool is now available to the agent alongside the existing tools. Test it with the blog

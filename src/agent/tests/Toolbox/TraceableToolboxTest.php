@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Tests\Toolbox;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Exception\RuntimeException;
+use Symfony\AI\Agent\Execution\CancellationInterface;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Agent\Toolbox\TraceableToolbox;
@@ -138,7 +139,7 @@ final class TraceableToolboxTest extends TestCase
                 return $this->tools;
             }
 
-            public function execute(ToolCall $toolCall): ToolResult
+            public function execute(ToolCall $toolCall, ?CancellationInterface $cancellation = null): ToolResult
             {
                 return new ToolResult($toolCall, 'tool_result');
             }

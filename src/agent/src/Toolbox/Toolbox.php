@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Toolbox;
 
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Symfony\AI\Agent\Execution\CancellationInterface;
 use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
@@ -102,9 +103,11 @@ final class Toolbox extends AbstractToolbox
     /**
      * @param array<string, mixed> $arguments
      */
-    protected function invoke(object $tool, Tool $metadata, array $arguments): mixed
+    protected function invoke(object $tool, Tool $metadata, array $arguments, ?CancellationInterface $cancellation = null): mixed
     {
         if ($tool instanceof Subagent) {
+            $arguments['cancellation'] = $cancellation;
+
             return $tool->run(...$arguments);
         }
 

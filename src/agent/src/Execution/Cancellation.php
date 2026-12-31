@@ -30,6 +30,11 @@ final class Cancellation
      */
     private ?\Closure $onCancel = null;
 
+    /**
+     * @var array<int, ToolCallCancellation> the running tool calls, keyed by object id
+     */
+    private array $toolCalls = [];
+
     private ?ExecutionInterface $delegate = null;
 
     private ?\Throwable $saveError = null;
@@ -45,6 +50,29 @@ final class Cancellation
 
         if (null !== $this->onCancel) {
             ($this->onCancel)($reason);
+        }
+
+        foreach ($this->toolCalls as $toolCall) {
+            $toolCall->notify();
+        }
+    }
+
+    /**
+     * @template T
+     *
+     * @param \Closure(CancellationInterface): T $call
+     *
+     * @return T
+     */
+    public function duringToolCall(\Closure $call): mixed
+    {
+        $toolCall = new ToolCallCancellation($this);
+        $this->toolCalls[spl_object_id($toolCall)] = $toolCall;
+
+        try {
+            return $call($toolCall);
+        } finally {
+            unset($this->toolCalls[spl_object_id($toolCall)]);
         }
     }
 

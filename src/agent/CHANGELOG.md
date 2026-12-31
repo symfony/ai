@@ -10,6 +10,7 @@ CHANGELOG
  * Let `InvalidToolCallArgumentsException`, `ToolErrorException`, `ToolExecutionException` and `ToolNotFoundException` of the toolbox extend `Exception\RuntimeException`
  * [BC BREAK] Add `ExecutionInterface::getErrorCode()` and the codes on `MaxIterationsExceededException`, `ToolNotFoundException`, `ToolExecutionException` and the new `MissingResultException`, and report any other `ToolExecutionExceptionInterface` as `tool_execution_failed`
  * [BC BREAK] Add `Toolbox\ToolExecution`, a tool call that is ready to run, and pass a list of them to `Toolbox\ToolExecutorInterface::execute()` instead of tool calls; `SequentialToolExecutor` and `FiberToolExecutor` no longer take a toolbox
+ * [BC BREAK] Add an optional `$cancellation` argument to `Toolbox\ToolboxInterface::execute()` and `Toolbox\AbstractToolbox::invoke()`, and cancel the running agents of `Toolbox\Tool\Subagent` together with the execution that called them
  * Add `Toolbox\ToolExecution::isCanceled()`, and let `FiberToolExecutor` and `AmpToolExecutor` stop waiting for running tool calls once the execution is canceled
  * [BC BREAK] Throw an `InvalidArgumentException` when an `Agent` gets a tool executor without a toolbox
  * [BC BREAK] Add `ExecutionInterface::getModels()` to report the models requested during an execution, including speech-to-text and text-to-speech requests

@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
+use Symfony\AI\Agent\Execution\CancellationInterface;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Execution\PendingInjections;
@@ -496,7 +497,7 @@ final class InjectionTest extends TestCase
                 return [new Tool(new ExecutionReference(self::class), 'lookup', 'Looks something up')];
             }
 
-            public function execute(ToolCall $toolCall): ToolResult
+            public function execute(ToolCall $toolCall, ?CancellationInterface $cancellation = null): ToolResult
             {
                 ($this->onExecute)();
 
