@@ -74,6 +74,16 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
     {
         $reference = $metadata->getReference();
         $method = new \ReflectionMethod($reference->getClass(), $reference->getMethod());
+        $arguments = [];
+        $parameters = [];
+        foreach ($method->getParameters() as $parameter) {
+            if (MappedToolArgument::isToolCall($parameter)) {
+                $arguments[$parameter->getName()] = $toolCall;
+            } else {
+                $parameters[$parameter->getName()] = $parameter;
+            }
+        }
+
         $mapped = MappedToolArgument::forMethod($method);
         if (null !== $mapped) {
             try {
@@ -84,12 +94,9 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
 
             return [
                 $mapped->parameter->getName() => $argument,
+                ...$arguments,
             ];
         }
-
-        /** @var array<string, \ReflectionParameter> $parameters */
-        $parameters = array_column($method->getParameters(), null, 'name');
-        $arguments = [];
 
         foreach ($parameters as $name => $reflectionParameter) {
             if (!\array_key_exists($name, $toolCall->getArguments())) {

@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Inject the current `ToolCall` into typed tool parameters without exposing them to the model
  * Add `ToolResult::isError()` and preserve fault-tolerant failure status in tool-call messages
  * Let `InvalidToolCallArgumentsException`, `ToolErrorException`, `ToolExecutionException` and `ToolNotFoundException` of the toolbox extend `Exception\RuntimeException`
  * [BC BREAK] Add `ExecutionInterface::getErrorCode()` and the codes on `MaxIterationsExceededException`, `ToolNotFoundException`, `ToolExecutionException` and the new `MissingResultException`, and report any other `ToolExecutionExceptionInterface` as `tool_execution_failed`

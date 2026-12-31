@@ -953,14 +953,16 @@ receives the resolved parameter map, so :class:`Symfony\\AI\\Agent\\Toolbox\\Eve
 validates the DTO as usual.
 
 ``#[MapToolArguments]`` is opt-in and only valid on a method with exactly one non-nullable concrete
-class parameter. Scalar, raw-array, multi-parameter, and unmapped DTO tools keep their existing nested
-or flat parameter shapes. Schema generation still uses the existing JSON Schema facilities, so
+class parameter, excluding injected ``ToolCall`` arguments. Scalar, raw-array, multi-parameter,
+and unmapped DTO tools keep their existing nested or flat parameter shapes.
+Schema generation still uses the existing JSON Schema facilities, so
 Validator constraints, ``#[JsonSchemaConstraint]``, ``#[JsonSchemaFile]`` and ``#[JsonSchemaProvider]`` attributes on
 DTO properties continue to apply.
 
 The default tool factories and AI Bundle configure
 :class:`Symfony\\AI\\Agent\\Toolbox\\MapToolArgumentsSchemaFactory` automatically. When injecting a
-custom JSON Schema factory, decorate it to support mapped arguments::
+custom JSON Schema factory, decorate it to support mapped arguments and
+:ref:`injected tool calls <agent-injected-tool-call>`::
 
     use Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory;
     use Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory;
@@ -970,7 +972,7 @@ custom JSON Schema factory, decorate it to support mapped arguments::
     $tools = new MemoryToolFactory($factory);
 
 The decorator describes a method with ``#[MapToolArguments]`` by the properties of the DTO class and
-passes every other method on to the decorated factory.
+removes injected ``ToolCall`` parameters from the schema of other methods.
 
 A property with the Serializer's ``#[SerializedName]`` attribute uses that name as its key, both in the
 generated schema and when the payload is mapped onto the DTO.
@@ -1129,6 +1131,47 @@ also marked as errors. The status remains available on the corresponding
 ``ToolCallMessage::isError()``, including after serialization with ``MessageNormalizer``.
 Use ``ToolCallMessage::withIsError()`` to return a copy with a different error
 status and the same content.
+
+.. _agent-injected-tool-call:
+
+Accessing the Current Tool Call
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Type-hint a parameter with :class:`Symfony\\AI\\Platform\\Result\\ToolCall` to
+access the current call. For example, you can log its name and ID::
+
+    use Psr\Log\LoggerInterface;
+    use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
+    use Symfony\AI\Platform\Result\ToolCall;
+
+    #[AsTool('lookup', 'Look up a record')]
+    final class Lookup
+    {
+        public function __construct(private LoggerInterface $logger)
+        {
+        }
+
+        public function __invoke(string $query, ToolCall $toolCall): string
+        {
+            $this->logger->info('Looking up a record', [
+                'tool' => $toolCall->getName(),
+                'id' => $toolCall->getId(),
+            ]);
+
+            return 'Found: '.$query;
+        }
+    }
+
+The parameter can have any name. The model sees only ``query`` in the input schema.
+You can also inject the call alongside a ``#[MapToolArguments]`` parameter.
+
+If you inject a custom JSON Schema factory, decorate it with
+:class:`Symfony\\AI\\Agent\\Toolbox\\MapToolArgumentsSchemaFactory`. Otherwise, the model sees the ``ToolCall``
+parameter in the input schema.
+
+Some providers, including Gemini before 3.0, may return an empty call ID. Check that the ID is not empty before
+you use it to identify a call, for example as an idempotency key for a payment. Otherwise, different calls share
+the same key.
 
 .. _agent-tool-sources:
 
