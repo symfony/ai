@@ -12,9 +12,8 @@
 namespace Symfony\AI\Agent\Bridge\Wikipedia;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -23,10 +22,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 #[AsTool('wikipedia_search', description: 'Searches Wikipedia for a given query', method: 'search', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 #[AsTool('wikipedia_article', description: 'Retrieves a Wikipedia article by its title', method: 'article', effects: [Effect::ReadOnly, Effect::OpenWorld])]
-final class Wikipedia implements HasSourcesInterface
+final class Wikipedia
 {
-    use HasSourcesTrait;
-
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly string $locale = 'en',
@@ -62,7 +59,7 @@ final class Wikipedia implements HasSourcesInterface
     /**
      * @param string $title The title of the article to load from Wikipedia
      */
-    public function article(string $title): string
+    public function article(string $title, SourceCollection $sources): string
     {
         $response = $this->execute([
             'action' => 'query',
@@ -87,7 +84,7 @@ final class Wikipedia implements HasSourcesInterface
             $result .= "\n";
         }
 
-        $this->addSource(
+        $sources->add(
             new Source($article['title'], $this->getUrl($article['title']), $article['extract'])
         );
 

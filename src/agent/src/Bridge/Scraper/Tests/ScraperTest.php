@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Scraper\Scraper;
 use Symfony\AI\Agent\Exception\RuntimeException;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -32,7 +33,7 @@ final class ScraperTest extends TestCase
 
         $scraper = new Scraper($httpClient);
 
-        $result = $scraper('https://example.com');
+        $result = $scraper('https://example.com', new SourceCollection());
 
         $this->assertArrayHasKey('title', $result);
         $this->assertArrayHasKey('content', $result);
@@ -49,9 +50,10 @@ final class ScraperTest extends TestCase
 
         $scraper = new Scraper($httpClient);
 
-        $scraper('https://example.com');
+        $sourceCollection = new SourceCollection();
+        $scraper('https://example.com', $sourceCollection);
 
-        $sources = $scraper->getSourceCollection()->all();
+        $sources = $sourceCollection->all();
         $this->assertCount(1, $sources);
         $this->assertSame('Example Page Title', $sources[0]->getName());
         $this->assertSame('https://example.com', $sources[0]->getReference());
@@ -69,7 +71,7 @@ final class ScraperTest extends TestCase
         $this->expectException(TransportExceptionInterface::class);
         $this->expectExceptionMessage('is blocked');
 
-        $scraper($url);
+        $scraper($url, new SourceCollection());
     }
 
     public function testGivenHttpClientIsUsedAsIs()
@@ -78,7 +80,7 @@ final class ScraperTest extends TestCase
 
         $scraper = new Scraper($httpClient);
 
-        $this->assertSame('Example Page Title', $scraper('http://127.0.0.1/')['title']);
+        $this->assertSame('Example Page Title', $scraper('http://127.0.0.1/', new SourceCollection())['title']);
     }
 
     public function testPageLargerThanMaxReadSizeIsRejected()
@@ -91,7 +93,7 @@ final class ScraperTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Page "https://example.com" exceeds maximum read size of 64 bytes.');
 
-        $scraper('https://example.com');
+        $scraper('https://example.com', new SourceCollection());
     }
 
     public function testPageOfMaxReadSizeIsLoaded()
@@ -101,7 +103,7 @@ final class ScraperTest extends TestCase
 
         $scraper = new Scraper($httpClient, \strlen($htmlContent));
 
-        $this->assertSame('Example Page Title', $scraper('https://example.com')['title']);
+        $this->assertSame('Example Page Title', $scraper('https://example.com', new SourceCollection())['title']);
     }
 
     public function testErrorStatusCodeIsNotScraped()
@@ -113,7 +115,7 @@ final class ScraperTest extends TestCase
 
         $this->expectException(ClientExceptionInterface::class);
 
-        $scraper('https://example.com');
+        $scraper('https://example.com', new SourceCollection());
     }
 
     public function testEffects()

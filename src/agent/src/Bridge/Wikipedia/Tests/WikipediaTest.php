@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Wikipedia\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Wikipedia\Wikipedia;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -67,13 +68,17 @@ final class WikipediaTest extends TestCase
 
         $wikipedia = new Wikipedia($httpClient);
 
-        $actual = $wikipedia->article('Secretary-General of the United Nations');
+        $sources = new SourceCollection();
+        $actual = $wikipedia->article('Secretary-General of the United Nations', $sources);
         $expected = <<<EOT
             This is the content of article "Secretary-General of the United Nations":
             The secretary-general of the United Nations (UNSG or UNSECGEN) is the chief administrative officer of the United Nations and head of the United Nations Secretariat, one of the six principal organs of the United Nations. And so on.
             EOT;
 
         $this->assertSame($expected, $actual);
+        $this->assertCount(1, $sources);
+        $this->assertSame('Secretary-General of the United Nations', $sources->all()[0]->getName());
+        $this->assertSame('https://en.wikipedia.org/wiki/Secretary-General_of_the_United_Nations', $sources->all()[0]->getReference());
     }
 
     public function testArticleWithRedirect()
@@ -83,7 +88,7 @@ final class WikipediaTest extends TestCase
 
         $wikipedia = new Wikipedia($httpClient);
 
-        $actual = $wikipedia->article('United Nations secretary-general');
+        $actual = $wikipedia->article('United Nations secretary-general', new SourceCollection());
         $expected = <<<EOT
             The article "United Nations secretary-general" redirects to article "Secretary-General of the United Nations".
 
@@ -101,7 +106,7 @@ final class WikipediaTest extends TestCase
 
         $wikipedia = new Wikipedia($httpClient);
 
-        $actual = $wikipedia->article('Blah blah blah');
+        $actual = $wikipedia->article('Blah blah blah', new SourceCollection());
         $expected = 'No article with title "Blah blah blah" was found on Wikipedia.';
 
         $this->assertSame($expected, $actual);

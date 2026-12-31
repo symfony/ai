@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Tavily\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Tavily\Tavily;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -29,7 +30,7 @@ final class TavilyTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $tavily = new Tavily($httpClient, 'test-api-key');
 
-        $response = $tavily->search('latest AI news');
+        $response = $tavily->search('latest AI news', new SourceCollection());
 
         $this->assertStringContainsString('results', $response);
     }
@@ -40,7 +41,7 @@ final class TavilyTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $tavily = new Tavily($httpClient, 'test-api-key', ['include_images' => true]);
 
-        $tavily->search('test query');
+        $tavily->search('test query', new SourceCollection());
 
         $requestUrl = $result->getRequestUrl();
         $this->assertSame('https://api.tavily.com/search', $requestUrl);
@@ -59,9 +60,10 @@ final class TavilyTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $tavily = new Tavily($httpClient, 'test-api-key');
 
-        $tavily->search('test query');
+        $sourceCollection = new SourceCollection();
+        $tavily->search('test query', $sourceCollection);
 
-        $sources = $tavily->getSourceCollection()->all();
+        $sources = $sourceCollection->all();
         $this->assertCount(2, $sources);
         $this->assertSame('AI breakthrough announced', $sources[0]->getName());
         $this->assertSame('https://example.com/ai-news', $sources[0]->getReference());
@@ -73,7 +75,7 @@ final class TavilyTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $tavily = new Tavily($httpClient, 'test-api-key');
 
-        $response = $tavily->extract(['https://example.com/article']);
+        $response = $tavily->extract(['https://example.com/article'], new SourceCollection());
 
         $this->assertStringContainsString('results', $response);
     }
@@ -85,7 +87,7 @@ final class TavilyTest extends TestCase
         $tavily = new Tavily($httpClient, 'test-api-key');
 
         $urls = ['https://example.com/article1', 'https://example.com/article2'];
-        $tavily->extract($urls);
+        $tavily->extract($urls, new SourceCollection());
 
         $requestUrl = $result->getRequestUrl();
         $this->assertSame('https://api.tavily.com/extract', $requestUrl);
@@ -103,9 +105,10 @@ final class TavilyTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $tavily = new Tavily($httpClient, 'test-api-key');
 
-        $tavily->extract(['https://example.com/article']);
+        $sourceCollection = new SourceCollection();
+        $tavily->extract(['https://example.com/article'], $sourceCollection);
 
-        $sources = $tavily->getSourceCollection()->all();
+        $sources = $sourceCollection->all();
         $this->assertCount(1, $sources);
         $this->assertSame('Example Article', $sources[0]->getName());
         $this->assertSame('https://example.com/article', $sources[0]->getReference());
@@ -116,9 +119,10 @@ final class TavilyTest extends TestCase
         $httpClient = new MockHttpClient(new JsonMockResponse(['results' => []]));
         $tavily = new Tavily($httpClient, 'test-api-key');
 
-        $tavily->search('query with no results');
+        $sourceCollection = new SourceCollection();
+        $tavily->search('query with no results', $sourceCollection);
 
-        $sources = $tavily->getSourceCollection()->all();
+        $sources = $sourceCollection->all();
         $this->assertEmpty($sources);
     }
 
@@ -127,9 +131,10 @@ final class TavilyTest extends TestCase
         $httpClient = new MockHttpClient(new JsonMockResponse(['results' => []]));
         $tavily = new Tavily($httpClient, 'test-api-key');
 
-        $tavily->extract(['https://nonexistent.com']);
+        $sourceCollection = new SourceCollection();
+        $tavily->extract(['https://nonexistent.com'], $sourceCollection);
 
-        $sources = $tavily->getSourceCollection()->all();
+        $sources = $sourceCollection->all();
         $this->assertEmpty($sources);
     }
 

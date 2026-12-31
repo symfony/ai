@@ -15,8 +15,7 @@ use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\TextResult;
@@ -26,10 +25,8 @@ use Symfony\AI\Platform\Result\ToolCallState;
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-final class Subagent implements HasSourcesInterface
+final class Subagent
 {
-    use HasSourcesTrait;
-
     public function __construct(
         private readonly AgentInterface $agent,
     ) {
@@ -40,9 +37,9 @@ final class Subagent implements HasSourcesInterface
      *
      * @throws ToolErrorException if the agent suspended tool calls, which only an agent calling this tool can wait for
      */
-    public function __invoke(string $message): string
+    public function __invoke(string $message, SourceCollection $sources): string
     {
-        $answer = $this->run($message);
+        $answer = $this->run($message, $sources);
 
         if ($answer instanceof SuspendedDelegation) {
             throw new ToolErrorException($answer->getRefusal());
@@ -56,7 +53,7 @@ final class Subagent implements HasSourcesInterface
      *
      * @internal
      */
-    public function run(string $message, ?MessageBag $delegation = null): string|SuspendedDelegation
+    public function run(string $message, SourceCollection $sources, ?MessageBag $delegation = null): string|SuspendedDelegation
     {
         $execution = $this->agent->call($delegation ?? $message);
         $result = $execution->getResult();
@@ -68,7 +65,7 @@ final class Subagent implements HasSourcesInterface
         \assert($result instanceof TextResult || $result instanceof MultiPartResult);
 
         foreach ($result->getMetadata()->get('sources', []) as $source) {
-            $this->addSource($source);
+            $sources->add($source);
         }
 
         return $result instanceof MultiPartResult ? $result->asText() : $result->getContent();

@@ -4,6 +4,41 @@ UPGRADE FROM 0.15 to 1.0
 Agent
 -----
 
+ * `Toolbox\Source\HasSourcesInterface`, `Toolbox\Source\HasSourcesTrait`, and `Toolbox\AbstractToolbox::prepareSources()`
+   have been removed. Tools no longer store a `SourceCollection` on the tool instance. Instead, type-hint a
+   `Toolbox\Source\SourceCollection` parameter on the tool method (placed before any optional parameters). The toolbox
+   injects a fresh collection per call and hides the parameter from the model schema:
+
+   ```diff
+   -use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
+   -use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
+    use Symfony\AI\Agent\Toolbox\Source\Source;
+   +use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
+
+   -final class MyTool implements HasSourcesInterface
+   +final class MyTool
+    {
+   -    use HasSourcesTrait;
+   -
+   -    public function __invoke(string $query): string
+   +    public function __invoke(string $query, SourceCollection $sources): string
+        {
+   -        $this->addSource(new Source('Title', 'https://example.com', 'Content'));
+   +        $sources->add(new Source('Title', 'https://example.com', 'Content'));
+
+            return 'result';
+        }
+    }
+   ```
+
+   Built-in tools (`Subagent`, `Brave`, `Clock`, `Ollama`, `Scraper`, `SerpApi`, `Tavily`, `Wikipedia`) no longer
+   implement `HasSourcesInterface` and require a `SourceCollection $sources` parameter (placed before any optional
+   parameters) on their source-recording methods instead. When calling these tools directly, pass a `SourceCollection`
+   instance instead of calling `getSourceCollection()`.
+
+   Custom `AbstractToolbox` subclasses overriding `prepareSources()` have that override silently ignored now; return the
+   `SourceCollection` from `resolveArguments()` instead.
+
  * The events of the toolbox and the tool calling rounds are renamed. All of them are in the `Toolbox\Event` namespace:
 
    | Before                      | After                    |

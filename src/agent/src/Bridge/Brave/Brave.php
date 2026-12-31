@@ -12,9 +12,8 @@
 namespace Symfony\AI\Agent\Bridge\Brave;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -23,10 +22,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 #[AsTool('brave_search', 'Tool that searches the web using Brave Search', effects: [Effect::ReadOnly, Effect::OpenWorld])]
-final class Brave implements HasSourcesInterface
+final class Brave
 {
-    use HasSourcesTrait;
-
     /**
      * @param array<string, mixed> $options See https://api-dashboard.search.brave.com/app/documentation/web-search/query#WebSearchAPIQueryParameters
      */
@@ -53,6 +50,7 @@ final class Brave implements HasSourcesInterface
     public function __invoke(
         #[JsonSchemaConstraint(maxLength: 500)]
         string $query,
+        SourceCollection $sources,
         int $count = 20,
         #[JsonSchemaConstraint(minimum: 0, maximum: 9)]
         int $offset = 0,
@@ -70,7 +68,7 @@ final class Brave implements HasSourcesInterface
         $results = $data['web']['results'] ?? [];
 
         foreach ($results as $result) {
-            $this->addSource(
+            $sources->add(
                 new Source($result['title'], $result['url'], $result['description'] ?? '')
             );
         }

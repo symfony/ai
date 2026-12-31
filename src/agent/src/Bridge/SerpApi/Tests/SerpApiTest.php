@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\AI\Agent\Bridge\SerpApi\SerpApi;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
@@ -34,7 +35,8 @@ final class SerpApiTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $serpApi = new SerpApi($httpClient, 'test-api-key');
 
-        $results = $serpApi('symfony ai framework');
+        $sources = new SourceCollection();
+        $results = $serpApi('symfony ai framework', $sources);
 
         $this->assertCount(3, $results);
         $this->assertArrayHasKey('title', $results[0]);
@@ -43,6 +45,8 @@ final class SerpApiTest extends TestCase
         $this->assertSame('https://symfony.com/ai', $results[0]['link']);
         $this->assertArrayHasKey('content', $results[0]);
         $this->assertSame('The Symfony AI component provides a unified interface to interact with various AI platforms and build intelligent applications.', $results[0]['content']);
+        $this->assertCount(3, $sources);
+        $this->assertSame('https://symfony.com/ai', $sources->all()[0]->getReference());
     }
 
     public function testPassesCorrectParametersToApi()
@@ -51,7 +55,7 @@ final class SerpApiTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $serpApi = new SerpApi($httpClient, 'test-api-key');
 
-        $serpApi('test query');
+        $serpApi('test query', new SourceCollection());
 
         $request = $result->getRequestUrl();
         $this->assertStringContainsString('q=test%20query', $request);
@@ -63,7 +67,7 @@ final class SerpApiTest extends TestCase
         $httpClient = new MockHttpClient(new JsonMockResponse(['organic_results' => []]));
         $serpApi = new SerpApi($httpClient, 'test-api-key');
 
-        $results = $serpApi('this should return nothing');
+        $results = $serpApi('this should return nothing', new SourceCollection());
 
         $this->assertEmpty($results);
     }

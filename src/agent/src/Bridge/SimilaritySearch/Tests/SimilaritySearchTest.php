@@ -42,7 +42,7 @@ final class SimilaritySearchTest extends TestCase
             ->with('find similar documents')
             ->willReturn([$document1, $document2]);
 
-        $result = (new SimilaritySearch($retriever))('find similar documents');
+        $result = (new SimilaritySearch($retriever))('find similar documents', new SourceCollection());
 
         $this->assertSame([$document1, $document2], $result->getDocuments());
     }
@@ -108,10 +108,8 @@ final class SimilaritySearchTest extends TestCase
         );
         $similaritySearch = new SimilaritySearch($retriever);
 
-        $similaritySearch->setSourceCollection($first = new SourceCollection());
-        $similaritySearch('cats');
-        $similaritySearch->setSourceCollection($second = new SourceCollection());
-        $similaritySearch('dogs');
+        $similaritySearch('cats', $first = new SourceCollection());
+        $similaritySearch('dogs', $second = new SourceCollection());
 
         $this->assertSame(['doc-1'], array_map(static fn (Source $source): string => $source->getReference(), $first->all()));
         $this->assertSame(['doc-2'], array_map(static fn (Source $source): string => $source->getReference(), $second->all()));
@@ -154,7 +152,7 @@ final class SimilaritySearchTest extends TestCase
         $retriever = $this->createStub(RetrieverInterface::class);
         $retriever->method('retrieve')->willReturn($documents);
 
-        $result = (new SimilaritySearch($retriever))('query');
+        $result = (new SimilaritySearch($retriever))('query', new SourceCollection());
 
         return (new ToolResultConverter())->convert(new ToolResult(new ToolCall('call_1', 'similarity_search'), $result));
     }
@@ -168,8 +166,9 @@ final class SimilaritySearchTest extends TestCase
         $retriever->method('retrieve')->willReturn([$document]);
         $similaritySearch = new SimilaritySearch($retriever);
 
-        $similaritySearch('cats');
+        $sources = new SourceCollection();
+        $similaritySearch('cats', $sources);
 
-        return $similaritySearch->getSourceCollection()->all();
+        return $sources->all();
     }
 }

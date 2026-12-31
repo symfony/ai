@@ -953,7 +953,7 @@ receives the resolved parameter map, so :class:`Symfony\\AI\\Agent\\Toolbox\\Eve
 validates the DTO as usual.
 
 ``#[MapToolArguments]`` is opt-in and only valid on a method with exactly one non-nullable concrete
-class parameter, excluding injected ``ToolCall`` arguments. Scalar, raw-array, multi-parameter,
+class parameter, excluding injected ``ToolCall`` and ``SourceCollection`` arguments. Scalar, raw-array, multi-parameter,
 and unmapped DTO tools keep their existing nested or flat parameter shapes.
 Schema generation still uses the existing JSON Schema facilities, so
 Validator constraints, ``#[JsonSchemaConstraint]``, ``#[JsonSchemaFile]`` and ``#[JsonSchemaProvider]`` attributes on
@@ -961,8 +961,9 @@ DTO properties continue to apply.
 
 The default tool factories and AI Bundle configure
 :class:`Symfony\\AI\\Agent\\Toolbox\\MapToolArgumentsSchemaFactory` automatically. When injecting a
-custom JSON Schema factory, decorate it to support mapped arguments and
-:ref:`injected tool calls <agent-injected-tool-call>`::
+custom JSON Schema factory, decorate it to support mapped arguments,
+:ref:`injected tool calls <agent-injected-tool-call>` and
+:ref:`tool sources <agent-tool-sources>`::
 
     use Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory;
     use Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory;
@@ -972,7 +973,7 @@ custom JSON Schema factory, decorate it to support mapped arguments and
     $tools = new MemoryToolFactory($factory);
 
 The decorator describes a method with ``#[MapToolArguments]`` by the properties of the DTO class and
-removes injected ``ToolCall`` parameters from the schema of other methods.
+removes injected ``ToolCall`` and ``SourceCollection`` parameters from the schema of other methods.
 
 A property with the Serializer's ``#[SerializedName]`` attribute uses that name as its key, both in the
 generated schema and when the payload is mapped onto the DTO.
@@ -1188,29 +1189,34 @@ by enabling `includeSources` as argument of the :class:`Symfony\\AI\\Agent\\Agen
 
     $agent = new Agent($platform, $model, toolbox: $toolbox, includeSources: true);
 
-In the tool implementation sources can be added by implementing the
-:class:`Symfony\\AI\\Agent\\Toolbox\\Source\\HasSourcesInterface` in combination with the trait
-:class:`Symfony\\AI\\Agent\\Toolbox\\Source\\HasSourcesTrait`::
+In the tool implementation, type-hint a parameter with
+:class:`Symfony\\AI\\Agent\\Toolbox\\Source\\SourceCollection` and add sources to it::
 
-    use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-    use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
+    use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
+    use Symfony\AI\Agent\Toolbox\Source\Source;
+    use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 
     #[AsTool('my_tool', 'Example tool with sources.')]
-    final class MyTool implements HasSourcesInterface
+    final class MyTool
     {
-        use HasSourcesTrait;
-
-        public function __invoke(string $query): string
+        public function __invoke(string $query, SourceCollection $sources): string
         {
             // Add sources relevant for the result
-
-            $this->addSource(
+            $sources->add(
                 new Source('Example Source 1', 'https://example.com/source1', 'Relevant content from source 1'),
             );
 
             // return result
         }
     }
+
+The parameter can have any name and is excluded from the input schema sent to the model. Each tool call receives a
+fresh collection, so parallel calls keep their sources isolated. Place ``SourceCollection`` before any optional
+parameters, and combine it freely with ``ToolCall`` and ``#[MapToolArguments]``.
+
+If you inject a custom JSON Schema factory, decorate it with
+:class:`Symfony\\AI\\Agent\\Toolbox\\MapToolArgumentsSchemaFactory`. Otherwise, the model sees the
+``SourceCollection`` parameter in the input schema.
 
 The sources can be fetched from the metadata of the result after the agent execution::
 

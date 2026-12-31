@@ -16,7 +16,7 @@ namespace Symfony\AI\Agent\Toolbox\Attribute;
  *
  * The tool schema exposes the DTO properties at the root. At runtime the entire
  * tool-call argument object is denormalized into that parameter. Valid only on a
- * method with exactly one non-nullable concrete class parameter besides any injected ToolCall.
+ * method with exactly one non-nullable concrete class parameter besides any injected ToolCall or SourceCollection.
  *
  * @author Illia Vasylevskyi <ineersa@gmail.com>
  */

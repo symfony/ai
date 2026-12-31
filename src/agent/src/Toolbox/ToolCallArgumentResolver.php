@@ -12,6 +12,7 @@
 namespace Symfony\AI\Agent\Toolbox;
 
 use Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Component\PropertyInfo\Extractor\PhpDocExtractor;
@@ -76,9 +77,12 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
         $method = new \ReflectionMethod($reference->getClass(), $reference->getMethod());
         $arguments = [];
         $parameters = [];
+        $sources = null;
         foreach ($method->getParameters() as $parameter) {
             if (MappedToolArgument::isToolCall($parameter)) {
                 $arguments[$parameter->getName()] = $toolCall;
+            } elseif (MappedToolArgument::isSourceCollection($parameter)) {
+                $arguments[$parameter->getName()] = $sources ??= new SourceCollection();
             } else {
                 $parameters[$parameter->getName()] = $parameter;
             }

@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Clock\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Clock\Clock;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\Component\Clock\MockClock;
 
@@ -22,16 +23,19 @@ class ClockTest extends TestCase
     {
         $frozen = new MockClock('2024-06-01 12:00:00', new \DateTimeZone('UTC'));
         $clock = new Clock($frozen);
-        $output = $clock();
+        $sources = new SourceCollection();
+        $output = $clock($sources);
 
         $this->assertSame('Current date is 2024-06-01 (YYYY-MM-DD) and the time is 12:00:00 (HH:MM:SS).', $output);
+        $this->assertCount(1, $sources);
+        $this->assertSame('2024-06-01 12:00:00', $sources->all()[0]->getContent());
     }
 
     public function testInvokeWithCustomTimezone()
     {
         $frozen = new MockClock('2024-06-01 12:00:00', new \DateTimeZone('UTC'));
         $clock = new Clock($frozen, 'America/New_York');
-        $output = $clock();
+        $output = $clock(new SourceCollection());
 
         $this->assertSame('Current date is 2024-06-01 (YYYY-MM-DD) and the time is 08:00:00 (HH:MM:SS).', $output);
     }
@@ -42,5 +46,6 @@ class ClockTest extends TestCase
 
         $this->assertCount(1, $tools);
         $this->assertTrue($tools[0]->isReadOnly());
+        $this->assertNull($tools[0]->getParameters());
     }
 }

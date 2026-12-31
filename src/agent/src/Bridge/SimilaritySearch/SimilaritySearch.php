@@ -12,8 +12,7 @@
 namespace Symfony\AI\Agent\Bridge\SimilaritySearch;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\AI\Store\RetrieverInterface;
 
@@ -21,10 +20,8 @@ use Symfony\AI\Store\RetrieverInterface;
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 #[AsTool('similarity_search', description: 'Searches for documents similar to a query or sentence.', effects: Effect::ReadOnly)]
-final class SimilaritySearch implements HasSourcesInterface
+final class SimilaritySearch
 {
-    use HasSourcesTrait;
-
     public function __construct(
         private readonly RetrieverInterface $retriever,
     ) {
@@ -33,10 +30,8 @@ final class SimilaritySearch implements HasSourcesInterface
     /**
      * @param string $searchTerm string used for similarity search
      */
-    public function __invoke(string $searchTerm): SimilaritySearchResult
+    public function __invoke(string $searchTerm, SourceCollection $sources): SimilaritySearchResult
     {
-        // taken before retrieving, since a suspending retriever lets a parallel call replace the collection
-        $sources = $this->getSourceCollection();
         $documents = iterator_to_array($this->retriever->retrieve($searchTerm), false);
 
         foreach ($documents as $document) {

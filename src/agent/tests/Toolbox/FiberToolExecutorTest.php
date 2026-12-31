@@ -15,7 +15,11 @@ use Amp\DeferredFuture;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Execution\Update\Progress;
+use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
+use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
+use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolExecution;
 use Symfony\AI\Agent\Toolbox\ToolResult;
@@ -406,6 +410,31 @@ final class FiberToolExecutorTest extends TestCase
         $this->expectExceptionMessage('Tool "stuck" waits for the event loop');
 
         $this->collect((new FiberToolExecutor())->execute(self::createExecutions($toolbox, [new ToolCall('id1', 'subagent')])));
+    }
+
+    public function testExecuteKeepsSourcesIsolatedAcrossParallelSuspendingCalls()
+    {
+        $tool = new #[AsTool('my_tool', 'Suspends before recording sources')] class {
+            public function __invoke(string $query, SourceCollection $sources): string
+            {
+                \Fiber::suspend();
+
+                $sources->add(new Source($query, 'https://example.com/'.$query, 'Content for '.$query));
+
+                return 'Result for '.$query;
+            }
+        };
+
+        $toolbox = new Toolbox([$tool]);
+        $results = $this->collect((new FiberToolExecutor())->execute(self::createExecutions($toolbox, [
+            new ToolCall('a', 'my_tool', ['query' => 'cats']),
+            new ToolCall('b', 'my_tool', ['query' => 'dogs']),
+        ])));
+
+        $this->assertSame('Result for cats', $results[0]->getResult());
+        $this->assertSame(['cats'], array_map(static fn (Source $source): string => $source->getName(), $results[0]->getSources()?->all() ?? []));
+        $this->assertSame('Result for dogs', $results[1]->getResult());
+        $this->assertSame(['dogs'], array_map(static fn (Source $source): string => $source->getName(), $results[1]->getSources()?->all() ?? []));
     }
 
     /**

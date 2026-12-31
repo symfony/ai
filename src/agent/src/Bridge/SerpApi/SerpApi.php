@@ -13,9 +13,8 @@ namespace Symfony\AI\Agent\Bridge\SerpApi;
 
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
@@ -25,10 +24,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
 #[AsTool(name: 'serpapi', description: 'search for information on the internet', effects: [Effect::ReadOnly, Effect::OpenWorld])]
-final class SerpApi implements HasSourcesInterface
+final class SerpApi
 {
-    use HasSourcesTrait;
-
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly string $apiKey,
@@ -40,7 +37,7 @@ final class SerpApi implements HasSourcesInterface
      *
      * @return array{title: string, link: string, content: string}[]
      */
-    public function __invoke(string $query): array
+    public function __invoke(string $query, SourceCollection $sources): array
     {
         try {
             $data = $this->httpClient->request('GET', 'https://serpapi.com/search', [
@@ -63,7 +60,7 @@ final class SerpApi implements HasSourcesInterface
                 'content' => $result['snippet'],
             ];
 
-            $this->addSource(new Source($result['title'], $result['link'], $result['snippet']));
+            $sources->add(new Source($result['title'], $result['link'], $result['snippet']));
         }
 
         return $results;
