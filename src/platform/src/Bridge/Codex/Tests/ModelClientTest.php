@@ -20,6 +20,9 @@ use Symfony\AI\Platform\Bridge\Codex\ModelClient;
 use Symfony\AI\Platform\Bridge\Codex\RawProcessResult;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\MissingModelSupportException;
+use Symfony\AI\Platform\Message\Content\Image;
+use Symfony\AI\Platform\Message\Message;
+use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
@@ -95,8 +98,12 @@ final class ModelClientTest extends TestCase
 
         $command = $client->buildCommand('Hello', ['image' => '/path/to/image.png']);
 
-        $this->assertContains('--image', $command);
-        $this->assertContains('/path/to/image.png', $command);
+        $this->assertSame([
+            self::$binary,
+            'exec', '--json',
+            '--image', '/path/to/image.png',
+            '--', 'Hello',
+        ], $command);
     }
 
     public function testBuildCommandWithAllowedToolsThrowsException()
@@ -302,6 +309,128 @@ final class ModelClientTest extends TestCase
         $commandLine = $result->getObject()->getCommandLine();
 
         $this->assertStringNotContainsString('--http-options', $commandLine);
+    }
+
+    public function testRequestPassesLocalImageFileAndKeepsItOnDisk()
+    {
+        $imageFile = tempnam(sys_get_temp_dir(), 'symfony_ai_codex_local_');
+        $script = tempnam(sys_get_temp_dir(), 'symfony_ai_codex_test_');
+        $this->assertIsString($imageFile);
+        $this->assertIsString($script);
+
+        file_put_contents($imageFile, "\x89PNG\r\n\x1a\nfake");
+        $php = \PHP_BINARY;
+        file_put_contents($script, <<<PHP
+            #!{$php}
+            <?php
+            echo json_encode(['type' => 'turn.started']).\PHP_EOL;
+            echo json_encode(['type' => 'item.completed', 'item' => ['type' => 'agent_message', 'text' => json_encode(array_slice(\$argv, 1))]]).\PHP_EOL;
+            echo json_encode(['type' => 'turn.completed']).\PHP_EOL;
+            PHP);
+        chmod($script, 0755);
+
+        try {
+            $model = new Codex('gpt-5.4');
+            $payload = CodexContract::create()->createRequestPayload($model, new MessageBag(
+                Message::ofUser('What is in this image?', Image::fromFile($imageFile)),
+            ));
+
+            $client = new ModelClient($script);
+            $data = $client->request($model, $payload)->getData();
+            $args = json_decode($data['item']['text'], true, 512, \JSON_THROW_ON_ERROR);
+
+            $imageIndex = array_search('--image', $args, true);
+            $this->assertIsInt($imageIndex);
+            $this->assertSame(realpath($imageFile), $args[$imageIndex + 1]);
+            $this->assertSame('--', $args[\count($args) - 2]);
+            $this->assertSame('What is in this image?', $args[\count($args) - 1]);
+            $this->assertFileExists($imageFile);
+        } finally {
+            unlink($script);
+            unlink($imageFile);
+        }
+    }
+
+    public function testRequestWritesTemporaryImageForBinaryInputAndCleansUpAfterCompletion()
+    {
+        $script = tempnam(sys_get_temp_dir(), 'symfony_ai_codex_test_');
+        $this->assertIsString($script);
+
+        $php = \PHP_BINARY;
+        file_put_contents($script, <<<PHP
+            #!{$php}
+            <?php
+            \$args = array_slice(\$argv, 1);
+            \$images = [];
+            for (\$i = 0; \$i < \count(\$args); ++\$i) {
+                if ('--image' === \$args[\$i] && isset(\$args[\$i + 1])) {
+                    \$path = \$args[++\$i];
+                    \$images[] = [
+                        'path' => \$path,
+                        'content' => is_file(\$path) ? file_get_contents(\$path) : null,
+                        'perms' => is_file(\$path) ? (fileperms(\$path) & 0777) : null,
+                    ];
+                }
+            }
+            echo json_encode(['type' => 'turn.started']).\PHP_EOL;
+            echo json_encode(['type' => 'item.completed', 'item' => ['type' => 'agent_message', 'text' => json_encode(['args' => \$args, 'images' => \$images])]]).\PHP_EOL;
+            echo json_encode(['type' => 'turn.completed']).\PHP_EOL;
+            PHP);
+        chmod($script, 0755);
+
+        try {
+            $model = new Codex('gpt-5.4');
+            $payload = CodexContract::create()->createRequestPayload($model, new MessageBag(
+                Message::ofUser('Compare these', new Image('png-bytes', 'image/png')),
+            ));
+
+            $client = new ModelClient($script);
+            $data = $client->request($model, $payload, ['image' => '/explicit/image.jpg'])->getData();
+            $captured = json_decode($data['item']['text'], true, 512, \JSON_THROW_ON_ERROR);
+
+            $this->assertCount(2, $captured['images']);
+            $tempPath = $captured['images'][0]['path'];
+            $this->assertStringEndsWith('.png', $tempPath);
+            $this->assertSame('png-bytes', $captured['images'][0]['content']);
+            if ('\\' !== \DIRECTORY_SEPARATOR) {
+                $this->assertSame(0600, $captured['images'][0]['perms']);
+            }
+            $this->assertSame('/explicit/image.jpg', $captured['images'][1]['path']);
+            $this->assertFileDoesNotExist($tempPath);
+        } finally {
+            unlink($script);
+        }
+    }
+
+    public function testRequestCleansUpTemporaryFilesWhenBuildCommandFails()
+    {
+        $before = glob(sys_get_temp_dir().\DIRECTORY_SEPARATOR.'symfony_ai_codex_*.png') ?: [];
+
+        $model = new Codex('gpt-5.4');
+        $payload = CodexContract::create()->createRequestPayload($model, new MessageBag(
+            Message::ofUser('Check this', new Image('png-bytes', 'image/png')),
+        ));
+
+        $client = new ModelClient(self::$binary);
+
+        try {
+            $client->request($model, $payload, ['tools' => ['Read']]);
+            $this->fail('Expected InvalidArgumentException.');
+        } catch (InvalidArgumentException) {
+        }
+
+        $after = glob(sys_get_temp_dir().\DIRECTORY_SEPARATOR.'symfony_ai_codex_*.png') ?: [];
+        $this->assertSame($before, $after);
+    }
+
+    public function testRequestThrowsOnMalformedImageEntry()
+    {
+        $client = new ModelClient(self::$binary);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Each image entry must contain either a "path" or base64 "data" and "format".');
+
+        $client->request(new Codex('gpt-5.4'), ['prompt' => 'Check this', 'images' => [['invalid' => true]]]);
     }
 
     /**

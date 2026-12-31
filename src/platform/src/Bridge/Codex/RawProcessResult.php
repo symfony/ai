@@ -24,9 +24,18 @@ final class RawProcessResult implements RawResultInterface
 {
     private const TOOL_CALLS = 'tool_calls';
 
+    /**
+     * @param list<string> $temporaryFiles
+     */
     public function __construct(
         private readonly Process $process,
+        private array $temporaryFiles = [],
     ) {
+    }
+
+    public function __destruct()
+    {
+        $this->cleanupTemporaryFiles();
     }
 
     /**
@@ -37,72 +46,76 @@ final class RawProcessResult implements RawResultInterface
      */
     public function getData(): array
     {
-        $this->process->wait();
+        try {
+            $this->process->wait();
 
-        if (!$this->process->isSuccessful()) {
-            throw $this->createFailureException();
+            if (!$this->process->isSuccessful()) {
+                throw $this->createFailureException();
+            }
+
+            $output = $this->process->getOutput();
+            $lastAgentMessage = [];
+            $lastError = [];
+            $usage = [];
+            $events = [];
+            $inTurn = false;
+
+            foreach (explode(\PHP_EOL, $output) as $line) {
+                $line = trim($line);
+
+                if ('' === $line) {
+                    continue;
+                }
+
+                $decoded = json_decode($line, true);
+
+                if (null === $decoded) {
+                    continue;
+                }
+
+                $events[] = $decoded;
+
+                $type = $decoded['type'] ?? '';
+
+                if ('turn.started' === $type) {
+                    $inTurn = true;
+                }
+
+                if ('turn.completed' === $type || 'turn.failed' === $type) {
+                    $inTurn = false;
+                }
+
+                if ('item.completed' === $type
+                    && 'agent_message' === ($decoded['item']['type'] ?? '')
+                ) {
+                    $lastAgentMessage = $decoded;
+                }
+
+                if ('error' === $type) {
+                    $lastError = $decoded;
+                }
+
+                if ('turn.completed' === $type && isset($decoded['usage'])) {
+                    $usage = $decoded['usage'];
+                }
+            }
+
+            if ($inTurn) {
+                throw new RuntimeException('Codex CLI turn ended before turn.completed.');
+            }
+
+            if ([] !== $lastError && [] === $lastAgentMessage) {
+                return $lastError;
+            }
+
+            if ([] !== $usage && [] !== $lastAgentMessage) {
+                $lastAgentMessage['usage'] = $usage;
+            }
+
+            return $this->attachToolCalls($lastAgentMessage, $lastError, $events);
+        } finally {
+            $this->cleanupTemporaryFiles();
         }
-
-        $output = $this->process->getOutput();
-        $lastAgentMessage = [];
-        $lastError = [];
-        $usage = [];
-        $events = [];
-        $inTurn = false;
-
-        foreach (explode(\PHP_EOL, $output) as $line) {
-            $line = trim($line);
-
-            if ('' === $line) {
-                continue;
-            }
-
-            $decoded = json_decode($line, true);
-
-            if (null === $decoded) {
-                continue;
-            }
-
-            $events[] = $decoded;
-
-            $type = $decoded['type'] ?? '';
-
-            if ('turn.started' === $type) {
-                $inTurn = true;
-            }
-
-            if ('turn.completed' === $type || 'turn.failed' === $type) {
-                $inTurn = false;
-            }
-
-            if ('item.completed' === $type
-                && 'agent_message' === ($decoded['item']['type'] ?? '')
-            ) {
-                $lastAgentMessage = $decoded;
-            }
-
-            if ('error' === $type) {
-                $lastError = $decoded;
-            }
-
-            if ('turn.completed' === $type && isset($decoded['usage'])) {
-                $usage = $decoded['usage'];
-            }
-        }
-
-        if ($inTurn) {
-            throw new RuntimeException('Codex CLI turn ended before turn.completed.');
-        }
-
-        if ([] !== $lastError && [] === $lastAgentMessage) {
-            return $lastError;
-        }
-
-        if ([] !== $usage && [] !== $lastAgentMessage) {
-            $lastAgentMessage['usage'] = $usage;
-        }
-
-        return $this->attachToolCalls($lastAgentMessage, $lastError, $events);
     }
 
     /**
@@ -112,23 +125,42 @@ final class RawProcessResult implements RawResultInterface
      */
     public function getDataStream(): \Generator
     {
-        $buffer = '';
+        try {
+            $buffer = '';
 
-        while ($this->process->isRunning()) {
-            $incrementalOutput = $this->process->getIncrementalOutput();
+            while ($this->process->isRunning()) {
+                $incrementalOutput = $this->process->getIncrementalOutput();
 
-            if ('' === $incrementalOutput) {
-                usleep(10000); // 10ms polling interval
-                continue;
+                if ('' === $incrementalOutput) {
+                    usleep(10000); // 10ms polling interval
+                    continue;
+                }
+
+                $buffer .= $incrementalOutput;
+                $lines = explode(\PHP_EOL, $buffer);
+
+                // Keep the last (potentially incomplete) line in the buffer
+                $buffer = array_pop($lines);
+
+                foreach ($lines as $line) {
+                    $line = trim($line);
+
+                    if ('' === $line) {
+                        continue;
+                    }
+
+                    $decoded = json_decode($line, true);
+
+                    if (null !== $decoded) {
+                        yield $decoded;
+                    }
+                }
             }
 
-            $buffer .= $incrementalOutput;
-            $lines = explode(\PHP_EOL, $buffer);
+            // Process remaining output after process finishes
+            $buffer .= $this->process->getIncrementalOutput();
 
-            // Keep the last (potentially incomplete) line in the buffer
-            $buffer = array_pop($lines);
-
-            foreach ($lines as $line) {
+            foreach (explode(\PHP_EOL, $buffer) as $line) {
                 $line = trim($line);
 
                 if ('' === $line) {
@@ -141,33 +173,29 @@ final class RawProcessResult implements RawResultInterface
                     yield $decoded;
                 }
             }
-        }
 
-        // Process remaining output after process finishes
-        $buffer .= $this->process->getIncrementalOutput();
-
-        foreach (explode(\PHP_EOL, $buffer) as $line) {
-            $line = trim($line);
-
-            if ('' === $line) {
-                continue;
+            if (!$this->process->isSuccessful()) {
+                throw $this->createFailureException();
             }
-
-            $decoded = json_decode($line, true);
-
-            if (null !== $decoded) {
-                yield $decoded;
-            }
-        }
-
-        if (!$this->process->isSuccessful()) {
-            throw $this->createFailureException();
+        } finally {
+            $this->cleanupTemporaryFiles();
         }
     }
 
     public function getObject(): Process
     {
         return $this->process;
+    }
+
+    private function cleanupTemporaryFiles(): void
+    {
+        foreach ($this->temporaryFiles as $file) {
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
+
+        $this->temporaryFiles = [];
     }
 
     /**

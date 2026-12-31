@@ -379,4 +379,38 @@ final class RawProcessResultTest extends TestCase
 
         $this->assertSame($process, $rawResult->getObject());
     }
+
+    public function testGetDataDeletesTemporaryFilesOnFailure()
+    {
+        $tempFile = tempnam(sys_get_temp_dir(), 'symfony_ai_codex_cleanup_');
+        $this->assertIsString($tempFile);
+
+        $process = new Process(['php', '-r', 'exit(1);']);
+        $process->start();
+
+        $rawResult = new RawProcessResult($process, [$tempFile]);
+
+        try {
+            $rawResult->getData();
+            $this->fail('Expected RuntimeException.');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertFileDoesNotExist($tempFile);
+    }
+
+    public function testGetDataStreamDeletesTemporaryFiles()
+    {
+        $tempFile = tempnam(sys_get_temp_dir(), 'symfony_ai_codex_cleanup_');
+        $this->assertIsString($tempFile);
+
+        $jsonOutput = json_encode(['type' => 'item.completed', 'item' => ['type' => 'agent_message', 'text' => 'done']]);
+        $process = new Process(['php', '-r', \sprintf('echo %s;', escapeshellarg($jsonOutput))]);
+        $process->start();
+
+        $rawResult = new RawProcessResult($process, [$tempFile]);
+        iterator_to_array($rawResult->getDataStream());
+
+        $this->assertFileDoesNotExist($tempFile);
+    }
 }

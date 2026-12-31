@@ -20,6 +20,9 @@ use Symfony\AI\Platform\Bridge\ClaudeCode\Exception\CliNotFoundException;
 use Symfony\AI\Platform\Bridge\ClaudeCode\ModelClient;
 use Symfony\AI\Platform\Bridge\ClaudeCode\RawProcessResult;
 use Symfony\AI\Platform\Exception\MissingModelSupportException;
+use Symfony\AI\Platform\Message\Content\Image;
+use Symfony\AI\Platform\Message\Message;
+use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Tool\ExecutionReference;
 use Symfony\AI\Platform\Tool\Tool;
 
@@ -328,6 +331,78 @@ final class ModelClientTest extends TestCase
         $commandLine = $result->getObject()->getCommandLine();
 
         $this->assertStringNotContainsString('--http-options', $commandLine);
+    }
+
+    public function testBuildCommandOmitsPromptArgumentForStreamJsonInput()
+    {
+        $client = new ModelClient(self::$binary);
+
+        $command = $client->buildCommand('ignored', ['input_format' => 'stream-json']);
+
+        $this->assertSame([
+            self::$binary,
+            '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+            '--input-format', 'stream-json',
+            '-p',
+        ], $command);
+    }
+
+    public function testRequestSendsImageContentAsStreamJsonOnStdin()
+    {
+        $script = tempnam(sys_get_temp_dir(), 'symfony_ai_claude_test_');
+        $this->assertIsString($script);
+
+        $php = \PHP_BINARY;
+        file_put_contents($script, <<<PHP
+            #!{$php}
+            <?php
+            \$stdin = stream_get_contents(\STDIN);
+            echo json_encode([
+                'type' => 'result',
+                'result' => json_encode(['argv' => array_slice(\$argv, 1), 'stdin' => \$stdin]),
+            ]).\PHP_EOL;
+            PHP);
+        chmod($script, 0755);
+
+        try {
+            $model = new ClaudeCode('sonnet');
+            $payload = ClaudeCodeContract::create()->createRequestPayload($model, new MessageBag(
+                Message::forSystem('Be brief.'),
+                Message::ofUser('What is in this image?', new Image('png-bytes', 'image/png')),
+            ));
+
+            $client = new ModelClient($script);
+            $data = $client->request($model, $payload)->getData();
+            $captured = json_decode($data['result'], true, 512, \JSON_THROW_ON_ERROR);
+
+            $this->assertContains('--input-format', $captured['argv']);
+            $this->assertContains('stream-json', $captured['argv']);
+            $this->assertContains('--system-prompt', $captured['argv']);
+            $this->assertContains('Be brief.', $captured['argv']);
+            $this->assertSame('-p', $captured['argv'][\count($captured['argv']) - 1]);
+            $this->assertNotContains('--content', $captured['argv']);
+
+            $stdinPayload = json_decode(trim($captured['stdin']), true, 512, \JSON_THROW_ON_ERROR);
+            $this->assertSame([
+                'type' => 'user',
+                'message' => [
+                    'role' => 'user',
+                    'content' => [
+                        ['type' => 'text', 'text' => 'What is in this image?'],
+                        [
+                            'type' => 'image',
+                            'source' => [
+                                'type' => 'base64',
+                                'media_type' => 'image/png',
+                                'data' => base64_encode('png-bytes'),
+                            ],
+                        ],
+                    ],
+                ],
+            ], $stdinPayload);
+        } finally {
+            unlink($script);
+        }
     }
 
     /**

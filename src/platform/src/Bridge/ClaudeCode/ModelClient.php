@@ -66,6 +66,18 @@ final class ModelClient implements ModelClientInterface
             $options['model'] = $model->getName();
         }
 
+        $stdin = null;
+        if (\is_array($payload) && \is_array($payload['content'] ?? null) && [] !== $payload['content']) {
+            $stdin = json_encode([
+                'type' => 'user',
+                'message' => [
+                    'role' => 'user',
+                    'content' => $payload['content'],
+                ],
+            ], \JSON_THROW_ON_ERROR)."\n";
+            unset($payload['content']);
+        }
+
         $prompt = $this->extractPrompt($payload);
 
         // Merge payload fields (e.g. system_prompt from the normalizer) into
@@ -73,6 +85,10 @@ final class ModelClient implements ModelClientInterface
         if (\is_array($payload)) {
             $options = array_merge($payload, $options);
             unset($options['prompt']);
+        }
+
+        if (null !== $stdin) {
+            $options['input_format'] = 'stream-json';
         }
 
         $cwd = $options['cwd'] ?? $this->workingDirectory;
@@ -84,7 +100,7 @@ final class ModelClient implements ModelClientInterface
             'cwd' => $cwd,
         ]);
 
-        $process = new Process($command, $cwd, $this->environment, null, $this->timeout);
+        $process = new Process($command, $cwd, $this->environment, $stdin, $this->timeout);
         $process->start();
 
         return new RawProcessResult($process);
@@ -120,7 +136,9 @@ final class ModelClient implements ModelClientInterface
         }
 
         $command[] = '-p';
-        $command[] = $prompt;
+        if ('stream-json' !== ($options['input_format'] ?? null)) {
+            $command[] = $prompt;
+        }
 
         return $command;
     }

@@ -16,6 +16,7 @@ use Psr\Log\NullLogger;
 use Symfony\AI\Platform\Bridge\Codex\Exception\CliNotFoundException;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\MissingModelSupportException;
+use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
@@ -60,6 +61,12 @@ final class ModelClient implements ModelClientInterface
             $options['model'] = $model->getName();
         }
 
+        $payloadImages = [];
+        if (\is_array($payload) && \is_array($payload['images'] ?? null)) {
+            $payloadImages = $payload['images'];
+            unset($payload['images']);
+        }
+
         $prompt = $this->extractPrompt($payload);
 
         // Merge payload fields (e.g. system_prompt from the normalizer) into
@@ -81,17 +88,35 @@ final class ModelClient implements ModelClientInterface
             $options['sandbox'] = 'read-only';
         }
 
-        $command = $this->buildCommand($prompt, $options);
+        $temporaryFiles = [];
 
-        $this->logger->info('Spawning Codex CLI subprocess.', [
-            'command' => implode(' ', array_map('escapeshellarg', $command)),
-            'cwd' => $cwd,
-        ]);
+        try {
+            $imagePaths = $this->resolveImagePaths($payloadImages, $temporaryFiles);
+            if ([] !== $imagePaths) {
+                $existingImages = match (true) {
+                    !isset($options['image']) => [],
+                    \is_array($options['image']) => $options['image'],
+                    default => [$options['image']],
+                };
+                $options['image'] = [...$imagePaths, ...$existingImages];
+            }
 
-        $process = new Process($command, $cwd, $this->environment, null, $this->timeout);
-        $process->start();
+            $command = $this->buildCommand($prompt, $options);
 
-        return new RawProcessResult($process);
+            $this->logger->info('Spawning Codex CLI subprocess.', [
+                'command' => implode(' ', array_map('escapeshellarg', $command)),
+                'cwd' => $cwd,
+            ]);
+
+            $process = new Process($command, $cwd, $this->environment, null, $this->timeout);
+            $process->start();
+        } catch (\Throwable $e) {
+            self::removeFiles($temporaryFiles);
+
+            throw $e;
+        }
+
+        return new RawProcessResult($process, $temporaryFiles);
     }
 
     /**
@@ -112,21 +137,33 @@ final class ModelClient implements ModelClientInterface
         unset($options['tools'], $options['allowed_tools']);
 
         $command = [$this->getCliBinary(), 'exec', '--json'];
+        $hasImageFlag = false;
 
         foreach ($options as $key => $value) {
             $flag = '--'.str_replace('_', '-', $key);
 
             if (\is_array($value)) {
                 foreach ($value as $item) {
+                    if ('image' === $key) {
+                        $hasImageFlag = true;
+                    }
                     $command[] = $flag;
                     $command[] = (string) $item;
                 }
             } elseif (true === $value) {
                 $command[] = $flag;
             } elseif (false !== $value) {
+                if ('image' === $key) {
+                    $hasImageFlag = true;
+                }
                 $command[] = $flag;
                 $command[] = (string) $value;
             }
+        }
+
+        // --image accepts multiple values in clap (num_args = 1..), so -- keeps the positional prompt separate.
+        if ($hasImageFlag) {
+            $command[] = '--';
         }
 
         $command[] = $prompt;
@@ -155,5 +192,91 @@ final class ModelClient implements ModelClientInterface
         }
 
         return (string) ($payload['prompt'] ?? json_encode($payload, \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @param list<mixed>  $images
+     * @param list<string> $temporaryFiles
+     *
+     * @return list<string>
+     */
+    private function resolveImagePaths(array $images, array &$temporaryFiles): array
+    {
+        $paths = [];
+        foreach ($images as $image) {
+            if (!\is_array($image)) {
+                throw new InvalidArgumentException('Each image entry must be an array with a "path" or base64 "data" and "format".');
+            }
+
+            if (\is_string($image['path'] ?? null) && '' !== $image['path']) {
+                $paths[] = $image['path'];
+                continue;
+            }
+
+            if (\is_string($image['data'] ?? null) && \is_string($image['format'] ?? null)) {
+                $path = $this->writeTemporaryImage($image['data'], $image['format']);
+                $temporaryFiles[] = $path;
+                $paths[] = $path;
+                continue;
+            }
+
+            throw new InvalidArgumentException('Each image entry must contain either a "path" or base64 "data" and "format".');
+        }
+
+        return $paths;
+    }
+
+    private function writeTemporaryImage(string $base64, string $format): string
+    {
+        $binary = base64_decode($base64, true);
+        if (false === $binary) {
+            throw new InvalidArgumentException('Invalid base64 image data.');
+        }
+
+        $extension = match (strtolower($format)) {
+            'image/jpeg', 'image/jpg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+            default => 'img',
+        };
+
+        $path = sys_get_temp_dir().\DIRECTORY_SEPARATOR.'symfony_ai_codex_'.bin2hex(random_bytes(16)).'.'.$extension;
+        $handle = @fopen($path, 'x');
+        if (false === $handle) {
+            throw new RuntimeException(\sprintf('Failed to create temporary image file "%s".', $path));
+        }
+
+        try {
+            if ('\\' !== \DIRECTORY_SEPARATOR && !@chmod($path, 0600)) {
+                throw new RuntimeException(\sprintf('Failed to restrict permissions on temporary image file "%s".', $path));
+            }
+
+            $written = fwrite($handle, $binary);
+            if (false === $written || \strlen($binary) !== $written) {
+                throw new RuntimeException(\sprintf('Failed to write temporary image file "%s".', $path));
+            }
+        } catch (\Throwable $e) {
+            fclose($handle);
+            @unlink($path);
+
+            throw $e;
+        }
+
+        fclose($handle);
+
+        return $path;
+    }
+
+    /**
+     * @param list<string> $files
+     */
+    private static function removeFiles(array $files): void
+    {
+        foreach ($files as $file) {
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
     }
 }

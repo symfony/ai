@@ -12,16 +12,26 @@
 namespace Symfony\AI\Platform\Bridge\ClaudeCode\Contract;
 
 use Symfony\AI\Platform\Bridge\ClaudeCode\ClaudeCode;
+use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Contract;
 use Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Exception\MissingModelSupportException;
+use Symfony\AI\Platform\Message\AssistantMessage;
+use Symfony\AI\Platform\Message\Content\Audio;
+use Symfony\AI\Platform\Message\Content\Image;
+use Symfony\AI\Platform\Message\Content\ImageUrl;
+use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Model;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 
 /**
  * Normalizes a MessageBag for the Claude Code CLI by extracting the system
- * prompt into a dedicated field and the text of the user messages after
- * the last assistant message as the prompt.
+ * prompt into a dedicated field and the text and images of the user messages
+ * after the last assistant message.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
  */
@@ -34,43 +44,109 @@ final class MessageBagNormalizer extends ModelContractNormalizer implements Norm
      *
      * @return array{
      *     prompt: string,
+     *     content?: list<array{type: 'text', text: string}|array{type: 'image', source: array{type: 'base64', media_type: string, data: string}|array{type: 'url', url: string}}>,
      *     system_prompt?: string,
      * }
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
-        $messages = $this->normalizer->normalize($data->withoutSystemMessage()->getMessages(), $format, $context);
-
-        $texts = [];
-        $lastUserTexts = [];
-        foreach ($messages as $message) {
-            $role = $message['role'] ?? null;
-
-            if ('assistant' === $role) {
-                $texts = [];
+        $activeMessages = [];
+        $lastUserMessage = null;
+        foreach ($data->withoutSystemMessage()->getMessages() as $message) {
+            if ($message instanceof AssistantMessage) {
+                $activeMessages = [];
                 continue;
             }
 
-            if ('user' !== $role) {
+            if (!$message instanceof UserMessage) {
                 continue;
             }
 
-            $lastUserTexts = [];
-            if (\is_string($message['content'])) {
-                $lastUserTexts[] = $message['content'];
-            } elseif (\is_array($message['content'])) {
-                foreach ($message['content'] as $block) {
-                    if ('text' === ($block['type'] ?? null)) {
-                        $lastUserTexts[] = $block['text'];
-                    }
-                }
-            }
-
-            array_push($texts, ...$lastUserTexts);
+            $lastUserMessage = $message;
+            $activeMessages[] = $message;
         }
 
         // Without a user message after the last assistant message, fall back to the last user message
-        $array = ['prompt' => implode("\n\n", [] !== $texts ? $texts : $lastUserTexts)];
+        if ([] === $activeMessages && null !== $lastUserMessage) {
+            $activeMessages = [$lastUserMessage];
+        }
+
+        $model = $context[Contract::CONTEXT_MODEL];
+        \assert($model instanceof Model);
+
+        $texts = [];
+        $blocks = [];
+        $hasImages = false;
+        foreach ($activeMessages as $message) {
+            foreach ($message->getContent() as $content) {
+                if ($content instanceof Text) {
+                    $texts[] = $content->getText();
+                    $blocks[] = ['type' => 'text', 'text' => $content->getText()];
+                    continue;
+                }
+
+                if ($content instanceof Image) {
+                    if ([] !== $model->getCapabilities() && !$model->supports(Capability::INPUT_IMAGE)) {
+                        throw MissingModelSupportException::forImageInput($model);
+                    }
+
+                    $hasImages = true;
+                    $blocks[] = [
+                        'type' => 'image',
+                        'source' => [
+                            'type' => 'base64',
+                            'media_type' => str_replace('jpg', 'jpeg', $content->getFormat()),
+                            'data' => $content->asBase64(),
+                        ],
+                    ];
+                    continue;
+                }
+
+                if ($content instanceof ImageUrl) {
+                    if ([] !== $model->getCapabilities() && !$model->supports(Capability::INPUT_IMAGE)) {
+                        throw MissingModelSupportException::forImageInput($model);
+                    }
+
+                    $hasImages = true;
+                    $blocks[] = [
+                        'type' => 'image',
+                        'source' => [
+                            'type' => 'url',
+                            'url' => $content->getUrl(),
+                        ],
+                    ];
+                    continue;
+                }
+
+                if ($content instanceof Audio) {
+                    throw MissingModelSupportException::forAudioInput($model);
+                }
+
+                if ($this->normalizer->supportsNormalization($content, $format, $context)) {
+                    $normalized = $this->normalizer->normalize($content, $format, $context);
+                    if (\is_array($normalized)) {
+                        $type = $normalized['type'] ?? null;
+                        if ('text' === $type && \is_string($normalized['text'] ?? null)) {
+                            $texts[] = $normalized['text'];
+                            $blocks[] = ['type' => 'text', 'text' => $normalized['text']];
+                            continue;
+                        }
+
+                        if ('input_audio' === $type) {
+                            throw MissingModelSupportException::forAudioInput($model);
+                        }
+                    }
+                }
+
+                throw new InvalidArgumentException(\sprintf('Content of type "%s" is not supported by Claude Code user messages.', $content::class));
+            }
+        }
+
+        $array = ['prompt' => implode("\n\n", $texts)];
+
+        if ($hasImages) {
+            $array['content'] = $blocks;
+        }
 
         if (null !== $system = $data->getSystemMessage()) {
             $array['system_prompt'] = (string) $system->getContent();

@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+1.0
+---
+
+ * Add image input support via `--image` (using local paths directly or temporary files for binary images) and throw `MissingModelSupportException` on audio input
+
 0.14
 ----
 
