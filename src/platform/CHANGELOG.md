@@ -4,6 +4,8 @@ CHANGELOG
 1.0
 ---
 
+ * Add `ToolCallMessage::isError()` and `withIsError()`, preserving the status through message serialization
+ * Include `isError` in `MessageBagCacheKeyGenerator` cache keys even when `false`, causing a one-time cache miss for existing conversations with tool calls
  * Add `ModelCatalog\ApiExceptionConverter` to convert the exceptions of the HTTP client in a model catalog, telling a rate limit or a server error from other errors
  * [BC BREAK] Throw the exceptions of the platform instead of those of the HTTP client in the job clients, `Bridge\Bedrock\BedrockClient` and `Bridge\Replicate\Client::get()`, and instead of a `\JsonException` in `Job\JobHandle::toString()`
  * Add `Result\HttpExceptionConverter` to convert the exceptions of the HTTP client in classes that call an API

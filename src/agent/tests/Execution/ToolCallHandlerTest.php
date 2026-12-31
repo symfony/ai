@@ -16,6 +16,8 @@ use Symfony\AI\Agent\Execution\ToolCallHandler;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\UpdateInterface;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
+use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
+use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
 use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
@@ -34,6 +36,21 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 
 final class ToolCallHandlerTest extends TestCase
 {
+    public function testFaultTolerantFailureStatusReachesTheAnswer()
+    {
+        $toolbox = $this->createStub(ToolboxInterface::class);
+        $toolbox->method('execute')->willThrowException(new ToolErrorException('Unavailable'));
+        $handler = new ToolCallHandler(new FaultTolerantToolbox($toolbox));
+
+        [$messages, , $results] = $this->runRound($handler, [new ToolCall('id1', 'tool1')]);
+
+        $this->assertTrue($results[0]->isError());
+        $answer = $messages->getMessages()[1];
+        $this->assertInstanceOf(ToolCallMessage::class, $answer);
+        $this->assertTrue($answer->isError());
+        $this->assertSame('Unavailable', $answer->asText());
+    }
+
     public function testRequestedAndApprovedToolCallsAreExecutedAndAnsweredInOrder()
     {
         $requested = new ToolCall('id1', 'tool1');
