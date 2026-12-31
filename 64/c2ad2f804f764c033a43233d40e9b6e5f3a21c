@@ -1,0 +1,44 @@
+---------------------------------------------------------------------------
+
+by ineersa at 2026-11-11T21:04:48Z
+
+> @chr-hertel `ToolCallMessage::setIsError()` is the only mutator on the message value objects. Are we fine with that as public API, or would you prefer `withIsError()` or a named argument on `Message::ofToolCall()`?
+
+It was first implementation `withIsError()`.
+But I thought that it's pretty wasteful to do clone here and swapped it to setter.
+
+Ideally it would be great to add it to constructor, but variadic parameter there doesn't allow to do that.
+And adding it before variadic parameter would be breaking change.
+
+P.S. I forgot to squash commits, will do later
+
+---------------------------------------------------------------------------
+
+by ineersa at 2026-11-17T03:31:11Z
+
+Rebased onto current main (999d5fbe), resolved the changelog and Runner conflicts, and squashed the branch into one GPG-signed commit: f9c35338954792185dbca230099352528d6d381c. The Runner resolution retains upstream’s empty-string fallback for tools returning nothing and the PR’s error-status propagation. The public API is unchanged; the discussion about setIsError() remains open.
+
+Fresh local validation on this revision (PHP 8.5): Agent 484 tests / 1,184 assertions; Platform 1,195 tests / 2,870 assertions, one skip; PHPStan for both components; changed-file CS Fixer check; strict Composer validation for both components; DOCtor-RST; git diff --check. All passed. The previously reported full-monorepo checks were not rerun for this rebase; the complete matrix is left to CI.
+
+---------------------------------------------------------------------------
+
+by ineersa at 2026-12-04T23:33:15Z
+
+The two failing checks are unrelated to this change, so I left them alone:
+
+- **PHPStan / Components & Bundles**: the workspace install resolves PHPStan `2.4.x-dev` (`9b59424`, right after the 2.4.0 release). It now reports `identical.alwaysFalse` in `src/platform/src/Contract/JsonSchema/Describer/TypeInfoDescriber.php:179`, and no longer reports the errors ignored inline at `src/platform/tests/Result/StreamResultTest.php:222` (`property.onlyWritten`) and `src/store/tests/Indexer/SourceIndexerTest.php:170` (`argument.type`), so those ignores fail with `ignore.unmatchedIdentifier`. None of these files are touched here; #3071 fails with the same three errors.
+- **Examples (replay)**: `openrouter/cached-api-model-catalog.php` fails on its third request, `GET /v1/models` with the `output_modalities=decisions` query option. Since symfony/symfony@e9b64eb3a3ddba6ac7b98e31e9f601235660730f, `CachingHttpClient` forwards the prepared URL with the query string merged into it to the decorated client, and the examples job resolves `symfony/http-client` at `8.3.x-dev`. The request now arrives as `…/v1/models?output_modalities=decisions` and no longer matches the recorded signature ("url differs"). The same example fails on the other open PRs.
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-30T16:29:01Z
+
+Thanks @ineersa - you're right about the constructor, but let's go with `withIsError()` please. The clone is cheap, and it's in line with `AssistantMessage::withToolRound()`, which has the same variadic issue. With the setter, a later change would also show up in earlier bags, since `MessageBag::with()` shares the instances.
+
+Needs a rebase as well - the tool call handling moved from `Runner` to `ToolCallHandler`, and denying a call now happens in `ToolExecutionStarting`.
+
+---------------------------------------------------------------------------
+
+by ineersa at 2026-12-30T19:13:41Z
+
+Thanks @chr-hertel! I switched to `withIsError()` so earlier message bags stay unchanged, and rebased onto `main`. `ToolCallHandler` now propagates the flag, including for calls denied through `ToolExecutionStarting`.
