@@ -174,8 +174,8 @@ provider's models.dev entry::
         modelCatalog: new ModelCatalog('anthropic'),
     );
 
-The :doc:`models-dev` reference covers the bridge in full, including its ``Factory``, embeddings,
-streaming, and bundle configuration.
+The :doc:`models-dev` reference covers the bridge in full, including embeddings, streaming and
+bundle configuration.
 
 Combining Providers in One Platform
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
