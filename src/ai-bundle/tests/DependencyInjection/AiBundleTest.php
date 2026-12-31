@@ -34,6 +34,7 @@ use Symfony\AI\Agent\MultiAgent\Handoff;
 use Symfony\AI\Agent\MultiAgent\MultiAgent;
 use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
+use Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\Agent\Toolbox\Source\Source;
@@ -6176,6 +6177,59 @@ class AiBundleTest extends TestCase
         $this->assertSame('found:record', $result->getResult());
         $this->assertCount(1, $result->getSources());
         $this->assertSame('https://example.com/record', $result->getSources()->all()[0]->getReference());
+    }
+
+    public function testToolArgumentResolverServiceIsAutoconfigured()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'my_agent' => [
+                        'model' => 'gpt-4',
+                        'tools' => [
+                            ['service' => 'app.date_tool', 'name' => 'lookup', 'description' => 'Look up a record'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+        $resolver = new class implements ToolArgumentResolverInterface {
+            public function supports(\ReflectionParameter $parameter): bool
+            {
+                return 'date' === $parameter->getName();
+            }
+
+            public function isProvidedByModel(): bool
+            {
+                return false;
+            }
+
+            public function resolve(\ReflectionParameter $parameter, ToolCall $toolCall): iterable
+            {
+                yield new \DateTimeImmutable('2025-01-02');
+            }
+        };
+        $tool = new class {
+            public function __invoke(string $query, \DateTimeImmutable $date): string
+            {
+                return $query.':'.$date->format('Y-m-d');
+            }
+        };
+        $container->register('app.date_resolver', $resolver::class)->setAutoconfigured(true);
+        $container->set('app.date_tool', $tool);
+        $container->setAlias('logger', LoggerInterface::class);
+        $container->register('property_info', PropertyInfoExtractor::class);
+        $container->register('property_info.reflection_extractor', ReflectionExtractor::class);
+        $container->register('serializer.mapping.class_metadata_factory', ClassMetadataFactory::class)
+            ->setArguments([new Definition(AttributeLoader::class)]);
+        $container->getDefinition('ai.toolbox.my_agent')->setPublic(true);
+        $container->compile();
+        $toolbox = $container->get('ai.toolbox.my_agent');
+        $this->assertInstanceOf(ToolboxInterface::class, $toolbox);
+
+        $this->assertSame(['query'], array_keys($toolbox->getTools()[0]->getParameters()['properties']));
+        $result = $toolbox->execute(new ToolCall('call_1', 'lookup', ['query' => 'record', 'date' => '1999-01-01']));
+        $this->assertSame('record:2025-01-02', $result->getResult());
     }
 
     public function testAgentWithoutToolsConfigDoesNotRegisterToolbox()

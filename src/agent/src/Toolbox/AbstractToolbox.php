@@ -16,6 +16,7 @@ use Psr\Log\NullLogger;
 use Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed;
 use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
 use Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded;
+use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
@@ -64,18 +65,17 @@ abstract class AbstractToolbox implements ToolboxInterface
             $this->logger->debug(\sprintf('Executing tool "%s".', $toolCall->getName()), $toolCall->getArguments());
 
             $arguments = $this->resolveArguments($tool, $metadata, $toolCall);
-            $sourceCollection = null;
-            foreach ($arguments as $argument) {
-                if ($argument instanceof SourceCollection) {
-                    $sourceCollection = $argument;
-                    break;
-                }
+            $sourceCollections = array_filter($arguments, static fn (mixed $argument): bool => $argument instanceof SourceCollection);
+            if (1 < \count($sourceCollections)) {
+                [$first, $second] = array_keys($sourceCollections);
+
+                throw ToolConfigurationException::multipleSourceCollections($metadata->getReference()->getClass(), $metadata->getReference()->getMethod(), $first, $second);
             }
 
             $result = new ToolResult(
                 $toolCall,
                 $this->invoke($tool, $metadata, $arguments),
-                $sourceCollection,
+                array_values($sourceCollections)[0] ?? null,
             );
 
             $delegation = $result->getResult();

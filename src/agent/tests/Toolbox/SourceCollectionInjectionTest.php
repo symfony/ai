@@ -19,6 +19,7 @@ use Symfony\AI\Agent\Toolbox\Attribute\MapToolArguments;
 use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
+use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionException;
 use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\Toolbox;
@@ -160,10 +161,13 @@ final class SourceCollectionInjectionTest extends TestCase
         };
         $toolbox = new Toolbox([$tool]);
 
-        $this->expectException(ToolConfigurationException::class);
-        $this->expectExceptionMessage('The parameters "$first" and "$second" of ');
-
-        $toolbox->getTools();
+        try {
+            $toolbox->execute(new ToolCall('call_1', 'two_collections'));
+            $this->fail('Expected the second source collection to be rejected.');
+        } catch (ToolExecutionException $e) {
+            $this->assertInstanceOf(ToolConfigurationException::class, $e->getPrevious());
+            $this->assertStringContainsString('The parameters "$first" and "$second" of ', $e->getPrevious()->getMessage());
+        }
     }
 
     public function testValidateToolCallArgumentsListenerAllowsInjectedSourceCollection()

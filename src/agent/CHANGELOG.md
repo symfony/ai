@@ -6,6 +6,7 @@ CHANGELOG
 
  * [BC BREAK] Remove `Toolbox\Source\HasSourcesInterface`, `Toolbox\Source\HasSourcesTrait` and `Toolbox\AbstractToolbox::prepareSources()`; inject a per-call `Toolbox\Source\SourceCollection` into typed tool parameters without exposing them to the model
  * Inject the current `ToolCall` into typed tool parameters without exposing them to the model
+ * Add `Toolbox\Argument\ToolArgumentResolverInterface` to resolve tool parameters with custom logic, and the `$resolvers` argument of `ToolCallArgumentResolver` and `MapToolArgumentsSchemaFactory` to register the resolvers
  * Add `ToolResult::isError()` and preserve fault-tolerant failure status in tool-call messages
  * Let `InvalidToolCallArgumentsException`, `ToolErrorException`, `ToolExecutionException` and `ToolNotFoundException` of the toolbox extend `Exception\RuntimeException`
  * [BC BREAK] Add `ExecutionInterface::getErrorCode()` and the codes on `MaxIterationsExceededException`, `ToolNotFoundException`, `ToolExecutionException` and the new `MissingResultException`, and report any other `ToolExecutionExceptionInterface` as `tool_execution_failed`

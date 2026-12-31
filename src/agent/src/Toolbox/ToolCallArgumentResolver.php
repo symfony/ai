@@ -11,14 +11,17 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
-use Symfony\AI\Agent\Toolbox\Argument\ArgumentInjectors;
+use Symfony\AI\Agent\Toolbox\Argument\DenormalizingResolver;
+use Symfony\AI\Agent\Toolbox\Argument\MappedArgumentsResolver;
+use Symfony\AI\Agent\Toolbox\Argument\SourceCollectionResolver;
+use Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface;
+use Symfony\AI\Agent\Toolbox\Argument\ToolCallResolver;
 use Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Component\PropertyInfo\Extractor\PhpDocExtractor;
 use Symfony\Component\PropertyInfo\Extractor\ReflectionExtractor;
 use Symfony\Component\PropertyInfo\PropertyInfoExtractor;
-use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerException;
 use Symfony\Component\Serializer\Mapping\ClassDiscriminatorFromClassMetadata;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
 use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
@@ -29,8 +32,6 @@ use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Component\Serializer\Serializer;
-use Symfony\Component\TypeInfo\Type\CollectionType;
-use Symfony\Component\TypeInfo\Type\NullableType;
 use Symfony\Component\TypeInfo\TypeResolver\TypeResolver;
 
 /**
@@ -38,13 +39,19 @@ use Symfony\Component\TypeInfo\TypeResolver\TypeResolver;
  */
 final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterface
 {
-    private readonly DenormalizerInterface $denormalizer;
-    private readonly TypeResolver $typeResolver;
-    private readonly ArgumentInjectors $argumentInjectors;
+    /**
+     * @var list<ToolArgumentResolverInterface>
+     */
+    private readonly array $defaultResolvers;
+    private readonly ToolArgumentResolverInterface $fallbackResolver;
 
+    /**
+     * @param iterable<ToolArgumentResolverInterface> $resolvers Asked before the default ones, pass them to the MapToolArgumentsSchemaFactory as well
+     */
     public function __construct(
         ?DenormalizerInterface $denormalizer = null,
         ?TypeResolver $typeResolver = null,
+        private readonly iterable $resolvers = [],
     ) {
         if (null === $denormalizer) {
             $classMetadataFactory = new ClassMetadataFactory(new AttributeLoader());
@@ -63,9 +70,12 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
             ]);
         }
 
-        $this->denormalizer = $denormalizer;
-        $this->typeResolver = $typeResolver ?? TypeResolver::create();
-        $this->argumentInjectors = new ArgumentInjectors();
+        $this->defaultResolvers = [
+            new ToolCallResolver(),
+            new SourceCollectionResolver(),
+            new MappedArgumentsResolver($denormalizer),
+        ];
+        $this->fallbackResolver = new DenormalizingResolver($denormalizer, $typeResolver ?? TypeResolver::create());
     }
 
     /**
@@ -77,71 +87,45 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
     {
         $reference = $metadata->getReference();
         $method = new \ReflectionMethod($reference->getClass(), $reference->getMethod());
-        $injectors = $this->argumentInjectors->forMethod($method);
-        $parameters = array_diff_key(array_column($method->getParameters(), null, 'name'), $injectors);
+
+        $resolvers = [];
+        $modelParameters = [];
+        foreach ($method->getParameters() as $parameter) {
+            $resolver = $this->getResolver($parameter);
+            $resolvers[$parameter->getName()] = $resolver;
+            if ($resolver->isProvidedByModel()) {
+                $modelParameters[$parameter->getName()] = $parameter;
+            }
+        }
+
+        MappedToolArgument::forMethod($method, $modelParameters);
 
         $arguments = [];
-        foreach ($injectors as $name => $injector) {
-            $arguments[$name] = $injector->inject($toolCall);
-        }
-
-        $mapped = MappedToolArgument::forMethod($method, $parameters);
-        if (null !== $mapped) {
-            try {
-                $argument = $this->denormalizer->denormalize($toolCall->getArguments(), $mapped->className, 'json');
-            } catch (SerializerException $e) {
-                throw new InvalidToolCallArgumentsException(\sprintf('Cannot map arguments for tool "%s": "%s".', $toolCall->getName(), $e->getMessage()), previous: $e);
+        foreach ($method->getParameters() as $parameter) {
+            $name = $parameter->getName();
+            foreach ($resolvers[$name]->resolve($parameter, $toolCall) as $value) {
+                $arguments[$name] = $value;
+                continue 2;
             }
 
-            return [
-                $mapped->parameter->getName() => $argument,
-                ...$arguments,
-            ];
-        }
-
-        foreach ($parameters as $name => $reflectionParameter) {
-            if (!\array_key_exists($name, $toolCall->getArguments())) {
-                if (!$reflectionParameter->isOptional()) {
-                    throw new InvalidToolCallArgumentsException(\sprintf('Parameter "%s" is mandatory for tool "%s".', $name, $toolCall->getName()));
-                }
-                continue;
+            if (!$parameter->isOptional()) {
+                throw new InvalidToolCallArgumentsException(\sprintf('Parameter "%s" is mandatory for tool "%s".', $name, $toolCall->getName()));
             }
-
-            $value = $toolCall->getArguments()[$name];
-            $parameterType = $this->typeResolver->resolve($reflectionParameter);
-
-            if ($parameterType instanceof NullableType) {
-                $parameterType = $parameterType->getWrappedType();
-
-                if (null === $value) {
-                    $arguments[$name] = null;
-                    continue;
-                }
-            }
-
-            $dimensions = '';
-            while ($parameterType instanceof CollectionType) {
-                $dimensions .= '[]';
-                $parameterType = $parameterType->getCollectionValueType();
-            }
-
-            $parameterType .= $dimensions;
-
-            if ('float' === $parameterType && \is_int($value)) {
-                $value = (float) $value;
-            }
-
-            if ($this->denormalizer->supportsDenormalization($value, $parameterType, 'json')) {
-                try {
-                    $value = $this->denormalizer->denormalize($value, $parameterType, 'json');
-                } catch (SerializerException $e) {
-                    throw new InvalidToolCallArgumentsException(\sprintf('Invalid value for parameter "%s" of tool "%s": "%s"', $name, $toolCall->getName(), $e->getMessage()), previous: $e);
-                }
-            }
-
-            $arguments[$name] = $value;
         }
 
         return $arguments;
+    }
+
+    private function getResolver(\ReflectionParameter $parameter): ToolArgumentResolverInterface
+    {
+        foreach ([$this->resolvers, $this->defaultResolvers] as $resolvers) {
+            foreach ($resolvers as $resolver) {
+                if ($resolver->supports($parameter)) {
+                    return $resolver;
+                }
+            }
+        }
+
+        return $this->fallbackResolver;
     }
 }

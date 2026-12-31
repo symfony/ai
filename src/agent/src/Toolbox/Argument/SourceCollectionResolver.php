@@ -15,11 +15,11 @@ use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Result\ToolCall;
 
 /**
- * @author Christopher Hertel <mail@christopher-hertel.de>
+ * Injects a fresh source collection for every tool call.
  *
- * @internal
+ * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-final class SourceCollectionInjector implements ArgumentInjectorInterface
+final class SourceCollectionResolver implements ToolArgumentResolverInterface
 {
     public function supports(\ReflectionParameter $parameter): bool
     {
@@ -28,8 +28,13 @@ final class SourceCollectionInjector implements ArgumentInjectorInterface
         return $type instanceof \ReflectionNamedType && SourceCollection::class === $type->getName();
     }
 
-    public function inject(ToolCall $toolCall): SourceCollection
+    public function isProvidedByModel(): bool
     {
-        return new SourceCollection();
+        return false;
+    }
+
+    public function resolve(\ReflectionParameter $parameter, ToolCall $toolCall): iterable
+    {
+        yield new SourceCollection();
     }
 }

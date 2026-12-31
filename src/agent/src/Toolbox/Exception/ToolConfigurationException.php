@@ -56,9 +56,9 @@ final class ToolConfigurationException extends InvalidArgumentException implemen
         ));
     }
 
-    public static function duplicateInjectedParameter(string $toolClass, string $methodName, string $firstParameter, string $secondParameter): self
+    public static function multipleSourceCollections(string $toolClass, string $methodName, string $firstParameter, string $secondParameter): self
     {
-        return new self(\sprintf('The parameters "$%s" and "$%s" of "%s::%s()" are injected with the same type, declare only one of them.', $firstParameter, $secondParameter, $toolClass, $methodName));
+        return new self(\sprintf('The parameters "$%s" and "$%s" of "%s::%s()" both take a source collection, declare only one of them.', $firstParameter, $secondParameter, $toolClass, $methodName));
     }
 
     public static function invalidMapToolArguments(string $toolClass, string $methodName, string $reason): self

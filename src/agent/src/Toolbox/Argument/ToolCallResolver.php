@@ -14,11 +14,11 @@ namespace Symfony\AI\Agent\Toolbox\Argument;
 use Symfony\AI\Platform\Result\ToolCall;
 
 /**
- * @author Christopher Hertel <mail@christopher-hertel.de>
+ * Injects the current tool call.
  *
- * @internal
+ * @author Christopher Hertel <mail@christopher-hertel.de>
  */
-final class ToolCallInjector implements ArgumentInjectorInterface
+final class ToolCallResolver implements ToolArgumentResolverInterface
 {
     public function supports(\ReflectionParameter $parameter): bool
     {
@@ -27,8 +27,13 @@ final class ToolCallInjector implements ArgumentInjectorInterface
         return $type instanceof \ReflectionNamedType && ToolCall::class === $type->getName();
     }
 
-    public function inject(ToolCall $toolCall): ToolCall
+    public function isProvidedByModel(): bool
     {
-        return $toolCall;
+        return false;
+    }
+
+    public function resolve(\ReflectionParameter $parameter, ToolCall $toolCall): iterable
+    {
+        yield $toolCall;
     }
 }

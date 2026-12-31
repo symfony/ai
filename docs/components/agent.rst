@@ -953,7 +953,7 @@ receives the resolved parameter map, so :class:`Symfony\\AI\\Agent\\Toolbox\\Eve
 validates the DTO as usual.
 
 ``#[MapToolArguments]`` is opt-in and only valid on a method with exactly one non-nullable concrete
-class parameter, excluding injected ``ToolCall`` and ``SourceCollection`` arguments. Scalar, raw-array, multi-parameter,
+class parameter, excluding injected arguments like ``ToolCall`` and ``SourceCollection``. Scalar, raw-array, multi-parameter,
 and unmapped DTO tools keep their existing nested or flat parameter shapes.
 Schema generation still uses the existing JSON Schema facilities, so
 Validator constraints, ``#[JsonSchemaConstraint]``, ``#[JsonSchemaFile]`` and ``#[JsonSchemaProvider]`` attributes on
@@ -962,8 +962,8 @@ DTO properties continue to apply.
 The default tool factories and AI Bundle configure
 :class:`Symfony\\AI\\Agent\\Toolbox\\MapToolArgumentsSchemaFactory` automatically. When injecting a
 custom JSON Schema factory, decorate it to support mapped arguments,
-:ref:`injected tool calls <agent-injected-tool-call>` and
-:ref:`tool sources <agent-tool-sources>`::
+:ref:`injected tool calls <agent-injected-tool-call>`, :ref:`tool sources <agent-tool-sources>` and
+:ref:`custom argument resolvers <agent-tool-argument-resolvers>`::
 
     use Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory;
     use Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory;
@@ -973,7 +973,7 @@ custom JSON Schema factory, decorate it to support mapped arguments,
     $tools = new MemoryToolFactory($factory);
 
 The decorator describes a method with ``#[MapToolArguments]`` by the properties of the DTO class and
-removes injected ``ToolCall`` and ``SourceCollection`` parameters from the schema of other methods.
+removes injected parameters like ``ToolCall`` and ``SourceCollection`` from the schema of other methods.
 
 A property with the Serializer's ``#[SerializedName]`` attribute uses that name as its key, both in the
 generated schema and when the payload is mapped onto the DTO.
@@ -1212,7 +1212,8 @@ In the tool implementation, type-hint a parameter with
 
 The parameter can have any name and is excluded from the input schema sent to the model. Each tool call receives a
 fresh collection, so parallel calls keep their sources isolated. Place ``SourceCollection`` before any optional
-parameters, and combine it freely with ``ToolCall`` and ``#[MapToolArguments]``.
+parameters, and combine it freely with ``ToolCall`` and ``#[MapToolArguments]``. A tool method can declare only one
+``SourceCollection`` parameter.
 
 If you inject a custom JSON Schema factory, decorate it with
 :class:`Symfony\\AI\\Agent\\Toolbox\\MapToolArgumentsSchemaFactory`. Otherwise, the model sees the
@@ -1227,6 +1228,83 @@ The sources can be fetched from the metadata of the result after the agent execu
     }
 
 See `Anthropic Toolbox Example`_ for a complete example using sources with Wikipedia tool.
+
+.. _agent-tool-argument-resolvers:
+
+Custom Argument Resolvers
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Tools often need a value that the model must not choose, like the customer who is logged in. To pass such a value to a
+tool parameter, implement :class:`Symfony\\AI\\Agent\\Toolbox\\Argument\\ToolArgumentResolverInterface`::
+
+    use App\Customer\Customer;
+    use App\Customer\CustomerContext;
+    use Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface;
+    use Symfony\AI\Platform\Result\ToolCall;
+
+    final class CustomerResolver implements ToolArgumentResolverInterface
+    {
+        public function __construct(private CustomerContext $context)
+        {
+        }
+
+        public function supports(\ReflectionParameter $parameter): bool
+        {
+            $type = $parameter->getType();
+
+            return $type instanceof \ReflectionNamedType && Customer::class === $type->getName();
+        }
+
+        public function isProvidedByModel(): bool
+        {
+            return false;
+        }
+
+        public function resolve(\ReflectionParameter $parameter, ToolCall $toolCall): iterable
+        {
+            yield $this->context->getCurrentCustomer();
+        }
+    }
+
+Every tool with a ``Customer`` parameter now receives the current customer::
+
+    #[AsTool('list_orders', 'Lists the orders of the customer')]
+    final class ListOrders
+    {
+        public function __invoke(Customer $customer, int $limit = 10): string
+        {
+            // ...
+        }
+    }
+
+When ``isProvidedByModel()`` returns ``false``, the parameter is hidden from the input schema, and the model sees only
+``limit``. Return ``true`` if your resolver builds the value from the arguments of the tool call. The model then sees
+the parameter as usual.
+
+The ``resolve()`` method yields one value. If it yields nothing, the tool gets the default value of the parameter.
+
+Pass your resolvers to both the argument resolver and the schema factory. Otherwise, the model sees parameters it can't
+provide::
+
+    use Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory;
+    use Symfony\AI\Agent\Toolbox\Toolbox;
+    use Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver;
+    use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
+
+    $resolvers = [new CustomerResolver($customerContext)];
+
+    $toolbox = new Toolbox(
+        [new ListOrders()],
+        new ReflectionToolFactory(new MapToolArgumentsSchemaFactory(resolvers: $resolvers)),
+        new ToolCallArgumentResolver(resolvers: $resolvers),
+    );
+
+Symfony AI asks your resolvers in the given order and uses the first one that supports the parameter. The built-in
+resolvers come last.
+
+When using the AI Bundle, a service that implements the interface is registered automatically. Without
+autoconfiguration, add the ``ai.tool.argument_resolver`` tag. Use the ``priority`` attribute of the tag to change the
+order.
 
 Tool Filtering
 ~~~~~~~~~~~~~~
