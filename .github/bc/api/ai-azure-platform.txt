@@ -11,7 +11,7 @@ Symfony\AI\Platform\Bridge\Azure\Meta\LlamaResultConverter: final class implemen
 Symfony\AI\Platform\Bridge\Azure\Meta\LlamaResultConverter::convert(): public function convert(Symfony\AI\Platform\Result\RawResultInterface $result, array $options = []): Symfony\AI\Platform\Result\TextResult
 Symfony\AI\Platform\Bridge\Azure\Meta\LlamaResultConverter::getTokenUsageExtractor(): public function getTokenUsageExtractor(): Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface|null
 Symfony\AI\Platform\Bridge\Azure\Meta\LlamaResultConverter::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
-Symfony\AI\Platform\Bridge\Azure\OpenAi\EmbeddingsModelClient: final class implements Symfony\AI\Platform\ModelClientInterface uses Symfony\AI\Platform\Bridge\Azure\BaseUrlNormalizerTrait
+Symfony\AI\Platform\Bridge\Azure\OpenAi\EmbeddingsModelClient: final class implements Symfony\AI\Platform\ModelClientInterface uses Symfony\AI\Platform\Bridge\Azure\BaseUrlNormalizerTrait, Symfony\AI\Platform\JsonBodyEncodingTrait
 Symfony\AI\Platform\Bridge\Azure\OpenAi\EmbeddingsModelClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $baseUrl, string $deployment, string $apiVersion, string $apiKey)
 Symfony\AI\Platform\Bridge\Azure\OpenAi\EmbeddingsModelClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult
 Symfony\AI\Platform\Bridge\Azure\OpenAi\EmbeddingsModelClient::supports(): public function supports(Symfony\AI\Platform\Model $model): bool

@@ -79,7 +79,21 @@ final class ModelClientTest extends TestCase
         };
         $httpClient = new MockHttpClient([$resultCallback]);
         $modelClient = new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-api-key');
-        $modelClient->request(new EmbeddingsModel('text-embedding-3-small'), 'test text', ['http_options' => ['max_duration' => 30, 'json' => ['overridden' => true]]]);
+        $modelClient->request(new EmbeddingsModel('text-embedding-3-small'), 'test text', ['http_options' => ['max_duration' => 30, 'body' => 'overridden']]);
+    }
+
+    public function testMalformedUtf8InTheTextDoesNotAbortTheRequest()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->assertSame('Content-Type: application/json', $options['normalized_headers']['content-type'][0]);
+            $this->assertStringContainsString('broken \ufffd text', $options['body']);
+
+            return new MockResponse();
+        });
+
+        (new ModelClient($httpClient, 'http://localhost:8000/v1', 'sk-api-key'))->request(new EmbeddingsModel('text-embedding-3-small'), "broken \xB1 text");
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
     public function testItIsExecutingTheCorrectRequestWithArrayInput()

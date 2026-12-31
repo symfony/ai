@@ -4,17 +4,17 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.openai.com/v1/embeddings",
-                "signature": "0604023f39a6abc8c625ba8d653aecb8",
-                "signature_v2": "eeca261fe6344833dde7a0f512f17aeb",
+                "signature": "61515f30f4f75fb01a4b89e244654282",
+                "signature_v2": "1c655f7b598f255a291d2e03bd3d964f",
                 "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
                     "authorization": [
                         "[redacted]"
                     ]
                 },
-                "body": {
-                    "model": "text-embedding-3-small",
-                    "input": "Once upon a time, there was a country called Japan. It was a beautiful country with a lot of mountains and rivers.\nThe people of Japan were very kind and hardworking. They loved their country very much and took care of it. The\ncountry was very peaceful and prosperous. The people lived happily ever after."
-                }
+                "body": "{\"model\":\"text-embedding-3-small\",\"input\":\"Once upon a time, there was a country called Japan. It was a beautiful country with a lot of mountains and rivers.\\nThe people of Japan were very kind and hardworking. They loved their country very much and took care of it. The\\ncountry was very peaceful and prosperous. The people lived happily ever after.\"}"
             },
             "response": {
                 "status": 200,
@@ -27,6 +27,9 @@
                     ],
                     "strict-transport-security": [
                         "max-age=31536000; includeSubDomains; preload"
+                    ],
+                    "vary": [
+                        "Origin"
                     ],
                     "x-content-type-options": [
                         "nosniff"
@@ -55,16 +58,25 @@
                         "5000000"
                     ],
                     "x-ratelimit-remaining-requests": [
-                        "9999"
+                        "9998"
                     ],
                     "x-ratelimit-remaining-tokens": [
                         "4999924"
                     ],
                     "x-ratelimit-reset-requests": [
-                        "6ms"
+                        "11ms"
                     ],
                     "x-ratelimit-reset-tokens": [
                         "0s"
+                    ],
+                    "x-sd-band": [
+                        "0"
+                    ],
+                    "x-sd-route-type": [
+                        "1"
+                    ],
+                    "x-sd-routed-to": [
+                        "u113"
                     ],
                     "set-cookie": [
                         "[redacted]"

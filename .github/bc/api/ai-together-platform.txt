@@ -15,7 +15,7 @@ Symfony\AI\Platform\Bridge\Together\ModelCatalog::__construct(): public function
 Symfony\AI\Platform\Bridge\Together\ModelCatalog::getModel(): public function getModel(string $modelName): Symfony\AI\Platform\Model
 Symfony\AI\Platform\Bridge\Together\ModelCatalog::getModels(): public function getModels(): array
 Symfony\AI\Platform\Bridge\Together\Together: final class extends Symfony\AI\Platform\Model
-Symfony\AI\Platform\Bridge\Together\TogetherClient: final class implements Symfony\AI\Platform\ModelClientInterface
+Symfony\AI\Platform\Bridge\Together\TogetherClient: final class implements Symfony\AI\Platform\ModelClientInterface uses Symfony\AI\Platform\JsonBodyEncodingTrait
 Symfony\AI\Platform\Bridge\Together\TogetherClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient)
 Symfony\AI\Platform\Bridge\Together\TogetherClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult
 Symfony\AI\Platform\Bridge\Together\TogetherClient::supports(): public function supports(Symfony\AI\Platform\Model $model): bool

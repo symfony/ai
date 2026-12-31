@@ -12,7 +12,7 @@ Symfony\AI\Platform\Bridge\VertexAi\Contract\ToolNormalizer::normalize(): public
 Symfony\AI\Platform\Bridge\VertexAi\Contract\UserMessageNormalizer: final class extends Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer
 Symfony\AI\Platform\Bridge\VertexAi\Contract\UserMessageNormalizer::normalize(): public function normalize(mixed $data, null|string $format = null, array $context = []): array
 Symfony\AI\Platform\Bridge\VertexAi\Embeddings\Model: final class extends Symfony\AI\Platform\Model
-Symfony\AI\Platform\Bridge\VertexAi\Embeddings\ModelClient: final class implements Symfony\AI\Platform\ModelClientInterface uses Symfony\AI\Platform\Bridge\VertexAi\RegionAwareTrait
+Symfony\AI\Platform\Bridge\VertexAi\Embeddings\ModelClient: final class implements Symfony\AI\Platform\ModelClientInterface uses Symfony\AI\Platform\JsonBodyEncodingTrait, Symfony\AI\Platform\Bridge\VertexAi\RegionAwareTrait
 Symfony\AI\Platform\Bridge\VertexAi\Embeddings\ModelClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, null|string $location = null, null|string $projectId = null, null|string $apiKey = null)
 Symfony\AI\Platform\Bridge\VertexAi\Embeddings\ModelClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult
 Symfony\AI\Platform\Bridge\VertexAi\Embeddings\ModelClient::supports(): public function supports(Symfony\AI\Platform\Model $model): bool

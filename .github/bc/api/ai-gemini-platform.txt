@@ -40,7 +40,7 @@ Symfony\AI\Platform\Bridge\Gemini\Decision\TokenUsageExtractor: final class impl
 Symfony\AI\Platform\Bridge\Gemini\Decision\TokenUsageExtractor::extract(): public function extract(Symfony\AI\Platform\Result\RawResultInterface $rawResult, array $options = []): Symfony\AI\Platform\TokenUsage\TokenUsage|null
 Symfony\AI\Platform\Bridge\Gemini\Embeddings: class extends Symfony\AI\Platform\Model
 Symfony\AI\Platform\Bridge\Gemini\Embeddings::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [])
-Symfony\AI\Platform\Bridge\Gemini\Embeddings\ModelClient: final class implements Symfony\AI\Platform\ModelClientInterface
+Symfony\AI\Platform\Bridge\Gemini\Embeddings\ModelClient: final class implements Symfony\AI\Platform\ModelClientInterface uses Symfony\AI\Platform\JsonBodyEncodingTrait
 Symfony\AI\Platform\Bridge\Gemini\Embeddings\ModelClient::__construct(): public function __construct(Symfony\Contracts\HttpClient\HttpClientInterface $httpClient, string $apiKey, string $baseUrl = 'https://generativelanguage.googleapis.com')
 Symfony\AI\Platform\Bridge\Gemini\Embeddings\ModelClient::request(): public function request(Symfony\AI\Platform\Model $model, array|string $payload, array $options = []): Symfony\AI\Platform\Result\RawHttpResult
 Symfony\AI\Platform\Bridge\Gemini\Embeddings\ModelClient::supports(): public function supports(Symfony\AI\Platform\Model $model): bool

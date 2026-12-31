@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "http://127.0.0.1:8799/v1/embeddings",
-                "signature": "b190a0964bd531471bf458127273c3db",
-                "signature_v2": "cb67da88545a0be3f13bad3617d496e3",
+                "signature": "816160b199df2c861adcf2c094f2335c",
+                "signature_v2": "8fa056278bf0bfc6d6a40aa5da48ec28",
                 "headers": {
                     "content-type": [
                         "application/json"
@@ -14,10 +14,7 @@
                         "[redacted]"
                     ]
                 },
-                "body": {
-                    "model": "generic-embedding",
-                    "input": "Hello"
-                }
+                "body": "{\"model\":\"generic-embedding\",\"input\":\"Hello\"}"
             },
             "response": {
                 "status": 429,
@@ -27,6 +24,12 @@
                     ],
                     "retry-after": [
                         "Wed, 21 Oct 2015 07:28:00 GMT"
+                    ],
+                    "content-length": [
+                        "42"
+                    ],
+                    "connection": [
+                        "close"
                     ]
                 },
                 "body_format": "json",

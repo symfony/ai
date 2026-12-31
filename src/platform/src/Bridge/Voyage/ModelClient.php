@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Bridge\Voyage;
 
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\JsonBodyEncodingTrait;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
@@ -23,6 +24,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class ModelClient implements ModelClientInterface
 {
+    use JsonBodyEncodingTrait;
+
     private readonly string $baseUrl;
 
     /**
@@ -55,24 +58,23 @@ final class ModelClient implements ModelClientInterface
             : ['input', 'embeddings'];
 
         $body = [
-            'auth_bearer' => $this->apiKey,
-            'json' => [
-                'model' => $model->getName(),
-                $inputKey => $payload,
-                'input_type' => $options['input_type'] ?? null,
-                'truncation' => $options['truncation'] ?? true,
-            ],
+            'model' => $model->getName(),
+            $inputKey => $payload,
+            'input_type' => $options['input_type'] ?? null,
+            'truncation' => $options['truncation'] ?? true,
         ];
 
         if ($model->supports(Capability::INPUT_MULTIMODAL)) {
-            $body['json']['output_encoding'] = $options['encoding'] ?? null;
+            $body['output_encoding'] = $options['encoding'] ?? null;
         } else {
-            $body['json']['output_dimension'] = $options['dimensions'] ?? null;
-            $body['json']['encoding_format'] = $options['encoding'] ?? null;
+            $body['output_dimension'] = $options['dimensions'] ?? null;
+            $body['encoding_format'] = $options['encoding'] ?? null;
         }
 
-        $body += $httpOptions;
-
-        return new RawHttpResult($this->httpClient->request('POST', \sprintf('%s/v1/%s', $this->baseUrl, $endpoint), $body));
+        return new RawHttpResult($this->httpClient->request('POST', \sprintf('%s/v1/%s', $this->baseUrl, $endpoint), [
+            'auth_bearer' => $this->apiKey,
+            'headers' => ['Content-Type' => 'application/json'],
+            'body' => $this->encodeJsonBody($body),
+        ] + $httpOptions));
     }
 }

@@ -105,6 +105,20 @@ final class EmbeddingsModelClientTest extends TestCase
 
         $httpClient = new MockHttpClient([$resultCallback]);
         $client = new EmbeddingsModelClient($httpClient, 'test.azure.com', 'embeddings-deployment', '2023-12-01', 'test-api-key');
-        $client->request(new EmbeddingsModel('text-embedding-3-small'), 'Hello, world!', ['http_options' => ['max_duration' => 30, 'json' => 'overridden']]);
+        $client->request(new EmbeddingsModel('text-embedding-3-small'), 'Hello, world!', ['http_options' => ['max_duration' => 30, 'body' => 'overridden']]);
+    }
+
+    public function testMalformedUtf8InTheTextDoesNotAbortTheRequest()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->assertSame('Content-Type: application/json', $options['normalized_headers']['content-type'][0]);
+            $this->assertStringContainsString('broken \ufffd text', $options['body']);
+
+            return new MockResponse();
+        });
+
+        (new EmbeddingsModelClient($httpClient, 'test.azure.com', 'embeddings-deployment', '2023-12-01', 'test-api-key'))->request(new EmbeddingsModel('text-embedding-3-small'), "broken \xB1 text");
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
     }
 }

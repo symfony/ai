@@ -55,7 +55,7 @@
                         "9999"
                     ],
                     "x-ratelimit-remaining-tokens": [
-                        "9999965"
+                        "9999961"
                     ],
                     "x-ratelimit-reset-requests": [
                         "6ms"
@@ -71,7 +71,7 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393717,\n  \"created_at\": 1798393716,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_0126b67dfd7f8480006b314f74700887d287fef1ff41791af6\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Summarize the following text in 2-3 sentences, capturing the key concepts and any technical terms. Be concise and precise.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-4o-mini-2024-07-18\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Symfony is a reusable PHP components set and framework for web development, released as open source in 2005. It adheres to the model-view-controller (MVC) design pattern and offers various components for routing, templating, form handling, authentication, and caching.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0126b67dfd7f8480006b314f74b15887d2a9854c981b444fc2\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"in_memory\",\n  \"reasoning\": {\n    \"context\": null,\n    \"effort\": null,\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 94,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 54,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 148\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798673811,\n  \"created_at\": 1798673810,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_04d03ae11353beab006b359592433c87d2ad980c5a401e9203\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Summarize the following text in 2-3 sentences, capturing the key concepts and any technical terms. Be concise and precise.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-4o-mini-2024-07-18\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Symfony is a reusable set of PHP components and a PHP framework designed for web projects, released as free software in 2005. It adheres to the model-view-controller (MVC) design pattern and offers various functionalities including routing, templating, form creation, authentication, and caching.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_04d03ae11353beab006b3595929f2487d2bd074658d6575d7e\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"in_memory\",\n  \"reasoning\": {\n    \"context\": null,\n    \"effort\": null,\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 94,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 58,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 152\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
             }
         },
         {
@@ -129,7 +129,7 @@
                         "9999"
                     ],
                     "x-ratelimit-remaining-tokens": [
-                        "9999968"
+                        "9999967"
                     ],
                     "x-ratelimit-reset-requests": [
                         "6ms"
@@ -145,27 +145,24 @@
                     ]
                 },
                 "body_format": "json",
-                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798393719,\n  \"created_at\": 1798393717,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_08593e311bb6efa4006b314f75cfa487d2931a022acaa04194\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Summarize the following text in 2-3 sentences, capturing the key concepts and any technical terms. Be concise and precise.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-4o-mini-2024-07-18\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Retrieval Augmented Generation (RAG) is a method that integrates large language models with external knowledge sources. It involves retrieving pertinent documents from a knowledge base and utilizing them as context for the language model to enhance the accuracy and relevance of its responses.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_08593e311bb6efa4006b314f7681b487d2833ee8008a367765\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"in_memory\",\n  \"reasoning\": {\n    \"context\": null,\n    \"effort\": null,\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 93,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 51,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 144\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
+                "body": "{\n  \"access_programs\": null,\n  \"background\": false,\n  \"billing\": {\n    \"payer\": \"developer\"\n  },\n  \"completed_at\": 1798673814,\n  \"created_at\": 1798673813,\n  \"error\": null,\n  \"frequency_penalty\": 0.0,\n  \"id\": \"resp_0f7da98703ef4f7f006b359594cc5487d29ad7a7f2d71a6600\",\n  \"image\": {\n    \"context_compression\": \"disabled\"\n  },\n  \"incomplete_details\": null,\n  \"input_transformations\": [],\n  \"instructions\": \"Summarize the following text in 2-3 sentences, capturing the key concepts and any technical terms. Be concise and precise.\",\n  \"max_output_tokens\": null,\n  \"max_tool_calls\": null,\n  \"model\": \"gpt-4o-mini-2024-07-18\",\n  \"moderation\": null,\n  \"object\": \"response\",\n  \"output\": [\n    {\n      \"content\": [\n        {\n          \"annotations\": [],\n          \"logprobs\": [],\n          \"text\": \"Retrieval Augmented Generation (RAG) integrates large language models with external knowledge retrieval to enhance response accuracy. It operates by first fetching relevant documents from a knowledge base, which are then utilized as context for the language model to produce informed and grounded outputs.\",\n          \"type\": \"output_text\"\n        }\n      ],\n      \"id\": \"msg_0f7da98703ef4f7f006b359595423c87d2869ac24849f13b49\",\n      \"role\": \"assistant\",\n      \"status\": \"completed\",\n      \"type\": \"message\"\n    }\n  ],\n  \"parallel_tool_calls\": true,\n  \"presence_penalty\": 0.0,\n  \"previous_response_id\": null,\n  \"prompt_cache_key\": null,\n  \"prompt_cache_retention\": \"in_memory\",\n  \"reasoning\": {\n    \"context\": null,\n    \"effort\": null,\n    \"summary\": null\n  },\n  \"safety_identifier\": null,\n  \"service_tier\": \"default\",\n  \"status\": \"completed\",\n  \"store\": true,\n  \"temperature\": 1.0,\n  \"text\": {\n    \"format\": {\n      \"type\": \"text\"\n    },\n    \"verbosity\": \"medium\"\n  },\n  \"tool_choice\": \"auto\",\n  \"tool_usage\": {\n    \"image_gen\": {\n      \"input_tokens\": 0,\n      \"input_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"output_tokens\": 0,\n      \"output_tokens_details\": {\n        \"image_tokens\": 0,\n        \"text_tokens\": 0\n      },\n      \"total_tokens\": 0\n    },\n    \"web_search\": {\n      \"num_requests\": 0\n    }\n  },\n  \"tools\": [],\n  \"top_logprobs\": 0,\n  \"top_p\": 1.0,\n  \"truncation\": \"disabled\",\n  \"usage\": {\n    \"input_tokens\": 93,\n    \"input_tokens_details\": {\n      \"cache_write_tokens\": 0,\n      \"cache_write_tokens_details\": {\n        \"ttl_12h_tokens\": 0,\n        \"ttl_30m_tokens\": 0\n      },\n      \"cached_tokens\": 0\n    },\n    \"output_tokens\": 52,\n    \"output_tokens_details\": {\n      \"reasoning_tokens\": 0\n    },\n    \"total_tokens\": 145\n  },\n  \"user\": null,\n  \"metadata\": {}\n}"
             }
         },
         {
             "request": {
                 "method": "POST",
                 "url": "https://api.openai.com/v1/embeddings",
-                "signature": "1c49233fb6ec48e4baa7ed4859e74456",
-                "signature_v2": "c28c43f56eec2159f53157ff95b3a919",
+                "signature": "fb8d24f92198ac441905977fee0bb2ba",
+                "signature_v2": "69da1facc019e30815d3522842818728",
                 "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
                     "authorization": [
                         "[redacted]"
                     ]
                 },
-                "body": {
-                    "model": "text-embedding-3-small",
-                    "input": [
-                        "Symfony is a set of reusable PHP components and a PHP framework for web projects. It was published as free software in 2005. The framework follows the model-view-controller design pattern, and provides components for routing, templating, form creation, authentication, and caching among others.",
-                        "Retrieval Augmented Generation (RAG) is a technique that combines the power of large language models with external knowledge retrieval. It works by first retrieving relevant documents from a knowledge base, then using those documents as context for the language model to generate more accurate and grounded responses."
-                    ]
-                }
+                "body": "{\"model\":\"text-embedding-3-small\",\"input\":[\"Symfony is a set of reusable PHP components and a PHP framework for web projects. It was published as free software in 2005. The framework follows the model-view-controller design pattern, and provides components for routing, templating, form creation, authentication, and caching among others.\",\"Retrieval Augmented Generation (RAG) is a technique that combines the power of large language models with external knowledge retrieval. It works by first retrieving relevant documents from a knowledge base, then using those documents as context for the language model to generate more accurate and grounded responses.\"]}"
             },
             "response": {
                 "status": 200,
@@ -227,7 +224,7 @@
                         "1"
                     ],
                     "x-sd-routed-to": [
-                        "u116"
+                        "u113"
                     ],
                     "set-cookie": [
                         "[redacted]"
@@ -244,17 +241,17 @@
             "request": {
                 "method": "POST",
                 "url": "https://api.openai.com/v1/embeddings",
-                "signature": "3113b28a7414daf3c9f1c32bfcb82bd9",
-                "signature_v2": "6da578e0955aaf5df7192dd51502701a",
+                "signature": "d066174a5fedc27bb11f75e9469509a2",
+                "signature_v2": "69dc68e09e2a0c1c3dbff29812c19bc9",
                 "headers": {
+                    "content-type": [
+                        "application/json"
+                    ],
                     "authorization": [
                         "[redacted]"
                     ]
                 },
-                "body": {
-                    "model": "text-embedding-3-small",
-                    "input": "What is RAG?"
-                }
+                "body": "{\"model\":\"text-embedding-3-small\",\"input\":\"What is RAG?\"}"
             },
             "response": {
                 "status": 200,
@@ -316,7 +313,7 @@
                         "1"
                     ],
                     "x-sd-routed-to": [
-                        "u113"
+                        "u116"
                     ],
                     "set-cookie": [
                         "[redacted]"

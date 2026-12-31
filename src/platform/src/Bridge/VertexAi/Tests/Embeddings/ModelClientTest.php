@@ -126,7 +126,21 @@ final class ModelClientTest extends TestCase
         });
 
         $client = new ModelClient($httpClient, 'global', 'test');
-        $client->request(new Model('gemini-embedding-001'), 'test payload', ['http_options' => ['max_duration' => 30, 'json' => ['overridden' => true]]]);
+        $client->request(new Model('gemini-embedding-001'), 'test payload', ['http_options' => ['max_duration' => 30, 'body' => 'overridden']]);
+    }
+
+    public function testMalformedUtf8InTheTextDoesNotAbortTheRequest()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
+            $this->assertSame('Content-Type: application/json', $options['normalized_headers']['content-type'][0]);
+            $this->assertStringContainsString('broken \ufffd text', $options['body']);
+
+            return new JsonMockResponse(['predictions' => []]);
+        });
+
+        (new ModelClient($httpClient, 'global', 'test'))->request(new Model('gemini-embedding-001'), "broken \xB1 text");
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
     public function testItThrowsOnAnInvalidLocation()

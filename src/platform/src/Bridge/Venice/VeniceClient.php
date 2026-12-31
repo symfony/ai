@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Bridge\Venice;
 
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\JsonBodyEncodingTrait;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
 use Symfony\AI\Platform\PlatformOptions;
@@ -25,6 +26,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class VeniceClient implements ModelClientInterface
 {
+    use JsonBodyEncodingTrait;
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
     ) {
@@ -176,12 +179,13 @@ final class VeniceClient implements ModelClientInterface
     private function doGenerateEmbeddings(Model $model, VenicePayload $payload, array $options, array $httpOptions): RawResultInterface
     {
         return new RawHttpResult($this->httpClient->request('POST', 'embeddings', [
-            'json' => [
+            'headers' => ['Content-Type' => 'application/json'],
+            'body' => $this->encodeJsonBody([
                 'encoding_format' => 'float',
                 ...$options,
                 'input' => $payload->asEmbeddingsPayload(),
                 'model' => $model->getName(),
-            ],
+            ]),
         ] + $httpOptions));
     }
 

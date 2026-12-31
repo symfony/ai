@@ -4,8 +4,8 @@
             "request": {
                 "method": "POST",
                 "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/embeddings",
-                "signature": "be103beb20bb989e5761fed68c52082d",
-                "signature_v2": "5d5c2a67a54df23243454f048e953bd3",
+                "signature": "5a68eb2fb46b427a3f7e6fb8be19291d",
+                "signature_v2": "0ab412573eb3b62f73dbc53f58ea26ba",
                 "headers": {
                     "content-type": [
                         "application/json"
@@ -14,10 +14,7 @@
                         "[redacted]"
                     ]
                 },
-                "body": {
-                    "model": "bge-multilingual-gemma2",
-                    "input": "Once upon a time, there was a country called Japan. It was a beautiful country with a lot of mountains and rivers.\nThe people of Japan were very kind and hardworking. They loved their country very much and took care of it. The\ncountry was very peaceful and prosperous. The people lived happily ever after."
-                }
+                "body": "{\"model\":\"bge-multilingual-gemma2\",\"input\":\"Once upon a time, there was a country called Japan. It was a beautiful country with a lot of mountains and rivers.\\nThe people of Japan were very kind and hardworking. They loved their country very much and took care of it. The\\ncountry was very peaceful and prosperous. The people lived happily ever after.\"}"
             },
             "response": {
                 "status": 200,
@@ -29,21 +26,21 @@
                         "44917"
                     ],
                     "inference-id": [
-                        "81f5056e1b1e0a3a0188542bbb17fb64"
-                    ],
-                    "ratelimit-remaining": [
-                        "399"
-                    ],
-                    "ratelimit-reset": [
-                        "27"
-                    ],
-                    "ratelimit-limit": [
-                        "400"
+                        "832c4f7bb606cf2691431449f9ce1f56"
                     ],
                     "x-ratelimit-remaining-minute": [
                         "399"
                     ],
                     "x-ratelimit-limit-minute": [
+                        "400"
+                    ],
+                    "ratelimit-remaining": [
+                        "399"
+                    ],
+                    "ratelimit-reset": [
+                        "9"
+                    ],
+                    "ratelimit-limit": [
                         "400"
                     ],
                     "vary": [
@@ -53,10 +50,13 @@
                         "*"
                     ],
                     "server": [
-                        "kong/3.9.3"
+                        "kong/3.9.5"
+                    ],
+                    "access-control-expose-headers": [
+                        "ratelimit-limit,ratelimit-remaining,ratelimit-reset,retry-after"
                     ],
                     "via": [
-                        "1.1 kong/3.9.3, 1.1 kong/3.9.3"
+                        "1.1 kong/3.9.5, 1.1 kong/3.9.5"
                     ]
                 },
                 "body_format": "json",
