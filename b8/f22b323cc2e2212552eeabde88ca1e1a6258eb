@@ -1,0 +1,60 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-28T01:10:04Z
+
+Thanks for working on this! It's too early for a rebase tho, so please don't invest more time for now - #3297, #3298 & #3299 change the same area and need to be merged first. I'll ping you here once that's done, incl. what needs to be adapted.
+
+---------------------------------------------------------------------------
+
+by prateekbhujel at 2026-12-28T01:52:39Z
+
+Sounds good @chr-hertel, I'll hold off until #3297, #3298, and #3299 are merged. Thanks for the review @wachterjohannes, I'll include `Keenable`, exclude `getSources()` from plain result serialization in `ToolResultConverter` with a test, and clean up the Firecrawl changelog line once I rebase after your ping.
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-30T14:39:24Z
+
+@prateekbhujel the other PRs are merged, but please hold off with the rebase a bit longer, sorry! While working on #2764 I started to prefer injecting the `SourceCollection` as an argument over returning a `SourcedResult`, see #2776 for the reasons.
+
+That would change quite a bit here, so let's settle it there first. If we go for it, it builds on #2764 - and I'd be happy if you want to continue with it here. Your test for the parallel calls is needed either way :+1:
+
+---------------------------------------------------------------------------
+
+by prateekbhujel at 2026-12-30T15:51:30Z
+
+No worries at all @chr-hertel! Injecting `SourceCollection` avoids the `ToolResultConverter` serialization issue too, so waiting makes sense. I'll hold off until #2776 and #2764 settle, and I'm happy to adapt this PR (keeping the parallel calls test) once the direction is decided.
+
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-12-31T09:10:05Z
+
+@prateekbhujel rebase & rework unlocked 🥳
+
+---------------------------------------------------------------------------
+
+by prateekbhujel at 2026-12-31T11:05:41Z
+
+Rebased onto `main` and reworked to follow option b) from #2776 on top of #2764:
+
+- `ToolCallArgumentResolver` now injects a per-call `SourceCollection` into any `SourceCollection` / `?SourceCollection` parameter, `MapToolArgumentsSchemaFactory` and `MappedToolArgument` omit it from the schema (including alongside `ToolCall` and `#[MapToolArguments]`), and `AbstractToolbox::execute()` attaches it to `ToolResult`.
+- Removed `HasSourcesInterface`, `HasSourcesTrait`, and `AbstractToolbox::prepareSources()`.
+- Migrated `Subagent` and all 10 source-reporting bridges (`Brave`, `Clock`, `Firecrawl`, `Keenable`, `Ollama`, `Scraper`, `SerpApi`, `SimilaritySearch`, `Tavily`, `Wikipedia`) to accept `?SourceCollection $sources = null` on their source-recording methods, and cleaned up the unreleased `Firecrawl` changelog line.
+- Kept the parallel suspending calls test in `FiberToolExecutorTest` and added injection tests in `SourceCollectionInjectionTest`, `SubagentTest`, and `AiBundleTest`.
+- Updated `docs/components/agent.rst`, `UPGRADE.md`, `CHANGELOG.md` files, and all 11 BC API snapshots.
+
+---------------------------------------------------------------------------
+
+by prateekbhujel at 2026-12-31T12:19:12Z
+
+Updated everything in bf207490:
+
+- Switched `Subagent` and all 10 source-reporting bridges to a required `SourceCollection $sources` parameter (placed before optional params on `Brave::__invoke()`, `Firecrawl::search()`, `Keenable::search()`, and `Subagent::run()`) and replaced `$sources?->add()` with `$sources->add()`.
+- Updated the tests, `docs/components/agent.rst`, `UPGRADE.md`, bridge changelogs, and all 11 BC API snapshots.
+- Added the note in `UPGRADE.md` about custom `AbstractToolbox` subclasses overriding `prepareSources()` being silently ignored now and needing to return the `SourceCollection` from `resolveArguments()` instead.
+- Dropped `Firecrawl`, `Keenable`, and `SimilaritySearch` from the `HasSourcesInterface` list in `UPGRADE.md` and reverted `SimilaritySearch/CHANGELOG.md`.
+
+Two quick things I dug into while doing this tho:
+
+1. Checking `v0.15.0`, `Firecrawl::search()` and `Keenable` are brand new in 1.0 so no BC break there, and `SimilaritySearch` indeed never had `HasSourcesInterface` in `0.15`. With `$sources` now required instead of optional, `SimilaritySearch::__invoke(string $searchTerm)` from `0.15` does gain a required 2nd arg for direct callers outside the toolbox. Lmk if you want a separate `[BC BREAK]` note for that in `SimilaritySearch/CHANGELOG.md` / `UPGRADE.md` or if you'd rather keep it clean as is.
+
+2. Spotted something kinda sneaky in `MapToolArgumentsSchemaFactory::buildParameters()` while testing the schema output. Right now it still calls `$this->inner->buildParameters()` on all parameters and only `unset()`s `ToolCall` and `SourceCollection` afterwards. Aside from building and throwing away the full nested schemas for `ToolCall` and `SourceCollection` (plus `Source`), `ShortNameDefinitionPolicy` still sees those hidden types first. For example, if a user tool declares `SourceCollection $sources` before its own recursive `App\Source` DTO, the generated `$defs` entry silently shifts from `Source-closed_input` to `App.Source-closed_input` even though `SourceCollection` isn't in the schema. Also, if we ever inject an interface or non-schema-friendly type later (say `Cancellation` or a logger), `inner->buildParameters()` would blow up before the strip loop even runs. Kept it out of scope here, but filtering injected params before `SchemaGenerator::generateForParameters()` feels like a neat small follow-up if you're into it.
