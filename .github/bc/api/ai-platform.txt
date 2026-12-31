@@ -238,6 +238,7 @@ Symfony\AI\Platform\Exception\MissingModelSupportException: final class extends 
 Symfony\AI\Platform\Exception\MissingModelSupportException::forAudioInput(): public static function forAudioInput(Symfony\AI\Platform\Model $model): self
 Symfony\AI\Platform\Exception\MissingModelSupportException::forDecision(): public static function forDecision(Symfony\AI\Platform\Model $model): self
 Symfony\AI\Platform\Exception\MissingModelSupportException::forImageInput(): public static function forImageInput(Symfony\AI\Platform\Model $model): self
+Symfony\AI\Platform\Exception\MissingModelSupportException::forPdfInput(): public static function forPdfInput(Symfony\AI\Platform\Model $model): self
 Symfony\AI\Platform\Exception\MissingModelSupportException::forStructuredOutput(): public static function forStructuredOutput(Symfony\AI\Platform\Model $model): self
 Symfony\AI\Platform\Exception\MissingModelSupportException::forToolCalling(): public static function forToolCalling(Symfony\AI\Platform\Model $model): self
 Symfony\AI\Platform\Exception\MissingModelSupportException::getErrorCode(): public function getErrorCode(): string

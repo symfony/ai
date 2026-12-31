@@ -38,6 +38,11 @@ final class MissingModelSupportException extends RuntimeException implements Err
         return new self($model, 'image input');
     }
 
+    public static function forPdfInput(Model $model): self
+    {
+        return new self($model, 'PDF input');
+    }
+
     public static function forStructuredOutput(Model $model): self
     {
         return new self($model, 'structured output');

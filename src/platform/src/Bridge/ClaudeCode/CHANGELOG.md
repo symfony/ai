@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add PDF input support for `Document` and `DocumentUrl`
  * Add image input support via `--input-format stream-json` stdin content blocks and throw `MissingModelSupportException` on audio input
 
 0.12

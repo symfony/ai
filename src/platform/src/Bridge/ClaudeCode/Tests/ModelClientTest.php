@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Bridge\ClaudeCode\Exception\CliNotFoundException;
 use Symfony\AI\Platform\Bridge\ClaudeCode\ModelClient;
 use Symfony\AI\Platform\Bridge\ClaudeCode\RawProcessResult;
 use Symfony\AI\Platform\Exception\MissingModelSupportException;
+use Symfony\AI\Platform\Message\Content\Document;
 use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -347,7 +348,7 @@ final class ModelClientTest extends TestCase
         ], $command);
     }
 
-    public function testRequestSendsImageContentAsStreamJsonOnStdin()
+    public function testRequestSendsImagesAndPdfsAsStreamJsonOnStdin()
     {
         $script = tempnam(sys_get_temp_dir(), 'symfony_ai_claude_test_');
         $this->assertIsString($script);
@@ -368,7 +369,11 @@ final class ModelClientTest extends TestCase
             $model = new ClaudeCode('sonnet');
             $payload = ClaudeCodeContract::create()->createRequestPayload($model, new MessageBag(
                 Message::forSystem('Be brief.'),
-                Message::ofUser('What is in this image?', new Image('png-bytes', 'image/png')),
+                Message::ofUser(
+                    new Document('pdf-bytes', 'application/pdf'),
+                    'Compare this document with the image.',
+                    new Image('png-bytes', 'image/png'),
+                ),
             ));
 
             $client = new ModelClient($script);
@@ -388,7 +393,15 @@ final class ModelClientTest extends TestCase
                 'message' => [
                     'role' => 'user',
                     'content' => [
-                        ['type' => 'text', 'text' => 'What is in this image?'],
+                        [
+                            'type' => 'document',
+                            'source' => [
+                                'type' => 'base64',
+                                'media_type' => 'application/pdf',
+                                'data' => base64_encode('pdf-bytes'),
+                            ],
+                        ],
+                        ['type' => 'text', 'text' => 'Compare this document with the image.'],
                         [
                             'type' => 'image',
                             'source' => [
