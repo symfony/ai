@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
-use Symfony\AI\Agent\Execution\CancellationInterface;
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -34,7 +34,7 @@ final class FaultTolerantToolbox implements ToolboxInterface
         return $this->innerToolbox->getTools();
     }
 
-    public function execute(ToolCall $toolCall, ?CancellationInterface $cancellation = null): ToolResult
+    public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
     {
         try {
             return $this->innerToolbox->execute($toolCall, $cancellation);

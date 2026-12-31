@@ -42,9 +42,6 @@ Symfony\AI\Agent\Exception\MissingResultException::__construct(): public functio
 Symfony\AI\Agent\Exception\MissingResultException::getErrorCode(): public function getErrorCode(): string
 Symfony\AI\Agent\Exception\OutOfBoundsException: class extends OutOfBoundsException implements Symfony\AI\Agent\Exception\ExceptionInterface
 Symfony\AI\Agent\Exception\RuntimeException: class extends RuntimeException implements Symfony\AI\Agent\Exception\ExceptionInterface
-Symfony\AI\Agent\Execution\CancellationInterface: interface
-Symfony\AI\Agent\Execution\CancellationInterface::isRequested(): public function isRequested(): bool
-Symfony\AI\Agent\Execution\CancellationInterface::onRequest(): public function onRequest(Closure $callback): void
 Symfony\AI\Agent\Execution\Event\PreModelRequest: final class
 Symfony\AI\Agent\Execution\Event\PreModelRequest::__construct(): public function __construct(Symfony\AI\Platform\Message\MessageBag $messages, null|string $agentName = null)
 Symfony\AI\Agent\Execution\Event\PreModelRequest::continueIn(): public function continueIn(Symfony\AI\Platform\Message\MessageBag $branch): void
@@ -110,6 +107,9 @@ Symfony\AI\Agent\Execution\ExecutionStatus::Pending: case
 Symfony\AI\Agent\Execution\ExecutionStatus::Running: case
 Symfony\AI\Agent\Execution\ExecutionStatus::WaitingForInput: case
 Symfony\AI\Agent\Execution\ExecutionStatus::isFinished(): public function isFinished(): bool
+Symfony\AI\Agent\Execution\ToolCallCancellation: final class
+Symfony\AI\Agent\Execution\ToolCallCancellation::isRequested(): public function isRequested(): bool
+Symfony\AI\Agent\Execution\ToolCallCancellation::onRequest(): public function onRequest(Closure $callback): void
 Symfony\AI\Agent\Execution\UpdateInterface: interface
 Symfony\AI\Agent\Execution\UpdateInterface::getType(): public function getType(): Symfony\AI\Agent\Execution\UpdateType
 Symfony\AI\Agent\Execution\UpdateType: enum
@@ -251,10 +251,10 @@ Symfony\AI\Agent\Toolbox\AbstractToolbox: abstract class implements Symfony\AI\A
 Symfony\AI\Agent\Toolbox\AbstractToolbox::$eventDispatcher: protected readonly Symfony\Contracts\EventDispatcher\EventDispatcherInterface|null
 Symfony\AI\Agent\Toolbox\AbstractToolbox::$logger: protected readonly Psr\Log\LoggerInterface
 Symfony\AI\Agent\Toolbox\AbstractToolbox::__construct(): public function __construct(Psr\Log\LoggerInterface $logger = new \Psr\Log\NullLogger(), Symfony\Contracts\EventDispatcher\EventDispatcherInterface|null $eventDispatcher = null)
-Symfony\AI\Agent\Toolbox\AbstractToolbox::execute(): final public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\CancellationInterface|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
+Symfony\AI\Agent\Toolbox\AbstractToolbox::execute(): final public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\ToolCallCancellation|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\AbstractToolbox::getExecutable(): abstract protected function getExecutable(Symfony\AI\Platform\Tool\Tool $metadata): object
 Symfony\AI\Agent\Toolbox\AbstractToolbox::getMetadata(): final protected function getMetadata(Symfony\AI\Platform\Result\ToolCall $toolCall): Symfony\AI\Platform\Tool\Tool
-Symfony\AI\Agent\Toolbox\AbstractToolbox::invoke(): abstract protected function invoke(object $tool, Symfony\AI\Platform\Tool\Tool $metadata, array $arguments, Symfony\AI\Agent\Execution\CancellationInterface|null $cancellation = null): mixed
+Symfony\AI\Agent\Toolbox\AbstractToolbox::invoke(): abstract protected function invoke(object $tool, Symfony\AI\Platform\Tool\Tool $metadata, array $arguments, Symfony\AI\Agent\Execution\ToolCallCancellation|null $cancellation = null): mixed
 Symfony\AI\Agent\Toolbox\AbstractToolbox::resolveArguments(): abstract protected function resolveArguments(object $tool, Symfony\AI\Platform\Tool\Tool $metadata, Symfony\AI\Platform\Result\ToolCall $toolCall): array
 Symfony\AI\Agent\Toolbox\AmpToolExecutor: final class implements Symfony\AI\Agent\Toolbox\ToolExecutorInterface
 Symfony\AI\Agent\Toolbox\AmpToolExecutor::__construct(): public function __construct()
@@ -276,7 +276,7 @@ Symfony\AI\Agent\Toolbox\Attribute\AsTool::__construct(): public function __cons
 Symfony\AI\Agent\Toolbox\Attribute\MapToolArguments: final class
 Symfony\AI\Agent\Toolbox\ChainToolbox: final class implements Symfony\AI\Agent\Toolbox\ToolboxInterface
 Symfony\AI\Agent\Toolbox\ChainToolbox::__construct(): public function __construct(iterable $toolboxes)
-Symfony\AI\Agent\Toolbox\ChainToolbox::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\CancellationInterface|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
+Symfony\AI\Agent\Toolbox\ChainToolbox::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\ToolCallCancellation|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\ChainToolbox::getTools(): public function getTools(): array
 Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener: final class
 Symfony\AI\Agent\Toolbox\EventListener\SuspendToolCallsListener::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicyInterface $policy = new \Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy(), null|string $agentName = null, Psr\Log\LoggerInterface|null $logger = null, string $reason = 'The tool call needs approval.')
@@ -375,7 +375,7 @@ Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException::notFoundForReference()
 Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException::notFoundForToolCall(): public static function notFoundForToolCall(Symfony\AI\Platform\Result\ToolCall $toolCall): self
 Symfony\AI\Agent\Toolbox\FaultTolerantToolbox: final class implements Symfony\AI\Agent\Toolbox\ToolboxInterface
 Symfony\AI\Agent\Toolbox\FaultTolerantToolbox::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolboxInterface $innerToolbox)
-Symfony\AI\Agent\Toolbox\FaultTolerantToolbox::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\CancellationInterface|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
+Symfony\AI\Agent\Toolbox\FaultTolerantToolbox::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\ToolCallCancellation|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\FaultTolerantToolbox::getTools(): public function getTools(): array
 Symfony\AI\Agent\Toolbox\FiberToolExecutor: final class implements Symfony\AI\Agent\Toolbox\ToolExecutorInterface
 Symfony\AI\Agent\Toolbox\FiberToolExecutor::execute(): public function execute(array $executions): Generator
@@ -444,11 +444,11 @@ Symfony\AI\Agent\Toolbox\Toolbox: final class extends Symfony\AI\Agent\Toolbox\A
 Symfony\AI\Agent\Toolbox\Toolbox::__construct(): public function __construct(iterable $tools, Symfony\AI\Agent\Toolbox\ToolFactoryInterface $toolFactory = new \Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory(), Symfony\AI\Agent\Toolbox\ToolCallArgumentResolverInterface $argumentResolver = new \Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver(), Psr\Log\LoggerInterface $logger = new \Psr\Log\NullLogger(), Symfony\Contracts\EventDispatcher\EventDispatcherInterface|null $eventDispatcher = null)
 Symfony\AI\Agent\Toolbox\Toolbox::getTools(): public function getTools(): array
 Symfony\AI\Agent\Toolbox\ToolboxInterface: interface
-Symfony\AI\Agent\Toolbox\ToolboxInterface::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\CancellationInterface|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
+Symfony\AI\Agent\Toolbox\ToolboxInterface::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\ToolCallCancellation|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\ToolboxInterface::getTools(): public function getTools(): array
 Symfony\AI\Agent\Toolbox\TraceableToolbox: final class implements Symfony\AI\Agent\Toolbox\ToolboxInterface, Symfony\Contracts\Service\ResetInterface
 Symfony\AI\Agent\Toolbox\TraceableToolbox::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolboxInterface $toolbox, Symfony\Component\Stopwatch\Stopwatch|null $stopwatch = null, Symfony\AI\Platform\CallerStack|null $callerStack = null)
-Symfony\AI\Agent\Toolbox\TraceableToolbox::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\CancellationInterface|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
+Symfony\AI\Agent\Toolbox\TraceableToolbox::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\ToolCallCancellation|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\Agent\Toolbox\TraceableToolbox::getCalls(): public function getCalls(): array
 Symfony\AI\Agent\Toolbox\TraceableToolbox::getTools(): public function getTools(): array
 Symfony\AI\Agent\Toolbox\TraceableToolbox::reset(): public function reset(): void

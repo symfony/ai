@@ -12,33 +12,35 @@
 namespace Symfony\AI\Agent\Execution;
 
 /**
- * The cancellation as seen by a single tool call, so its callbacks end with the call.
+ * Tells a tool call that the agent execution it belongs to was canceled.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
- *
- * @internal
  */
-final class ToolCallCancellation implements CancellationInterface
+final class ToolCallCancellation
 {
+    private bool $requested = false;
+
+    private ?string $reason = null;
+
     /**
      * @var list<\Closure(?string): void>
      */
     private array $callbacks = [];
 
-    public function __construct(
-        private readonly Cancellation $cancellation,
-    ) {
-    }
-
     public function isRequested(): bool
     {
-        return $this->cancellation->isRequested();
+        return $this->requested;
     }
 
+    /**
+     * Calls the callback once the execution is canceled, or right away if it already is.
+     *
+     * @param \Closure(?string): void $callback receives the reason of the cancellation, not called anymore after the tool call ended
+     */
     public function onRequest(\Closure $callback): void
     {
-        if ($this->isRequested()) {
-            $callback($this->cancellation->getReason());
+        if ($this->requested) {
+            $callback($this->reason);
 
             return;
         }
@@ -46,10 +48,27 @@ final class ToolCallCancellation implements CancellationInterface
         $this->callbacks[] = $callback;
     }
 
-    public function notify(): void
+    /**
+     * @internal
+     *
+     * @throws \Throwable the first error of the callbacks, once all of them were called
+     */
+    public function request(?string $reason = null): void
     {
+        $this->requested = true;
+        $this->reason = $reason;
+
+        $error = null;
         foreach ($this->callbacks as $callback) {
-            $callback($this->cancellation->getReason());
+            try {
+                $callback($reason);
+            } catch (\Throwable $e) {
+                $error ??= $e;
+            }
+        }
+
+        if (null !== $error) {
+            throw $error;
         }
     }
 }

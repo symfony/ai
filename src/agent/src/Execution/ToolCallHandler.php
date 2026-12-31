@@ -294,7 +294,7 @@ final class ToolCallHandler
 
             return $finished[spl_object_id($toolCall)] = null === $cancellation
                 ? $this->toolbox->execute($toolCall)
-                : $cancellation->duringToolCall(fn (CancellationInterface $callCancellation): ToolResult => $this->toolbox->execute($toolCall, $callCancellation));
+                : $cancellation->duringToolCall(fn (ToolCallCancellation $callCancellation): ToolResult => $this->toolbox->execute($toolCall, $callCancellation));
         };
 
         $isCanceled = static fn (): bool => $cancellation?->isRequested() ?? false;

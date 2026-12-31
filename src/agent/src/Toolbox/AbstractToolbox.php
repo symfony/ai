@@ -14,7 +14,7 @@ namespace Symfony\AI\Agent\Toolbox;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\AI\Agent\Exception\CancellationException;
-use Symfony\AI\Agent\Execution\CancellationInterface;
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Agent\Toolbox\Event\ToolExecutionFailed;
 use Symfony\AI\Agent\Toolbox\Event\ToolExecutionStarting;
 use Symfony\AI\Agent\Toolbox\Event\ToolExecutionSucceeded;
@@ -42,7 +42,7 @@ abstract class AbstractToolbox implements ToolboxInterface
     ) {
     }
 
-    final public function execute(ToolCall $toolCall, ?CancellationInterface $cancellation = null): ToolResult
+    final public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
     {
         $metadata = $this->getMetadata($toolCall);
 
@@ -95,14 +95,13 @@ abstract class AbstractToolbox implements ToolboxInterface
             $this->eventDispatcher?->dispatch(new ToolExecutionFailed($toolCall, $tool, $metadata, $arguments, $e));
             throw $e;
         } catch (\Throwable $e) {
-            if ($e instanceof CancellationException && $cancellation?->isRequested()) {
-                $this->eventDispatcher?->dispatch(new ToolExecutionFailed($toolCall, $tool, $metadata, $arguments, $e));
-                throw $e;
+            $canceled = $e instanceof CancellationException && $cancellation?->isRequested();
+            if (!$canceled) {
+                $this->logger->warning(\sprintf('Failed to execute tool "%s".', $toolCall->getName()), ['exception' => $e]);
             }
 
-            $this->logger->warning(\sprintf('Failed to execute tool "%s".', $toolCall->getName()), ['exception' => $e]);
             $this->eventDispatcher?->dispatch(new ToolExecutionFailed($toolCall, $tool, $metadata, $arguments, $e));
-            throw ToolExecutionException::executionFailed($toolCall, $e);
+            throw $canceled ? $e : ToolExecutionException::executionFailed($toolCall, $e);
         }
 
         return $result;
@@ -121,7 +120,7 @@ abstract class AbstractToolbox implements ToolboxInterface
     /**
      * @param array<string, mixed> $arguments
      */
-    abstract protected function invoke(object $tool, Tool $metadata, array $arguments, ?CancellationInterface $cancellation = null): mixed;
+    abstract protected function invoke(object $tool, Tool $metadata, array $arguments, ?ToolCallCancellation $cancellation = null): mixed;
 
     final protected function getMetadata(ToolCall $toolCall): Tool
     {

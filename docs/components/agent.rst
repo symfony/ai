@@ -1086,6 +1086,9 @@ When you :ref:`cancel the execution <agent-cancellation>` of the agent, the runn
 you decorate the toolbox, pass the ``$cancellation`` argument of ``execute()`` on to the inner toolbox. Otherwise, the
 subagents continue until they have their answer.
 
+With the ``AmpToolExecutor`` or the ``FiberToolExecutor``, the agent can return before a canceled subagent has saved
+its own conversation. Keep the event loop running until then if you read that conversation or need errors of its store.
+
 Fault Tolerance
 ~~~~~~~~~~~~~~~
 
@@ -1777,12 +1780,13 @@ differently:
 
 * The ``SequentialToolExecutor`` waits until the running tool returns.
 * The ``FiberToolExecutor`` drops a tool that is suspended with ``SuspendableTrait::suspend()``. Only its ``finally``
-  blocks still run. If the tool waits for an event loop, the executor only stops waiting for it.
+  blocks still run. In an event loop, or if the tool waits for one, the executor only stops waiting for the tool.
 * The ``AmpToolExecutor`` only stops waiting for the tool.
 
-A tool that waits for an event loop continues as long as the loop runs, but the agent ignores its result. With a
-message store, the model reads that the outcome of the call is unknown. A tool that blocks the process always runs
-until it returns or suspends.
+A tool that the executor only stops waiting for continues as long as the event loop runs, also after
+``SuspendableTrait::suspend()``. If the script ends first, only its ``finally`` blocks still run. The agent ignores
+the result of such a tool. With a message store, the model reads that the outcome of the call is unknown. A tool that
+blocks the process always runs until it returns or suspends.
 
 A custom executor that waits for several tools can check ``isCanceled()`` of the ``ToolExecution`` and throw a
 :class:`Symfony\\AI\\Agent\\Exception\\CancellationException` to stop waiting.

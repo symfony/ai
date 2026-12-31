@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
-use Symfony\AI\Agent\Execution\CancellationInterface;
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -52,7 +52,7 @@ final class ChainToolbox implements ToolboxInterface
         return $collected['tools'];
     }
 
-    public function execute(ToolCall $toolCall, ?CancellationInterface $cancellation = null): ToolResult
+    public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
     {
         // A call answers the latest listing, which is what the model was offered. Listing every
         // toolbox again per call would re-contact a server that failed to list on each local call.

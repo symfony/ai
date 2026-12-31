@@ -121,10 +121,10 @@ Agent
    execution as optional last argument. Add it to your own toolboxes, and pass it on when you decorate another one:
 
    ```diff
-   +use Symfony\AI\Agent\Execution\CancellationInterface;
+   +use Symfony\AI\Agent\Execution\ToolCallCancellation;
 
    -public function execute(ToolCall $toolCall): ToolResult
-   +public function execute(ToolCall $toolCall, ?CancellationInterface $cancellation = null): ToolResult
+   +public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
     {
    -    return $this->innerToolbox->execute($toolCall);
    +    return $this->innerToolbox->execute($toolCall, $cancellation);

@@ -34,6 +34,7 @@ use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
 use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
+use Symfony\AI\Agent\Toolbox\SuspendableTrait;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
@@ -426,6 +427,42 @@ final class ToolCallCancellationTest extends TestCase
         delay(0.02);
 
         $this->assertSame(['waiting started', 'canceling started', 'waiting closed'], $events);
+    }
+
+    public function testSuspendedToolRunsToItsEndInTheEventLoop()
+    {
+        $tool = new class {
+            use SuspendableTrait;
+
+            public function suspendOnce(): void
+            {
+                $this->suspend();
+            }
+        };
+        $events = [];
+        $execution = null;
+        $returned = new DeferredFuture();
+        // the deadline only ends the tool if the executor waits for it
+        $deadline = microtime(true) + 2;
+        $toolbox = $this->suspendingToolbox($execution, $events, static function () use ($tool, $returned, $deadline): void {
+            while (!$returned->isComplete() && microtime(true) < $deadline) {
+                $tool->suspendOnce();
+            }
+        });
+        $store = new InMemoryMessageStore();
+        $messages = new MessageBag(Message::ofUser('Run the tools.'));
+
+        $execution = $this->agentRequestingTwoTools($toolbox, new FiberToolExecutor(), $store)->call($messages);
+        async(static fn (): array => iterator_to_array($execution, false))->await();
+        $returned->complete();
+
+        $this->assertNotContains('waiting closed', $events);
+        $this->assertSame(self::CUT_OFF_ANSWERS, $this->storedAnswers($store, $messages));
+
+        delay(0.02);
+
+        $this->assertSame(['waiting started', 'canceling started', 'waiting finished', 'waiting closed'], $events);
+        $this->assertSame(self::CUT_OFF_ANSWERS, $this->storedAnswers($store, $messages));
     }
 
     /**

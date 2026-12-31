@@ -11,7 +11,7 @@
 
 namespace Symfony\AI\AiBundle\Profiler;
 
-use Symfony\AI\Agent\Execution\CancellationInterface;
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolResult;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -50,7 +50,7 @@ final class DeferredToolbox implements ToolboxInterface, ResetInterface
         return $this->tools ?? [];
     }
 
-    public function execute(ToolCall $toolCall, ?CancellationInterface $cancellation = null): ToolResult
+    public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
     {
         return $this->toolbox->execute($toolCall, $cancellation);
     }

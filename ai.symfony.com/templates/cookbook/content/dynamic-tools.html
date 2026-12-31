@@ -90,7 +90,7 @@ This implements the decorator pattern:</p>
                     <div class="highlight">
                         <pre class="hljs php"><span class="hljs-keyword">namespace</span> <span class="hljs-title">App</span>;
 
-<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Execution</span>\<span class="hljs-title">CancellationInterface</span>;
+<span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Execution</span>\<span class="hljs-title">ToolCallCancellation</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">ToolboxInterface</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Agent</span>\<span class="hljs-title">Toolbox</span>\<span class="hljs-title">ToolResult</span>;
 <span class="hljs-keyword">use</span> <span class="hljs-title">Symfony</span>\<span class="hljs-title">AI</span>\<span class="hljs-title">Platform</span>\<span class="hljs-title">Result</span>\<span class="hljs-title">ToolCall</span>;
@@ -112,7 +112,7 @@ This implements the decorator pattern:</p>
         <span class="hljs-keyword">return</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>this</span>-&gt;innerToolbox-&gt;<span class="hljs-title invoke__">getTools</span>();
     }
 
-    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">execute</span><span class="hljs-params">(ToolCall <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>toolCall</span>, ?CancellationInterface <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>cancellation</span> = <span class="hljs-keyword">null</span>)</span>: <span class="hljs-title">ToolResult</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">execute</span><span class="hljs-params">(ToolCall <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>toolCall</span>, ?ToolCallCancellation <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>cancellation</span> = <span class="hljs-keyword">null</span>)</span>: <span class="hljs-title">ToolResult</span>
     </span>{
         <span class="hljs-keyword">return</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>this</span>-&gt;innerToolbox-&gt;<span class="hljs-title invoke__">execute</span>(<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>toolCall</span>, <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>cancellation</span>);
     }
@@ -333,7 +333,7 @@ uppercased version of the input:</p>
     <span class="hljs-keyword">return</span> <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>tools</span>;
 }
 
-<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">execute</span><span class="hljs-params">(ToolCall <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>toolCall</span>, ?CancellationInterface <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>cancellation</span> = <span class="hljs-keyword">null</span>)</span>: <span class="hljs-title">ToolResult</span>
+<span class="hljs-keyword">public</span> <span class="hljs-function"><span class="hljs-keyword">function</span> <span class="hljs-title">execute</span><span class="hljs-params">(ToolCall <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>toolCall</span>, ?ToolCallCancellation <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>cancellation</span> = <span class="hljs-keyword">null</span>)</span>: <span class="hljs-title">ToolResult</span>
 </span>{
     <span class="hljs-keyword">if</span> (<span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>toolCall</span>-&gt;<span class="hljs-title invoke__">getName</span>() === <span class="hljs-string">'echo'</span>) {
         <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>args</span> = <span class="hljs-variable"><span class="hljs-variable-other-marker">$</span>toolCall</span>-&gt;<span class="hljs-title invoke__">getArguments</span>();

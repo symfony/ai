@@ -12,7 +12,7 @@
 namespace Symfony\AI\Agent\Tests\Toolbox;
 
 use PHPUnit\Framework\TestCase;
-use Symfony\AI\Agent\Execution\CancellationInterface;
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolError;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolNoParams;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolRequiredParams;
@@ -163,7 +163,7 @@ final class FaultTolerantToolboxTest extends TestCase
                 ];
             }
 
-            public function execute(ToolCall $toolCall, ?CancellationInterface $cancellation = null): ToolResult
+            public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
             {
                 throw ($this->exceptionFactory)($toolCall);
             }

@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Execution;
 
+use Symfony\AI\Agent\Exception\CancellationException;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -52,25 +53,39 @@ final class Cancellation
             ($this->onCancel)($reason);
         }
 
+        $error = null;
         foreach ($this->toolCalls as $toolCall) {
-            $toolCall->notify();
+            try {
+                $toolCall->request($reason);
+            } catch (\Throwable $e) {
+                $error ??= $e;
+            }
+        }
+
+        if (null !== $error) {
+            throw $error;
         }
     }
 
     /**
      * @template T
      *
-     * @param \Closure(CancellationInterface): T $call
+     * @param \Closure(ToolCallCancellation): T $call
      *
      * @return T
      */
     public function duringToolCall(\Closure $call): mixed
     {
-        $toolCall = new ToolCallCancellation($this);
+        $toolCall = new ToolCallCancellation();
         $this->toolCalls[spl_object_id($toolCall)] = $toolCall;
 
         try {
             return $call($toolCall);
+        } catch (CancellationException $exception) {
+            // set if a canceled subagent could not save its round
+            $this->saveError ??= $exception->getPrevious();
+
+            throw $exception;
         } finally {
             unset($this->toolCalls[spl_object_id($toolCall)]);
         }

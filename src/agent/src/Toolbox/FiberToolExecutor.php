@@ -33,8 +33,8 @@ use Symfony\AI\Agent\Execution\UpdateInterface;
  * In a fiber of the Revolt event loop, the tool calls run as concurrent callbacks of that loop instead. Tools have to
  * yield through the loop there, e.g. with the {@see SuspendableTrait}, a bare {@see \Fiber::suspend()} never resumes.
  *
- * Once the agent execution is canceled, suspended tools are not resumed anymore. A tool waiting for the event loop is left
- * to the loop.
+ * Once the agent execution is canceled, suspended tools are not resumed anymore. A tool waiting for the event loop, or
+ * running in a fiber of it, is left to the loop.
  *
  * @author Denis Zunke <denis.zunke@gmail.com>
  */
