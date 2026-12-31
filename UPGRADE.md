@@ -251,6 +251,17 @@ Agent
 AI Bundle
 ---------
 
+ * A `cache` platform caches every call, not only the ones with the `prompt_cache_key` option. The `cache_key` option,
+   by default the name of the platform, had no effect before. Pass an empty key to send a call to the provider:
+
+   ```diff
+   -$platform->invoke('gpt-5-mini', $messages);
+   +$platform->invoke('gpt-5-mini', $messages, ['prompt_cache_key' => '']);
+   ```
+
+   The results stay in the cache as long as the cache pool keeps them, set the `ttl` option to limit that. The `service`
+   option defaults to `cache.app.taggable` instead of `cache.app`, which only worked with a tag-aware adapter.
+
  * The `failover` platform is a `Platform` with the `FailoverModelRouter` instead of a `FailoverPlatform`. Its
    `platforms` have to be configured under `ai.platform`; custom services and `cache` platforms are rejected. Put the
    cache around the failover instead:
@@ -681,6 +692,28 @@ Mate
 
 Platform
 --------
+
+ * `Bridge\Cache\CachePlatform` caches every call when its `$cacheKey` argument is set, which had no effect before. Leave
+   it out to cache only the calls with the `prompt_cache_key` option:
+
+   ```diff
+   -$platform = new CachePlatform($platform, cache: $cache, cacheKey: 'chat');
+   +$platform = new CachePlatform($platform, cache: $cache);
+   ```
+
+   Inputs that no `CacheKeyGenerator` supports are sent to the platform without caching them, instead of throwing an
+   `InvalidArgumentException`.
+
+   A call that isn't cached yet no longer waits for the provider in `invoke()`. Its errors are thrown when the result is
+   read, and only then the result is stored and has the `cached`, `cache_key` and `cached_at` metadata:
+
+   ```diff
+   +$deferredResult = $platform->invoke('gpt-5-mini', $messages);
+    try {
+   -    $deferredResult = $platform->invoke('gpt-5-mini', $messages);
+   +    $text = $deferredResult->asText();
+    } catch (RateLimitExceededException $e) {
+   ```
 
  * `Bridge\Failover\FailoverPlatform` and `Bridge\Failover\FailoverPlatformFactory` have been removed.
    Use a `Platform` with several providers and the `Bridge\Failover\FailoverModelRouter`:

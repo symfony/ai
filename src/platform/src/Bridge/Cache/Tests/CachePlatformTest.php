@@ -22,7 +22,7 @@ use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\Coordinate;
 use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\Trip;
 use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\TripStatus;
 use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\Voucher;
-use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Exception\AuthenticationException;
 use Symfony\AI\Platform\Message\Content\Collection;
 use Symfony\AI\Platform\Message\Content\DocumentUrl;
 use Symfony\AI\Platform\Message\Content\Image;
@@ -32,10 +32,12 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ObjectResult;
+use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\StreamResult;
@@ -43,10 +45,13 @@ use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\Result\WebSearchResult;
+use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\TagAwareAdapter;
 use Symfony\Component\Clock\MonotonicClock;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\PropertyInfo\Extractor\PhpDocExtractor;
 use Symfony\Component\PropertyInfo\Extractor\ReflectionExtractor;
 use Symfony\Component\PropertyInfo\PropertyInfoExtractor;
@@ -76,9 +81,8 @@ final class CachePlatformTest extends TestCase
             'prompt_cache_key' => 'symfony',
         ]);
 
-        $this->assertTrue($deferredResult->getMetadata()->has('cached_at'));
-
         $this->assertSame('test content', $deferredResult->getResult()->getContent());
+        $this->assertTrue($deferredResult->getMetadata()->has('cached_at'));
 
         $secondDeferredResult = $cachedPlatform->invoke('foo', 'bar', [
             'prompt_cache_key' => 'symfony',
@@ -105,7 +109,6 @@ final class CachePlatformTest extends TestCase
         for ($i = 0; $i < 2; ++$i) {
             $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
 
-            $this->assertSame(15, $deferredResult->getMetadata()->get('token_usage')->getTotalTokens());
             $this->assertSame(15, $deferredResult->getResult()->getMetadata()->get('token_usage')->getTotalTokens());
             $this->assertSame(15, $deferredResult->getMetadata()->get('token_usage')->getTotalTokens());
             $this->assertTrue($deferredResult->getResult()->getMetadata()->get('cached'));
@@ -124,6 +127,7 @@ final class CachePlatformTest extends TestCase
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
+        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getResult();
         $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
 
         $this->assertSame(['answer' => 'accepted'], $deferredResult->getRawResult()->getData());
@@ -141,7 +145,7 @@ final class CachePlatformTest extends TestCase
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()), $serializer);
 
-        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getResult();
         $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
 
         $this->assertEquals(new City('Paris'), $deferredResult->getResult()->getContent());
@@ -170,9 +174,9 @@ final class CachePlatformTest extends TestCase
             'prompt_cache_key' => 'symfony',
         ]);
 
-        $this->assertCount(3, $adapter->getValues());
-        $this->assertTrue($deferredResult->getMetadata()->has('cached_at'));
         $this->assertSame('test content', $deferredResult->getResult()->getContent());
+        $this->assertTrue($deferredResult->getMetadata()->has('cached_at'));
+        $this->assertCount(3, $adapter->getValues());
 
         $secondDeferredResult = $cachedPlatform->invoke('foo', $messageBag, [
             'prompt_cache_key' => 'symfony',
@@ -194,6 +198,7 @@ final class CachePlatformTest extends TestCase
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
         $deferredResult = $cachedPlatform->invoke('foo', new MessageBag(Message::ofUser('Hello there')), ['prompt_cache_key' => 'symfony']);
+        $deferredResult->getResult();
         $secondDeferredResult = $cachedPlatform->invoke('foo', new MessageBag(Message::ofUser('Hello there')), ['prompt_cache_key' => 'symfony']);
 
         $this->assertSame('test content', $secondDeferredResult->getResult()->getContent());
@@ -227,7 +232,7 @@ final class CachePlatformTest extends TestCase
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
-        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony', 'temperature' => 0.1]);
+        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony', 'temperature' => 0.1])->getResult();
         $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony', 'temperature' => 0.9]);
     }
 
@@ -240,9 +245,9 @@ final class CachePlatformTest extends TestCase
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
-        $cachedPlatform->invoke(new Model('foo', [], ['temperature' => 0.1]), 'bar', ['prompt_cache_key' => 'symfony']);
+        $cachedPlatform->invoke(new Model('foo', [], ['temperature' => 0.1]), 'bar', ['prompt_cache_key' => 'symfony'])->getResult();
         $cachedPlatform->invoke(new Model('foo', [], ['temperature' => 0.9]), 'bar', ['prompt_cache_key' => 'symfony']);
-        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getResult();
     }
 
     public function testPlatformSharesCacheBetweenModelAndCallOptionsResultingInTheSameOptions()
@@ -254,7 +259,7 @@ final class CachePlatformTest extends TestCase
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
-        $cachedPlatform->invoke(new Model('foo', [], ['temperature' => 0.1]), 'bar', ['prompt_cache_key' => 'symfony']);
+        $cachedPlatform->invoke(new Model('foo', [], ['temperature' => 0.1]), 'bar', ['prompt_cache_key' => 'symfony'])->getResult();
         $cachedPlatform->invoke(new Model('foo'), 'bar', ['prompt_cache_key' => 'symfony', 'temperature' => 0.1]);
     }
 
@@ -268,8 +273,8 @@ final class CachePlatformTest extends TestCase
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
         $options = ['prompt_cache_key' => 'symfony', 'callback' => static fn () => null];
 
-        $this->assertFalse($cachedPlatform->invoke('foo', 'bar', $options)->getMetadata()->has('cached_at'));
-        $cachedPlatform->invoke('foo', 'bar', $options);
+        $this->assertFalse($cachedPlatform->invoke('foo', 'bar', $options)->getResult()->getMetadata()->has('cached_at'));
+        $cachedPlatform->invoke('foo', 'bar', $options)->getResult();
     }
 
     public function testPlatformCachesContentObjectInput()
@@ -300,7 +305,7 @@ final class CachePlatformTest extends TestCase
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
-        $cachedPlatform->invoke('foo', new DocumentUrl('https://example.com/first.pdf'), ['prompt_cache_key' => 'symfony']);
+        $cachedPlatform->invoke('foo', new DocumentUrl('https://example.com/first.pdf'), ['prompt_cache_key' => 'symfony'])->getResult();
         $cachedPlatform->invoke('foo', new DocumentUrl('https://example.com/second.pdf'), ['prompt_cache_key' => 'symfony']);
     }
 
@@ -314,6 +319,7 @@ final class CachePlatformTest extends TestCase
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
         $deferredResult = $cachedPlatform->invoke('foo', [new Collection(new Text('Hello'), new Image('image-bytes', 'image/png'))], ['prompt_cache_key' => 'symfony']);
+        $deferredResult->getResult();
         $secondDeferredResult = $cachedPlatform->invoke('foo', [new Collection(new Text('Hello'), new Image('image-bytes', 'image/png'))], ['prompt_cache_key' => 'symfony']);
 
         $this->assertSame('test content', $secondDeferredResult->getResult()->getContent());
@@ -329,7 +335,7 @@ final class CachePlatformTest extends TestCase
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
-        $cachedPlatform->invoke('foo', [new Collection(new Text('First'), new Image('first-bytes', 'image/png'))], ['prompt_cache_key' => 'symfony']);
+        $cachedPlatform->invoke('foo', [new Collection(new Text('First'), new Image('first-bytes', 'image/png'))], ['prompt_cache_key' => 'symfony'])->getResult();
         $cachedPlatform->invoke('foo', [new Collection(new Text('Second'), new Image('second-bytes', 'image/jpeg'))], ['prompt_cache_key' => 'symfony']);
     }
 
@@ -342,7 +348,7 @@ final class CachePlatformTest extends TestCase
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
-        $cachedPlatform->invoke('foo', ['first', "second \xff"], ['prompt_cache_key' => 'symfony']);
+        $cachedPlatform->invoke('foo', ['first', "second \xff"], ['prompt_cache_key' => 'symfony'])->getResult();
         $cachedPlatform->invoke('foo', ["third \xff", 'fourth'], ['prompt_cache_key' => 'symfony']);
     }
 
@@ -356,21 +362,68 @@ final class CachePlatformTest extends TestCase
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
         $input = ['bar', static fn () => null];
 
-        $this->assertFalse($cachedPlatform->invoke('foo', $input, ['prompt_cache_key' => 'symfony'])->getMetadata()->has('cached_at'));
-        $cachedPlatform->invoke('foo', $input, ['prompt_cache_key' => 'symfony']);
+        $this->assertFalse($cachedPlatform->invoke('foo', $input, ['prompt_cache_key' => 'symfony'])->getResult()->getMetadata()->has('cached_at'));
+        $cachedPlatform->invoke('foo', $input, ['prompt_cache_key' => 'symfony'])->getResult();
     }
 
-    public function testPlatformThrowsOnUnsupportedObjectInput()
+    public function testPlatformBypassesCacheForUnsupportedObjectInput()
     {
+        $input = new Collection(new Text('foo'));
+
         $platform = $this->createMock(PlatformInterface::class);
-        $platform->expects($this->never())->method('invoke');
+        $platform->expects($this->exactly(2))->method('invoke')->with('foo', $input, [])->willReturn(new DeferredResult(
+            new PlainConverter(new TextResult('test content')), new InMemoryRawResult(),
+        ));
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Unsupported input type: "stdClass".');
+        $this->assertFalse($cachedPlatform->invoke('foo', $input, ['prompt_cache_key' => 'symfony'])->getResult()->getMetadata()->has('cached_at'));
+        $cachedPlatform->invoke('foo', $input, ['prompt_cache_key' => 'symfony'])->getResult();
+    }
 
-        $cachedPlatform->invoke('foo', new \stdClass(), ['prompt_cache_key' => 'symfony']);
+    public function testPlatformCachesWithTheConfiguredCacheKeyByDefault()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->exactly(2))->method('invoke')->with('foo', 'bar', [])->willReturnCallback(static fn (): DeferredResult => new DeferredResult(
+            new PlainConverter(new TextResult('test content')), new InMemoryRawResult(),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()), $this->createSerializer(), 'default');
+
+        $first = $cachedPlatform->invoke('foo', 'bar')->getResult()->getMetadata();
+        $second = $cachedPlatform->invoke('foo', 'bar')->getResult()->getMetadata();
+        $other = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'other'])->getResult()->getMetadata();
+
+        $this->assertStringStartsWith('default', $first->get('cache_key'));
+        $this->assertSame($first->get('cache_key'), $second->get('cache_key'));
+        $this->assertStringStartsWith('other', $other->get('cache_key'));
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    #[DataProvider('provideCallsWithoutCache')]
+    public function testPlatformDoesNotCacheWithoutCacheOrCacheKey(bool $hasCache, ?string $cacheKey, array $options)
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->exactly(2))->method('invoke')->with('foo', 'bar', ['temperature' => 0.5])->willReturn(new DeferredResult(
+            new PlainConverter(new TextResult('test content')), new InMemoryRawResult(),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), $hasCache ? new TagAwareAdapter(new ArrayAdapter()) : null, $this->createSerializer(), $cacheKey);
+
+        $this->assertFalse($cachedPlatform->invoke('foo', 'bar', ['temperature' => 0.5] + $options)->getResult()->getMetadata()->has('cached_at'));
+        $cachedPlatform->invoke('foo', 'bar', ['temperature' => 0.5] + $options)->getResult();
+    }
+
+    /**
+     * @return iterable<string, array{bool, string|null, array<string, mixed>}>
+     */
+    public static function provideCallsWithoutCache(): iterable
+    {
+        yield 'no cache key' => [true, null, ['prompt_cache_ttl' => 5]];
+        yield 'opt-out of a single call' => [true, 'default', ['prompt_cache_key' => '', 'prompt_cache_ttl' => 5]];
+        yield 'no cache' => [false, 'default', ['prompt_cache_key' => 'symfony', 'prompt_cache_ttl' => 5]];
     }
 
     public function testPlatformUsesCustomCacheKeyGenerator()
@@ -407,7 +460,7 @@ final class CachePlatformTest extends TestCase
     public function testPlatformCannotReturnCachedResultWhenCalledTwiceWhileUsingShortCustomTtl()
     {
         $platform = $this->createMock(PlatformInterface::class);
-        $platform->expects($this->exactly(2))->method('invoke')->willReturn(new DeferredResult(
+        $platform->expects($this->exactly(2))->method('invoke')->willReturnCallback(static fn (): DeferredResult => new DeferredResult(
             new PlainConverter(new TextResult('test content')), new InMemoryRawResult(),
         ));
 
@@ -424,9 +477,8 @@ final class CachePlatformTest extends TestCase
             'prompt_cache_ttl' => 2,
         ]);
 
-        $this->assertTrue($deferredResult->getMetadata()->has('cached_at'));
-
         $this->assertSame('test content', $deferredResult->getResult()->getContent());
+        $this->assertTrue($deferredResult->getMetadata()->has('cached_at'));
 
         $clock->sleep(3);
 
@@ -459,9 +511,8 @@ final class CachePlatformTest extends TestCase
             'prompt_cache_ttl' => 5,
         ]);
 
-        $this->assertTrue($deferredResult->getMetadata()->has('cached_at'));
-
         $this->assertSame('test content', $deferredResult->getResult()->getContent());
+        $this->assertTrue($deferredResult->getMetadata()->has('cached_at'));
 
         $clock->sleep(2);
 
@@ -547,7 +598,7 @@ final class CachePlatformTest extends TestCase
         $platform->expects($this->once())->method('invoke')->with($model, 'bar', $options)->willReturn($expected);
 
         $cache = $this->createMock(TagAwareAdapter::class);
-        $cache->expects($this->never())->method('get');
+        $cache->expects($this->never())->method('getItem');
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), $cache);
 
@@ -601,7 +652,7 @@ final class CachePlatformTest extends TestCase
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
 
-        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getResult();
         $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
 
         $this->assertEquals($trip, $deferredResult->asObject());
@@ -641,25 +692,22 @@ final class CachePlatformTest extends TestCase
     public function testPlatformReplacesAnEntryThatCannotBeRestoredAnymore(array $entry)
     {
         $platform = $this->createMock(PlatformInterface::class);
-        $platform->expects($this->exactly(3))->method('invoke')->with('foo', 'bar', [])->willReturnCallback(static fn (): DeferredResult => new DeferredResult(
+        $platform->expects($this->exactly(2))->method('invoke')->with('foo', 'bar', [])->willReturnCallback(static fn (): DeferredResult => new DeferredResult(
             new PlainConverter(new TextResult('test content')), new InMemoryRawResult(),
         ));
 
         $cache = new TagAwareAdapter(new ArrayAdapter());
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), $cache);
 
-        $cacheKey = (string) $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getMetadata()->get('cache_key');
+        $cacheKey = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getResult()->getMetadata()->get('cache_key');
 
         $item = $cache->getItem($cacheKey);
         $item->set(['result' => $entry] + $item->get());
         $cache->save($item);
 
-        // the live result, then a new entry, then the cached result
-        foreach ([false, true, true] as $isCached) {
-            $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
-
-            $this->assertSame('test content', $deferredResult->asText());
-            $this->assertSame($isCached, $deferredResult->getMetadata()->has('cached_at'));
+        // the live result replaces the entry, the second call reads it
+        for ($i = 0; $i < 2; ++$i) {
+            $this->assertSame('test content', $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->asText());
         }
     }
 
@@ -671,6 +719,78 @@ final class CachePlatformTest extends TestCase
         yield 'removed class' => [['class' => ObjectResult::class, 'payload' => ['type' => 'App\\Removed', 'content' => []]]];
         yield 'constructor throwing an exception' => [['class' => ObjectResult::class, 'payload' => ['type' => Coordinate::class, 'content' => ['latitude' => 123.4]]]];
         yield 'outdated payload' => [['class' => TextResult::class, 'payload' => null]];
+    }
+
+    public function testPlatformDefersTheCallUntilTheResultIsRead()
+    {
+        $converter = $this->createMock(ResultConverterInterface::class);
+        $converter->expects($this->exactly(2))->method('convert')->willThrowException(new AuthenticationException('Invalid API key.'));
+
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->exactly(2))->method('invoke')->willReturnCallback(static fn (): DeferredResult => new DeferredResult($converter, new InMemoryRawResult()));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
+
+        // an error isn't cached, so the second call reaches the platform again
+        for ($i = 0; $i < 2; ++$i) {
+            $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+
+            try {
+                $deferredResult->getResult();
+                $this->fail('Reading the result should throw the error of the provider.');
+            } catch (AuthenticationException $e) {
+                $this->assertSame('Invalid API key.', $e->getMessage());
+            }
+        }
+    }
+
+    public function testPlatformCachesResultsOfResponsesThatAreNotJson()
+    {
+        $httpClient = new MockHttpClient(new MockResponse("\xff\xfb\x90", ['response_headers' => ['content-type' => 'audio/mpeg']]));
+
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter(new BinaryResult("\xff\xfb\x90", 'audio/mpeg')), new RawHttpResult($httpClient->request('POST', 'https://example.com/speech')),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
+
+        $this->assertSame("\xff\xfb\x90", $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->asBinary());
+
+        $cachedResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+        $this->assertSame("\xff\xfb\x90", $cachedResult->asBinary());
+        $this->assertSame([], $cachedResult->getRawResult()->getData());
+    }
+
+    public function testPlatformBypassesCacheForMessagesThatCannotBeKeyed()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->exactly(2))->method('invoke')->willReturnCallback(static fn (): DeferredResult => new DeferredResult(
+            new PlainConverter(new TextResult('test content')), new InMemoryRawResult(),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
+        $messages = new MessageBag(Message::ofUser("invalid \xff"));
+
+        $this->assertSame('test content', $cachedPlatform->invoke('foo', $messages, ['prompt_cache_key' => 'symfony'])->asText());
+        $this->assertSame('test content', $cachedPlatform->invoke('foo', $messages, ['prompt_cache_key' => 'symfony'])->asText());
+    }
+
+    public function testPlatformDoesNotHideErrorsOfACacheKeyGenerator()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->never())->method('invoke');
+
+        $generator = $this->createStub(CacheKeyGenerator::class);
+        $generator->method('supports')->willReturn(true);
+        $generator->method('generate')->willThrowException(new \LogicException('Broken generator.'));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()), $this->createSerializer(), 'default', null, [$generator]);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Broken generator.');
+
+        $cachedPlatform->invoke('foo', new \stdClass());
     }
 
     private function createSerializer(): Serializer

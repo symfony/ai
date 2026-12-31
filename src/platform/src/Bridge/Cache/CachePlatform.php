@@ -12,14 +12,17 @@
 namespace Symfony\AI\Platform\Bridge\Cache;
 
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Metadata\Metadata;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
+use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\Component\Cache\Adapter\TagAwareAdapterInterface;
+use Symfony\Component\Cache\CacheItem;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\PropertyInfo\Extractor\PhpDocExtractor;
@@ -37,7 +40,7 @@ use Symfony\Component\Serializer\Serializer;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\String\UnicodeString;
 use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 
 /**
  * @author Guillaume Loulier <personal@guillaumeloulier.fr>
@@ -45,6 +48,7 @@ use Symfony\Contracts\Cache\ItemInterface;
 final class CachePlatform implements PlatformInterface
 {
     /**
+     * @param string|null                 $cacheKey           Caches every call, unless it passes an empty "prompt_cache_key" option; without it, only calls passing that option are cached
      * @param iterable<CacheKeyGenerator> $cacheKeyGenerators Tried in order to key non-scalar inputs (objects)
      */
     public function __construct(
@@ -70,90 +74,106 @@ final class CachePlatform implements PlatformInterface
 
     public function invoke(string|Model $model, array|string|object $input, array $options = []): DeferredResult
     {
-        if (null === $this->cache || !\array_key_exists('prompt_cache_key', $options) || '' === $options['prompt_cache_key']) {
-            return $this->platform->invoke($model, $input, $options);
-        }
-
         $namespace = $options['prompt_cache_key'] ?? $this->cacheKey;
         $ttl = $options['prompt_cache_ttl'] ?? $this->cacheTtl;
 
         unset($options['prompt_cache_key'], $options['prompt_cache_ttl']);
 
+        if (null === $this->cache || null === $namespace || '' === $namespace) {
+            return $this->platform->invoke($model, $input, $options);
+        }
+
         $mergedOptions = $model instanceof Model ? array_merge($model->getOptions(), $options) : $options;
 
         if ($mergedOptions['stream'] ?? false) {
-            // the cache would make concurrent calls wait for each other
             return $this->platform->invoke($model, $input, $options);
         }
 
         $modelName = $model instanceof Model ? $model->getName() : $model;
 
-        $normalizedInput = match (true) {
-            \is_string($input) => md5($input),
-            \is_array($input) => null,
-            default => $this->generateInputCacheKey($input),
-        };
-
         try {
-            $normalizedInput ??= hash('xxh128', serialize($input));
-            $normalizedOptions = hash('xxh128', serialize($mergedOptions));
-        } catch (\Exception) {
-            // inputs or options holding closures can't be keyed
+            $normalizedInput = match (true) {
+                \is_string($input) => md5($input),
+                \is_array($input) => $this->hash($input),
+                default => $this->generateInputCacheKey($input),
+            };
+            $normalizedOptions = $this->hash($mergedOptions);
+        } catch (InvalidArgumentException) {
             return $this->platform->invoke($model, $input, $options);
         }
 
-        $cacheKey = (new UnicodeString())->join([
-            $namespace,
-            (new UnicodeString($modelName))->camel(),
-            $normalizedInput,
-            $normalizedOptions,
-        ]);
+        $modelTag = (new UnicodeString($modelName))->camel()->toString();
+        $item = $this->cache->getItem($namespace.$modelTag.$normalizedInput.$normalizedOptions);
 
-        $liveResult = null;
-        $cached = $this->cache->get($cacheKey, function (ItemInterface $item, bool &$save) use ($model, $modelName, $input, $options, $cacheKey, $ttl, &$liveResult): ?array {
-            $item->tag((new UnicodeString($modelName))->camel());
-
-            if (null !== $ttl) {
-                $item->expiresAfter($ttl);
-            }
-
-            $liveResult = $this->platform->invoke($model, $input, $options);
-
-            $result = $liveResult->getResult();
-
+        if ($item->isHit()) {
             try {
-                $normalizedResult = $this->serializer->normalize($result, null, [ResultNormalizer::CACHE_ENTRY => true]);
-            } catch (InvalidArgumentException|SerializerExceptionInterface|\JsonException) {
-                // streams and results without a cacheable shape are handed out as they are
-                $save = false;
-
-                return null;
+                return $this->restore($item->get(), $options);
+            } catch (\Throwable) {
+                // the classes of the application can throw anything, the live result replaces the entry
             }
+        }
 
-            return [
-                'result' => $normalizedResult,
-                'raw_data' => ($result->getRawResult() ?? $liveResult->getRawResult())->getData(),
-                'metadata' => $result->getMetadata()->all(),
-                'cached_at' => $this->clock->now()->getTimestamp(),
-                'cache_key' => $cacheKey,
-            ];
+        $item->tag($modelTag);
+
+        if (null !== $ttl) {
+            $item->expiresAfter($ttl);
+        }
+
+        $deferredResult = $this->platform->invoke($model, $input, $options);
+        $deferredResult->onConvert(function (ResultInterface $result) use ($deferredResult, $item): ResultInterface {
+            $cacheMetadata = $this->store($item, $result, $deferredResult->getRawResult());
+
+            $result->getMetadata()->merge($cacheMetadata);
+            $deferredResult->getMetadata()->merge($cacheMetadata);
+
+            return $result;
         });
 
-        if (null === $cached) {
-            return $liveResult;
+        return $deferredResult;
+    }
+
+    public function getModelCatalog(): ModelCatalogInterface
+    {
+        return $this->platform->getModelCatalog();
+    }
+
+    private function store(CacheItem $item, ResultInterface $result, RawResultInterface $rawResult): Metadata
+    {
+        try {
+            $normalizedResult = $this->serializer->normalize($result, null, [ResultNormalizer::CACHE_ENTRY => true]);
+        } catch (InvalidArgumentException|SerializerExceptionInterface|\JsonException) {
+            // e.g. streams have no cacheable shape
+            return new Metadata();
         }
 
         try {
-            $restoredResult = $this->serializer->denormalize($cached['result'], ResultInterface::class, null, [ResultNormalizer::CACHE_ENTRY => true]);
-        } catch (\Throwable) {
-            // the classes of the application can throw anything
-            $this->cache->delete($cacheKey);
-
-            return $liveResult ?? $this->platform->invoke($model, $input, $options);
+            $rawData = ($result->getRawResult() ?? $rawResult)->getData();
+        } catch (HttpClientExceptionInterface|\JsonException) {
+            // e.g. audio is not JSON
+            $rawData = [];
         }
 
+        $cachedAt = $this->clock->now()->getTimestamp();
+
+        $isSaved = $this->cache->save($item->set([
+            'result' => $normalizedResult,
+            'raw_data' => $rawData,
+            'metadata' => $result->getMetadata()->all(),
+            'cached_at' => $cachedAt,
+            'cache_key' => $item->getKey(),
+        ]));
+
+        return new Metadata($isSaved ? ['cached' => true, 'cache_key' => $item->getKey(), 'cached_at' => $cachedAt] : []);
+    }
+
+    /**
+     * @param array{result: mixed, raw_data: array<string, mixed>, metadata: array<string, mixed>, cached_at: int, cache_key: string} $cached
+     * @param array<string, mixed>                                                                                                    $options
+     */
+    private function restore(array $cached, array $options): DeferredResult
+    {
         $result = new DeferredResult(
-            new PlainConverter($restoredResult),
+            new PlainConverter($this->serializer->denormalize($cached['result'], ResultInterface::class, null, [ResultNormalizer::CACHE_ENTRY => true])),
             new InMemoryRawResult($cached['raw_data']),
             $options,
         );
@@ -169,9 +189,16 @@ final class CachePlatform implements PlatformInterface
         return $result;
     }
 
-    public function getModelCatalog(): ModelCatalogInterface
+    /**
+     * @param array<mixed> $data
+     */
+    private function hash(array $data): string
     {
-        return $this->platform->getModelCatalog();
+        try {
+            return hash('xxh128', serialize($data));
+        } catch (\Exception $e) {
+            throw new InvalidArgumentException('Closures and other data that cannot be serialized have no cache key.', previous: $e);
+        }
     }
 
     private function generateInputCacheKey(object $input): string

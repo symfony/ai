@@ -2346,19 +2346,28 @@ Thanks to Symfony's Cache component, platform calls can be cached to reduce call
     use Symfony\Component\HttpClient\HttpClient;
 
     $platform = Factory::createPlatform($apiKey, HttpClient::create());
-    $cachePlatform = new CachePlatform($platform, cache: new TagAwareAdapter(new ArrayAdapter()));
+    $cachePlatform = new CachePlatform($platform, cache: new TagAwareAdapter(new ArrayAdapter()), cacheKey: 'capitals');
 
-    $options = ['prompt_cache_key' => 'capitals'];
-    $firstResult = $cachePlatform->invoke('gpt-4o-mini', new MessageBag(Message::ofUser('What is the capital of France?')), $options);
+    $firstResult = $cachePlatform->invoke('gpt-4o-mini', new MessageBag(Message::ofUser('What is the capital of France?')));
 
     echo $firstResult->asText().\PHP_EOL;
 
-    $secondResult = $cachePlatform->invoke('gpt-4o-mini', new MessageBag(Message::ofUser('What is the capital of France?')), $options);
+    $secondResult = $cachePlatform->invoke('gpt-4o-mini', new MessageBag(Message::ofUser('What is the capital of France?')));
 
     echo $secondResult->asText().\PHP_EOL;
 
-Only calls with the ``prompt_cache_key`` option are cached. Streams, and results that cannot be stored like web searches,
-are never cached, so each of these calls reaches the provider.
+The ``cacheKey`` argument caches every call. Without it, only the calls with the ``prompt_cache_key`` option are cached.
+The options of a call override the key and the lifetime in seconds, and an empty key sends the call to the provider::
+
+    $cachePlatform->invoke('gpt-4o-mini', $messages, ['prompt_cache_key' => 'geography', 'prompt_cache_ttl' => 3600]);
+    $cachePlatform->invoke('gpt-4o-mini', $messages, ['prompt_cache_key' => '']);
+
+Without a lifetime, a result stays in the cache as long as the cache pool keeps it, and the same call always gets the
+same answer. Streams, and results that cannot be stored like web searches, are never cached, so each of these calls
+reaches the provider.
+
+A result is stored when you read it. This way, calls still run in parallel, but identical calls started before the first
+result is read all reach the provider.
 
 .. _platform-error-handling:
 

@@ -353,12 +353,16 @@ this platform allows to reduce network calls / resource consumption:
             cache:
                 openai:
                     platform: 'ai.platform.openai'
-                    service: 'cache.app'
+                    service: 'cache.app.taggable' # default, must be a tag-aware pool
+                    ttl: 3600 # in seconds, by default the lifetime of the pool
 
         agent:
             openai:
                 platform: 'ai.platform.cache.openai'
                 model: 'gpt-4o-mini'
+
+Every call of the platform is cached, except for streams and results that cannot be stored. Pass an empty
+``prompt_cache_key`` option to send a single call to the provider.
 
 Store Dependency Injection
 --------------------------

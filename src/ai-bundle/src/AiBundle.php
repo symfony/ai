@@ -703,6 +703,14 @@ final class AiBundle extends AbstractBundle
             return;
         }
 
+        if (ContainerBuilder::willBeAvailable('symfony/ai-cache-platform', CachePlatform::class, ['symfony/ai-bundle'])) {
+            $container->register('ai.platform.cache.result_normalizer', ResultNormalizer::class)
+                ->setArguments([
+                    new Reference('serializer.normalizer.object'),
+                ])
+                ->addTag('serializer.normalizer');
+        }
+
         if ('cache' === $type) {
             if (!ContainerBuilder::willBeAvailable('symfony/ai-cache-platform', CachePlatform::class, ['symfony/ai-bundle'])) {
                 throw new RuntimeException('CachePlatform platform configuration requires "symfony/ai-cache-platform" package. Try running "composer require symfony/ai-cache-platform".');
@@ -724,14 +732,6 @@ final class AiBundle extends AbstractBundle
             $container->setDefinition($platformId, $definition);
 
             return;
-        }
-
-        if (ContainerBuilder::willBeAvailable('symfony/ai-cache-platform', CachePlatform::class, ['symfony/ai-bundle'])) {
-            $container->register('ai.platform.cache.result_normalizer', ResultNormalizer::class)
-                ->setArguments([
-                    new Reference('serializer.normalizer.object'),
-                ])
-                ->addTag('serializer.normalizer');
         }
 
         if ('cartesia' === $type) {
