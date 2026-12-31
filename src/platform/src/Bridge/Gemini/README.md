@@ -9,6 +9,7 @@ Gemini Documentation
  * [API reference](https://ai.google.dev/api)
  * [Generate content (`generateContent` / streaming)](https://ai.google.dev/api/generate-content)
  * [Embeddings (`batchEmbedContents`, task types)](https://ai.google.dev/api/embeddings)
+ * [Models (`models.list`)](https://ai.google.dev/api/models)
  * [Text generation guide](https://ai.google.dev/gemini-api/docs/text-generation)
  * [Priority inference (`service_tier`)](https://ai.google.dev/gemini-api/docs/generate-content/priority-inference)
  * [Function calling](https://ai.google.dev/gemini-api/docs/function-calling)

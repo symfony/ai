@@ -536,8 +536,9 @@ The ``amazeeai``, ``deepgram``, ``elevenlabs``, ``fireworks``, ``higgsfield``, `
 ``together`` and ``venice`` platforms always fetch their models from the provider API, so they
 have no ``api`` option.
 
-The ``edenai``, ``huggingface`` and ``openrouter`` platforms ship a bundled list of models and can
-also fetch the models from the API. They use the bundled list by default. Set the ``api`` option to use the API:
+The ``edenai``, ``gemini``, ``huggingface`` and ``openrouter`` platforms ship a bundled list of
+models and can also fetch the models from the API. They use the bundled list by default. Set the
+``api`` option to use the API:
 
 .. code-block:: yaml
 
@@ -548,6 +549,11 @@ also fetch the models from the API. They use the bundled list by default. Set th
                 api_key: '%env(OPENROUTER_API_KEY)%'
                 model_catalog:
                     api: true
+
+The Gemini API does not tell which inputs and outputs a model supports. For models that are not
+in the bundled list, the ``gemini`` platform guesses the capabilities from the model name. If a
+guess is wrong, define the model with the ``models`` option and set its ``class``, e.g. to
+:class:`Symfony\\AI\\Platform\\Bridge\\Gemini\\Gemini` for chat models.
 
 Caching the Model Catalog
 ~~~~~~~~~~~~~~~~~~~~~~~~~

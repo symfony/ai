@@ -847,7 +847,10 @@ final class AiBundle extends AbstractBundle
                 ->setArguments([
                     $platform['api_key'],
                     new Reference($platform['http_client'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
-                    $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.gemini')),
+                    $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.gemini'), $this->createApiModelCatalog(GeminiFactory::class, [
+                        $platform['api_key'],
+                        new Reference($platform['http_client'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
+                    ])),
                     new Reference('ai.platform.contract.gemini'),
                     new Reference('event_dispatcher'),
                 ])
