@@ -26,6 +26,7 @@ use Symfony\Component\PropertyInfo\Extractor\PhpDocExtractor;
 use Symfony\Component\PropertyInfo\Extractor\ReflectionExtractor;
 use Symfony\Component\PropertyInfo\PropertyInfoExtractor;
 use Symfony\Component\Serializer\Encoder\JsonEncoder;
+use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExceptionInterface;
 use Symfony\Component\Serializer\Mapping\ClassDiscriminatorFromClassMetadata;
 use Symfony\Component\Serializer\Mapping\Factory\ClassMetadataFactory;
 use Symfony\Component\Serializer\Mapping\Loader\AttributeLoader;
@@ -73,6 +74,18 @@ final class CachePlatform implements PlatformInterface
             return $this->platform->invoke($model, $input, $options);
         }
 
+        $namespace = $options['prompt_cache_key'] ?? $this->cacheKey;
+        $ttl = $options['prompt_cache_ttl'] ?? $this->cacheTtl;
+
+        unset($options['prompt_cache_key'], $options['prompt_cache_ttl']);
+
+        $mergedOptions = $model instanceof Model ? array_merge($model->getOptions(), $options) : $options;
+
+        if ($mergedOptions['stream'] ?? false) {
+            // the cache would make concurrent calls wait for each other
+            return $this->platform->invoke($model, $input, $options);
+        }
+
         $modelName = $model instanceof Model ? $model->getName() : $model;
 
         $normalizedInput = match (true) {
@@ -81,14 +94,9 @@ final class CachePlatform implements PlatformInterface
             default => $this->generateInputCacheKey($input),
         };
 
-        $namespace = $options['prompt_cache_key'] ?? $this->cacheKey;
-        $ttl = $options['prompt_cache_ttl'] ?? $this->cacheTtl;
-
-        unset($options['prompt_cache_key'], $options['prompt_cache_ttl']);
-
         try {
             $normalizedInput ??= hash('xxh128', serialize($input));
-            $normalizedOptions = hash('xxh128', serialize($model instanceof Model ? array_merge($model->getOptions(), $options) : $options));
+            $normalizedOptions = hash('xxh128', serialize($mergedOptions));
         } catch (\Exception) {
             // inputs or options holding closures can't be keyed
             return $this->platform->invoke($model, $input, $options);
@@ -101,27 +109,48 @@ final class CachePlatform implements PlatformInterface
             $normalizedOptions,
         ]);
 
-        $cached = $this->cache->get($cacheKey, function (ItemInterface $item) use ($model, $modelName, $input, $options, $cacheKey, $ttl): array {
+        $liveResult = null;
+        $cached = $this->cache->get($cacheKey, function (ItemInterface $item, bool &$save) use ($model, $modelName, $input, $options, $cacheKey, $ttl, &$liveResult): ?array {
             $item->tag((new UnicodeString($modelName))->camel());
 
             if (null !== $ttl) {
                 $item->expiresAfter($ttl);
             }
 
-            $deferredResult = $this->platform->invoke($model, $input, $options);
+            $liveResult = $this->platform->invoke($model, $input, $options);
 
-            $result = $deferredResult->getResult();
+            $result = $liveResult->getResult();
+
+            try {
+                $normalizedResult = $this->serializer->normalize($result, null, [ResultNormalizer::CACHE_ENTRY => true]);
+            } catch (InvalidArgumentException|SerializerExceptionInterface|\JsonException) {
+                // streams and results without a cacheable shape are handed out as they are
+                $save = false;
+
+                return null;
+            }
 
             return [
-                'result' => $this->serializer->normalize($result),
-                'raw_data' => ($result->getRawResult() ?? $deferredResult->getRawResult())->getData(),
+                'result' => $normalizedResult,
+                'raw_data' => ($result->getRawResult() ?? $liveResult->getRawResult())->getData(),
                 'metadata' => $result->getMetadata()->all(),
                 'cached_at' => $this->clock->now()->getTimestamp(),
                 'cache_key' => $cacheKey,
             ];
         });
 
-        $restoredResult = $this->serializer->denormalize($cached['result'], ResultInterface::class, null, [ResultNormalizer::CACHE_ENTRY => true]);
+        if (null === $cached) {
+            return $liveResult;
+        }
+
+        try {
+            $restoredResult = $this->serializer->denormalize($cached['result'], ResultInterface::class, null, [ResultNormalizer::CACHE_ENTRY => true]);
+        } catch (\Throwable) {
+            // the classes of the application can throw anything
+            $this->cache->delete($cacheKey);
+
+            return $liveResult ?? $this->platform->invoke($model, $input, $options);
+        }
 
         $result = new DeferredResult(
             new PlainConverter($restoredResult),

@@ -25,11 +25,15 @@ use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\AI\Platform\Result\VectorResult;
 use Symfony\AI\Platform\Vector\Vector;
+use Symfony\Component\Serializer\Normalizer\ArrayDenormalizer;
+use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
+use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
+use Symfony\Component\Serializer\Serializer;
 
 /**
  * @author Guillaume Loulier <personal@guillaumeloulier.fr>
@@ -73,15 +77,19 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
                     'signature' => $data->getSignature(),
                 ],
                 CommentaryResult::class => $data->getContent(),
-                ObjectResult::class => [
-                    'type' => get_debug_type($data->getContent()),
-                    'content' => \is_array($data->getContent()) ? $data->getContent() : $this->objectNormalizer->normalize($data->getContent(), $format, $context),
-                    'text' => $data->getText(),
-                ],
+                ObjectResult::class => $this->normalizeObjectResult($data, $format, $context),
                 StreamResult::class => throw new InvalidArgumentException(\sprintf('"%s" cannot be normalized.', StreamResult::class)),
                 TextResult::class => $this->normalizeTextResult($data),
                 ToolCallResult::class => array_map(
-                    fn (ToolCall $toolCall): array => $this->normalizer->normalize($toolCall, $format, $context),
+                    static fn (ToolCall $toolCall): array => [
+                        'id' => $toolCall->getId(),
+                        'type' => 'function',
+                        'function' => [
+                            'name' => $toolCall->getName(),
+                            'arguments' => json_encode($toolCall->getArguments(), \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION),
+                        ],
+                        'signature' => $toolCall->getSignature(),
+                    ],
                     $data->getContent(),
                 ),
                 VectorResult::class => array_map(
@@ -122,6 +130,7 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
                     $toolCall['id'],
                     $toolCall['function']['name'],
                     json_decode($toolCall['function']['arguments'], true),
+                    $toolCall['signature'] ?? null,
                 ),
                 $data['payload'],
             )),
@@ -147,6 +156,64 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
     }
 
     /**
+     * @param array<string, mixed> $context
+     *
+     * @return array{type: string, content: array<mixed>, text: ?string}
+     */
+    private function normalizeObjectResult(ObjectResult $result, ?string $format, array $context): array
+    {
+        $content = $result->getContent();
+
+        if (\is_array($content)) {
+            return ['type' => 'array', 'content' => $content, 'text' => $result->getText()];
+        }
+
+        $payload = [
+            'type' => get_debug_type($content),
+            'content' => $this->getObjectNormalizer()->normalize($content, $format, $context),
+            'text' => $result->getText(),
+        ];
+
+        if (true === ($context[self::CACHE_ENTRY] ?? false) && !$this->isRestorable($content, $payload, $format, $context)) {
+            throw new InvalidArgumentException(\sprintf('The object of type "%s" cannot be restored from its normalized form.', $payload['type']));
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param array{type: string, content: array<mixed>, text: ?string} $payload
+     * @param array<string, mixed>                                      $context
+     */
+    private function isRestorable(object $content, array $payload, ?string $format, array $context): bool
+    {
+        try {
+            // private state and objects of unknown type get lost without an error
+            return $content == $this->denormalizeObjectResultContent($payload, $format, $context);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    private function getObjectNormalizer(): ObjectNormalizer
+    {
+        if (isset($this->normalizer) && $this->normalizer->supportsNormalization(new \stdClass())) {
+            return $this->objectNormalizer;
+        }
+
+        // nested data needs a serializer, set on a copy as the original can be shared
+        $objectNormalizer = clone $this->objectNormalizer;
+        $objectNormalizer->setSerializer(new Serializer([
+            new DateTimeNormalizer([DateTimeNormalizer::FORMAT_KEY => 'Y-m-d\TH:i:s.uP']),
+            new BackedEnumNormalizer(),
+            new ArrayDenormalizer(),
+            $objectNormalizer,
+        ]));
+
+        return $objectNormalizer;
+    }
+
+    /**
      * @param array{type: string, content: array<mixed>} $payload
      * @param array<string, mixed>                       $context
      *
@@ -162,7 +229,7 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
             throw new InvalidArgumentException(\sprintf('Unsupported object result type: "%s".', $payload['type']));
         }
 
-        return $this->objectNormalizer->denormalize($payload['content'], $payload['type'], $format, $context);
+        return $this->getObjectNormalizer()->denormalize($payload['content'], $payload['type'], $format, $context);
     }
 
     /**
