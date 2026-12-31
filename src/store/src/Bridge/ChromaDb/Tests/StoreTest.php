@@ -37,11 +37,11 @@ final class StoreTest extends TestCase
     private const CUSTOM_QUERY_LIMIT = 6;
 
     /**
-     * @param array<VectorDocument>       $documents
-     * @param array<string>               $expectedIds
-     * @param array<array<float>>         $expectedVectors
-     * @param array<array<string, mixed>> $expectedMetadata
-     * @param array<string>               $expectedOriginalDocuments
+     * @param array<VectorDocument>            $documents
+     * @param array<string>                    $expectedIds
+     * @param array<array<float>>              $expectedVectors
+     * @param array<array<string, mixed>|null> $expectedMetadata
+     * @param array<string>                    $expectedOriginalDocuments
      */
     #[DataProvider('addDocumentsProvider')]
     public function testAddDocumentsSuccessfully(
@@ -73,7 +73,7 @@ final class StoreTest extends TestCase
      *     documents: array<VectorDocument>,
      *     expectedIds: array<string>,
      *     expectedVectors: array<array<float>>,
-     *     expectedMetadata: array<array<string, mixed>>,
+     *     expectedMetadata: array<array<string, mixed>|null>,
      *     expectedOriginalDocuments: array<string>
      * }>
      */
@@ -93,7 +93,7 @@ final class StoreTest extends TestCase
             ],
             'expectedIds' => ['01234567-89ab-cdef-0123-456789abcdef', 'fedcba98-7654-3210-fedc-ba9876543210'],
             'expectedVectors' => [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]],
-            'expectedMetadata' => [[], ['title' => 'Test Document']],
+            'expectedMetadata' => [null, ['title' => 'Test Document']],
             'expectedOriginalDocuments' => ['', ''],
         ];
 
@@ -128,6 +128,20 @@ final class StoreTest extends TestCase
             'expectedVectors' => [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]],
             'expectedMetadata' => [['title' => 'Document 1'], ['title' => 'Document 2', 'category' => 'test']],
             'expectedOriginalDocuments' => ['This is the content of document 1', 'This is the content of document 2'],
+        ];
+
+        yield 'document with only text' => [
+            'documents' => [
+                new VectorDocument(
+                    Uuid::fromString('01234567-89ab-cdef-0123-456789abcdef'),
+                    new Vector([0.1, 0.2, 0.3]),
+                    new Metadata(['_text' => 'This is the content of document 1']),
+                ),
+            ],
+            'expectedIds' => ['01234567-89ab-cdef-0123-456789abcdef'],
+            'expectedVectors' => [[0.1, 0.2, 0.3]],
+            'expectedMetadata' => [null],
+            'expectedOriginalDocuments' => ['This is the content of document 1'],
         ];
 
         yield 'document with null text' => [
@@ -903,6 +917,37 @@ final class StoreTest extends TestCase
         $this->assertSame('Doc 1', $document->getMetadata()['title']);
         $this->assertSame('The text of the first document', $document->getMetadata()->getText());
         $this->assertNull($document->getScore());
+    }
+
+    public function testDocumentsWithoutMetadataAreReturned()
+    {
+        $collection = $this->createMock(Collection::class);
+        $client = $this->createMock(Client::class);
+
+        $client->method('getOrCreateCollection')->willReturn($collection);
+        $collection->method('get')->willReturn(GetItemsResponse::fromArray([
+            'ids' => ['01234567-89ab-cdef-0123-456789abcdef'],
+            'metadatas' => [null],
+            'embeddings' => [[0.1, 0.2, 0.3]],
+        ]));
+        $collection->method('query')->willReturn(new QueryItemsResponse(
+            ids: [['01234567-89ab-cdef-0123-456789abcdef']],
+            embeddings: [[[0.1, 0.2, 0.3]]],
+            metadatas: [[null]],
+            documents: null,
+            data: null,
+            uris: null,
+            distances: null,
+        ));
+
+        $store = StoreFactory::create($client, 'test-collection');
+        $found = $store->find('01234567-89ab-cdef-0123-456789abcdef');
+        $queried = iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
+
+        $this->assertNotNull($found);
+        $this->assertSame([], $found->getMetadata()->getArrayCopy());
+        $this->assertCount(1, $queried);
+        $this->assertSame([], $queried[0]->getMetadata()->getArrayCopy());
     }
 
     public function testFindReturnsNullForAnUnknownId()

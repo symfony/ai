@@ -36,6 +36,8 @@ abstract class AbstractStoreIntegrationTestCase extends TestCase
     private const DOCUMENT_ID_2 = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
     private const DOCUMENT_ID_3 = '123e4567-e89b-12d3-a456-426614174000';
     private const DOCUMENT_ID_WITHOUT_TEXT = '9a1f0c2e-7b3d-4e5a-8c6f-2d4b6a8c0e1f';
+    private const DOCUMENT_ID_WITHOUT_METADATA = 'c2b7e4d1-3f6a-4b8c-9d0e-5a1f7c3b9e62';
+    private const DOCUMENT_ID_WITH_ONLY_TEXT = '7e4b9c1a-5d2f-4a63-b8e7-1c0d3f6a9b52';
     private const UNKNOWN_DOCUMENT_ID = '5d3c8f0a-1e2b-4c6d-9a7f-0b8e6d4c2a1f';
     private const NON_UUID_DOCUMENT_ID = 'not-a-uuid';
 
@@ -377,6 +379,31 @@ abstract class AbstractStoreIntegrationTestCase extends TestCase
     }
 
     #[Depends('testStoreIsReusableAfterClear')]
+    public function testAddDocumentWithoutMetadata()
+    {
+        self::$store->add([
+            new VectorDocument(self::DOCUMENT_ID_WITHOUT_METADATA, new Vector([0.0, 0.6, 0.8])),
+            new VectorDocument(self::DOCUMENT_ID_WITH_ONLY_TEXT, new Vector([0.0, 0.8, 0.6]), new Metadata([Metadata::KEY_TEXT => 'only text'])),
+        ]);
+
+        $this->waitForIndexing();
+
+        foreach ([self::DOCUMENT_ID_WITHOUT_METADATA => '', self::DOCUMENT_ID_WITH_ONLY_TEXT => 'only text'] as $id => $expectedText) {
+            $document = self::$store->find($id);
+
+            $this->assertNotNull($document);
+            $this->assertSame($id, (string) $document->getId());
+
+            // stores keeping the text in a dedicated field return an empty string for a missing text
+            $metadata = $document->getMetadata()->getArrayCopy();
+            unset($metadata[Metadata::KEY_TEXT]);
+
+            $this->assertSame([], $metadata);
+            $this->assertSame($expectedText, (string) $document->getMetadata()->getText());
+        }
+    }
+
+    #[Depends('testAddDocumentWithoutMetadata')]
     public function testClearRemovesDocumentsBeyondASingleBatch()
     {
         $documentCount = static::getVolumeDocumentCount();

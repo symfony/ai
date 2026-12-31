@@ -93,7 +93,8 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $metadataCopy = $document->getMetadata()->getArrayCopy();
             $originalDocuments[] = $document->getMetadata()->getText() ?? '';
             unset($metadataCopy[Metadata::KEY_TEXT]);
-            $metadata[] = $metadataCopy;
+            // an empty array would be sent as a list, which Chroma rejects
+            $metadata[] = [] === $metadataCopy ? null : $metadataCopy;
         }
 
         $collection = $this->client->getOrCreateCollection($this->collectionName);
@@ -280,12 +281,12 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     private function createDocument(mixed $id, mixed $rawMetadata, mixed $rawVector, mixed $document, mixed $score): VectorDocument
     {
-        if (!\is_array($rawMetadata)) {
+        if (null !== $rawMetadata && !\is_array($rawMetadata)) {
             throw new RuntimeException('ChromaDB returned an invalid metadata entry.');
         }
 
         $metadata = [];
-        foreach ($rawMetadata as $key => $value) {
+        foreach ($rawMetadata ?? [] as $key => $value) {
             if (!\is_string($key)) {
                 throw new RuntimeException('ChromaDB returned a non-string metadata key.');
             }
