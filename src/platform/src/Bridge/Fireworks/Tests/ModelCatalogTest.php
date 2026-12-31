@@ -202,6 +202,19 @@ final class ModelCatalogTest extends TestCase
         $this->assertSame(2, $httpClient->getRequestsCount());
     }
 
+    public function testGetModelsThrowsWhenAPageTokenIsRepeated()
+    {
+        $tokens = ['A', 'B', 'A'];
+        $catalog = new ModelCatalog(new MockHttpClient(static function () use (&$tokens): JsonMockResponse {
+            return new JsonMockResponse(['models' => [], 'nextPageToken' => array_shift($tokens)]);
+        }), 'api-key');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The Fireworks API returned a malformed response, the list of models does not end.');
+
+        $catalog->getModels();
+    }
+
     public function testGetModelsAreOnlyLoadedOnce()
     {
         $httpClient = new MockHttpClient([
