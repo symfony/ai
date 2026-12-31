@@ -18,6 +18,8 @@ use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Execution\Event\PreModelRequest;
+use Symfony\AI\Agent\Execution\ExecutionStatus;
+use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Input;
 use Symfony\AI\Agent\InputProcessorInterface;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
@@ -279,6 +281,50 @@ final class SubagentSuspensionTest extends TestCase
 
         $this->assertSame('All clean.', $agent->call($execution->getMessages()->withDecidedToolCalls($approve))->getContent());
         $this->assertSame([['path' => 'a.txt'], ['path' => 'b.txt']], $this->deleted);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideStagesToCancelAt(): iterable
+    {
+        yield 'before the next tool call' => [Progress::STAGE_TOOL_CALL];
+        yield 'while reporting the results' => [Progress::STAGE_TOOL_RESULT];
+    }
+
+    #[DataProvider('provideStagesToCancelAt')]
+    public function testResumedCallOfTheSubagentStaysSuspendedWhenTheRoundIsCanceled(string $stage)
+    {
+        $store = new InMemoryMessageStore();
+        $first = (new ToolCall('outer1', 'janitor', ['message' => 'Delete a.txt']))->suspend();
+        $second = (new ToolCall('outer2', 'janitor', ['message' => 'List the files']))->suspend();
+        $messages = new MessageBag(Message::ofUser('Clean up'), new AssistantMessage($first, $second));
+        $store->save($messages);
+
+        $agent = $this->agent($this->janitor([
+            new ToolCallResult([new ToolCall('inner', 'delete', ['path' => 'a.txt'])]),
+            new TextResult('Only a.txt.'),
+        ]), [], $store);
+
+        $execution = $agent->call($messages->withToolCall($first->approve())->withToolCall($second->approve()));
+        foreach ($execution as $update) {
+            if (!$update instanceof Progress || $stage !== $update->getStage()) {
+                continue;
+            }
+
+            $payload = $update->getPayload();
+            $toolCall = $payload instanceof ToolCallMessage ? $payload->getToolCall() : $payload;
+            if ('outer2' === $toolCall->getId()) {
+                $execution->cancel();
+            }
+        }
+
+        $this->assertSame(ExecutionStatus::Cancelled, $execution->getStatus());
+        $open = $store->load($messages->getId())->getOpenToolCalls();
+        $this->assertCount(1, $open);
+        $this->assertSame('outer1', $open[0]->getId());
+        $this->assertTrue($open[0]->isSuspended());
+        $this->assertNotNull($open[0]->getDelegation());
     }
 
     public function testConversationOfTheSubagentIsNotRepeatedByTheAnswer()
