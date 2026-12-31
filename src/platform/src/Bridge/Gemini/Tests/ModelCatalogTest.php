@@ -27,15 +27,11 @@ final class ModelCatalogTest extends ModelCatalogTestCase
     {
         yield 'gemini-3.1-pro-preview' => ['gemini-3.1-pro-preview', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::INPUT_AUDIO, Capability::INPUT_PDF, Capability::INPUT_VIDEO, Capability::OUTPUT_STREAMING, Capability::OUTPUT_STRUCTURED, Capability::OUTPUT_TEXT, Capability::TOOL_CALLING, Capability::THINKING]];
         yield 'gemini-3-flash-preview' => ['gemini-3-flash-preview', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::INPUT_AUDIO, Capability::INPUT_PDF, Capability::OUTPUT_STREAMING, Capability::OUTPUT_STRUCTURED, Capability::TOOL_CALLING]];
-        yield 'gemini-3-pro-preview' => ['gemini-3-pro-preview', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::INPUT_AUDIO, Capability::INPUT_PDF, Capability::INPUT_VIDEO, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING, Capability::OUTPUT_STRUCTURED, Capability::TOOL_CALLING, Capability::THINKING]];
         yield 'gemini-3-pro-image-preview' => ['gemini-3-pro-image-preview', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::OUTPUT_IMAGE, Capability::OUTPUT_TEXT, Capability::OUTPUT_STRUCTURED, Capability::THINKING]];
         yield 'gemini-2.5-flash-image' => ['gemini-2.5-flash-image', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::OUTPUT_IMAGE, Capability::OUTPUT_TEXT, Capability::OUTPUT_STRUCTURED]];
         yield 'gemini-2.5-flash' => ['gemini-2.5-flash', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::INPUT_AUDIO, Capability::INPUT_PDF, Capability::INPUT_VIDEO, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING, Capability::OUTPUT_STRUCTURED, Capability::TOOL_CALLING, Capability::THINKING]];
         yield 'gemini-2.5-pro' => ['gemini-2.5-pro', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::INPUT_AUDIO, Capability::INPUT_PDF, Capability::INPUT_VIDEO, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING, Capability::OUTPUT_STRUCTURED, Capability::TOOL_CALLING, Capability::THINKING]];
-        yield 'gemini-2.5-flash-lite-preview-09-2025' => ['gemini-2.5-flash-lite-preview-09-2025', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::INPUT_AUDIO, Capability::INPUT_PDF, Capability::INPUT_VIDEO, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING, Capability::OUTPUT_STRUCTURED, Capability::TOOL_CALLING, Capability::THINKING]];
         yield 'gemini-2.5-flash-lite' => ['gemini-2.5-flash-lite', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::INPUT_AUDIO, Capability::INPUT_PDF, Capability::INPUT_VIDEO, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING, Capability::OUTPUT_STRUCTURED, Capability::TOOL_CALLING, Capability::THINKING]];
-        yield 'gemini-2.0-flash' => ['gemini-2.0-flash', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_IMAGE, Capability::INPUT_AUDIO, Capability::INPUT_VIDEO, Capability::INPUT_PDF, Capability::OUTPUT_TEXT, Capability::OUTPUT_STREAMING, Capability::OUTPUT_STRUCTURED, Capability::TOOL_CALLING]];
-        yield 'gemini-2.5-flash-native-audio-preview-12-2025' => ['gemini-2.5-flash-native-audio-preview-12-2025', Gemini::class, [Capability::INPUT_MESSAGES, Capability::INPUT_VIDEO, Capability::INPUT_AUDIO, Capability::OUTPUT_AUDIO, Capability::TEXT_TO_SPEECH]];
         yield 'gemini-2.5-flash-preview-tts' => ['gemini-2.5-flash-preview-tts', Gemini::class, [Capability::INPUT_MESSAGES, Capability::OUTPUT_AUDIO, Capability::TEXT_TO_SPEECH]];
         yield 'gemini-2.5-pro-preview-tts' => ['gemini-2.5-pro-preview-tts', Gemini::class, [Capability::INPUT_MESSAGES, Capability::OUTPUT_AUDIO, Capability::TEXT_TO_SPEECH]];
         yield 'gemini-embedding-001' => ['gemini-embedding-001', Embeddings::class, [Capability::INPUT_TEXT, Capability::EMBEDDINGS]];
@@ -46,6 +42,13 @@ final class ModelCatalogTest extends ModelCatalogTestCase
         $models = array_keys($this->createModelCatalog()->getModels());
 
         $this->assertSame([], preg_grep('/^(antigravity|deep-research|gemini-omni)-/', $models));
+    }
+
+    public function testModelsOfTheLiveApiAreNotListed()
+    {
+        $models = array_keys($this->createModelCatalog()->getModels());
+
+        $this->assertSame([], preg_grep('/-(live|native-audio|streaming)(-|$)/', $models));
     }
 
     protected function createModelCatalog(): ModelCatalogInterface
