@@ -1,0 +1,47 @@
+---------------------------------------------------------------------------
+
+by andreybolonin at 2026-10-25T22:00:26Z
+
+Moved the changelog entry to 0.16 and replaced the interface/trait with the reserved `string $_toolCallId` argument supplied by `ToolCallArgumentResolver`. The ID stays outside the model schema, cannot be spoofed by model arguments, and also works with `#[MapToolArguments]`; tools can pass it explicitly to decorators or their own Fibers without shared context or WeakMaps.
+
+---------------------------------------------------------------------------
+
+by andreybolonin at 2026-10-26T05:39:44Z
+
+The agent-specific memory factory now receives `ai.toolbox.json_schema_factory`, so service-configured tools also omit the reserved `$_toolCallId` from their model schema. Added a compiled-container regression case that registers a service tool, checks its schema and verifies that invocation receives the real call ID rather than a model-provided value.
+
+---------------------------------------------------------------------------
+
+by andreybolonin at 2026-10-28T15:32:18Z
+
+@carsonbot Needs review
+
+---------------------------------------------------------------------------
+
+by valtzu at 2026-11-28T12:19:53Z
+
+Would it be cleaner to follow http kernel approach which resolves `Request $foo` controller arg?
+
+We would auto-resolve `ToolCall $foo` tool argument and then you'd do `$foo->getId()` in the tool
+
+Benefit:
+- no hardcoded special argument name
+- allows more wiggle room if one needs something else than just id (e.g. some may want the `name` too)
+
+---------------------------------------------------------------------------
+
+by andreybolonin at 2026-12-10T09:15:53Z
+
+Thanks, @valtzu. Resolving a typed `ToolCall` would give tools access to the name as well as the ID and avoid a reserved argument name. I'd keep the approved `$_toolCallId` approach here to address #2522, and discuss typed injection separately so we can agree on how it should interact with argument mapping and the model-facing schema. Does that work for you?
+
+---------------------------------------------------------------------------
+
+by valtzu at 2026-12-10T22:20:48Z
+
+I don't need the feature currently myself so anything works for me :v:
+
+---------------------------------------------------------------------------
+
+by andreybolonin at 2026-12-31T04:40:41Z
+
+Thanks @chr-hertel and @valtzu! Tools can now type-hint `ToolCall` with any parameter name. It stays out of the schema, works alongside `#[MapToolArguments]`, and the docs mention that some providers return an empty ID.
