@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Toolbox;
 
 use Symfony\AI\Agent\Toolbox\Attribute\MapToolArguments;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
+use Symfony\AI\Platform\Result\ToolCall;
 
 /**
  * Resolves an opt-in #[MapToolArguments] method signature for schema generation and argument resolution.
@@ -29,12 +30,19 @@ final class MappedToolArgument
     ) {
     }
 
+    public static function isToolCall(\ReflectionParameter $parameter): bool
+    {
+        $type = $parameter->getType();
+
+        return $type instanceof \ReflectionNamedType && ToolCall::class === $type->getName();
+    }
+
     /**
      * @throws ToolConfigurationException When the attribute is present on an unsupported signature
      */
     public static function forMethod(\ReflectionMethod $method): ?self
     {
-        $parameters = $method->getParameters();
+        $parameters = array_filter($method->getParameters(), static fn (\ReflectionParameter $parameter): bool => !self::isToolCall($parameter));
         $mappedParameter = null;
         foreach ($parameters as $parameter) {
             if ([] !== $parameter->getAttributes(MapToolArguments::class)) {
@@ -50,7 +58,7 @@ final class MappedToolArgument
         $className = $method->getDeclaringClass()->getName();
         $methodName = $method->getName();
         if (1 !== \count($parameters)) {
-            throw ToolConfigurationException::invalidMapToolArguments($className, $methodName, 'the attribute is only valid on a method with exactly one parameter, and that parameter must carry the attribute.');
+            throw ToolConfigurationException::invalidMapToolArguments($className, $methodName, 'the attribute is only valid on a method with exactly one parameter apart from injected ToolCall arguments, and that parameter must carry the attribute.');
         }
 
         $parameter = $mappedParameter;

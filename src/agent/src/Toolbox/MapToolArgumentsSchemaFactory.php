@@ -29,10 +29,30 @@ final class MapToolArgumentsSchemaFactory implements ParametersSchemaFactoryInte
 
     public function buildParameters(string $className, string $methodName, array $context = []): ?array
     {
-        if (null !== $mapped = MappedToolArgument::forMethod(new \ReflectionMethod($className, $methodName))) {
+        $method = new \ReflectionMethod($className, $methodName);
+        if (null !== $mapped = MappedToolArgument::forMethod($method)) {
             return $this->inner->buildProperties($mapped->className, $context);
         }
 
-        return $this->inner->buildParameters($className, $methodName, $context);
+        $schema = $this->inner->buildParameters($className, $methodName, $context);
+        foreach ($method->getParameters() as $parameter) {
+            if (!MappedToolArgument::isToolCall($parameter) || !isset($schema['properties'][$parameter->name])) {
+                continue;
+            }
+
+            unset($schema['properties'][$parameter->name]);
+            if ([] === $schema['properties']) {
+                return null;
+            }
+
+            if (isset($schema['required'])) {
+                $schema['required'] = array_values(array_diff($schema['required'], [$parameter->name]));
+                if ([] === $schema['required']) {
+                    unset($schema['required']);
+                }
+            }
+        }
+
+        return $schema;
     }
 }
