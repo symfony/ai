@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Bridge\Fireworks;
 
 use Symfony\AI\Platform\Capability;
+use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog;
 use Symfony\AI\Platform\ModelCatalog\ApiExceptionConverter;
@@ -131,6 +132,7 @@ final class ModelCatalog extends AbstractModelCatalog
     {
         $endpoint = $this->gatewayEndpoint ?? self::DEFAULT_GATEWAY_ENDPOINT;
         $pageToken = null;
+        $seenTokens = [];
 
         do {
             try {
@@ -145,6 +147,12 @@ final class ModelCatalog extends AbstractModelCatalog
             }
 
             $pageToken = $payload['nextPageToken'] ?? null;
+
+            if (\in_array($pageToken, $seenTokens, true)) {
+                throw new RuntimeException('The Fireworks API returned a malformed response, the list of models does not end.');
+            }
+
+            $seenTokens[] = $pageToken;
 
             foreach ($payload['models'] ?? [] as $model) {
                 if (\in_array($model['kind'] ?? '', self::NON_INVOCABLE_KINDS, true)) {
