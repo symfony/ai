@@ -46,7 +46,7 @@ final class ResultConverter implements ResultConverterInterface
         $structured = isset($options[PlatformSubscriber::RESPONSE_FORMAT]) || \is_string($options['json_schema'] ?? null);
 
         if ($options['stream'] ?? false) {
-            return new StreamResult($structured ? $this->convertStructuredStream($result) : $this->convertStream($result));
+            return new StreamResult($this->convertStream($result, $structured));
         }
 
         $data = $result->getData();
@@ -54,6 +54,11 @@ final class ResultConverter implements ResultConverterInterface
 
         $results = [];
         foreach ($data['tool_calls'] ?? [] as $toolCall) {
+            // the CLI returns the structured answer through a tool of its own
+            if ($structured && 'StructuredOutput' === $toolCall['name']) {
+                continue;
+            }
+
             $results[] = $this->convertExecutedToolCall($toolCall);
         }
 
@@ -85,7 +90,7 @@ final class ResultConverter implements ResultConverterInterface
         }
 
         if (isset($data['structured_output'])) {
-            return json_encode($data['structured_output'], \JSON_THROW_ON_ERROR);
+            return json_encode($data['structured_output'], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
         }
 
         if ($structured) {
@@ -97,23 +102,6 @@ final class ResultConverter implements ResultConverterInterface
         }
 
         return $data['result'];
-    }
-
-    /**
-     * The CLI supplies validated structured output in its final result event.
-     *
-     * @return \Generator<int, TextDelta>
-     */
-    private function convertStructuredStream(RawResultInterface $result): \Generator
-    {
-        $finalResult = [];
-        foreach ($result->getDataStream() as $event) {
-            if ('result' === ($event['type'] ?? null)) {
-                $finalResult = $event;
-            }
-        }
-
-        yield new TextDelta($this->resultText($finalResult, true));
     }
 
     /**
@@ -148,8 +136,9 @@ final class ResultConverter implements ResultConverterInterface
         return 1 === preg_match('/^mcp__(.+?)__(.+)$/', $name, $match) ? [$match[1], $match[2]] : [null, null];
     }
 
-    private function convertStream(RawResultInterface $result): \Generator
+    private function convertStream(RawResultInterface $result, bool $structured): \Generator
     {
+        $finalResult = [];
         $currentToolCall = null;
         $currentToolCallJson = '';
         $inMessage = false;
@@ -166,8 +155,13 @@ final class ResultConverter implements ResultConverterInterface
                 $inMessage = true;
             }
 
+            if ('result' === $type) {
+                $finalResult = $data;
+            }
+
             // Handle streaming text deltas (wrapped in stream_event)
-            if ('stream_event' === $type
+            if (!$structured
+                && 'stream_event' === $type
                 && 'content_block_delta' === $eventType
                 && 'text_delta' === ($data['event']['delta']['type'] ?? '')
             ) {
@@ -178,6 +172,7 @@ final class ResultConverter implements ResultConverterInterface
             if ('stream_event' === $type
                 && 'content_block_start' === $eventType
                 && 'tool_use' === ($data['event']['content_block']['type'] ?? '')
+                && !($structured && 'StructuredOutput' === $data['event']['content_block']['name'])
             ) {
                 $currentToolCall = [
                     'id' => $data['event']['content_block']['id'],
@@ -226,6 +221,10 @@ final class ResultConverter implements ResultConverterInterface
 
         if ($inMessage) {
             throw new IncompleteStreamException('Claude Code stream ended before message_stop.');
+        }
+
+        if ($structured) {
+            yield new TextDelta($this->resultText($finalResult, true));
         }
     }
 }

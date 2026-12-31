@@ -11,6 +11,7 @@ Claude Code Documentation
 -------------------------
 
  * [CLI reference](https://code.claude.com/docs/en/cli-reference)
+ * [Structured output](https://code.claude.com/docs/en/agent-sdk/structured-outputs)
  * [Agent SDK streaming output](https://code.claude.com/docs/en/agent-sdk/streaming-output)
  * [PDF support](https://platform.claude.com/docs/en/build-with-claude/pdf-support)
 

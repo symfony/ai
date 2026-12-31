@@ -26,6 +26,14 @@ if ('string' !== ($schema['properties']['decision']['type'] ?? null)) {
 echo <<<'EVENTS'
 {"type":"stream_event","event":{"type":"message_start"}}
 {"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"I finished the review."}}}
+{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use","id":"toolu_1","name":"Read"}}}
+{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"input_json_delta","partial_json":"{\"file_path\":\"report.txt\"}"}}}
+{"type":"stream_event","event":{"type":"content_block_stop"}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"file_path":"report.txt"}}]}}
+{"type":"stream_event","event":{"type":"content_block_start","content_block":{"type":"tool_use","id":"toolu_2","name":"StructuredOutput"}}}
+{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"input_json_delta","partial_json":"{\"decision\":\"approve\"}"}}}
+{"type":"stream_event","event":{"type":"content_block_stop"}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_2","name":"StructuredOutput","input":{"decision":"approve"}}]}}
 {"type":"stream_event","event":{"type":"message_stop"}}
 EVENTS;
 echo "\n", json_encode([
