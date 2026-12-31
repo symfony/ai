@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
+use Symfony\AI\Agent\Toolbox\Argument\ArgumentInjectors;
 use Symfony\AI\Platform\Contract\JsonSchema\Factory;
 use Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface;
 use Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface;
@@ -22,31 +23,37 @@ use Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface;
  */
 final class MapToolArgumentsSchemaFactory implements ParametersSchemaFactoryInterface
 {
+    private readonly ArgumentInjectors $argumentInjectors;
+
     public function __construct(
         private readonly ParametersSchemaFactoryInterface&PropertiesSchemaFactoryInterface $inner = new Factory(),
     ) {
+        $this->argumentInjectors = new ArgumentInjectors();
     }
 
     public function buildParameters(string $className, string $methodName, array $context = []): ?array
     {
         $method = new \ReflectionMethod($className, $methodName);
-        if (null !== $mapped = MappedToolArgument::forMethod($method)) {
+        $injectors = $this->argumentInjectors->forMethod($method);
+        $parameters = array_diff_key(array_column($method->getParameters(), null, 'name'), $injectors);
+
+        if (null !== $mapped = MappedToolArgument::forMethod($method, $parameters)) {
             return $this->inner->buildProperties($mapped->className, $context);
         }
 
         $schema = $this->inner->buildParameters($className, $methodName, $context);
-        foreach ($method->getParameters() as $parameter) {
-            if (!MappedToolArgument::isInjected($parameter) || !isset($schema['properties'][$parameter->name])) {
+        foreach (array_keys($injectors) as $name) {
+            if (!isset($schema['properties'][$name])) {
                 continue;
             }
 
-            unset($schema['properties'][$parameter->name]);
+            unset($schema['properties'][$name]);
             if ([] === $schema['properties']) {
                 return null;
             }
 
             if (isset($schema['required'])) {
-                $schema['required'] = array_values(array_diff($schema['required'], [$parameter->name]));
+                $schema['required'] = array_values(array_diff($schema['required'], [$name]));
                 if ([] === $schema['required']) {
                     unset($schema['required']);
                 }

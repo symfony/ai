@@ -18,6 +18,7 @@ use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Attribute\MapToolArguments;
 use Symfony\AI\Agent\Toolbox\Event\ToolArgumentsResolved;
 use Symfony\AI\Agent\Toolbox\EventListener\ValidateToolCallArgumentsListener;
+use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
 use Symfony\AI\Agent\Toolbox\Source\Source;
 use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\Toolbox;
@@ -149,24 +150,20 @@ final class SourceCollectionInjectionTest extends TestCase
         $this->assertNull($result->getSources());
     }
 
-    public function testMultipleSourceCollectionParametersShareOneCollectionPerCall()
+    public function testMultipleSourceCollectionParametersAreRejected()
     {
         $tool = new #[AsTool('two_collections', 'Declares two source collections')] class {
             public function __invoke(SourceCollection $first, SourceCollection $second): string
             {
-                $first->add(new Source('one', 'ref1', 'c1'));
-                $second->add(new Source('two', 'ref2', 'c2'));
-
                 return 'done';
             }
         };
         $toolbox = new Toolbox([$tool]);
 
-        $this->assertNull($toolbox->getTools()[0]->getParameters());
+        $this->expectException(ToolConfigurationException::class);
+        $this->expectExceptionMessage('The parameters "$first" and "$second" of ');
 
-        $result = $toolbox->execute(new ToolCall('call_1', 'two_collections'));
-
-        $this->assertSame(['one', 'two'], array_map(static fn (Source $source): string => $source->getName(), $result->getSources()?->all() ?? []));
+        $toolbox->getTools();
     }
 
     public function testValidateToolCallArgumentsListenerAllowsInjectedSourceCollection()

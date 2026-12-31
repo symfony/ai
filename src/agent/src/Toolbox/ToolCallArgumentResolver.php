@@ -11,8 +11,8 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
+use Symfony\AI\Agent\Toolbox\Argument\ArgumentInjectors;
 use Symfony\AI\Agent\Toolbox\Exception\InvalidToolCallArgumentsException;
-use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\Tool;
 use Symfony\Component\PropertyInfo\Extractor\PhpDocExtractor;
@@ -40,6 +40,7 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
 {
     private readonly DenormalizerInterface $denormalizer;
     private readonly TypeResolver $typeResolver;
+    private readonly ArgumentInjectors $argumentInjectors;
 
     public function __construct(
         ?DenormalizerInterface $denormalizer = null,
@@ -64,6 +65,7 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
 
         $this->denormalizer = $denormalizer;
         $this->typeResolver = $typeResolver ?? TypeResolver::create();
+        $this->argumentInjectors = new ArgumentInjectors();
     }
 
     /**
@@ -75,20 +77,15 @@ final class ToolCallArgumentResolver implements ToolCallArgumentResolverInterfac
     {
         $reference = $metadata->getReference();
         $method = new \ReflectionMethod($reference->getClass(), $reference->getMethod());
+        $injectors = $this->argumentInjectors->forMethod($method);
+        $parameters = array_diff_key(array_column($method->getParameters(), null, 'name'), $injectors);
+
         $arguments = [];
-        $parameters = [];
-        $sources = null;
-        foreach ($method->getParameters() as $parameter) {
-            if (MappedToolArgument::isToolCall($parameter)) {
-                $arguments[$parameter->getName()] = $toolCall;
-            } elseif (MappedToolArgument::isSourceCollection($parameter)) {
-                $arguments[$parameter->getName()] = $sources ??= new SourceCollection();
-            } else {
-                $parameters[$parameter->getName()] = $parameter;
-            }
+        foreach ($injectors as $name => $injector) {
+            $arguments[$name] = $injector->inject($toolCall);
         }
 
-        $mapped = MappedToolArgument::forMethod($method);
+        $mapped = MappedToolArgument::forMethod($method, $parameters);
         if (null !== $mapped) {
             try {
                 $argument = $this->denormalizer->denormalize($toolCall->getArguments(), $mapped->className, 'json');
