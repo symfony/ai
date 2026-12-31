@@ -50,7 +50,7 @@ A demo application (`composer create-project symfony/ai-demo`) with 8 scenarios:
 - [Vertex AI](https://symfony.com/doc/current/ai/components/platform/vertexai.html): Google Vertex AI platform setup and usage
 - [Vertex AI Server Tools](https://symfony.com/doc/current/ai/components/platform/vertexai-server-tools.html): Server-side tool calling with Vertex AI
 - [Gemini Server Tools](https://symfony.com/doc/current/ai/components/platform/gemini-server-tools.html): Server-side tool calling with Gemini
-- [Models.dev Platform](https://symfony.com/doc/current/ai/components/platform/models-dev.html): Using Models.dev as an AI platform
+- [Models.dev Model Catalog](https://symfony.com/doc/current/ai/components/platform/models-dev.html): Using models.dev as the model catalog of a platform
 - [Model Catalogs](https://symfony.com/doc/current/ai/components/platform/model-catalogs.html): How platforms resolve model names into Model objects with capabilities, and how to extend catalogs for new or local models
 - [Voyage AI](https://symfony.com/doc/current/ai/components/platform/voyage.html): Voyage AI embedding platform
 - [Decision Models](https://symfony.com/doc/current/ai/components/platform/decision.html): Typed decisions (noul, choice and score questions) with Gemini, OpenAI, TypeSafe, Ollama, OpenRouter and OVHcloud

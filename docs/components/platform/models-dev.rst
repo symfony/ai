@@ -1,5 +1,5 @@
-Models.dev Platform
-===================
+Models.dev Model Catalog
+========================
 
 The models.dev bridge brings model catalogs for many AI providers to Symfony AI,
 sourced from the `models.dev`_ community registry and shipped as the standalone
@@ -17,7 +17,7 @@ Installation
 
 .. code-block:: terminal
 
-    $ composer require symfony/ai-models-dev-platform
+    $ composer require symfony/ai-models-dev-platform symfony/models-dev
 
 Authentication
 --------------
@@ -206,9 +206,9 @@ their metadata, e.g. to list everything available and resolve their API base URL
 Symfony Bundle Configuration
 ----------------------------
 
-When using the AI Bundle, configure the models.dev bridge under the ``generic``
-platform section. The ``ModelCatalog`` replaces the manually curated model
-list:
+When using the AI Bundle, register the ``ModelCatalog`` as a service and pass its ID to the
+``model_catalog`` option of a platform. For OpenAI-compatible providers, use the ``generic``
+platform:
 
 .. code-block:: yaml
 
@@ -230,6 +230,33 @@ list:
         Symfony\AI\Platform\Bridge\ModelsDev\ModelCatalog:
             arguments:
                 $providerId: 'deepseek'
+
+The option works the same way for the ``anthropic``, ``gemini`` and ``vertexai`` platforms:
+
+.. code-block:: yaml
+
+    # config/packages/ai.yaml
+    ai:
+        platform:
+            gemini:
+                api_key: '%env(GEMINI_API_KEY)%'
+                model_catalog: 'app.model_catalog.gemini'
+
+    services:
+        app.model_catalog.gemini:
+            class: 'Symfony\AI\Platform\Bridge\ModelsDev\ModelCatalog'
+            arguments:
+                # the provider ID of models.dev
+                # (use "google-vertex" for Vertex AI, which supports the Gemini models only)
+                $providerId: 'google'
+
+.. note::
+
+    For most other providers, the catalog returns the model classes of the Generic bridge.
+    Platforms that need their own model classes (e.g. ``openai`` or ``mistral``) don't support
+    these models. Use the ``generic`` platform for these providers instead and set its
+    ``base_url`` (e.g. ``https://api.openai.com/v1``). It supports completions and embeddings,
+    but no other features of the provider, like speech-to-text or OCR.
 
 Multiple Providers
 ~~~~~~~~~~~~~~~~~~
