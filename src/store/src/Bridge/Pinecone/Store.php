@@ -19,6 +19,7 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpExceptionConverter;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
@@ -26,6 +27,7 @@ use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\AI\Store\StoreOptions;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -328,15 +330,19 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $options['query'] = $query;
         }
 
-        $content = $this->httpClient->request($method, $url, $options)->getContent();
+        try {
+            $content = $this->httpClient->request($method, $url, $options)->getContent();
 
-        // Deleting an index has no body, and Pinecone Local answers deleting vectors with an empty JSON string
-        if ('' === $content) {
-            return [];
+            // Deleting an index has no body, and Pinecone Local answers deleting vectors with an empty JSON string
+            if ('' === $content) {
+                return [];
+            }
+
+            $data = json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
+
+            return \is_array($data) ? $data : [];
+        } catch (HttpClientExceptionInterface|\JsonException $e) {
+            throw HttpExceptionConverter::convert($e);
         }
-
-        $data = json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
-
-        return \is_array($data) ? $data : [];
     }
 }

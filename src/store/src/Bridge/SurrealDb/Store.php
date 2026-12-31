@@ -19,6 +19,7 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpExceptionConverter;
 use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
@@ -27,6 +28,7 @@ use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\AI\Store\StoreOptions;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -289,18 +291,20 @@ final class Store implements ManagedStoreInterface, StoreInterface
             ];
         }
 
-        $response = $this->httpClient->request($method, $endpoint, HttpOptions::merge($httpOptions, [
-            ...$finalPayload,
-            'headers' => [
-                'Accept' => 'application/json',
-                'Content-Type' => 'application/json',
-                'Surreal-NS' => $this->namespace,
-                'Surreal-DB' => $this->database,
-                'Authorization' => \sprintf('Bearer %s', $this->authenticationToken),
-            ],
-        ]));
-
-        $result = $response->toArray();
+        try {
+            $result = $this->httpClient->request($method, $endpoint, HttpOptions::merge($httpOptions, [
+                ...$finalPayload,
+                'headers' => [
+                    'Accept' => 'application/json',
+                    'Content-Type' => 'application/json',
+                    'Surreal-NS' => $this->namespace,
+                    'Surreal-DB' => $this->database,
+                    'Authorization' => \sprintf('Bearer %s', $this->authenticationToken),
+                ],
+            ]))->toArray();
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
+        }
 
         // a failing statement is answered with 200 and reported per statement in the body
         foreach ($result as $statement) {
@@ -400,14 +404,16 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $authenticationPayload['db'] = $this->database;
         }
 
-        $authenticationResponse = $this->httpClient->request('POST', 'signin', HttpOptions::merge($httpOptions, [
-            'headers' => [
-                'Accept' => 'application/json',
-            ],
-            'json' => $authenticationPayload,
-        ]));
-
-        $payload = $authenticationResponse->toArray();
+        try {
+            $payload = $this->httpClient->request('POST', 'signin', HttpOptions::merge($httpOptions, [
+                'headers' => [
+                    'Accept' => 'application/json',
+                ],
+                'json' => $authenticationPayload,
+            ]))->toArray();
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
+        }
 
         $token = $payload['token'] ?? null;
         if (!\is_string($token)) {

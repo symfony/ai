@@ -11,19 +11,22 @@
 
 namespace Symfony\AI\Store\Bridge\Typesense\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\Typesense\Store;
 use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
+use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\TextQuery;
 use Symfony\AI\Store\Query\VectorQuery;
-use Symfony\Component\HttpClient\Exception\ClientException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class StoreTest extends TestCase
 {
@@ -39,8 +42,8 @@ final class StoreTest extends TestCase
 
         $store = new Store($httpClient, 'test');
 
-        $this->expectException(ClientException::class);
-        $this->expectExceptionMessage('HTTP 400 returned for "http://127.0.0.1:8108/collections".');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('HTTP 400 returned for "http://127.0.0.1:8108/collections"');
         $this->expectExceptionCode(400);
         $store->setup();
     }
@@ -73,8 +76,8 @@ final class StoreTest extends TestCase
 
         $store = new Store($httpClient, 'test');
 
-        $this->expectException(ClientException::class);
-        $this->expectExceptionMessage('HTTP 404 returned for "http://127.0.0.1:8108/collections/test".');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('HTTP 404 returned for "http://127.0.0.1:8108/collections/test"');
         $this->expectExceptionCode(404);
         $store->drop();
     }
@@ -104,8 +107,8 @@ final class StoreTest extends TestCase
 
         $store = new Store($httpClient, 'test');
 
-        $this->expectException(ClientException::class);
-        $this->expectExceptionMessage('HTTP 400 returned for "http://127.0.0.1:8108/collections/test/documents".');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('HTTP 400 returned for "http://127.0.0.1:8108/collections/test/documents"');
         $this->expectExceptionCode(400);
         $store->add([new VectorDocument(Uuid::v4(), new Vector([0.1, 0.2, 0.3]))]);
     }
@@ -135,8 +138,8 @@ final class StoreTest extends TestCase
 
         $store = new Store($httpClient, 'test');
 
-        $this->expectException(ClientException::class);
-        $this->expectExceptionMessage('HTTP 400 returned for "http://127.0.0.1:8108/multi_search".');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('HTTP 400 returned for "http://127.0.0.1:8108/multi_search"');
         $this->expectExceptionCode(400);
         iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
     }
@@ -290,8 +293,8 @@ final class StoreTest extends TestCase
 
         $store = new Store($httpClient, 'test');
 
-        $this->expectException(ClientException::class);
-        $this->expectExceptionMessage('HTTP 404 returned for "http://127.0.0.1:8108/collections/test".');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('HTTP 404 returned for "http://127.0.0.1:8108/collections/test"');
 
         $store->find('unknown');
     }
@@ -304,8 +307,8 @@ final class StoreTest extends TestCase
 
         $store = new Store($httpClient, 'test');
 
-        $this->expectException(ClientException::class);
-        $this->expectExceptionMessage('HTTP 401 returned for "http://127.0.0.1:8108/collections/test/documents/foo".');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('HTTP 401 returned for "http://127.0.0.1:8108/collections/test/documents/foo"');
 
         $store->find('foo');
     }
@@ -450,5 +453,38 @@ final class StoreTest extends TestCase
         $this->expectExceptionMessage('The "limit" option must not exceed 250, 251 given.');
 
         iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), ['limit' => 251]));
+    }
+
+    /**
+     * @param \Closure(Store): mixed $call
+     */
+    #[DataProvider('provideCalls')]
+    public function testExceptionsOfTheHttpClientAreConverted(\Closure $call)
+    {
+        $httpClient = new MockHttpClient(new MockResponse('', ['error' => 'Connection refused for "http://user:secret@127.0.0.1/test?key=secret".']));
+
+        try {
+            $call(new Store($httpClient, 'test'));
+            $this->fail('An exception should have been thrown.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Connection refused for "http://127.0.0.1/test".', $exception->getMessage());
+            $this->assertInstanceOf(TransportExceptionInterface::class, $exception->getPrevious());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(Store): mixed}>
+     */
+    public static function provideCalls(): iterable
+    {
+        yield 'setup' => [static fn (Store $store) => $store->setup()];
+        yield 'add' => [static fn (Store $store) => $store->add(new VectorDocument('0191a9a0-0000-7000-8000-000000000001', new Vector([0.1, 0.2, 0.3])))];
+        yield 'remove' => [static fn (Store $store) => $store->remove('0191a9a0-0000-7000-8000-000000000001')];
+        yield 'clear' => [static fn (Store $store) => $store->clear()];
+        yield 'find' => [static fn (Store $store) => $store->find('0191a9a0-0000-7000-8000-000000000001')];
+        yield 'vector query' => [static fn (Store $store) => iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))))];
+        yield 'similar query' => [static fn (Store $store) => iterator_to_array($store->query(new SimilarQuery('0191a9a0-0000-7000-8000-000000000001')))];
+        yield 'count' => [static fn (Store $store) => $store->count()];
+        yield 'drop' => [static fn (Store $store) => $store->drop()];
     }
 }

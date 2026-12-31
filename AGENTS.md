@@ -176,7 +176,7 @@ should carry the meaning; add a comment only when the code cannot explain itself
   catalogs and job clients, and generators that read a response, convert it themselves. A
   `TransportExceptionInterface` becomes a `TransportException`, so that it can be retried. Only the
   `InvalidArgumentException` of the HTTP client, thrown for an invalid request, becomes the one of the
-  platform.
+  platform. Stores use the `HttpExceptionConverter` of the Store component instead.
 - Only change a bridge, or the examples and cassettes of its provider, if you can run that
   provider's examples against the real API. Without access, describe the problem in an
   issue or the PR instead of guessing.

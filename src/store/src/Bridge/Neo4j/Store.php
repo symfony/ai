@@ -19,6 +19,7 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpExceptionConverter;
 use Symfony\AI\Store\HttpOptions;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
@@ -27,6 +28,7 @@ use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\AI\Store\StoreOptions;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -232,11 +234,13 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     private function request(string $method, string $path, array $payload = [], array $httpOptions = []): array
     {
-        $response = $this->httpClient->request($method, $path, HttpOptions::merge($httpOptions, [
-            'json' => $payload,
-        ]));
-
-        $result = $response->toArray();
+        try {
+            $result = $this->httpClient->request($method, $path, HttpOptions::merge($httpOptions, [
+                'json' => $payload,
+            ]))->toArray();
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
+        }
 
         // the Query API answers with 202 whether the statement succeeded or not, the failure is in the body
         if (\is_array($result['errors'] ?? null) && [] !== $result['errors']) {

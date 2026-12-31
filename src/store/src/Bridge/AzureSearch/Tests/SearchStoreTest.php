@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Store\Bridge\AzureSearch\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Vector\NullVector;
 use Symfony\AI\Platform\Vector\Vector;
@@ -24,7 +25,9 @@ use Symfony\AI\Store\Query\SimilarQuery;
 use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class SearchStoreTest extends TestCase
 {
@@ -111,7 +114,8 @@ final class SearchStoreTest extends TestCase
         $document = new VectorDocument($uuid, new Vector([0.1, 0.2, 0.3]));
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Azure Search request failed:');
+        $this->expectExceptionMessage('HTTP 400 returned for "https://example.com/indexes/test-index/docs/index": {"error":');
+        $this->expectExceptionCode(400);
 
         $store->add($document);
     }
@@ -287,7 +291,8 @@ final class SearchStoreTest extends TestCase
         $store = new SearchStore($httpClient, 'test-index');
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Azure Search request failed:');
+        $this->expectExceptionMessage('HTTP 400 returned for "https://example.com/indexes/test-index/docs/search": {"error":');
+        $this->expectExceptionCode(400);
 
         iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
     }
@@ -597,7 +602,8 @@ final class SearchStoreTest extends TestCase
         $store = new SearchStore($httpClient, 'test-index');
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Azure Search request failed:');
+        $this->expectExceptionMessage('HTTP 404 returned for "https://example.com/indexes/test-index/docs/index": {"error":');
+        $this->expectExceptionCode(404);
 
         $store->remove('nonexistent-doc');
     }
@@ -666,7 +672,8 @@ final class SearchStoreTest extends TestCase
         $store = new SearchStore($httpClient, 'test-index');
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Azure Search request failed:');
+        $this->expectExceptionMessage('HTTP 404 returned for "https://example.com/indexes/test-index/docs/search": {"error":');
+        $this->expectExceptionCode(404);
 
         $store->find('unknown-id');
     }
@@ -687,7 +694,8 @@ final class SearchStoreTest extends TestCase
         $store = new SearchStore($httpClient, 'test-index');
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Azure Search request failed:');
+        $this->expectExceptionMessage('HTTP 403 returned for "https://example.com/indexes/test-index/docs/doc-id": {"error":');
+        $this->expectExceptionCode(403);
 
         $store->find('doc-id');
     }
@@ -782,5 +790,36 @@ final class SearchStoreTest extends TestCase
         $store = new SearchStore(new MockHttpClient(), 'test-index');
         $this->assertTrue($store->supports(VectorQuery::class));
         $this->assertTrue($store->supports(SimilarQuery::class));
+    }
+
+    /**
+     * @param \Closure(SearchStore): mixed $call
+     */
+    #[DataProvider('provideCalls')]
+    public function testExceptionsOfTheHttpClientAreConverted(\Closure $call)
+    {
+        $httpClient = new MockHttpClient(new MockResponse('', ['error' => 'Connection refused for "http://user:secret@127.0.0.1/test?key=secret".']));
+
+        try {
+            $call(new SearchStore($httpClient, 'test'));
+            $this->fail('An exception should have been thrown.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Connection refused for "http://127.0.0.1/test".', $exception->getMessage());
+            $this->assertInstanceOf(TransportExceptionInterface::class, $exception->getPrevious());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(SearchStore): mixed}>
+     */
+    public static function provideCalls(): iterable
+    {
+        yield 'add' => [static fn (SearchStore $store) => $store->add(new VectorDocument('0191a9a0-0000-7000-8000-000000000001', new Vector([0.1, 0.2, 0.3])))];
+        yield 'remove' => [static fn (SearchStore $store) => $store->remove('0191a9a0-0000-7000-8000-000000000001')];
+        yield 'clear' => [static fn (SearchStore $store) => $store->clear()];
+        yield 'find' => [static fn (SearchStore $store) => $store->find('0191a9a0-0000-7000-8000-000000000001')];
+        yield 'vector query' => [static fn (SearchStore $store) => iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))))];
+        yield 'similar query' => [static fn (SearchStore $store) => iterator_to_array($store->query(new SimilarQuery('0191a9a0-0000-7000-8000-000000000001')))];
+        yield 'count' => [static fn (SearchStore $store) => $store->count()];
     }
 }

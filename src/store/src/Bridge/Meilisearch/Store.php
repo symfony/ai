@@ -18,6 +18,7 @@ use Symfony\AI\Store\Document\VectorDocument;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpExceptionConverter;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\HybridQuery;
 use Symfony\AI\Store\Query\QueryInterface;
@@ -26,6 +27,7 @@ use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\AI\Store\StoreOptions;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -120,15 +122,19 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
-        $response = $this->httpClient->request('GET', \sprintf('indexes/%s/documents/%s', $this->indexName, rawurlencode($id)), [
-            'query' => ['retrieveVectors' => 'true'],
-        ]);
+        try {
+            $response = $this->httpClient->request('GET', \sprintf('indexes/%s/documents/%s', $this->indexName, rawurlencode($id)), [
+                'query' => ['retrieveVectors' => 'true'],
+            ]);
 
-        if (404 === $response->getStatusCode() && 'document_not_found' === ($response->toArray(false)['code'] ?? null)) {
-            return null;
+            if (404 === $response->getStatusCode() && 'document_not_found' === (json_decode($response->getContent(false), true)['code'] ?? null)) {
+                return null;
+            }
+
+            return $this->convertToVectorDocument($response->toArray());
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
         }
-
-        return $this->convertToVectorDocument($response->toArray());
     }
 
     public function supports(string $queryClass): bool
@@ -205,11 +211,13 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     private function request(string $method, string $endpoint, array $payload): array
     {
-        $result = $this->httpClient->request($method, $endpoint, [
-            'json' => $payload,
-        ]);
-
-        return $result->toArray();
+        try {
+            return $this->httpClient->request($method, $endpoint, [
+                'json' => $payload,
+            ])->toArray();
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
+        }
     }
 
     /**

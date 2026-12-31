@@ -24,6 +24,7 @@ CHANGELOG
  * Add `Query\SimilarQuery` to search for the documents nearest to a document of the store
  * Add `SimilarQueryTrait` to answer a `SimilarQuery` with a vector query on the vector of the document
  * Let `Exception\UnsupportedQueryTypeException` implement `Exception\ExceptionInterface`, like all exceptions of the component
+ * [BC BREAK] Throw exceptions of the component instead of those of the HTTP client in the AzureSearch, ClickHouse, Elasticsearch, ManticoreSearch, Meilisearch, Milvus, Neo4j, OpenSearch, Pinecone, Qdrant, SurrealDb, Typesense and Weaviate stores
 
 0.14
 ----

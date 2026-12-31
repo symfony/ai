@@ -20,6 +20,7 @@ use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Exception\InvalidArgumentException;
 use Symfony\AI\Store\Exception\RuntimeException;
 use Symfony\AI\Store\Exception\UnsupportedQueryTypeException;
+use Symfony\AI\Store\HttpExceptionConverter;
 use Symfony\AI\Store\ManagedStoreInterface;
 use Symfony\AI\Store\Query\QueryInterface;
 use Symfony\AI\Store\Query\SimilarQuery;
@@ -27,6 +28,7 @@ use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\SimilarQueryTrait;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\AI\Store\StoreOptions;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpClientExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -142,21 +144,25 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
     public function find(string $id, array $options = []): ?VectorDocumentInterface
     {
-        $response = $this->sendRequest('GET', \sprintf('v1/objects/%s/%s', $this->collection, rawurlencode($id)), []);
+        try {
+            $response = $this->sendRequest('GET', \sprintf('v1/objects/%s/%s', $this->collection, rawurlencode($id)), []);
 
-        if (404 === $response->getStatusCode()) {
-            // a missing collection is answered with a 404 too, looking it up throws in that case
-            $this->request('GET', \sprintf('v1/schema/%s', $this->collection), []);
+            if (404 === $response->getStatusCode()) {
+                // a missing collection is answered with a 404 too, looking it up throws in that case
+                $this->request('GET', \sprintf('v1/schema/%s', $this->collection), []);
 
-            return null;
+                return null;
+            }
+
+            // 601 is the code of an id in path that is not a uuid, which no object can have
+            if (422 === $response->getStatusCode() && 601 === (json_decode($response->getContent(false), true)['code'] ?? null)) {
+                return null;
+            }
+
+            return $this->convertToVectorDocument($response->toArray()['properties']);
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
         }
-
-        // 601 is the code of an id in path that is not a uuid, which no object can have
-        if (422 === $response->getStatusCode() && 601 === ($response->toArray(false)['code'] ?? null)) {
-            return null;
-        }
-
-        return $this->convertToVectorDocument($response->toArray()['properties']);
     }
 
     public function supports(string $queryClass): bool
@@ -239,13 +245,17 @@ final class Store implements ManagedStoreInterface, StoreInterface
      */
     private function request(string $method, string $endpoint, array $payload): array
     {
-        $response = $this->sendRequest($method, $endpoint, $payload);
+        try {
+            $response = $this->sendRequest($method, $endpoint, $payload);
 
-        if (200 === $response->getStatusCode() && '' === $response->getContent(false)) {
-            return [];
+            if (200 === $response->getStatusCode() && '' === $response->getContent(false)) {
+                return [];
+            }
+
+            return $response->toArray();
+        } catch (HttpClientExceptionInterface $e) {
+            throw HttpExceptionConverter::convert($e);
         }
-
-        return $response->toArray();
     }
 
     /**
