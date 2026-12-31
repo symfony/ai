@@ -59,6 +59,9 @@ final class StoreTest extends TestCase
             ->with('test-collection')
             ->willReturn($collection);
 
+        $collection->method('get')
+            ->willReturn(new GetItemsResponse([], [], null, null));
+
         $collection->expects($this->once())
             ->method('upsert')
             ->with($expectedIds, $expectedVectors, $expectedMetadata, $expectedOriginalDocuments);
@@ -157,6 +160,35 @@ final class StoreTest extends TestCase
             'expectedMetadata' => [['title' => 'Test Document']],
             'expectedOriginalDocuments' => [''],
         ];
+    }
+
+    public function testAddSendsNullForMetadataKeysThatAreGone()
+    {
+        $collection = $this->createMock(Collection::class);
+        $client = $this->createStub(Client::class);
+        $client->method('getOrCreateCollection')->willReturn($collection);
+
+        $collection->expects($this->once())
+            ->method('get')
+            ->with(['changed', 'emptied', 'new'], null, null, null, null, ['metadatas'])
+            ->willReturn(new GetItemsResponse(['emptied', 'changed'], [['title' => 'old'], ['title' => 'old', 'tenant' => 'x']], null, null));
+
+        $collection->expects($this->once())
+            ->method('upsert')
+            ->with(
+                ['changed', 'emptied', 'new'],
+                [[0.1], [0.2], [0.3]],
+                [['title' => 'new', 'tenant' => null], ['title' => null], null],
+                ['', '', ''],
+            );
+
+        $store = StoreFactory::create($client, 'test-collection');
+
+        $store->add([
+            new VectorDocument('changed', new Vector([0.1]), new Metadata(['title' => 'new'])),
+            new VectorDocument('emptied', new Vector([0.2]), new Metadata([])),
+            new VectorDocument('new', new Vector([0.3]), new Metadata([])),
+        ]);
     }
 
     public function testQueryWithoutFilters()

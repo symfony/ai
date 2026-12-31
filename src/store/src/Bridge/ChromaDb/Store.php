@@ -93,11 +93,19 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $metadataCopy = $document->getMetadata()->getArrayCopy();
             $originalDocuments[] = $document->getMetadata()->getText() ?? '';
             unset($metadataCopy[Metadata::KEY_TEXT]);
-            // an empty array would be sent as a list, which Chroma rejects
-            $metadata[] = [] === $metadataCopy ? null : $metadataCopy;
+            $metadata[] = $metadataCopy;
         }
 
         $collection = $this->client->getOrCreateCollection($this->collectionName);
+
+        // Chroma merges metadata on upsert, so keys that are gone have to be sent as null to be removed
+        $existing = $collection->get(ids: $ids, include: ['metadatas']);
+        $existingMetadata = array_combine($existing->ids, $existing->metadatas ?? []);
+        foreach ($ids as $i => $id) {
+            $metadata[$i] += array_fill_keys(array_keys($existingMetadata[$id] ?? []), null);
+            // an empty array would be sent as a list, which Chroma rejects
+            $metadata[$i] = [] === $metadata[$i] ? null : $metadata[$i];
+        }
 
         // @phpstan-ignore argument.type (chromadb-php library has incorrect PHPDoc type for $metadatas parameter)
         $collection->upsert($ids, $vectors, $metadata, $originalDocuments);

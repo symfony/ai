@@ -13,7 +13,11 @@ namespace Symfony\AI\Store\Bridge\ChromaDb\Tests;
 
 use Codewithkyrian\ChromaDB\ChromaDB;
 use PHPUnit\Framework\Attributes\Group;
+use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Bridge\ChromaDb\StoreFactory;
+use Symfony\AI\Store\Document\Metadata;
+use Symfony\AI\Store\Document\VectorDocument;
+use Symfony\AI\Store\Query\VectorQuery;
 use Symfony\AI\Store\StoreInterface;
 use Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase;
 
@@ -23,6 +27,24 @@ use Symfony\AI\Store\Test\AbstractStoreIntegrationTestCase;
 #[Group('integration')]
 final class IntegrationTest extends AbstractStoreIntegrationTestCase
 {
+    public function testAddingADocumentAgainReplacesItsMetadata()
+    {
+        // its own collection, the shared one is created by testSetupStore()
+        $store = StoreFactory::create(
+            ChromaDB::factory()->withHost('http://127.0.0.1')->withPort(8000)->connect(),
+            'test_collection_replaced_metadata',
+        );
+        $vector = new Vector([0.1, 0.2, 0.3]);
+
+        $store->add(new VectorDocument('replaced', $vector, new Metadata(['title' => 'old', 'tenant' => 'x'])));
+        $store->add(new VectorDocument('replaced', $vector, new Metadata(['title' => 'new'])));
+
+        $this->assertSame(['title' => 'new', '_text' => ''], $store->find('replaced')?->getMetadata()->getArrayCopy());
+        $this->assertSame([], iterator_to_array($store->query(new VectorQuery($vector), ['where' => ['tenant' => 'x']])));
+
+        $store->drop();
+    }
+
     /**
      * @return array<string, mixed>
      */
