@@ -326,6 +326,108 @@ final class ResultConverterTest extends TestCase
         $this->assertSame(['a', '', 'b'], $arguments['tags']);
     }
 
+    public function testConvertToolCallWithoutArguments()
+    {
+        $response = $this->createStub(ResponseInterface::class);
+        $response->method('toArray')->willReturn([
+            'candidates' => [
+                ['content' => ['parts' => [['functionCall' => ['name' => 'get_time']]]]],
+            ],
+        ]);
+
+        $result = (new ResultConverter())->convert(new RawHttpResult($response));
+
+        $this->assertInstanceOf(ToolCallResult::class, $result);
+        $this->assertSame('get_time', $result->getContent()[0]->getName());
+        $this->assertSame([], $result->getContent()[0]->getArguments());
+    }
+
+    public function testStreamToolCallWithoutArguments()
+    {
+        $response = $this->createStub(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+
+        $rawResult = $this->createStub(RawResultInterface::class);
+        $rawResult->method('getObject')->willReturn($response);
+        $rawResult->method('getDataStream')->willReturn((static function (): \Generator {
+            yield ['candidates' => [['content' => ['parts' => [['functionCall' => ['name' => 'get_time']]]]]]];
+        })());
+
+        $items = iterator_to_array((new ResultConverter())->convert($rawResult, ['stream' => true])->getContent());
+
+        $this->assertCount(1, $items);
+        $this->assertInstanceOf(ToolCallComplete::class, $items[0]);
+        $this->assertSame('get_time', $items[0]->getToolCalls()[0]->getName());
+        $this->assertSame([], $items[0]->getToolCalls()[0]->getArguments());
+    }
+
+    public function testStreamAssemblesPartialToolCallArguments()
+    {
+        $toolCalls = $this->streamToolCalls([
+            ['functionCall' => ['name' => 'create_order', 'id' => 'call_1', 'willContinue' => true], 'thoughtSignature' => 'sig_1'],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.customer.name', 'stringValue' => 'Anna', 'willContinue' => true]], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.customer.name', 'stringValue' => '']], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.customer.referrer', 'nullValue' => null], ['jsonPath' => '$.customer.vip', 'boolValue' => false]], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.items[0].price', 'numberValue' => 1.5], ['jsonPath' => '$.items[0].qty', 'numberValue' => 2]], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.items[0]{}'], ['jsonPath' => '$.items[1].price', 'numberValue' => 0]], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.items[1]{}']], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.user-note', 'stringValue' => 'Leave at the door', 'willContinue' => true]], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.user-note', 'stringValue' => ' and ring twice.', 'willContinue' => true]], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.user-note']], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.coupons[]']], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.tags[0]', 'stringValue' => 'c[0]', 'willContinue' => true]], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.tags[0]', 'stringValue' => '']], 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.tags[]']]]],
+        ]);
+
+        $this->assertCount(1, $toolCalls);
+        $this->assertSame('call_1', $toolCalls[0]->getId());
+        $this->assertSame('create_order', $toolCalls[0]->getName());
+        $this->assertSame('sig_1', $toolCalls[0]->getSignature());
+        $this->assertSame([
+            'customer' => ['name' => 'Anna', 'referrer' => null, 'vip' => false],
+            'items' => [['price' => 1.5, 'qty' => 2], ['price' => 0]],
+            'user-note' => 'Leave at the door and ring twice.',
+            'coupons' => [],
+            'tags' => ['c[0]'],
+        ], $toolCalls[0]->getArguments());
+    }
+
+    public function testStreamAssemblesPartialArgumentsOfParallelToolCalls()
+    {
+        $toolCalls = $this->streamToolCalls([
+            ['functionCall' => ['name' => 'get_weather', 'id' => 'call_1', 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.city', 'stringValue' => 'Paris', 'willContinue' => true]], 'willContinue' => true]],
+            ['functionCall' => []],
+            ['functionCall' => ['name' => 'get_weather', 'id' => 'call_2', 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.city', 'stringValue' => 'Berlin', 'willContinue' => true]], 'willContinue' => true]],
+            ['functionCall' => []],
+            ['functionCall' => ['name' => 'get_time', 'id' => 'call_3']],
+        ]);
+
+        $this->assertCount(3, $toolCalls);
+        $this->assertSame(['call_1', 'call_2', 'call_3'], array_map(static fn (ToolCall $toolCall) => $toolCall->getId(), $toolCalls));
+        $this->assertSame([['city' => 'Paris'], ['city' => 'Berlin'], []], array_map(static fn (ToolCall $toolCall) => $toolCall->getArguments(), $toolCalls));
+    }
+
+    public function testStreamDropsToolCallWithIncompleteArguments()
+    {
+        $this->assertSame([], $this->streamToolCalls([
+            ['functionCall' => ['name' => 'get_weather', 'id' => 'call_1', 'willContinue' => true]],
+            ['functionCall' => ['partialArgs' => [['jsonPath' => '$.city', 'stringValue' => 'Par', 'willContinue' => true]], 'willContinue' => true]],
+        ]));
+    }
+
+    public function testStreamThrowsOnUnsupportedJsonPath()
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unsupported JSON path "$..city" in streamed function call arguments.');
+
+        $this->streamToolCalls([
+            ['functionCall' => ['name' => 'get_weather', 'partialArgs' => [['jsonPath' => '$..city', 'stringValue' => 'Paris']]]],
+        ]);
+    }
+
     public function testConvertsInlineDataToBinaryResult()
     {
         $response = $this->createStub(ResponseInterface::class);
@@ -799,5 +901,32 @@ final class ResultConverterTest extends TestCase
         $this->expectExceptionMessage('Server error (HTTP 500');
 
         $converter->convert(new RawHttpResult($httpResponse), ['stream' => true]);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $parts one part per chunk
+     *
+     * @return ToolCall[]
+     */
+    private function streamToolCalls(array $parts): array
+    {
+        $response = $this->createStub(ResponseInterface::class);
+        $response->method('getStatusCode')->willReturn(200);
+
+        $rawResult = $this->createStub(RawResultInterface::class);
+        $rawResult->method('getObject')->willReturn($response);
+        $rawResult->method('getDataStream')->willReturnCallback(static function () use ($parts): \Generator {
+            foreach ($parts as $part) {
+                yield ['candidates' => [['content' => ['parts' => [$part]]]]];
+            }
+        });
+
+        foreach ((new ResultConverter())->convert($rawResult, ['stream' => true])->getContent() as $delta) {
+            if ($delta instanceof ToolCallComplete) {
+                return $delta->getToolCalls();
+            }
+        }
+
+        return [];
     }
 }

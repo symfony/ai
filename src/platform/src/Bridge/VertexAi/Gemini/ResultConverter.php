@@ -45,8 +45,9 @@ use Symfony\AI\Platform\ResultConverterInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
+ * @phpstan-type PartialArg array{jsonPath: string, stringValue?: string, numberValue?: int|float, boolValue?: bool, nullValue?: null, willContinue?: bool}
  * @phpstan-type Part array{
- *     functionCall?: array{id?: string, name: string, args: mixed[]},
+ *     functionCall?: array{id?: string, name: string, args?: mixed[], partialArgs?: list<PartialArg>, willContinue?: bool},
  *     text?: string,
  *     thought?: bool,
  *     thoughtSignature?: string,
@@ -148,6 +149,7 @@ final class ResultConverter implements ResultConverterInterface
         // Tool calls are collected across the whole stream and completed once at its end, so that
         // calls split over several parts or chunks arrive as a single batch.
         $toolCalls = [];
+        $functionCallAssembler = new FunctionCallAssembler();
 
         foreach ($result->getDataStream() as $data) {
             if (isset($data['usageMetadata']['totalTokenCount']) && 0 < $data['usageMetadata']['totalTokenCount']) {
@@ -158,6 +160,15 @@ final class ResultConverter implements ResultConverterInterface
             // matching the buffered path.
             if (null !== ($data['candidates'][0]['finishReason'] ?? null)) {
                 $finishReason ??= FinishReasonMapper::map($data['candidates'][0]['finishReason']);
+            }
+
+            foreach ($data['candidates'] ?? [] as $i => $candidate) {
+                if (!isset($candidate['content']['parts'])) {
+                    continue;
+                }
+
+                $parts = $functionCallAssembler->assemble($candidate['index'] ?? $i, $candidate['content']['parts']);
+                $data['candidates'][$i]['content']['parts'] = [] === $parts ? null : $parts;
             }
 
             $choices = array_values(array_filter(array_map($this->convertChoice(...), $data['candidates'] ?? [])));
@@ -357,12 +368,12 @@ final class ResultConverter implements ResultConverterInterface
      * @param array{
      *     id?: string,
      *     name: string,
-     *     args: mixed[]
+     *     args?: mixed[]
      * } $toolCall
      */
     private function convertToolCall(array $toolCall, ?string $signature = null): ToolCall
     {
-        return new ToolCall($toolCall['id'] ?? '', $toolCall['name'], $this->normalizeArguments($toolCall['args']), $signature);
+        return new ToolCall($toolCall['id'] ?? '', $toolCall['name'], $this->normalizeArguments($toolCall['args'] ?? []), $signature);
     }
 
     /**
