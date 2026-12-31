@@ -65,6 +65,20 @@ final class ModelApiCatalog extends AbstractModelCatalog
         return parent::getModels();
     }
 
+    /**
+     * @internal
+     */
+    public static function isInteractionsOnly(string $name): bool
+    {
+        foreach (self::INTERACTIONS_ONLY as $prefix) {
+            if (str_starts_with($name, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function preloadRemoteModels(): void
     {
         if ($this->modelsAreLoaded) {
@@ -157,10 +171,8 @@ final class ModelApiCatalog extends AbstractModelCatalog
             return null;
         }
 
-        foreach (self::INTERACTIONS_ONLY as $prefix) {
-            if (str_starts_with($name, $prefix)) {
-                return null;
-            }
+        if (self::isInteractionsOnly($name)) {
+            return null;
         }
 
         $capabilities = $this->guessCapabilities($name);

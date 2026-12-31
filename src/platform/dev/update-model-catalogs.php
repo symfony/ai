@@ -25,7 +25,8 @@
  * Inference Providers. Pinned models are always looked up, so they stay listed while they are
  * served, even outside the most downloaded ones.
  *
- * Hand-curated entries win. Only OpenRouter removes models missing from its complete catalog.
+ * Hand-curated entries win, unless the bridge excludes the model. Only OpenRouter removes models
+ * missing from its complete catalog.
  * Capability corrections stay manual. The content between the "// STATIC LIST START" and
  * "// STATIC LIST END" markers is rewritten; everything else in the file is left untouched.
  *
@@ -38,6 +39,7 @@
  * @author Kévin Dunglas <kevin@les-tilleuls.coop>
  */
 
+use Symfony\AI\Platform\Bridge\Gemini\ModelApiCatalog as GeminiModelApiCatalog;
 use Symfony\AI\Platform\Bridge\HuggingFace\ApiClient as HuggingFaceApiClient;
 use Symfony\AI\Platform\Bridge\HuggingFace\Completions as HuggingFaceCompletions;
 use Symfony\AI\Platform\Bridge\HuggingFace\ModelMapper as HuggingFaceModelMapper;
@@ -100,9 +102,9 @@ const HUGGINGFACE_PINNED_MODELS = [
  * "provider" is the models.dev top-level key. "default" is the model class used for chat/completion
  * models. "rules" pick a different class for matching models (evaluated in order). When "single" is
  * true the bridge has only one class, so embedding models from the source are skipped (they cannot
- * be represented).
+ * be represented). Models matching the optional "exclude" are left out and removed from the list.
  *
- * @var array<string, array{provider: string, default: class-string, single: bool, rules: list<array{0: callable(array): bool, 1: class-string}>}>
+ * @var array<string, array{provider: string, default: class-string, single: bool, rules: list<array{0: callable(array): bool, 1: class-string}>, exclude?: callable(string): bool}>
  */
 $modelsDevBridges = [
     'Anthropic' => [
@@ -127,6 +129,7 @@ $modelsDevBridges = [
         'rules' => [
             [static fn (array $m): bool => CapabilityMapper::isEmbeddingModel($m), BRIDGE_NS.'Gemini\\Embeddings'],
         ],
+        'exclude' => GeminiModelApiCatalog::isInteractionsOnly(...),
     ],
     'Mistral' => [
         'provider' => 'mistral',
@@ -204,7 +207,7 @@ $application = (new SingleCommandApplication())
                     ];
                 }
 
-                return writeCatalog($io, $bridge, $fresh, true, $dryRun);
+                return writeCatalog($io, $bridge, $fresh, true, $dryRun, exclude: $config['exclude'] ?? null);
             }) || $failed;
         }
 
@@ -382,8 +385,9 @@ function pickClass(array $model, array $config): string
  *
  * @param array<string, array{class: class-string, capabilities: list<Capability>}> $fresh
  * @param list<string>                                                              $excludeKeys
+ * @param (callable(string): bool)|null                                             $exclude     Models to leave out, even when they are already listed
  */
-function writeCatalog(SymfonyStyle $io, string $bridge, array $fresh, bool $merge, bool $dryRun, array $excludeKeys = [], bool $prune = false, bool $allowLargePrune = false): bool
+function writeCatalog(SymfonyStyle $io, string $bridge, array $fresh, bool $merge, bool $dryRun, array $excludeKeys = [], bool $prune = false, bool $allowLargePrune = false, ?callable $exclude = null): bool
 {
     $file = PLATFORM_DIR.'/src/Bridge/'.$bridge.'/ModelCatalog.php';
     $source = file_get_contents($file);
@@ -421,6 +425,11 @@ function writeCatalog(SymfonyStyle $io, string $bridge, array $fresh, bool $merg
         }
 
         return false;
+    }
+
+    if (null !== $exclude) {
+        $removed += array_filter($baseline, $exclude, \ARRAY_FILTER_USE_KEY);
+        $excludeKeys = [...$excludeKeys, ...array_filter(array_keys($existing + $fresh), $exclude)];
     }
 
     $curated = $prune ? array_intersect_key($existing, $fresh) : $existing;
