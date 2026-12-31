@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\Ovh\TextToSpeech;
 use Symfony\AI\Platform\Bridge\Ovh\TextToSpeech;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\AI\Platform\Result\RawHttpResult;
@@ -47,7 +48,7 @@ final class ResultConverter implements ResultConverterInterface
         }
 
         // The API sends linear PCM as WAV file, but always declares "application/octet-stream"
-        $mimeType = self::LINEAR_PCM === ($options['encoding'] ?? self::LINEAR_PCM) ? 'audio/wav' : null;
+        $mimeType = self::LINEAR_PCM === ($options[PlatformOptions::PROVIDER_OPTIONS]['encoding'] ?? self::LINEAR_PCM) ? 'audio/wav' : null;
 
         return new BinaryResult($response->getContent(), $mimeType);
     }

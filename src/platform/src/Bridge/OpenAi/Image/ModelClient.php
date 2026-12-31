@@ -43,7 +43,7 @@ final class ModelClient extends AbstractModelClient implements ModelClientInterf
     }
 
     /**
-     * @param array{image?: ImageContent|list<ImageContent>, http_options?: array<string, mixed>, ...} $options
+     * @param array{provider_options?: array{image?: ImageContent|list<ImageContent>, ...}, http_options?: array<string, mixed>, ...} $options
      */
     public function request(Model $model, array|string $payload, array $options = []): RawHttpResult
     {
@@ -54,6 +54,10 @@ final class ModelClient extends AbstractModelClient implements ModelClientInterf
         /** @var array<string, mixed> $httpOptions */
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
+
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+        ]);
 
         // A source image turns the request into an edit (different endpoint and encoding).
         if (isset($options['image'])) {

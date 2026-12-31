@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Bridge\MiniMax\MiniMax;
 use Symfony\AI\Platform\Bridge\MiniMax\MiniMaxClient;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -37,7 +38,7 @@ final class MiniMaxClientTest extends TestCase
         $model = new MiniMax('MiniMax-M3', [Capability::INPUT_MESSAGES, Capability::THINKING]);
 
         $client->request($model, ['messages' => []]);
-        $client->request($model, ['messages' => []], ['reasoning_split' => false]);
+        $client->request($model, ['messages' => []], [PlatformOptions::PROVIDER_OPTIONS => ['reasoning_split' => false]]);
         $client->request(new MiniMax('text-only', [Capability::INPUT_MESSAGES]), ['messages' => []]);
 
         $this->assertTrue($bodies[0]['reasoning_split']);
@@ -57,7 +58,7 @@ final class MiniMaxClientTest extends TestCase
         $model = new MiniMax('MiniMax-M4', [Capability::INPUT_MESSAGES]);
 
         $client->request($model, ['messages' => []], ['stream' => true]);
-        $client->request($model, ['messages' => []], ['stream' => true, 'stream_options' => ['include_usage' => false]]);
+        $client->request($model, ['messages' => []], ['stream' => true, PlatformOptions::PROVIDER_OPTIONS => ['stream_options' => ['include_usage' => false]]]);
         $client->request($model, ['messages' => []]);
 
         $this->assertTrue($bodies[0]['stream_options']['include_usage']);
@@ -141,7 +142,7 @@ final class MiniMaxClientTest extends TestCase
         $client->request(new MiniMax('MiniMax-M3', [Capability::INPUT_MESSAGES]), [
             'messages' => [['role' => 'user', 'content' => 'foo']],
         ], [
-            'stream' => true,
+            PlatformOptions::STREAM => true,
         ]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
@@ -210,7 +211,7 @@ final class MiniMaxClientTest extends TestCase
 
         $client = new MiniMaxClient($httpClient, 'key');
         $client->request(new MiniMax('speech-2.6-hd', [Capability::TEXT_TO_SPEECH, Capability::TEXT_TO_SPEECH_ASYNC]), 'Hello world', [
-            'async' => true,
+            PlatformOptions::PROVIDER_OPTIONS => ['async' => true],
         ]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
@@ -231,6 +232,41 @@ final class MiniMaxClientTest extends TestCase
 
         $client = new MiniMaxClient($httpClient, 'key');
         $client->request(new MiniMax('image-01', [Capability::TEXT_TO_IMAGE]), 'A cat');
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testItSendsTopLevelResponseFormatForImages()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
+            $body = json_decode($options['body'], true);
+            $this->assertSame('url', $body['response_format']);
+
+            return new JsonMockResponse([]);
+        });
+
+        $client = new MiniMaxClient($httpClient, 'key');
+        $client->request(new MiniMax('image-01', [Capability::TEXT_TO_IMAGE]), 'A cat', [
+            PlatformOptions::RESPONSE_FORMAT => 'url',
+        ]);
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
+    }
+
+    public function testProviderResponseFormatWinsForImages()
+    {
+        $httpClient = new MockHttpClient(function (string $method, string $url, array $options): JsonMockResponse {
+            $body = json_decode($options['body'], true);
+            $this->assertSame('base64', $body['response_format']);
+
+            return new JsonMockResponse([]);
+        });
+
+        $client = new MiniMaxClient($httpClient, 'key');
+        $client->request(new MiniMax('image-01', [Capability::TEXT_TO_IMAGE]), 'A cat', [
+            PlatformOptions::RESPONSE_FORMAT => 'url',
+            PlatformOptions::PROVIDER_OPTIONS => ['response_format' => 'base64'],
+        ]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
@@ -259,7 +295,7 @@ final class MiniMaxClientTest extends TestCase
 
         $client = new MiniMaxClient($httpClient, 'key');
         $client->request(new MiniMax('music-1.5', [Capability::MUSIC]), 'An upbeat pop song', [
-            'lyrics' => 'la la la',
+            PlatformOptions::PROVIDER_OPTIONS => ['lyrics' => 'la la la'],
         ]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());

@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Exception\ExceedContextSizeException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Exception\ServerException;
 use Symfony\AI\Platform\FinishReason\FinishReasonCase;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\JobResult;
 use Symfony\AI\Platform\Result\MultiPartResult;
@@ -266,7 +267,7 @@ final class ResultConverterTest extends TestCase
             'status' => 'QUEUED',
         ])))->request('POST', 'https://api.mistral.ai/v1/batch/jobs');
 
-        $result = (new ResultConverter('mistral-eu'))->convert(new RawHttpResult($httpResponse), ['batch' => true]);
+        $result = (new ResultConverter('mistral-eu'))->convert(new RawHttpResult($httpResponse), [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
 
         $this->assertInstanceOf(JobResult::class, $result);
 
@@ -287,7 +288,7 @@ final class ResultConverterTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('The Mistral response does not contain a batch identifier.');
 
-        (new ResultConverter())->convert(new RawHttpResult($httpResponse), ['batch' => true]);
+        (new ResultConverter())->convert(new RawHttpResult($httpResponse), [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     public function testItReportsAnErrorOnABatchSubmission()
@@ -300,7 +301,7 @@ final class ResultConverterTest extends TestCase
         $this->expectException(BadRequestException::class);
         $this->expectExceptionMessage('Value error, Model must be provided');
 
-        (new ResultConverter())->convert(new RawHttpResult($httpResponse), ['batch' => true]);
+        (new ResultConverter())->convert(new RawHttpResult($httpResponse), [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     private function httpResponseStub(): ResponseInterface

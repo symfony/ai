@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Ovh\TextToSpeech;
 use Symfony\AI\Platform\Bridge\Ovh\TextToSpeech\ModelClient;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -52,7 +53,7 @@ final class ModelClientTest extends TestCase
         });
 
         $client = new ModelClient($httpClient, 'test-key');
-        $client->request(new TextToSpeech('nvr-tts-en-us'), 'Hello world', ['voice' => 'English-US.Male-1']);
+        $client->request(new TextToSpeech('nvr-tts-en-us'), 'Hello world', [PlatformOptions::PROVIDER_OPTIONS => ['voice' => 'English-US.Male-1']]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
@@ -66,7 +67,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         });
 
-        (new ModelClient($httpClient, 'test-key'))->request(new TextToSpeech('nvr-tts-de-de'), 'Hallo', ['voice' => 'German-DE.Male-1']);
+        (new ModelClient($httpClient, 'test-key'))->request(new TextToSpeech('nvr-tts-de-de'), 'Hallo', [PlatformOptions::PROVIDER_OPTIONS => ['voice' => 'German-DE.Male-1']]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
@@ -84,10 +85,12 @@ final class ModelClientTest extends TestCase
         });
 
         (new ModelClient($httpClient, 'test-key'))->request(new TextToSpeech('nvr-tts-en-us'), ['text' => 'Hello world'], [
-            'voice' => 'English-US.Male-1',
-            'language_code' => 'en-GB',
-            'encoding' => 4,
-            'sample_rate_hz' => 22050,
+            PlatformOptions::PROVIDER_OPTIONS => [
+                'voice' => 'English-US.Male-1',
+                'language_code' => 'en-GB',
+                'encoding' => 4,
+                'sample_rate_hz' => 22050,
+            ],
         ]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
@@ -101,7 +104,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         });
 
-        (new ModelClient($httpClient, 'test-key', 'example.com/'))->request(new TextToSpeech('nvr-tts-es-es'), 'Hola', ['voice' => 'Spanish-ES-Female-1']);
+        (new ModelClient($httpClient, 'test-key', 'example.com/'))->request(new TextToSpeech('nvr-tts-es-es'), 'Hola', [PlatformOptions::PROVIDER_OPTIONS => ['voice' => 'Spanish-ES-Female-1']]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }
@@ -123,7 +126,7 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The payload must be a string or an array with a "text" key.');
 
-        $client->request(new TextToSpeech('nvr-tts-en-us'), ['foo' => 'bar'], ['voice' => 'English-US.Male-1']);
+        $client->request(new TextToSpeech('nvr-tts-en-us'), ['foo' => 'bar'], [PlatformOptions::PROVIDER_OPTIONS => ['voice' => 'English-US.Male-1']]);
     }
 
     public function testItRequiresTheLanguageWhenTheModelNameDoesNotTellIt()
@@ -133,6 +136,6 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The language of the model "custom-voice" is unknown, pass it with the "language_code" option.');
 
-        $client->request(new TextToSpeech('custom-voice'), 'Hello world', ['voice' => 'English-US.Male-1']);
+        $client->request(new TextToSpeech('custom-voice'), 'Hello world', [PlatformOptions::PROVIDER_OPTIONS => ['voice' => 'English-US.Male-1']]);
     }
 }

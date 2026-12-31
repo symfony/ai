@@ -73,7 +73,7 @@ final class EmbeddingsModelClient implements ModelClientInterface
                 'api-key' => $this->apiKey,
             ],
             'query' => ['api-version' => $this->apiVersion],
-            'json' => array_merge($options, [
+            'json' => array_merge(PlatformOptions::toProviderOptions($options), [
                 'model' => $model->getName(),
                 'input' => $payload,
             ]),

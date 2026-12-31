@@ -31,6 +31,7 @@ use Symfony\AI\Platform\Message\TemplateRenderer\TemplateRendererRegistry;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\FallbackModelCatalog;
 use Symfony\AI\Platform\PlainConverter;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Provider;
 use Symfony\AI\Platform\ProviderInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
@@ -631,11 +632,11 @@ final class ValidatorSubscriberTest extends TestCase
         $dispatcher->addSubscriber(new PlatformSubscriber());
         $dispatcher->addSubscriber(new ValidatorSubscriber());
         $dispatcher->addListener(InvocationEvent::class, static function (InvocationEvent $event): void {
-            $event->setModel(new Model('replacement', Capability::cases(), ['temperature' => 0.1]));
+            $event->setModel(new Model('replacement', Capability::cases(), ['temperature' => 0.1, PlatformOptions::PROVIDER_OPTIONS => ['top_p' => 0.2]]));
         });
 
         $provider = new Provider('mock', [$client], [new MockResultConverter()], new FallbackModelCatalog(), null, $dispatcher);
-        $model = new Model('original', Capability::cases(), ['temperature' => 0.9, 'reasoning' => 'high']);
+        $model = new Model('original', Capability::cases(), ['temperature' => 0.9, PlatformOptions::PROVIDER_OPTIONS => ['reasoning' => 'high']]);
 
         $provider->invoke($model, new MessageBag(Message::ofUser('Who is the user?')), [
             PlatformSubscriber::RESPONSE_FORMAT => UserWithConstraints::class,
@@ -645,7 +646,7 @@ final class ValidatorSubscriberTest extends TestCase
         $this->assertCount(2, $client->getCalls());
         foreach ($client->getCalls() as $call) {
             $this->assertSame(0.1, $call['options']['temperature']);
-            $this->assertArrayNotHasKey('reasoning', $call['options']);
+            $this->assertSame(['top_p' => 0.2], $call['options'][PlatformOptions::PROVIDER_OPTIONS]);
         }
     }
 
@@ -660,11 +661,11 @@ final class ValidatorSubscriberTest extends TestCase
         $dispatcher->addSubscriber(new PlatformSubscriber());
         $dispatcher->addSubscriber(new ValidatorSubscriber());
         $dispatcher->addListener(InvocationEvent::class, static function (InvocationEvent $event): void {
-            $event->setModel(new Model('replacement', Capability::cases(), ['temperature' => 0.1]));
+            $event->setModel(new Model('replacement', Capability::cases(), ['temperature' => 0.1, PlatformOptions::PROVIDER_OPTIONS => ['top_p' => 0.2]]));
         }, 20);
 
         $provider = new Provider('mock', [$client], [new MockResultConverter()], new FallbackModelCatalog(), null, $dispatcher);
-        $model = new Model('original', Capability::cases(), ['temperature' => 0.9, 'reasoning' => 'high']);
+        $model = new Model('original', Capability::cases(), ['temperature' => 0.9, PlatformOptions::PROVIDER_OPTIONS => ['reasoning' => 'high']]);
 
         $provider->invoke($model, new MessageBag(Message::ofUser('Who is the user?')), [
             PlatformSubscriber::RESPONSE_FORMAT => UserWithConstraints::class,
@@ -674,7 +675,7 @@ final class ValidatorSubscriberTest extends TestCase
         $this->assertCount(2, $client->getCalls());
         foreach ($client->getCalls() as $call) {
             $this->assertSame(0.1, $call['options']['temperature']);
-            $this->assertArrayNotHasKey('reasoning', $call['options']);
+            $this->assertSame(['top_p' => 0.2], $call['options'][PlatformOptions::PROVIDER_OPTIONS]);
         }
     }
 

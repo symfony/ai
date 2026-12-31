@@ -55,13 +55,13 @@ final class ModelClient implements ModelClientInterface
             $headers['x-goog-api-key'] = $this->apiKey;
         }
 
-        $modelOptions = $model->getOptions();
+        $modelOptions = $model->getOptions()[PlatformOptions::PROVIDER_OPTIONS] ?? [];
 
         $payload = [
             'instances' => array_map(
                 static fn (string $text) => [
                     'content' => $text,
-                    'title' => $options['title'] ?? null,
+                    'title' => $options[PlatformOptions::PROVIDER_OPTIONS]['title'] ?? null,
                     'task_type' => $modelOptions['task_type'] ?? TaskType::RETRIEVAL_QUERY,
                 ],
                 \is_array($payload) ? $payload : [$payload],

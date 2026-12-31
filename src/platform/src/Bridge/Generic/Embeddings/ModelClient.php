@@ -54,7 +54,7 @@ class ModelClient implements ModelClientInterface
         return new RawHttpResult($this->httpClient->request('POST', $this->baseUrl.$this->path, [
             'auth_bearer' => $this->apiKey,
             'headers' => ['Content-Type' => 'application/json'],
-            'json' => array_merge($options, [
+            'json' => array_merge(PlatformOptions::toProviderOptions($options), [
                 'model' => $model->getName(),
                 'input' => $payload,
             ]),

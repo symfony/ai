@@ -51,8 +51,8 @@ final class CartesiaClient implements ModelClientInterface
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
         return match (true) {
-            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeech($model, $payload, $options, $httpOptions),
-            $model->supports(Capability::SPEECH_TO_TEXT) => $this->doSpeechToText($model, $payload, $options, $httpOptions),
+            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeech($model, $payload, PlatformOptions::toProviderOptions($options, [PlatformOptions::LANGUAGE => 'language']), $httpOptions),
+            $model->supports(Capability::SPEECH_TO_TEXT) => $this->doSpeechToText($model, $payload, PlatformOptions::toProviderOptions($options, [PlatformOptions::LANGUAGE => 'language']), $httpOptions),
             default => throw new RuntimeException(\sprintf('The model "%s" is not supported.', $model->getName())),
         };
     }

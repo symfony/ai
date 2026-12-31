@@ -48,7 +48,13 @@ final class ModelClient extends AbstractModelClient implements ModelClientInterf
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
-        $task = $options['task'] ?? Task::TRANSCRIPTION;
+        $task = $options[PlatformOptions::PROVIDER_OPTIONS]['task'] ?? Task::TRANSCRIPTION;
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            PlatformOptions::TEMPERATURE => 'temperature',
+            ...Task::TRANSCRIPTION === $task ? [PlatformOptions::LANGUAGE => 'language'] : [],
+        ]);
+
         $endpoint = Task::TRANSCRIPTION === $task ? 'transcriptions' : 'translations';
         unset($options['task']);
 

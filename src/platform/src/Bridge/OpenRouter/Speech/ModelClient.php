@@ -48,6 +48,10 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+        ]);
+
         if (!isset($options['voice'])) {
             throw new InvalidArgumentException('The "voice" option is required for Speech requests.');
         }

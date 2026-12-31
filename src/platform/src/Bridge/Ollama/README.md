@@ -53,8 +53,10 @@ use Symfony\AI\Platform\Bridge\Ollama\TextToSpeech\Format;
 $platform = Factory::createPlatform('http://127.0.0.1:11434');
 
 $result = $platform->invoke('phonon', 'Hello from Ollama.', [
-    'voice' => 'Zoey',
     'response_format' => Format::WAV,
+    PlatformOptions::PROVIDER_OPTIONS => [
+        'voice' => 'Zoey',
+    ],
 ]);
 
 $result->asFile('speech.wav');
@@ -78,6 +80,7 @@ Pass a default `num_ctx` to the factory to send it with every chat request:
 
 ```php
 use Symfony\AI\Platform\Bridge\Ollama\Factory;
+use Symfony\AI\Platform\PlatformOptions;
 
 $platform = Factory::createPlatform('http://127.0.0.1:11434', numCtx: 8192);
 
@@ -85,7 +88,7 @@ $platform = Factory::createPlatform('http://127.0.0.1:11434', numCtx: 8192);
 $platform->invoke('ministral-3:8b', $messages);
 
 // the option of a call takes precedence
-$platform->invoke('ministral-3:8b', $messages, ['num_ctx' => 32768]);
+$platform->invoke('ministral-3:8b', $messages, [PlatformOptions::PROVIDER_OPTIONS => ['num_ctx' => 32768]]);
 ```
 
 No `num_ctx` is sent by default. Embedding, decision and speech requests are not affected.

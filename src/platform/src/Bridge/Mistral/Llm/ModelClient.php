@@ -69,8 +69,8 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
-        $batch = $options[self::BATCH] ?? false;
-        unset($options[self::BATCH]);
+        $batch = $options[PlatformOptions::PROVIDER_OPTIONS][self::BATCH] ?? false;
+        unset($options[PlatformOptions::PROVIDER_OPTIONS][self::BATCH]);
 
         if ($batch) {
             return $this->submitBatch($model, $payload, $options, $httpOptions);
@@ -96,11 +96,13 @@ final class ModelClient implements ModelClientInterface
      */
     private function createBody(array $payload, array $options): array
     {
-        // Mistral expects "max_tokens"
-        if (isset($options[PlatformOptions::MAX_OUTPUT_TOKENS])) {
-            $options['max_tokens'] ??= $options[PlatformOptions::MAX_OUTPUT_TOKENS];
-            unset($options[PlatformOptions::MAX_OUTPUT_TOKENS]);
-        }
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::STREAM => 'stream',
+            PlatformOptions::TOOLS => 'tools',
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            PlatformOptions::MAX_OUTPUT_TOKENS => 'max_tokens',
+            PlatformOptions::TEMPERATURE => 'temperature',
+        ]);
 
         return array_merge($options, $payload);
     }

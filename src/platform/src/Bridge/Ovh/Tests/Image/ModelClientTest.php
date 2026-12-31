@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
 use Symfony\AI\Platform\Bridge\Ovh\Image;
 use Symfony\AI\Platform\Bridge\Ovh\Image\ModelClient;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -65,7 +66,7 @@ final class ModelClientTest extends TestCase
             return new MockResponse();
         });
 
-        (new ModelClient($httpClient, 'test-key'))->request(new Image('stable-diffusion-xl-base-v10'), 'A cat', ['size' => '512x512', 'model' => 'other', 'prompt' => 'other']);
+        (new ModelClient($httpClient, 'test-key'))->request(new Image('stable-diffusion-xl-base-v10'), 'A cat', [PlatformOptions::PROVIDER_OPTIONS => ['size' => '512x512', 'model' => 'other', 'prompt' => 'other']]);
 
         $this->assertSame(1, $httpClient->getRequestsCount());
     }

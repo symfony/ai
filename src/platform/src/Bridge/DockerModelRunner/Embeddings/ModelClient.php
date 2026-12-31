@@ -47,7 +47,7 @@ final class ModelClient implements ModelClientInterface
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
         return new RawHttpResult($this->httpClient->request('POST', \sprintf('%s/engines/v1/embeddings', $this->baseUrl), [
-            'json' => array_merge($options, [
+            'json' => array_merge(PlatformOptions::toProviderOptions($options), [
                 'model' => $model->getName(),
                 'input' => $payload,
             ]),

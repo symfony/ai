@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Content\Video;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
@@ -49,7 +50,7 @@ final class FactoryTest extends TestCase
             'Compare these.',
             new Image('image', 'image/png'),
             new Video('video', 'video/mp4'),
-        )), ['reasoning_effort' => 'xhigh']);
+        )), [PlatformOptions::PROVIDER_OPTIONS => ['reasoning_effort' => 'xhigh']]);
 
         $this->assertSame('Different colors.', $result->asText());
     }

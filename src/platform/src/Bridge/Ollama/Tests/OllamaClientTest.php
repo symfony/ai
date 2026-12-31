@@ -21,6 +21,7 @@ use Symfony\AI\Platform\Bridge\Ollama\OllamaResultConverter;
 use Symfony\AI\Platform\Bridge\Ollama\TextToSpeech;
 use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\Stream\NdjsonStream;
 use Symfony\AI\Platform\Result\StreamResult;
@@ -221,9 +222,11 @@ final class OllamaClientTest extends TestCase
             ],
             [
                 'stream' => true,
-                'think' => false,
                 'temperature' => 0.2,
-                'num_predict' => 64,
+                PlatformOptions::PROVIDER_OPTIONS => [
+                    'think' => false,
+                    'num_predict' => 64,
+                ],
             ]
         );
 
@@ -256,8 +259,8 @@ final class OllamaClientTest extends TestCase
     /**
      * @param array<string, mixed> $options
      */
-    #[TestWith([['num_ctx' => 4096]])]
-    #[TestWith([['options' => ['num_ctx' => 4096]]])]
+    #[TestWith([[PlatformOptions::PROVIDER_OPTIONS => ['num_ctx' => 4096]]])]
+    #[TestWith([[PlatformOptions::PROVIDER_OPTIONS => ['options' => ['num_ctx' => 4096]]]])]
     public function testChatRequestKeepsTheNumCtxOfTheCall(array $options)
     {
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options) {
@@ -347,9 +350,11 @@ final class OllamaClientTest extends TestCase
             ],
             [
                 'temperature' => 0.2,
-                'options' => [
-                    'num_predict' => 64,
-                    'num_ctx' => 1024,
+                PlatformOptions::PROVIDER_OPTIONS => [
+                    'options' => [
+                        'num_predict' => 64,
+                        'num_ctx' => 1024,
+                    ],
                 ],
             ]
         );
@@ -428,9 +433,11 @@ final class OllamaClientTest extends TestCase
             new Ollama('embeddinggemma', [Capability::EMBEDDINGS]),
             'hello',
             [
-                'truncate' => false,
-                'dimensions' => 512,
-                'temperature' => 0.1,
+                PlatformOptions::PROVIDER_OPTIONS => [
+                    'truncate' => false,
+                    'dimensions' => 512,
+                    'temperature' => 0.1,
+                ],
             ]
         );
 
@@ -461,10 +468,12 @@ final class OllamaClientTest extends TestCase
             new Ollama('embeddinggemma', [Capability::EMBEDDINGS]),
             'hello',
             [
-                'dimensions' => 512,
-                'temperature' => 0.1,
-                'options' => [
-                    'num_ctx' => 2048,
+                PlatformOptions::PROVIDER_OPTIONS => [
+                    'dimensions' => 512,
+                    'temperature' => 0.1,
+                    'options' => [
+                        'num_ctx' => 2048,
+                    ],
                 ],
             ]
         );

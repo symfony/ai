@@ -55,6 +55,10 @@ final class ModelClient implements ModelClientInterface
 
     public function request(Model $model, array|string $payload, array $options = []): RawResultInterface
     {
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::TOOLS => 'tools',
+        ]);
+
         // the CLI only runs its built-in tools, given by name, it cannot call tools of the application
         if (\is_array($options['tools'] ?? null) && [] !== array_filter($options['tools'], static fn (mixed $tool): bool => !\is_string($tool))) {
             throw MissingModelSupportException::forToolCalling($model);
@@ -76,7 +80,7 @@ final class ModelClient implements ModelClientInterface
         }
 
         $cwd = $options['cwd'] ?? $this->workingDirectory;
-        unset($options['cwd'], $options['stream']);
+        unset($options['cwd']);
         $command = $this->buildCommand($prompt, $options);
 
         $this->logger->info('Spawning Claude Code CLI subprocess.', [

@@ -39,7 +39,7 @@ final class ModelClient implements ModelClientInterface
 
     public function request(Model $model, array|string $payload, array $options = []): RawHttpResult
     {
-        if (($options['stream'] ?? false) || isset($options['stream_format'])) {
+        if (($options[PlatformOptions::STREAM] ?? false) || isset($options[PlatformOptions::PROVIDER_OPTIONS]['stream_format'])) {
             throw new InvalidArgumentException('Streaming text to speech results is not supported yet.');
         }
 
@@ -47,7 +47,10 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
-        unset($options['stream'], $options['stream_format']);
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+        ]);
+        unset($options['stream_format']);
 
         if (\is_string($payload)) {
             $input = $payload;

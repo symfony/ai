@@ -45,7 +45,7 @@ final class ModelClient extends AbstractModelClient implements ModelClientInterf
 
         return new RawHttpResult($this->httpClient->request('POST', self::getBaseUrl($this->region).'/v1/embeddings', [
             'auth_bearer' => $this->apiKey,
-            'json' => array_merge($options, [
+            'json' => array_merge(PlatformOptions::toProviderOptions($options), [
                 'model' => $model->getName(),
                 'input' => $payload,
             ]),

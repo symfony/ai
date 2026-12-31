@@ -15,6 +15,7 @@ use Symfony\AI\Platform\Bridge\Ovh\TextToSpeech;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -47,10 +48,12 @@ final class ModelClient implements ModelClientInterface
     }
 
     /**
-     * @param array{voice?: string, language_code?: string, encoding?: int, sample_rate_hz?: int} $options
+     * @param array{provider_options?: array{voice?: string, language_code?: string, encoding?: int, sample_rate_hz?: int}} $options
      */
     public function request(Model $model, array|string $payload, array $options = []): RawHttpResult
     {
+        $options = PlatformOptions::toProviderOptions($options);
+
         if (!isset($options['voice'])) {
             throw new InvalidArgumentException('The "voice" option is required for text-to-speech requests.');
         }

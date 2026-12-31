@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\Role;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Test\MockPlatformFactory;
 
@@ -65,9 +66,10 @@ final class ResponderTest extends TestCase
     private function createResponder(): Responder
     {
         return new Responder(MockPlatformFactory::createPlatform(function (Model $model, string $prompt, array $options): BinaryResult {
-            $image = $options['image'];
+            $providerOptions = $options[PlatformOptions::PROVIDER_OPTIONS];
+            $image = $providerOptions['image'];
             \assert($image instanceof Image);
-            $this->requests[] = ['prompt' => $prompt, 'image' => $image->asBinary(), 'options' => $options];
+            $this->requests[] = ['prompt' => $prompt, 'image' => $image->asBinary(), 'options' => $providerOptions];
 
             return new BinaryResult('edited', 'image/jpeg');
         }));

@@ -17,6 +17,7 @@ use Symfony\AI\Platform\Bridge\OpenAi\Image;
 use Symfony\AI\Platform\Bridge\OpenAi\Image\ModelClient;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Content\Image as ImageContent;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\ResponseInterface as HttpResponse;
@@ -71,7 +72,7 @@ final class ModelClientTest extends TestCase
         };
         $httpClient = new MockHttpClient([$resultCallback]);
         $modelClient = new ModelClient($httpClient, 'sk-api-key');
-        $modelClient->request(new Image('gpt-image-1'), 'foo', ['n' => 1]);
+        $modelClient->request(new Image('gpt-image-1'), 'foo', [PlatformOptions::PROVIDER_OPTIONS => ['n' => 1]]);
     }
 
     public function testItEditsAnImageUsingTheEditsEndpoint()
@@ -97,7 +98,9 @@ final class ModelClientTest extends TestCase
         $httpClient = new MockHttpClient([$resultCallback]);
         $modelClient = new ModelClient($httpClient, 'sk-api-key');
         $modelClient->request(new Image('gpt-image-1'), 'make it red', [
-            'image' => ImageContent::fromFile(\dirname(__DIR__, 7).'/fixtures/image.jpg'),
+            PlatformOptions::PROVIDER_OPTIONS => [
+                'image' => ImageContent::fromFile(\dirname(__DIR__, 7).'/fixtures/image.jpg'),
+            ],
         ]);
     }
 
@@ -124,9 +127,11 @@ final class ModelClientTest extends TestCase
         $modelClient = new ModelClient($httpClient, 'sk-api-key');
         $fixtures = \dirname(__DIR__, 7).'/fixtures';
         $modelClient->request(new Image('gpt-image-1'), 'make a poster', [
-            'image' => [
-                ImageContent::fromFile($fixtures.'/image.jpg'),
-                ImageContent::fromFile($fixtures.'/accordion.jpg'),
+            PlatformOptions::PROVIDER_OPTIONS => [
+                'image' => [
+                    ImageContent::fromFile($fixtures.'/image.jpg'),
+                    ImageContent::fromFile($fixtures.'/accordion.jpg'),
+                ],
             ],
         ]);
     }
@@ -145,7 +150,9 @@ final class ModelClientTest extends TestCase
         $httpClient = new MockHttpClient([$resultCallback]);
         $modelClient = new ModelClient($httpClient, 'sk-api-key');
         $modelClient->request(new Image('gpt-image-1'), 'make it red', [
-            'image' => [ImageContent::fromFile(\dirname(__DIR__, 7).'/fixtures/image.jpg')],
+            PlatformOptions::PROVIDER_OPTIONS => [
+                'image' => [ImageContent::fromFile(\dirname(__DIR__, 7).'/fixtures/image.jpg')],
+            ],
         ]);
     }
 
@@ -160,7 +167,7 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage(\sprintf('The "image" option must be an instance of "%s" or a non-empty list of them, but "%s" was given.', ImageContent::class, $givenType));
 
-        $modelClient->request(new Image('gpt-image-1'), 'make a poster', ['image' => $image]);
+        $modelClient->request(new Image('gpt-image-1'), 'make a poster', [PlatformOptions::PROVIDER_OPTIONS => ['image' => $image]]);
     }
 
     public function testItThrowsWhenPromptIsNotAString()
@@ -187,7 +194,21 @@ final class ModelClientTest extends TestCase
         };
         $httpClient = new MockHttpClient([$resultCallback]);
         $modelClient = new ModelClient($httpClient, 'sk-api-key', $region);
-        $modelClient->request(new Image('gpt-image-1'), 'foo', ['n' => 1]);
+        $modelClient->request(new Image('gpt-image-1'), 'foo', [PlatformOptions::PROVIDER_OPTIONS => ['n' => 1]]);
+    }
+
+    public function testItSendsATopLevelResponseFormat()
+    {
+        $resultCallback = static function (string $method, string $url, array $options): HttpResponse {
+            self::assertSame('{"response_format":"b64_json","model":"dall-e-3","prompt":"foo"}', $options['body']);
+
+            return new MockResponse();
+        };
+        $httpClient = new MockHttpClient([$resultCallback]);
+        $modelClient = new ModelClient($httpClient, 'sk-api-key');
+        $modelClient->request(new Image('dall-e-3'), 'foo', [PlatformOptions::RESPONSE_FORMAT => 'b64_json']);
+
+        $this->assertSame(1, $httpClient->getRequestsCount());
     }
 
     public function testHttpOptionsAreSentWithTheRequest()

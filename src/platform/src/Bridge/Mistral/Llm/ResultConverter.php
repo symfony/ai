@@ -20,6 +20,7 @@ use Symfony\AI\Platform\Exception\ExceptionInterface;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Job\JobHandle;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\ChoiceResult;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\AI\Platform\Result\JobResult;
@@ -83,7 +84,7 @@ final class ResultConverter implements ResultConverterInterface
         }
 
         // A batched invocation is answered with the batch Mistral created, not with what it will produce.
-        if ($options[ModelClient::BATCH] ?? false) {
+        if ($options[PlatformOptions::PROVIDER_OPTIONS][ModelClient::BATCH] ?? false) {
             return $this->startBatch($result);
         }
 

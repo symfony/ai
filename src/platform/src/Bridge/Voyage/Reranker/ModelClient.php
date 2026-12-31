@@ -43,8 +43,8 @@ final class ModelClient implements ModelClientInterface
     }
 
     /**
-     * @param array{query?: string, texts?: list<string>}|object|string                  $payload
-     * @param array{top_k?: int, truncation?: bool, http_options?: array<string, mixed>} $options
+     * @param array{query?: string, texts?: list<string>}|object|string                                            $payload
+     * @param array{provider_options?: array{top_k?: int, truncation?: bool}, http_options?: array<string, mixed>} $options
      */
     public function request(Model $model, object|string|array $payload, array $options = []): RawHttpResult
     {
@@ -54,6 +54,8 @@ final class ModelClient implements ModelClientInterface
 
         /** @var array<string, mixed> $httpOptions */
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
+
+        $options = $options[PlatformOptions::PROVIDER_OPTIONS] ?? [];
 
         $body = [
             'model' => $model->getName(),

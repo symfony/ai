@@ -18,6 +18,7 @@ use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelCatalog\ModelCatalogInterface;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\TextResult;
@@ -30,7 +31,7 @@ final class ModelOptionsPlatformTest extends TestCase
         $inner = $this->createMock(PlatformInterface::class);
         $inner->expects($this->once())
             ->method('invoke')
-            ->with('gpt-4o-mini', 'Hello', ['user' => '007', 'metadata' => ['order' => '42'], 'stream' => false])
+            ->with('gpt-4o-mini', 'Hello', ['stream' => false, PlatformOptions::PROVIDER_OPTIONS => ['user' => '007', 'metadata' => ['order' => '42']]])
             ->willReturn($result);
 
         $platform = new ModelOptionsPlatform($inner, 'gpt-4o-mini', ['user' => '007', 'metadata' => ['order' => '42'], 'stream' => false]);
@@ -43,11 +44,11 @@ final class ModelOptionsPlatformTest extends TestCase
         $inner = $this->createMock(PlatformInterface::class);
         $inner->expects($this->once())
             ->method('invoke')
-            ->with('gpt-4o-mini', 'Hello', ['temperature' => 0.2, 'user' => '007'])
+            ->with('gpt-4o-mini', 'Hello', ['temperature' => 0.2, PlatformOptions::PROVIDER_OPTIONS => ['user' => '007', 'seed' => 2]])
             ->willReturn($this->createResult());
 
-        $platform = new ModelOptionsPlatform($inner, 'gpt-4o-mini', ['temperature' => 0.7, 'user' => '007']);
-        $platform->invoke('gpt-4o-mini', 'Hello', ['temperature' => 0.2]);
+        $platform = new ModelOptionsPlatform($inner, 'gpt-4o-mini', ['temperature' => 0.7, 'user' => '007', 'seed' => 1]);
+        $platform->invoke('gpt-4o-mini', 'Hello', ['temperature' => 0.2, PlatformOptions::PROVIDER_OPTIONS => ['seed' => 2]]);
     }
 
     public function testOptionsAreNotAddedToAnotherModel()
@@ -58,14 +59,14 @@ final class ModelOptionsPlatformTest extends TestCase
             ->method('invoke')
             ->willReturnCallback(function (string|Model $invokedModel, array|string|object $input, array $options) use ($model): DeferredResult {
                 $this->assertContains($invokedModel, ['gpt-5', $model]);
-                $this->assertSame(['seed' => 1], $options);
+                $this->assertSame([PlatformOptions::PROVIDER_OPTIONS => ['seed' => 1]], $options);
 
                 return $this->createResult();
             });
 
         $platform = new ModelOptionsPlatform($inner, 'gpt-4o-mini', ['temperature' => 0.7]);
-        $platform->invoke('gpt-5', 'Hello', ['seed' => 1]);
-        $platform->invoke($model, 'Hello', ['seed' => 1]);
+        $platform->invoke('gpt-5', 'Hello', [PlatformOptions::PROVIDER_OPTIONS => ['seed' => 1]]);
+        $platform->invoke($model, 'Hello', [PlatformOptions::PROVIDER_OPTIONS => ['seed' => 1]]);
     }
 
     public function testModelCatalogOfThePlatformIsReturned()

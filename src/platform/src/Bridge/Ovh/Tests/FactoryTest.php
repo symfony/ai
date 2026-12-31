@@ -22,6 +22,7 @@ use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Platform;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\RealtimeSessionResult;
 use Symfony\Component\HttpClient\EventSourceHttpClient;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -94,7 +95,7 @@ final class FactoryTest extends TestCase
 
         $result = Factory::createPlatform('ovh-test-api-key', $httpClient, new ModelCatalog([
             'nvr-tts-fr-fr' => ['class' => TextToSpeech::class, 'capabilities' => [Capability::INPUT_TEXT, Capability::OUTPUT_AUDIO]],
-        ]))->invoke('nvr-tts-fr-fr', 'Bonjour', ['voice' => 'French-FR.Female-1']);
+        ]))->invoke('nvr-tts-fr-fr', 'Bonjour', [PlatformOptions::PROVIDER_OPTIONS => ['voice' => 'French-FR.Female-1']]);
 
         $this->assertSame('audio', $result->asBinary());
     }

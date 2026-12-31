@@ -32,6 +32,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\BinaryResult;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
@@ -271,7 +272,7 @@ final class CachePlatformTest extends TestCase
         ));
 
         $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
-        $options = ['prompt_cache_key' => 'symfony', 'callback' => static fn () => null];
+        $options = ['prompt_cache_key' => 'symfony', PlatformOptions::PROVIDER_OPTIONS => ['callback' => static fn () => null]];
 
         $this->assertFalse($cachedPlatform->invoke('foo', 'bar', $options)->getResult()->getMetadata()->has('cached_at'));
         $cachedPlatform->invoke('foo', 'bar', $options)->getResult();

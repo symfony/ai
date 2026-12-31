@@ -49,6 +49,8 @@ final class DecartClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
+        $options = PlatformOptions::toProviderOptions($options);
+
         return match (true) {
             \in_array(Capability::TEXT_TO_IMAGE, $model->getCapabilities(), true),
             \in_array(Capability::TEXT_TO_VIDEO, $model->getCapabilities(), true) => $this->generate($model, $payload, $options, $httpOptions),

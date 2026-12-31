@@ -108,6 +108,8 @@ Agent
    +$factory = new MapToolArgumentsSchemaFactory(new Factory());
    ```
 
+ * `SpeechAgent` no longer passes the options of `call()` to the speech-to-text platform, only to the decorated
+   agent. Configure the options of the speech-to-text model in `SpeechConfiguration` instead.
  * `Bridge\SimilaritySearch\SimilaritySearch::getUsedDocuments()` is removed. The retrieved documents are added as
    `Bridge\SimilaritySearch\DocumentSource` sources of the tool instead, enable `includeSources` on the agent to read
    them from the result metadata:
@@ -868,6 +870,43 @@ Platform
    The attributes are silently ignored on the parameter of a setter or of a constructor that doesn't promote it: nothing
    throws, the constraints are just missing from the schema. Search for `#[Schema]` on such parameters and move the
    attributes to the property.
+
+ * Invocation options other than the ones of `PlatformOptions` (`max_output_tokens`, `temperature`, `language`, `stream`,
+   `tools`, `response_format`, `questions` and `http_options`) have to be passed under `PlatformOptions::PROVIDER_OPTIONS`,
+   any other option on the top level throws an `InvalidArgumentException`. Options in a model name like
+   `gpt-4o?max_tokens=100` are nested automatically:
+
+   ```diff
+    $platform->invoke('claude-sonnet-4-5', $messages, [
+        'temperature' => 0.7,
+   -    'max_tokens' => 1000,
+   -    'thinking' => ['type' => 'enabled', 'budget_tokens' => 500],
+   +    PlatformOptions::PROVIDER_OPTIONS => [
+   +        'max_tokens' => 1000,
+   +        'thinking' => ['type' => 'enabled', 'budget_tokens' => 500],
+   +    ],
+    ]);
+   ```
+
+   Custom model clients and result converters receive the provider options under that key as well, use
+   `PlatformOptions::toProviderOptions()` to translate the options into the ones of the provider.
+
+   The `platform_options` of the indexer in the Store component follow the same rule.
+
+   A bridge ignores the platform options it doesn't translate, instead of sending them under their own name. Check these
+   options:
+
+   - `max_output_tokens` is no longer sent by the Bedrock Mantle (chat completions), Cerebras, Claude Code, Codex,
+     DeepSeek, Docker Model Runner, Fireworks, MiniMax, Ollama, Scaleway, Together and Venice bridges, nor for the Llama
+     models of Azure. Pass the field of the provider, like `max_tokens`, under `PlatformOptions::PROVIDER_OPTIONS` instead.
+   - `temperature` now reaches the Gemini models of Vertex AI and the Llama models of Bedrock. It is no longer sent by the
+     Claude Code and Codex bridges, for the OpenAI Realtime models and the tasks of the Hugging Face pipeline, nor by the
+     clients that don't generate text, except for speech to text with Azure, Cohere, ElevenLabs, Mistral, OpenAI, OVH and
+     Together, and text to speech with Venice.
+   - `max_tokens` is no longer translated for the Nova models of Bedrock, use `max_output_tokens`, also in the model name.
+
+ * `CachePlatform` always consumes `prompt_cache_key` and `prompt_cache_ttl`, also without a cache. Pass the
+   `prompt_cache_key` of OpenAI under `PlatformOptions::PROVIDER_OPTIONS` instead.
 
  * `MessageBag` is immutable. `add()`, `prepend()` and `removeSystemMessage()` have been removed, use the methods
    returning a copy instead, and `replace()` returns a copy as well:

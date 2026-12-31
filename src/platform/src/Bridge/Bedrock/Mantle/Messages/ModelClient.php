@@ -78,14 +78,16 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::STREAM => 'stream',
+            PlatformOptions::TOOLS => 'tools',
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            PlatformOptions::MAX_OUTPUT_TOKENS => 'max_tokens',
+            PlatformOptions::TEMPERATURE => 'temperature',
+        ]);
+
         if (isset($options['response_format']) || isset($options['output_config']['format']) || isset($payload['response_format']) || isset($payload['output_config']['format'])) {
             throw new InvalidArgumentException('Structured outputs are not supported by the Anthropic Messages API on the Bedrock Mantle endpoint.');
-        }
-
-        // Anthropic expects "max_tokens"; an explicit one wins over the canonical option
-        if (isset($options[PlatformOptions::MAX_OUTPUT_TOKENS])) {
-            $options['max_tokens'] ??= $options[PlatformOptions::MAX_OUTPUT_TOKENS];
-            unset($options[PlatformOptions::MAX_OUTPUT_TOKENS]);
         }
 
         $cacheControl = $this->getCacheControl($this->cacheRetention);

@@ -48,7 +48,7 @@ final class ModelClient implements ModelClientInterface
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
         $url = \sprintf('%s/v1beta/models/%s:%s', $this->baseUrl, $model->getName(), 'batchEmbedContents');
-        $modelOptions = $model->getOptions();
+        $modelOptions = $model->getOptions()[PlatformOptions::PROVIDER_OPTIONS] ?? [];
 
         return new RawHttpResult($this->httpClient->request('POST', $url, [
             'headers' => [
@@ -61,7 +61,7 @@ final class ModelClient implements ModelClientInterface
                         'content' => ['parts' => [['text' => $text]]],
                         'outputDimensionality' => $modelOptions['dimensions'] ?? null,
                         'taskType' => $modelOptions['task_type'] ?? null,
-                        'title' => $options['title'] ?? null,
+                        'title' => $options[PlatformOptions::PROVIDER_OPTIONS]['title'] ?? null,
                     ]),
                     \is_array($payload) ? $payload : [$payload],
                 ),

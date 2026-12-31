@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\Bedrock\Mantle;
 use AsyncAws\Core\Credentials\ChainProvider;
 use AsyncAws\Core\Credentials\CredentialProvider;
 use Symfony\AI\Platform\Bridge\Generic\CompletionsModel;
+use Symfony\AI\Platform\Bridge\OpenResponses\ResponsesModel;
 use Symfony\AI\Platform\JsonBodyEncodingTrait;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\ModelClientInterface;
@@ -68,6 +69,18 @@ final class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
+        $wireFields = [
+            PlatformOptions::STREAM => 'stream',
+            PlatformOptions::TOOLS => 'tools',
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            PlatformOptions::TEMPERATURE => 'temperature',
+        ];
+
+        if (is_a($this->supportedModel, ResponsesModel::class, true)) {
+            $wireFields[PlatformOptions::MAX_OUTPUT_TOKENS] = 'max_output_tokens';
+        }
+
+        $options = PlatformOptions::toProviderOptions($options, $wireFields);
         $body = \is_string($payload) ? $payload : $this->encodeJsonBody(array_merge($options, ['model' => $model->getName()], $payload));
         $url = $this->baseUrl.$this->path;
 

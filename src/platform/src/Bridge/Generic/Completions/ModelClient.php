@@ -62,11 +62,13 @@ class ModelClient implements ModelClientInterface
         $httpOptions = $options[PlatformOptions::HTTP_OPTIONS] ?? [];
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
-        // OpenAI-compatible chat completions expect "max_tokens"
-        if (isset($options[PlatformOptions::MAX_OUTPUT_TOKENS])) {
-            $options['max_tokens'] ??= $options[PlatformOptions::MAX_OUTPUT_TOKENS];
-            unset($options[PlatformOptions::MAX_OUTPUT_TOKENS]);
-        }
+        $options = PlatformOptions::toProviderOptions($options, [
+            PlatformOptions::STREAM => 'stream',
+            PlatformOptions::TOOLS => 'tools',
+            PlatformOptions::RESPONSE_FORMAT => 'response_format',
+            PlatformOptions::MAX_OUTPUT_TOKENS => 'max_tokens',
+            PlatformOptions::TEMPERATURE => 'temperature',
+        ]);
 
         // Request usage stats for streamed responses by default,
         // but preserve explicit stream_options when provided.

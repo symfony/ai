@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Segment;
 use Symfony\AI\Platform\Bridge\Mistral\SpeechToText\Result\Transcript;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
@@ -51,7 +52,7 @@ final class ResultConverter implements ResultConverterInterface
             throw new RuntimeException('Response does not contain transcription text.');
         }
 
-        $convertedResult = ($options['verbose'] ?? false) ? new ObjectResult($this->createTranscript($data)) : new TextResult($data['text']);
+        $convertedResult = ($options[PlatformOptions::PROVIDER_OPTIONS]['verbose'] ?? false) ? new ObjectResult($this->createTranscript($data)) : new TextResult($data['text']);
 
         if (isset($data['usage'])) {
             $convertedResult->getMetadata()->add('usage', $data['usage']);

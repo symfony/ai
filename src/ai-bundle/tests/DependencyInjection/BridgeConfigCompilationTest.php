@@ -28,6 +28,7 @@ use Symfony\AI\Platform\Event\InvocationEvent;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
 use Symfony\AI\Platform\Result\TextResult;
@@ -122,7 +123,7 @@ class BridgeConfigCompilationTest extends TestCase
         $platform = $this->createMock(PlatformInterface::class);
         $platform->expects($this->once())
             ->method('invoke')
-            ->with('text-embedding-3-small', 'test input', ['nested' => ['a' => 'value']])
+            ->with('text-embedding-3-small', 'test input', [PlatformOptions::PROVIDER_OPTIONS => ['nested' => ['a' => 'value']]])
             ->willReturn(new DeferredResult(new PlainConverter(new VectorResult([$vector])), new InMemoryRawResult([])));
         $container->set('test_platform', $platform);
 

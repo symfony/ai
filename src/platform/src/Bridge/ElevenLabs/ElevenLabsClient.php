@@ -46,13 +46,16 @@ final class ElevenLabsClient implements ModelClientInterface
 
         return match (true) {
             $model->supports(Capability::SPEECH_TO_TEXT) => $this->doSpeechToTextRequest($model, $payload, [
-                ...$model->getOptions(),
-                ...$options,
+                ...PlatformOptions::toProviderOptions($model->getOptions(), [PlatformOptions::LANGUAGE => 'language_code', PlatformOptions::TEMPERATURE => 'temperature']),
+                ...PlatformOptions::toProviderOptions($options, [PlatformOptions::LANGUAGE => 'language_code', PlatformOptions::TEMPERATURE => 'temperature']),
             ], $httpOptions),
-            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeechRequest($model, $payload, [
-                ...$model->getOptions(),
-                ...$options,
-            ], $httpOptions),
+            $model->supports(Capability::TEXT_TO_SPEECH) => $this->doTextToSpeechRequest(
+                $model,
+                $payload,
+                PlatformOptions::toProviderOptions($model->getOptions(), [PlatformOptions::STREAM => 'stream', PlatformOptions::LANGUAGE => 'language_code']),
+                PlatformOptions::toProviderOptions($options, [PlatformOptions::STREAM => 'stream', PlatformOptions::LANGUAGE => 'language_code']),
+                $httpOptions,
+            ),
             default => throw new InvalidArgumentException(\sprintf('The model "%s" does not support text-to-speech or speech-to-text, please check the model information.', $model->getName())),
         };
     }
@@ -144,18 +147,21 @@ final class ElevenLabsClient implements ModelClientInterface
 
     /**
      * @param array<string|int, mixed> $payload
+     * @param array<string, mixed>     $modelOptions
      * @param array<string, mixed>     $options
      * @param array<string, mixed>     $httpOptions
      */
-    private function doTextToSpeechRequest(Model $model, array|string $payload, array $options, array $httpOptions): RawHttpResult
+    private function doTextToSpeechRequest(Model $model, array|string $payload, array $modelOptions, array $options, array $httpOptions): RawHttpResult
     {
+        $options = [...$modelOptions, ...$options];
+
         if (!\array_key_exists('voice', $options)) {
             throw new InvalidArgumentException('The voice option is required.');
         }
 
         $text = \is_string($payload) ? $payload : ($payload['text'] ?? throw new InvalidArgumentException('The payload must contain a "text" key.'));
 
-        $voice = $model->getOptions()['voice'] ?? $options['voice'] ?? throw new InvalidArgumentException('The voice option is required.');
+        $voice = $modelOptions['voice'] ?? $options['voice'] ?? throw new InvalidArgumentException('The voice option is required.');
         $stream = $options['stream'] ?? false;
 
         $url = $stream

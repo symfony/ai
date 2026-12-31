@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Mistral\Llm\ModelClient;
 use Symfony\AI\Platform\Bridge\Mistral\Mistral;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -48,34 +49,6 @@ final class ModelClientTest extends TestCase
 
         $client = new ModelClient($httpClient, 'test-api-key', 'https://mistral.example.com/');
         $client->request(new Mistral('mistral-large-latest'), ['messages' => [['role' => 'user', 'content' => 'Hello']]]);
-    }
-
-    public function testCanonicalMaxOutputTokensIsRenamedToMaxTokens()
-    {
-        $httpClient = new MockHttpClient([function (string $method, string $url, array $options): MockResponse {
-            $body = json_decode($options['body'], true);
-            $this->assertSame(500, $body['max_tokens']);
-            $this->assertArrayNotHasKey('max_output_tokens', $body);
-
-            return new MockResponse();
-        }]);
-
-        $client = new ModelClient($httpClient, 'test-api-key');
-        $client->request(new Mistral('mistral-large-latest'), ['messages' => [['role' => 'user', 'content' => 'Hello']]], ['max_output_tokens' => 500]);
-    }
-
-    public function testExplicitMaxTokensWinsOverCanonicalMaxOutputTokens()
-    {
-        $httpClient = new MockHttpClient([function (string $method, string $url, array $options): MockResponse {
-            $body = json_decode($options['body'], true);
-            $this->assertSame(2000, $body['max_tokens']);
-            $this->assertArrayNotHasKey('max_output_tokens', $body);
-
-            return new MockResponse();
-        }]);
-
-        $client = new ModelClient($httpClient, 'test-api-key');
-        $client->request(new Mistral('mistral-large-latest'), ['messages' => [['role' => 'user', 'content' => 'Hello']]], ['max_tokens' => 2000, 'max_output_tokens' => 500]);
     }
 
     public function testHttpOptionsAreSentWithTheRequest()
@@ -120,7 +93,7 @@ final class ModelClientTest extends TestCase
         $result = $client->request(new Mistral('mistral-small-latest'), [
             'first' => ['messages' => [['role' => 'user', 'content' => 'What is the capital of France?']], 'model' => 'mistral-small-latest'],
             'second' => ['messages' => [['role' => 'user', 'content' => 'What is the capital of Germany?']], 'model' => 'mistral-small-latest'],
-        ], ['batch' => true, 'max_output_tokens' => 50]);
+        ], ['max_output_tokens' => 50, PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
 
         $this->assertSame('2ef2b184', $result->getData()['id']);
         $this->assertSame('https://api.mistral.ai/v1/files', $recorded[0][0]);
@@ -147,7 +120,7 @@ final class ModelClientTest extends TestCase
         $client = new ModelClient($httpClient, 'test-api-key');
         $client->request(new Mistral('mistral-small-latest'), [
             'first' => ['messages' => [['role' => 'user', 'content' => 'Hello']]],
-        ], ['batch' => true, 'http_options' => ['max_duration' => 30, 'body' => 'overridden']]);
+        ], ['http_options' => ['max_duration' => 30, 'body' => 'overridden'], PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
 
         $this->assertCount(2, $recorded);
         $this->assertSame('https://api.mistral.ai/v1/files', $recorded[0][0]);
@@ -168,7 +141,7 @@ final class ModelClientTest extends TestCase
         }]);
 
         $client = new ModelClient($httpClient, 'test-api-key');
-        $client->request(new Mistral('mistral-small-latest'), ['messages' => [['role' => 'user', 'content' => 'Hello']]], ['batch' => false]);
+        $client->request(new Mistral('mistral-small-latest'), ['messages' => [['role' => 'user', 'content' => 'Hello']]], [PlatformOptions::PROVIDER_OPTIONS => ['batch' => false]]);
     }
 
     public function testItRefusesToStreamABatch()
@@ -178,7 +151,7 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('A batch is answered as a file later on, so it cannot be streamed.');
 
-        $client->request(new Mistral('mistral-small-latest'), ['first' => ['messages' => []]], ['batch' => true, 'stream' => true]);
+        $client->request(new Mistral('mistral-small-latest'), ['first' => ['messages' => []]], ['stream' => true, PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     public function testItRefusesASingleInputAsABatch()
@@ -188,7 +161,7 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('A batch invocation expects an array of inputs, keyed by the identifier to report each result under, and not a single input.');
 
-        $client->request(new Mistral('mistral-small-latest'), ['messages' => [['role' => 'user', 'content' => 'Hello']], 'model' => 'mistral-small-latest'], ['batch' => true]);
+        $client->request(new Mistral('mistral-small-latest'), ['messages' => [['role' => 'user', 'content' => 'Hello']], 'model' => 'mistral-small-latest'], [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     public function testItSaysWhatIsWrongWithAnInputThatIsNotARequest()
@@ -198,7 +171,7 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The input "first" of the batch did not normalize into a request');
 
-        $client->request(new Mistral('mistral-small-latest'), ['first' => 'What is the capital of France?'], ['batch' => true]);
+        $client->request(new Mistral('mistral-small-latest'), ['first' => 'What is the capital of France?'], [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     public function testItRefusesAnEmptyBatch()
@@ -208,7 +181,7 @@ final class ModelClientTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('A batch invocation expects a non-empty array of inputs.');
 
-        $client->request(new Mistral('mistral-small-latest'), [], ['batch' => true]);
+        $client->request(new Mistral('mistral-small-latest'), [], [PlatformOptions::PROVIDER_OPTIONS => ['batch' => true]]);
     }
 
     /**

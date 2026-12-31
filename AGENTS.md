@@ -171,6 +171,8 @@ should carry the meaning; add a comment only when the code cannot explain itself
   change) before implementing or changing request payloads, parameters, response parsing,
   error handling, or model capabilities. Don't infer one provider's behaviour from another
   provider's API, even if it claims compatibility.
+- An option becomes a constant of `PlatformOptions` only when every bridge whose provider has a field of
+  that same name maps it, as bridges drop the platform options they don't map.
 - Never let an exception of the HTTP client reach the user. Model clients and result converters may
   throw it, as `Provider` and `DeferredResult` convert it. Classes that users call directly, like model
   catalogs and job clients, and generators that read a response, convert it themselves. A

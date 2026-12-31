@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\Ovh\SpeechToText;
 use Symfony\AI\Platform\Bridge\Ovh\SpeechToText;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\AI\Platform\Result\RawResultInterface;
 use Symfony\AI\Platform\Result\TextResult;
@@ -43,7 +44,7 @@ final class ResultConverter implements ResultConverterInterface
         }
 
         // The "text" response format is not JSON
-        if ('text' === ($options['response_format'] ?? null)) {
+        if ('text' === ($options[PlatformOptions::PROVIDER_OPTIONS]['response_format'] ?? $options[PlatformOptions::RESPONSE_FORMAT] ?? null)) {
             return new TextResult($httpResponse->getContent());
         }
 

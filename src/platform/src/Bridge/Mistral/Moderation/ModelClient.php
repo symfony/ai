@@ -122,7 +122,7 @@ final class ModelClient implements ModelClientInterface
             'headers' => [
                 'Content-Type' => 'application/json',
             ],
-            'body' => $this->encodeJsonBody(array_merge($options, ['model' => $model->getName(), 'input' => $input])),
+            'body' => $this->encodeJsonBody(array_merge(PlatformOptions::toProviderOptions($options), ['model' => $model->getName(), 'input' => $input])),
         ] + $httpOptions));
     }
 }

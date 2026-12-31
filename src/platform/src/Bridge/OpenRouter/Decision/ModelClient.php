@@ -47,7 +47,7 @@ final class ModelClient implements ModelClientInterface
     }
 
     /**
-     * @param array{provider?: array<string, mixed>, session_id?: string, trace?: array<string, mixed>, user?: string, http_options?: array<string, mixed>} $options
+     * @param array{provider_options?: array{provider?: array<string, mixed>, session_id?: string, trace?: array<string, mixed>, user?: string}, http_options?: array<string, mixed>} $options
      */
     public function request(Model $model, array|string $payload, array $options = []): RawHttpResult
     {
@@ -76,8 +76,8 @@ final class ModelClient implements ModelClientInterface
         unset($options[PlatformOptions::HTTP_OPTIONS]);
 
         foreach (self::FORWARDED_OPTIONS as $option) {
-            if (isset($options[$option])) {
-                $body[$option] = $options[$option];
+            if (isset($options[PlatformOptions::PROVIDER_OPTIONS][$option])) {
+                $body[$option] = $options[PlatformOptions::PROVIDER_OPTIONS][$option];
             }
         }
 

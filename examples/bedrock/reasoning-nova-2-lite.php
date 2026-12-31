@@ -12,6 +12,7 @@
 use Symfony\AI\Platform\Bridge\Bedrock\Factory;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\PlatformOptions;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
@@ -27,7 +28,11 @@ $messages = new MessageBag(
     Message::ofUser('A bat and a ball cost 1.10 EUR in total. The bat costs 1 EUR more than the ball. How much is the ball?'),
 );
 $result = $platform->invoke('nova-2-lite', $messages, [
-    'reasoningConfig' => ['type' => 'enabled', 'maxReasoningEffort' => 'low'],
+    PlatformOptions::PROVIDER_OPTIONS => [
+        'inferenceConfig' => [
+            'reasoningConfig' => ['type' => 'enabled', 'maxReasoningEffort' => 'low'],
+        ],
+    ],
 ]);
 
 echo $result->asText().\PHP_EOL;

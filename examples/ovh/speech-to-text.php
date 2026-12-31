@@ -11,13 +11,14 @@
 
 use Symfony\AI\Platform\Bridge\Ovh\Factory;
 use Symfony\AI\Platform\Message\Content\Audio;
+use Symfony\AI\Platform\PlatformOptions;
 
 require_once dirname(__DIR__).'/bootstrap.php';
 
 $platform = Factory::createPlatform(env('OVH_AI_SECRET_KEY'), http_client());
 
 $result = $platform->invoke('whisper-large-v3', Audio::fromFile(dirname(__DIR__, 2).'/fixtures/audio.mp3'), [
-    'language' => 'en',
+    PlatformOptions::LANGUAGE => 'en',
 ]);
 
 echo $result->asText().\PHP_EOL;
