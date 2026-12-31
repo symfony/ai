@@ -58,7 +58,7 @@ final class ToolSelection
         }
 
         $tools = $toolbox->getTools();
-        if ([] === $tools) {
+        if ([] === $tools && null === $allowedTools) {
             return new self($options, $allowedTools);
         }
 

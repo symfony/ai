@@ -76,6 +76,22 @@ final class ToolSelectionTest extends TestCase
         $selection->denyRestricted([new ToolCall('id1', 'tool2')]);
     }
 
+    public function testAnEmptyToolboxLeavesOptionsUntouchedWithoutToolNames()
+    {
+        $serverTool = ['type' => 'web_search'];
+
+        $this->assertSame(['temperature' => 0.5], ToolSelection::fromOptions(['temperature' => 0.5], $this->toolbox([]))->getOptions());
+        $this->assertSame(['tools' => [$serverTool]], ToolSelection::fromOptions(['tools' => [$serverTool]], $this->toolbox([]))->getOptions());
+    }
+
+    public function testAnEmptyToolboxStripsToolNamesAndKeepsServerTools()
+    {
+        $serverTool = ['type' => 'web_search'];
+
+        $this->assertSame(['tools' => [$serverTool]], ToolSelection::fromOptions(['tools' => ['tool1', $serverTool]], $this->toolbox([]))->getOptions());
+        $this->assertSame(['tools' => []], ToolSelection::fromOptions(['tools' => ['tool1']], $this->toolbox([]))->getOptions());
+    }
+
     /**
      * @param list<Tool> $tools
      */

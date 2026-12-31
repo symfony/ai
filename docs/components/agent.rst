@@ -1191,6 +1191,20 @@ A call of any tool outside this list, including an unknown tool name, throws a
 :class:`Symfony\\AI\\Agent\\Toolbox\\Exception\\ToolNotFoundException`, even with the
 :class:`Symfony\\AI\\Agent\\Toolbox\\FaultTolerantToolbox`.
 
+Dynamic Tools
+~~~~~~~~~~~~~
+
+The agent queries the toolbox before every model request in a run, not just the first one. If a tool adds, replaces or
+removes tools in a custom :class:`Symfony\\AI\\Agent\\Toolbox\\ToolboxInterface` during a run, the updated list is
+offered to the model on the next round. Any ``tools`` allowlist and server tools passed in the call options are applied
+again on each round.
+
+.. note::
+
+    Changing the exposed tools during a run invalidates the provider's prompt cache for that request. With newer Claude
+    models, changing the tool list when earlier thinking blocks are sent back can also cause the model to reject the
+    request.
+
 Tool Result Interception
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
