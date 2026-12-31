@@ -20,21 +20,25 @@ use Symfony\AI\Agent\Execution\PendingInjections;
 use Symfony\AI\Agent\Execution\Runner;
 use Symfony\AI\Agent\Execution\ToolCallHandler;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
+use Symfony\AI\Agent\InputProcessor\SystemPromptInputProcessor;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\MessageStore\StoredConversation;
 use Symfony\AI\Agent\Toolbox\SequentialToolExecutor;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\Agent\Toolbox\ToolExecutorInterface;
 use Symfony\AI\Agent\Toolbox\ToolResultConverter;
+use Symfony\AI\Platform\Message\Content\File;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\MessageInterface;
 use Symfony\AI\Platform\Message\SystemMessage;
+use Symfony\AI\Platform\Message\Template;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -44,12 +48,13 @@ final class Agent implements AgentInterface
     private readonly Runner $runner;
 
     /**
-     * @param InputProcessorInterface[]  $inputProcessors
-     * @param OutputProcessorInterface[] $outputProcessors
-     * @param non-empty-string|Model     $model
-     * @param ToolExecutorInterface|null $toolExecutor     runs the tool calls of the toolbox, one after another by default
-     * @param bool                       $includeSources   exposes the sources collected during tool calling as `sources` result metadata
-     * @param MessageStoreInterface|null $messageStore     continues the conversation stored under the id of the given messages and saves its progress
+     * @param InputProcessorInterface[]             $inputProcessors
+     * @param OutputProcessorInterface[]            $outputProcessors
+     * @param non-empty-string|Model                $model
+     * @param ToolExecutorInterface|null            $toolExecutor     runs the tool calls of the toolbox, one after another by default
+     * @param bool                                  $includeSources   exposes the sources collected during tool calling as `sources` result metadata
+     * @param MessageStoreInterface|null            $messageStore     continues the conversation stored under the id of the given messages and saves its progress
+     * @param \Stringable|string|File|Template|null $instructions     the system prompt of the agent, use a SystemPromptInputProcessor instead to translate it or to append the tools
      */
     public function __construct(
         PlatformInterface $platform,
@@ -64,6 +69,7 @@ final class Agent implements AgentInterface
         ?EventDispatcherInterface $eventDispatcher = null,
         ToolResultConverter $toolResultConverter = new ToolResultConverter(),
         private readonly ?MessageStoreInterface $messageStore = null,
+        private readonly \Stringable|string|File|Template|null $instructions = null,
     ) {
         if (null === $toolbox && null !== $toolExecutor) {
             throw new InvalidArgumentException(\sprintf('The agent "%s" has a tool executor, but no toolbox.', $name));
@@ -94,6 +100,24 @@ final class Agent implements AgentInterface
     }
 
     /**
+     * The instructions as configured, not necessarily the system message the model gets.
+     */
+    public function getInstructions(): \Stringable|TranslatableInterface|string|File|Template|null
+    {
+        if (null !== $this->instructions) {
+            return $this->instructions;
+        }
+
+        foreach ($this->inputProcessors as $inputProcessor) {
+            if ($inputProcessor instanceof SystemPromptInputProcessor) {
+                return $inputProcessor->getSystemPrompt();
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Starts the agent and returns a lazy {@see ExecutionInterface} that is also the result it produces.
      *
      * Read it eagerly with `->getContent()`/`->getResult()`, iterate it to observe every model request, tool call
@@ -120,9 +144,18 @@ final class Agent implements AgentInterface
             }
 
             $request = new Input($this->getModel(), $input, $options);
+            // before the input processors, as the prompt is skipped once one of them has added a system message
+            if (null !== $this->instructions) {
+                (new SystemPromptInputProcessor($this->instructions))->processInput($request);
+            }
+
             foreach ($this->inputProcessors as $inputProcessor) {
                 if (!$inputProcessor instanceof InputProcessorInterface) {
                     throw new InvalidArgumentException(\sprintf('Input processor "%s" must implement "%s".', $inputProcessor::class, InputProcessorInterface::class));
+                }
+
+                if (null !== $this->instructions && $inputProcessor instanceof SystemPromptInputProcessor) {
+                    throw new InvalidArgumentException(\sprintf('The agent "%s" has instructions, so its "%s" would be ignored. Configure only one of both.', $this->name, SystemPromptInputProcessor::class));
                 }
 
                 if ($inputProcessor instanceof AgentAwareInterface) {

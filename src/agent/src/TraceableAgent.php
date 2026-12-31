@@ -17,13 +17,16 @@ use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Execution\PendingInjections;
 use Symfony\AI\Platform\CallerStack;
+use Symfony\AI\Platform\Message\Content\File;
 use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\Template;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\Model;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\Stopwatch\Stopwatch;
 use Symfony\Contracts\Service\ResetInterface;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * @author Guillaume Loulier <personal@guillaumeloulier.fr>
@@ -118,6 +121,15 @@ final class TraceableAgent implements AgentInterface, ResetInterface
         }
 
         return $this->agent->getModel();
+    }
+
+    public function getInstructions(): \Stringable|TranslatableInterface|string|File|Template|null
+    {
+        if (!\is_callable([$this->agent, 'getInstructions'])) {
+            return null;
+        }
+
+        return $this->agent->getInstructions();
     }
 
     public function getName(): string

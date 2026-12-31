@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add an `instructions` argument to `Agent` and `getInstructions()` to `Agent`, `TraceableAgent` and `SpeechAgent`
  * [BC BREAK] Remove `Toolbox\Source\HasSourcesInterface`, `Toolbox\Source\HasSourcesTrait` and `Toolbox\AbstractToolbox::prepareSources()`; inject a per-call `Toolbox\Source\SourceCollection` into typed tool parameters without exposing them to the model
  * Inject the current `ToolCall` into typed tool parameters without exposing them to the model
  * Add `ToolResult::isError()` and preserve fault-tolerant failure status in tool-call messages
