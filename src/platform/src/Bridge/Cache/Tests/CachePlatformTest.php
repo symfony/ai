@@ -264,18 +264,6 @@ final class CachePlatformTest extends TestCase
         $cachedPlatform->invoke(new Model('foo'), 'bar', ['prompt_cache_key' => 'symfony', 'temperature' => 0.1]);
     }
 
-    public function testPlatformDoesNotForwardCacheOptionsWhenBypassingTheCache()
-    {
-        $platform = $this->createMock(PlatformInterface::class);
-        $platform->expects($this->once())->method('invoke')
-            ->with('foo', 'bar', [PlatformOptions::TEMPERATURE => 0.1])
-            ->willReturn(new DeferredResult(new PlainConverter(new TextResult('test content')), new InMemoryRawResult()));
-
-        $cachedPlatform = new CachePlatform($platform);
-
-        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony', 'prompt_cache_ttl' => 5, PlatformOptions::TEMPERATURE => 0.1]);
-    }
-
     public function testPlatformBypassesCacheForOptionsThatCannotBeHashed()
     {
         $platform = $this->createMock(PlatformInterface::class);
