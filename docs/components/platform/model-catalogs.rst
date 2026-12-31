@@ -228,7 +228,10 @@ the model a ``label`` to show a human-readable name instead:
                     models:
                         qwen3-coder-next:
                             label: 'Qwen3 Coder Next'
-                            # ...
+                            class: 'Symfony\AI\Platform\Bridge\Generic\CompletionsModel'
+                            capabilities:
+                                - !php/const Symfony\AI\Platform\Capability::INPUT_MESSAGES
+                                - !php/const Symfony\AI\Platform\Capability::OUTPUT_TEXT
 
 The label is optional. ``Model::getLabel()`` returns the model name for a model without a label. The
 catalogs of Symfony AI do the same in ``getModels()``, but a custom catalog can leave the ``label`` out, so

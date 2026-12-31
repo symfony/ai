@@ -50,7 +50,14 @@ final class CuratedModelCatalog implements ModelCatalogInterface
 
     public function getModel(string $modelName): Model
     {
-        return $this->catalog->getModel($this->resolve($modelName));
+        $model = $this->catalog->getModel($this->resolve($modelName));
+        $alias = explode('?', $modelName, 2)[0];
+
+        if (!isset(self::ALIASES[$alias]) || $model->getLabel() !== $model->getName()) {
+            return $model;
+        }
+
+        return new ($model::class)($model->getName(), $model->getCapabilities(), $model->getOptions(), $alias);
     }
 
     public function getModels(): array

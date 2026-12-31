@@ -119,7 +119,7 @@ abstract class ModelCatalogTestCase extends TestCase
         }
     }
 
-    public function testModelsKeepTheLabelOfTheCatalog()
+    public function testModelClassesSupportLabels()
     {
         $catalog = $this->createModelCatalog();
 

@@ -1037,7 +1037,7 @@ Symfony\AI\Platform\Test\ModelCatalogTestCase::testAllModelsHaveValidClass(): pu
 Symfony\AI\Platform\Test\ModelCatalogTestCase::testGetModel(): public function testGetModel(string $modelName, string $expectedClass, array $expectedCapabilities)
 Symfony\AI\Platform\Test\ModelCatalogTestCase::testGetModels(): public function testGetModels()
 Symfony\AI\Platform\Test\ModelCatalogTestCase::testGetModelThrowsExceptionForUnknownModel(): public function testGetModelThrowsExceptionForUnknownModel()
-Symfony\AI\Platform\Test\ModelCatalogTestCase::testModelsKeepTheLabelOfTheCatalog(): public function testModelsKeepTheLabelOfTheCatalog()
+Symfony\AI\Platform\Test\ModelCatalogTestCase::testModelClassesSupportLabels(): public function testModelClassesSupportLabels()
 Symfony\AI\Platform\Test\Recording\Cassette: final class
 Symfony\AI\Platform\Test\Recording\Cassette::__construct(): public function __construct(string $path)
 Symfony\AI\Platform\Test\Recording\Cassette::exists(): public function exists(): bool

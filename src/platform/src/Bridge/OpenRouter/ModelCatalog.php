@@ -5845,7 +5845,12 @@ final class ModelCatalog extends AbstractOpenRouterModelCatalog
             $modelConfig['capabilities'][] = Capability::OUTPUT_STREAMING;
         }
 
-        $model = new $modelClass($actualModelName, $modelConfig['capabilities'], $options, $modelConfig['label'] ?? null);
+        $arguments = [$actualModelName, $modelConfig['capabilities'], $options];
+        if (isset($modelConfig['label'])) {
+            $arguments[] = $modelConfig['label'];
+        }
+
+        $model = new $modelClass(...$arguments);
         if (!$model instanceof Model) {
             throw new InvalidArgumentException(\sprintf('Model class "%s" must extend "%s".', $modelClass, CompletionsModel::class));
         }

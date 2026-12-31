@@ -238,6 +238,19 @@ final class ModelCatalogTest extends ModelCatalogTestCase
         $this->markTestSkipped('OpenRouter ModelCatalog creates default models for unknown model names.');
     }
 
+    public function testLabelIsPassedToTheModel()
+    {
+        $catalog = new ModelCatalog([
+            'acme/custom' => [
+                'class' => CompletionsModel::class,
+                'capabilities' => [Capability::INPUT_TEXT],
+                'label' => 'Acme Custom',
+            ],
+        ]);
+
+        $this->assertSame('Acme Custom', $catalog->getModel('acme/custom')->getLabel());
+    }
+
     protected function createModelCatalog(): ModelCatalogInterface
     {
         return new ModelCatalog();

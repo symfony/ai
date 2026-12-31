@@ -86,6 +86,15 @@ final class CuratedModelCatalogTest extends TestCase
         $this->assertSame('soul-2', $models['soul-2']['label']);
     }
 
+    public function testAModelResolvedByAnAliasIsLabelledWithTheAlias()
+    {
+        $model = $this->createCatalog()->getModel('soul-2?aspect_ratio=16:9');
+
+        $this->assertSame('soul-2', $model->getLabel());
+        $this->assertSame('higgsfield-ai/soul/v2/standard', $model->getName());
+        $this->assertSame(['aspect_ratio' => '16:9'], $model->getOptions());
+    }
+
     public function testAnAliasKeepsTheLabelOfItsModel()
     {
         $catalog = new CuratedModelCatalog(new InMemoryModelCatalog([
@@ -97,6 +106,7 @@ final class CuratedModelCatalogTest extends TestCase
         ]));
 
         $this->assertSame('Soul 2', $catalog->getModels()['soul-2']['label']);
+        $this->assertSame('Soul 2', $catalog->getModel('soul-2')->getLabel());
     }
 
     public function testItStillThrowsForAnUnknownModel()

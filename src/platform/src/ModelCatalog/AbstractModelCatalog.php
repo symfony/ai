@@ -49,7 +49,12 @@ abstract class AbstractModelCatalog implements ModelCatalogInterface
             throw new InvalidArgumentException(\sprintf('Model class "%s" does not exist.', $modelClass));
         }
 
-        $model = new $modelClass($actualModelName, $modelConfig['capabilities'], $options, $modelConfig['label'] ?? null);
+        $arguments = [$actualModelName, $modelConfig['capabilities'], $options];
+        if (isset($modelConfig['label'])) {
+            $arguments[] = $modelConfig['label'];
+        }
+
+        $model = new $modelClass(...$arguments);
         if (!$model instanceof Model) {
             throw new InvalidArgumentException(\sprintf('Model class "%s" must extend "%s".', $modelClass, Model::class));
         }

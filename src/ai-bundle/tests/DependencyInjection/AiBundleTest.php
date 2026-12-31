@@ -11132,6 +11132,10 @@ class AiBundleTest extends TestCase
      */
     public static function provideInvalidModelCatalogConfigurations(): iterable
     {
+        yield 'model with only a label' => [
+            ['openai' => ['api_key' => 'sk-test', 'model_catalog' => ['models' => ['gpt-4o' => ['label' => 'GPT-4o']]]]],
+            'A model with a "label" also needs its "capabilities", and its "class" if it is not the default one, as it replaces the model of the catalog with the same name.',
+        ];
         yield 'cache on the bundled list' => [
             ['openai' => ['api_key' => 'sk-test', 'model_catalog' => ['cache' => true]]],
             'Caching the model catalog requires a custom "service", the bundled list needs no cache.',
