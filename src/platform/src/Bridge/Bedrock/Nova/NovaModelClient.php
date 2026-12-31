@@ -57,6 +57,10 @@ class NovaModelClient implements ModelClientInterface
             $modelOptions['inferenceConfig']['maxTokens'] = $maxTokens;
         }
 
+        if (isset($options['reasoningConfig'])) {
+            $modelOptions['inferenceConfig']['reasoningConfig'] = $options['reasoningConfig'];
+        }
+
         $request = [
             'modelId' => $this->getModelId($model),
             'contentType' => 'application/json',

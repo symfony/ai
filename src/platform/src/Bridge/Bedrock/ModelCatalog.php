@@ -60,6 +60,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_TEXT,
                     Capability::OUTPUT_STRUCTURED,
                     Capability::TOOL_CALLING,
+                    Capability::THINKING,
                 ],
             ],
             'claude-3-haiku-20240307' => [
