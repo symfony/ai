@@ -30,11 +30,13 @@ use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
+use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\VectorResult;
 use Symfony\AI\Platform\TraceablePlatform;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Document\VectorizerInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Cache\Adapter\TagAwareAdapter;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -46,6 +48,7 @@ use Symfony\Component\HttpClient\NativeHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
+use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Component\Serializer\Serializer;
 
 /**
@@ -213,6 +216,30 @@ class BridgeConfigCompilationTest extends TestCase
         ]);
 
         $this->assertTrue($container->has($expectedServiceId), \sprintf('Service "%s" should exist.', $expectedServiceId));
+    }
+
+    public function testCachePlatformCachesWithItsDefaultConfig()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())->method('invoke')->willReturn(
+            new DeferredResult(new PlainConverter(new TextResult('Paris')), new InMemoryRawResult()),
+        );
+
+        $container = $this->loadContainer(['ai' => ['platform' => ['cache' => ['main' => ['platform' => 'app.platform']]]]]);
+        $container->register('app.platform', PlatformInterface::class)->setSynthetic(true);
+        $container->register('cache.app.taggable', TagAwareAdapter::class)->setArguments([new Reference('cache.app')]);
+        $container->register('serializer.normalizer.object', ObjectNormalizer::class);
+        $container->getDefinition('serializer')->setArguments([[new Reference('ai.platform.cache.result_normalizer')]]);
+        $container->getDefinition('ai.platform.cache.main')->setPublic(true);
+        $container->getCompiler()->getPassConfig()->setRemovingPasses([]);
+        $container->getCompiler()->getPassConfig()->setAfterRemovingPasses([]);
+        $container->compile();
+        $container->set('app.platform', $platform);
+
+        $cachePlatform = $container->get('ai.platform.cache.main');
+
+        $this->assertSame('Paris', $cachePlatform->invoke('foo', 'What is the capital of France?')->asText());
+        $this->assertSame('Paris', $cachePlatform->invoke('foo', 'What is the capital of France?')->asText());
     }
 
     #[TestDox('Cache platform config compiles with referenced platform')]

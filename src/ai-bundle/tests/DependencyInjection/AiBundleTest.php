@@ -9671,7 +9671,7 @@ class AiBundleTest extends TestCase
             'ai' => [
                 'platform' => [
                     'openai' => ['api_key' => 'sk-test'],
-                    'cache' => ['cached' => ['platform' => 'ai.platform.openai', 'service' => 'cache.app']],
+                    'cache' => ['cached' => ['platform' => 'ai.platform.openai']],
                     'failover' => ['main' => ['platforms' => [$id]]],
                 ],
             ],
@@ -10020,7 +10020,7 @@ class AiBundleTest extends TestCase
         $this->assertInstanceOf(Reference::class, $definition->getArgument(1));
         $this->assertSame(ClockInterface::class, (string) $definition->getArgument(1));
         $this->assertInstanceOf(Reference::class, $definition->getArgument(2));
-        $this->assertSame('cache.app', (string) $definition->getArgument(2));
+        $this->assertSame('cache.app.taggable', (string) $definition->getArgument(2));
         $this->assertInstanceOf(Reference::class, $definition->getArgument(3));
         $this->assertSame('serializer', (string) $definition->getArgument(3));
         $this->assertSame('ollama', $definition->getArgument(4));
@@ -10049,7 +10049,7 @@ class AiBundleTest extends TestCase
                     'cache' => [
                         'ollama' => [
                             'platform' => 'ai.platform.ollama',
-                            'service' => 'cache.app',
+                            'service' => 'cache.app.taggable',
                         ],
                     ],
                 ],
@@ -10069,7 +10069,7 @@ class AiBundleTest extends TestCase
         $this->assertInstanceOf(Reference::class, $definition->getArgument(1));
         $this->assertSame(ClockInterface::class, (string) $definition->getArgument(1));
         $this->assertInstanceOf(Reference::class, $definition->getArgument(2));
-        $this->assertSame('cache.app', (string) $definition->getArgument(2));
+        $this->assertSame('cache.app.taggable', (string) $definition->getArgument(2));
         $this->assertInstanceOf(Reference::class, $definition->getArgument(3));
         $this->assertSame('serializer', (string) $definition->getArgument(3));
         $this->assertSame('ollama', $definition->getArgument(4));
@@ -10118,7 +10118,7 @@ class AiBundleTest extends TestCase
         $this->assertInstanceOf(Reference::class, $definition->getArgument(1));
         $this->assertSame(ClockInterface::class, (string) $definition->getArgument(1));
         $this->assertInstanceOf(Reference::class, $definition->getArgument(2));
-        $this->assertSame('cache.app', (string) $definition->getArgument(2));
+        $this->assertSame('cache.app.taggable', (string) $definition->getArgument(2));
         $this->assertInstanceOf(Reference::class, $definition->getArgument(3));
         $this->assertSame('serializer', (string) $definition->getArgument(3));
         $this->assertSame('ollama', $definition->getArgument(4));
