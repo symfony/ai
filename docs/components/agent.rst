@@ -1783,10 +1783,11 @@ differently:
   blocks still run. In an event loop, or if the tool waits for one, the executor only stops waiting for the tool.
 * The ``AmpToolExecutor`` only stops waiting for the tool.
 
-A tool that the executor only stops waiting for continues as long as the event loop runs, also after
-``SuspendableTrait::suspend()``. If the script ends first, only its ``finally`` blocks still run. The agent ignores
-the result of such a tool. With a message store, the model reads that the outcome of the call is unknown. A tool that
-blocks the process always runs until it returns or suspends.
+A tool that the executor only stops waiting for continues as long as the event loop runs. If the script ends first,
+only its ``finally`` blocks still run. With the ``FiberToolExecutor`` outside of an event loop, the same happens at the
+tool's next ``SuspendableTrait::suspend()``. The agent ignores the result of such a tool. With a message store, the
+model reads that the outcome of the call is unknown. A tool that blocks the process always runs until it returns or
+suspends.
 
 A custom executor that waits for several tools can check ``isCanceled()`` of the ``ToolExecution`` and throw a
 :class:`Symfony\\AI\\Agent\\Exception\\CancellationException` to stop waiting.
