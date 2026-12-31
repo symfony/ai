@@ -19,6 +19,8 @@ use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Exception\MissingModelSupportException;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Content\Audio;
+use Symfony\AI\Platform\Message\Content\Document;
+use Symfony\AI\Platform\Message\Content\DocumentUrl;
 use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Content\ImageUrl;
 use Symfony\AI\Platform\Message\Content\Text;
@@ -30,7 +32,7 @@ use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 
 /**
  * Normalizes a MessageBag for the Claude Code CLI by extracting the system
- * prompt into a dedicated field and the text and images of the user messages
+ * prompt into a dedicated field and the text, images and PDFs of the user messages
  * after the last assistant message.
  *
  * @author Christopher Hertel <mail@christopher-hertel.de>
@@ -44,7 +46,7 @@ final class MessageBagNormalizer extends ModelContractNormalizer implements Norm
      *
      * @return array{
      *     prompt: string,
-     *     content?: list<array{type: 'text', text: string}|array{type: 'image', source: array{type: 'base64', media_type: string, data: string}|array{type: 'url', url: string}}>,
+     *     content?: list<array{type: 'text', text: string}|array{type: 'image'|'document', source: array{type: 'base64', media_type: string, data: string}|array{type: 'url', url: string}}>,
      *     system_prompt?: string,
      * }
      */
@@ -76,7 +78,7 @@ final class MessageBagNormalizer extends ModelContractNormalizer implements Norm
 
         $texts = [];
         $blocks = [];
-        $hasImages = false;
+        $hasMedia = false;
         foreach ($activeMessages as $message) {
             foreach ($message->getContent() as $content) {
                 if ($content instanceof Text) {
@@ -90,7 +92,7 @@ final class MessageBagNormalizer extends ModelContractNormalizer implements Norm
                         throw MissingModelSupportException::forImageInput($model);
                     }
 
-                    $hasImages = true;
+                    $hasMedia = true;
                     $blocks[] = [
                         'type' => 'image',
                         'source' => [
@@ -107,13 +109,32 @@ final class MessageBagNormalizer extends ModelContractNormalizer implements Norm
                         throw MissingModelSupportException::forImageInput($model);
                     }
 
-                    $hasImages = true;
+                    $hasMedia = true;
                     $blocks[] = [
                         'type' => 'image',
                         'source' => [
                             'type' => 'url',
                             'url' => $content->getUrl(),
                         ],
+                    ];
+                    continue;
+                }
+
+                if ($content instanceof Document || $content instanceof DocumentUrl) {
+                    if ($content instanceof Document && 'application/pdf' !== $content->getFormat()) {
+                        throw new InvalidArgumentException(\sprintf('Claude Code only supports PDF documents, "%s" given.', $content->getFormat()));
+                    }
+
+                    if ([] !== $model->getCapabilities() && !$model->supports(Capability::INPUT_PDF)) {
+                        throw MissingModelSupportException::forPdfInput($model);
+                    }
+
+                    $hasMedia = true;
+                    $blocks[] = [
+                        'type' => 'document',
+                        'source' => $content instanceof DocumentUrl
+                            ? ['type' => 'url', 'url' => $content->getUrl()]
+                            : ['type' => 'base64', 'media_type' => $content->getFormat(), 'data' => $content->asBase64()],
                     ];
                     continue;
                 }
@@ -144,7 +165,7 @@ final class MessageBagNormalizer extends ModelContractNormalizer implements Norm
 
         $array = ['prompt' => implode("\n\n", $texts)];
 
-        if ($hasImages) {
+        if ($hasMedia) {
             $array['content'] = $blocks;
         }
 

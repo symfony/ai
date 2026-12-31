@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Bridge\ClaudeCode\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Anthropic\Claude;
 use Symfony\AI\Platform\Bridge\ClaudeCode\ClaudeCode;
@@ -22,6 +23,7 @@ use Symfony\AI\Platform\Exception\MissingModelSupportException;
 use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\AI\Platform\Message\Content\ContentInterface;
 use Symfony\AI\Platform\Message\Content\Document;
+use Symfony\AI\Platform\Message\Content\DocumentUrl;
 use Symfony\AI\Platform\Message\Content\Image;
 use Symfony\AI\Platform\Message\Content\ImageUrl;
 use Symfony\AI\Platform\Message\Message;
@@ -209,10 +211,51 @@ final class MessageBagNormalizerTest extends TestCase
         ], $result['content']);
     }
 
-    public function testNormalizeIgnoresImagesAndAudioFromEarlierTurns()
+    public function testNormalizeHandlesPdfOnlyUserMessage()
+    {
+        $model = new ClaudeCode('sonnet', [Capability::INPUT_PDF]);
+        $contract = Contract::create([new MessageBagNormalizer()]);
+
+        $result = $contract->createRequestPayload($model, new MessageBag(
+            Message::ofUser(new Document('pdf-bytes', 'application/pdf')),
+        ));
+
+        $this->assertSame('', $result['prompt']);
+        $this->assertSame([
+            [
+                'type' => 'document',
+                'source' => [
+                    'type' => 'base64',
+                    'media_type' => 'application/pdf',
+                    'data' => base64_encode('pdf-bytes'),
+                ],
+            ],
+        ], $result['content']);
+    }
+
+    public function testNormalizeExtractsDocumentUrl()
+    {
+        $url = 'https://example.com/download?id=42';
+        $result = $this->normalize(new MessageBag(
+            Message::ofUser(new DocumentUrl($url), 'Summarize this'),
+        ));
+
+        $this->assertSame('Summarize this', $result['prompt']);
+        $this->assertSame([
+            ['type' => 'document', 'source' => ['type' => 'url', 'url' => $url]],
+            ['type' => 'text', 'text' => 'Summarize this'],
+        ], $result['content']);
+    }
+
+    public function testNormalizeIgnoresMediaFromEarlierTurns()
     {
         $messageBag = new MessageBag(
-            Message::ofUser('Old turn', new Image('old-bytes', 'image/png'), new Audio('audio-bytes', 'audio/mpeg')),
+            Message::ofUser(
+                'Old turn',
+                new Image('old-bytes', 'image/png'),
+                new Audio('audio-bytes', 'audio/mpeg'),
+                new Document('pdf-bytes', 'application/pdf'),
+            ),
             Message::ofAssistant('Old answer'),
             Message::ofUser('Follow-up question'),
         );
@@ -262,14 +305,35 @@ final class MessageBagNormalizerTest extends TestCase
         ));
     }
 
-    public function testNormalizeThrowsOnUnsupportedDocumentContent()
+    #[DataProvider('pdfInputs')]
+    public function testNormalizeThrowsOnPdfForModelWithoutPdfSupport(Document|DocumentUrl $document)
+    {
+        $model = new ClaudeCode('sonnet', [Capability::INPUT_MESSAGES, Capability::INPUT_TEXT, Capability::INPUT_IMAGE]);
+        $contract = Contract::create([new MessageBagNormalizer()]);
+
+        $this->expectException(MissingModelSupportException::class);
+        $this->expectExceptionMessage('does not support "PDF input"');
+
+        $contract->createRequestPayload($model, new MessageBag(Message::ofUser($document)));
+    }
+
+    /**
+     * @return iterable<string, array{Document|DocumentUrl}>
+     */
+    public static function pdfInputs(): iterable
+    {
+        yield 'binary' => [new Document('pdf-bytes', 'application/pdf')];
+        yield 'url' => [new DocumentUrl('https://example.com/report.pdf')];
+    }
+
+    public function testNormalizeThrowsOnNonPdfDocument()
     {
         $messageBag = new MessageBag(
-            Message::ofUser('Summarize this', new Document('pdf-bytes', 'application/pdf')),
+            Message::ofUser('Summarize this', new Document('some text', 'text/plain')),
         );
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('is not supported by Claude Code user messages');
+        $this->expectExceptionMessage('Claude Code only supports PDF documents, "text/plain" given.');
 
         $this->normalize($messageBag);
     }

@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Add `MissingModelSupportException::forPdfInput()` for models that do not support PDF input
  * Add `ToolCallMessage::isError()` and `withIsError()`, preserving the status through message serialization
  * Include `isError` in `MessageBagCacheKeyGenerator` cache keys even when `false`, causing a one-time cache miss for existing conversations with tool calls
  * Add `ModelCatalog\ApiExceptionConverter` to convert the exceptions of the HTTP client in a model catalog, telling a rate limit or a server error from other errors
