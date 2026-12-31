@@ -27,33 +27,6 @@ final class ModelCatalog extends AbstractModelCatalog
         // STATIC LIST START
         // This list is generated from external metadata. Run dev/update-model-catalogs.php to refresh it.
         $defaultModels = [
-            'gemini-2.0-flash' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::INPUT_IMAGE,
-                    Capability::INPUT_AUDIO,
-                    Capability::INPUT_VIDEO,
-                    Capability::INPUT_PDF,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
-                    Capability::TOOL_CALLING,
-                ],
-            ],
-            'gemini-2.0-flash-lite' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                    Capability::INPUT_IMAGE,
-                    Capability::INPUT_PDF,
-                    Capability::INPUT_AUDIO,
-                ],
-            ],
             'gemini-2.5-computer-use-preview-10-2025' => [
                 'class' => Gemini::class,
                 'capabilities' => [
@@ -103,31 +76,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STRUCTURED,
                     Capability::TOOL_CALLING,
                     Capability::THINKING,
-                ],
-            ],
-            'gemini-2.5-flash-lite-preview-09-2025' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::INPUT_IMAGE,
-                    Capability::INPUT_AUDIO,
-                    Capability::INPUT_PDF,
-                    Capability::INPUT_VIDEO,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
-                    Capability::TOOL_CALLING,
-                    Capability::THINKING,
-                ],
-            ],
-            'gemini-2.5-flash-native-audio-preview-12-2025' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::INPUT_VIDEO,
-                    Capability::INPUT_AUDIO,
-                    Capability::OUTPUT_AUDIO,
-                    Capability::TEXT_TO_SPEECH,
                 ],
             ],
             'gemini-2.5-flash-preview-tts' => [
@@ -195,21 +143,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::THINKING,
                 ],
             ],
-            'gemini-3-pro-preview' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::INPUT_IMAGE,
-                    Capability::INPUT_AUDIO,
-                    Capability::INPUT_PDF,
-                    Capability::INPUT_VIDEO,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::OUTPUT_STRUCTURED,
-                    Capability::TOOL_CALLING,
-                    Capability::THINKING,
-                ],
-            ],
             'gemini-3.1-flash-image' => [
                 'class' => Gemini::class,
                 'capabilities' => [
@@ -272,19 +205,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                     Capability::INPUT_PDF,
                     Capability::INPUT_AUDIO,
-                ],
-            ],
-            'gemini-3.1-flash-live-preview' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::THINKING,
-                    Capability::INPUT_IMAGE,
-                    Capability::INPUT_AUDIO,
-                    Capability::OUTPUT_AUDIO,
                 ],
             ],
             'gemini-3.1-flash-tts-preview' => [
@@ -352,16 +272,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                     Capability::INPUT_PDF,
                     Capability::INPUT_AUDIO,
-                ],
-            ],
-            'gemini-3.5-live-translate-preview' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_AUDIO,
-                    Capability::OUTPUT_AUDIO,
                 ],
             ],
             'gemini-3.6-flash' => [
@@ -540,19 +450,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_AUDIO,
                 ],
             ],
-            'gemini-robotics-er-1.6-preview' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                    Capability::THINKING,
-                    Capability::INPUT_IMAGE,
-                    Capability::INPUT_AUDIO,
-                ],
-            ],
             'gemma-4-26b-a4b-it' => [
                 'class' => Gemini::class,
                 'capabilities' => [
@@ -577,32 +474,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::INPUT_IMAGE,
                 ],
             ],
-            'gemma-4-E2B-it' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                    Capability::THINKING,
-                    Capability::INPUT_IMAGE,
-                    Capability::INPUT_AUDIO,
-                ],
-            ],
-            'gemma-4-E4B-it' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::TOOL_CALLING,
-                    Capability::OUTPUT_STRUCTURED,
-                    Capability::THINKING,
-                    Capability::INPUT_IMAGE,
-                    Capability::INPUT_AUDIO,
-                ],
-            ],
             'lyria-3-clip-preview' => [
                 'class' => Gemini::class,
                 'capabilities' => [
@@ -621,33 +492,6 @@ final class ModelCatalog extends AbstractModelCatalog
                     Capability::OUTPUT_STREAMING,
                     Capability::INPUT_IMAGE,
                     Capability::OUTPUT_AUDIO,
-                ],
-            ],
-            'veo-3.1-fast-generate-preview' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
-            'veo-3.1-generate-preview' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
-                ],
-            ],
-            'veo-3.1-lite-generate-preview' => [
-                'class' => Gemini::class,
-                'capabilities' => [
-                    Capability::INPUT_MESSAGES,
-                    Capability::OUTPUT_TEXT,
-                    Capability::OUTPUT_STREAMING,
-                    Capability::INPUT_IMAGE,
                 ],
             ],
         ];

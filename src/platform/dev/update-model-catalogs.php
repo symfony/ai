@@ -129,7 +129,8 @@ $modelsDevBridges = [
         'rules' => [
             [static fn (array $m): bool => CapabilityMapper::isEmbeddingModel($m), BRIDGE_NS.'Gemini\\Embeddings'],
         ],
-        'exclude' => GeminiModelApiCatalog::isInteractionsOnly(...),
+        // The bridge has no client for the Live API.
+        'exclude' => static fn (string $id): bool => GeminiModelApiCatalog::isInteractionsOnly($id) || 1 === preg_match('/-(live|native-audio|streaming)(-|$)/', $id),
     ],
     'Mistral' => [
         'provider' => 'mistral',
