@@ -4,7 +4,7 @@ CHANGELOG
 1.0
 ---
 
- * Use the models.dev name of a model as its label
+ * [BC BREAK] Use the models.dev name of a model as its label, passed as fourth constructor argument to the model class
  * The well-known npm-package fallback URLs of `ProviderRegistry::getApiBaseUrl()` include the API version, so
    every base URL works with the Generic bridge defaults as it is
 
