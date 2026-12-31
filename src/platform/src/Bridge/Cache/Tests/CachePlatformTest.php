@@ -11,11 +11,17 @@
 
 namespace Symfony\AI\Platform\Bridge\Cache\Tests;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Cache\CacheKeyGenerator;
 use Symfony\AI\Platform\Bridge\Cache\CachePlatform;
 use Symfony\AI\Platform\Bridge\Cache\ResultNormalizer;
+use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\Basket;
 use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\City;
+use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\Coordinate;
+use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\Trip;
+use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\TripStatus;
+use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\Voucher;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Content\Collection;
 use Symfony\AI\Platform\Message\Content\DocumentUrl;
@@ -28,8 +34,15 @@ use Symfony\AI\Platform\PlainConverter;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\DeferredResult;
 use Symfony\AI\Platform\Result\InMemoryRawResult;
+use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ObjectResult;
+use Symfony\AI\Platform\Result\ResultInterface;
+use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
+use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\Result\WebSearchResult;
 use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\TagAwareAdapter;
@@ -459,6 +472,205 @@ final class CachePlatformTest extends TestCase
         $this->assertSame('test content', $secondDeferredResult->getResult()->getContent());
         $this->assertTrue($secondDeferredResult->getMetadata()->has('cached_at'));
         $this->assertSame($deferredResult->getMetadata()->get('cached_at'), $secondDeferredResult->getMetadata()->get('cached_at'));
+    }
+
+    /**
+     * @param list<mixed> $arguments
+     */
+    #[DataProvider('provideSerializerArguments')]
+    public function testPlatformCachesToolCalls(array $arguments)
+    {
+        $toolCalls = [new ToolCall('call-1', 'get_weather', ['city' => 'Paris', 'radius' => 1.0], 'sig-1'), new ToolCall('call-2', 'clock')];
+
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter(new ToolCallResult($toolCalls)), new InMemoryRawResult(),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()), ...$arguments);
+
+        // the first call fills the cache, the second one reads from it
+        for ($i = 0; $i < 2; ++$i) {
+            $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+
+            $this->assertEquals($toolCalls, $deferredResult->asToolCalls());
+            $this->assertSame(1.0, $deferredResult->asToolCalls()[0]->getArguments()['radius']);
+            $this->assertTrue($deferredResult->getMetadata()->has('cached_at'));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{list<mixed>}>
+     */
+    public static function provideSerializerArguments(): iterable
+    {
+        $objectNormalizer = new ObjectNormalizer();
+
+        yield 'default serializer' => [[]];
+        yield 'shared serializer' => [[new Serializer([new ResultNormalizer($objectNormalizer), $objectNormalizer], [new JsonEncoder()])]];
+    }
+
+    public function testPlatformDoesNotCacheStreams()
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->exactly(2))->method('invoke')
+            ->willReturnCallback(static fn (): DeferredResult => new DeferredResult(
+                new PlainConverter(new StreamResult((static function (): \Generator {
+                    yield new TextDelta('Hello ');
+                    yield new TextDelta('world');
+                })())),
+                new InMemoryRawResult(),
+            ));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
+
+        for ($i = 0; $i < 2; ++$i) {
+            $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+
+            $this->assertSame(['Hello ', 'world'], array_map(
+                static fn (TextDelta $delta): string => $delta->getText(),
+                iterator_to_array($deferredResult->asStream(), false),
+            ));
+            $this->assertFalse($deferredResult->getMetadata()->has('cached_at'));
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    #[DataProvider('provideStreamingCalls')]
+    public function testPlatformBypassesCacheForStreamingCalls(string|Model $model, array $options)
+    {
+        $expected = new DeferredResult(new PlainConverter(new TextResult('test content')), new InMemoryRawResult());
+
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())->method('invoke')->with($model, 'bar', $options)->willReturn($expected);
+
+        $cache = $this->createMock(TagAwareAdapter::class);
+        $cache->expects($this->never())->method('get');
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), $cache);
+
+        $this->assertSame($expected, $cachedPlatform->invoke($model, 'bar', $options + ['prompt_cache_key' => 'symfony', 'prompt_cache_ttl' => 5]));
+    }
+
+    /**
+     * @return iterable<string, array{string|Model, array<string, mixed>}>
+     */
+    public static function provideStreamingCalls(): iterable
+    {
+        yield 'call option' => ['foo', ['stream' => true]];
+        yield 'model option' => [new Model('foo', [], ['stream' => true]), []];
+    }
+
+    #[DataProvider('provideResultsThatCannotBeNormalized')]
+    public function testPlatformDoesNotCacheResultsThatCannotBeNormalized(ResultInterface $result)
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->exactly(2))->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter($result), new InMemoryRawResult(),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
+
+        $this->assertSame($result, $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getResult());
+        $this->assertSame($result, $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getResult());
+    }
+
+    /**
+     * @return iterable<string, array{ResultInterface}>
+     */
+    public static function provideResultsThatCannotBeNormalized(): iterable
+    {
+        $node = new \stdClass();
+        $node->parent = $node;
+
+        yield 'unsupported result type' => [new MultiPartResult([new WebSearchResult('symfony ai'), new TextResult('test content')])];
+        yield 'object with circular reference' => [new ObjectResult($node)];
+        yield 'tool call arguments without JSON representation' => [new ToolCallResult([new ToolCall('call-1', 'search', ['radius' => \INF])])];
+    }
+
+    public function testPlatformCachesNestedObjectsWithDefaultSerializer()
+    {
+        $trip = new Trip(new City('Paris'), [new City('Berlin'), new City('Cologne')], new \DateTimeImmutable('2026-12-31 12:30:15.123456+01:00'), TripStatus::Planned);
+
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->once())->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter(new ObjectResult($trip)), new InMemoryRawResult(),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
+
+        $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+        $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+
+        $this->assertEquals($trip, $deferredResult->asObject());
+        $this->assertTrue($deferredResult->getMetadata()->has('cached_at'));
+    }
+
+    #[DataProvider('provideResultsThatCannotBeRestored')]
+    public function testPlatformReturnsTheLiveResultWhenItCannotBeRestored(ResultInterface $result)
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->exactly(2))->method('invoke')->willReturn(new DeferredResult(
+            new PlainConverter($result), new InMemoryRawResult(),
+        ));
+
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), new TagAwareAdapter(new ArrayAdapter()));
+
+        $this->assertSame($result, $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getResult());
+        $this->assertSame($result, $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getResult());
+    }
+
+    /**
+     * @return iterable<string, array{ResultInterface}>
+     */
+    public static function provideResultsThatCannotBeRestored(): iterable
+    {
+        yield 'constructor argument without getter' => [new ObjectResult(new Voucher('SYMFONY'))];
+        yield 'private state' => [new ObjectResult((new Basket())->applyDiscount(10))];
+        yield 'nested object of unknown type' => [new ObjectResult(new Basket(new City('Paris')))];
+        yield 'dynamic properties' => [new ObjectResult((object) ['name' => 'Paris'])];
+        yield 'part of a result' => [new MultiPartResult([new TextResult('test content'), new ObjectResult((new Basket())->applyDiscount(10))])];
+    }
+
+    /**
+     * @param array{class: class-string, payload: mixed} $entry
+     */
+    #[DataProvider('provideEntriesThatCannotBeRestored')]
+    public function testPlatformReplacesAnEntryThatCannotBeRestoredAnymore(array $entry)
+    {
+        $platform = $this->createMock(PlatformInterface::class);
+        $platform->expects($this->exactly(3))->method('invoke')->with('foo', 'bar', [])->willReturnCallback(static fn (): DeferredResult => new DeferredResult(
+            new PlainConverter(new TextResult('test content')), new InMemoryRawResult(),
+        ));
+
+        $cache = new TagAwareAdapter(new ArrayAdapter());
+        $cachedPlatform = new CachePlatform($platform, new MonotonicClock(), $cache);
+
+        $cacheKey = (string) $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony'])->getMetadata()->get('cache_key');
+
+        $item = $cache->getItem($cacheKey);
+        $item->set(['result' => $entry] + $item->get());
+        $cache->save($item);
+
+        // the live result, then a new entry, then the cached result
+        foreach ([false, true, true] as $isCached) {
+            $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
+
+            $this->assertSame('test content', $deferredResult->asText());
+            $this->assertSame($isCached, $deferredResult->getMetadata()->has('cached_at'));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{array{class: class-string, payload: mixed}}>
+     */
+    public static function provideEntriesThatCannotBeRestored(): iterable
+    {
+        yield 'removed class' => [['class' => ObjectResult::class, 'payload' => ['type' => 'App\\Removed', 'content' => []]]];
+        yield 'constructor throwing an exception' => [['class' => ObjectResult::class, 'payload' => ['type' => Coordinate::class, 'content' => ['latitude' => 123.4]]]];
+        yield 'outdated payload' => [['class' => TextResult::class, 'payload' => null]];
     }
 
     private function createSerializer(): Serializer

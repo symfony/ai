@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\Cache\Tests;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Cache\ResultNormalizer;
+use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\Basket;
 use Symfony\AI\Platform\Bridge\Cache\Tests\Fixtures\City;
 use Symfony\AI\Platform\Contract\Normalizer\Result\ToolCallNormalizer;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
@@ -107,6 +108,18 @@ final class ResultNormalizerTest extends TestCase
     {
         yield 'built-in class' => [\ArrayObject::class];
         yield 'unknown class' => ['App\\Unknown'];
+    }
+
+    public function testNormalizerRejectsObjectsThatCannotBeRestoredOnlyForCacheEntries()
+    {
+        $result = new ObjectResult((new Basket())->applyDiscount(10));
+
+        $this->assertSame(Basket::class, $this->normalizer->normalize($result)['payload']['type']);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(\sprintf('The object of type "%s" cannot be restored from its normalized form.', Basket::class));
+
+        $this->normalizer->normalize($result, null, [ResultNormalizer::CACHE_ENTRY => true]);
     }
 
     public function testNormalizerCannotNormalizeStreamResult()
@@ -232,6 +245,7 @@ final class ResultNormalizerTest extends TestCase
                                     'name' => 'get_weather',
                                     'arguments' => '{"city":"Paris"}',
                                 ],
+                                'signature' => null,
                             ],
                         ],
                     ],
@@ -312,6 +326,7 @@ final class ResultNormalizerTest extends TestCase
                             'name' => 'get_weather',
                             'arguments' => '{"city":"Paris"}',
                         ],
+                        'signature' => null,
                     ],
                 ],
             ],

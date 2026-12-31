@@ -2348,13 +2348,17 @@ Thanks to Symfony's Cache component, platform calls can be cached to reduce call
     $platform = Factory::createPlatform($apiKey, HttpClient::create());
     $cachePlatform = new CachePlatform($platform, cache: new TagAwareAdapter(new ArrayAdapter()));
 
-    $firstResult = $cachePlatform->invoke('gpt-4o-mini', new MessageBag(Message::ofUser('What is the capital of France?')));
+    $options = ['prompt_cache_key' => 'capitals'];
+    $firstResult = $cachePlatform->invoke('gpt-4o-mini', new MessageBag(Message::ofUser('What is the capital of France?')), $options);
 
     echo $firstResult->asText().\PHP_EOL;
 
-    $secondResult = $cachePlatform->invoke('gpt-4o-mini', new MessageBag(Message::ofUser('What is the capital of France?')));
+    $secondResult = $cachePlatform->invoke('gpt-4o-mini', new MessageBag(Message::ofUser('What is the capital of France?')), $options);
 
     echo $secondResult->asText().\PHP_EOL;
+
+Only calls with the ``prompt_cache_key`` option are cached. Streams, and results that cannot be stored like web searches,
+are never cached, so each of these calls reaches the provider.
 
 .. _platform-error-handling:
 
