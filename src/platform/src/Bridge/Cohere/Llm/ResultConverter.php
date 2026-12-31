@@ -19,6 +19,7 @@ use Symfony\AI\Platform\Exception\MaxOutputTokensException;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\FinishReason\FinishReasonAwareTrait;
 use Symfony\AI\Platform\Model;
+use Symfony\AI\Platform\PlatformOptions;
 use Symfony\AI\Platform\Result\HttpStatusErrorHandlingTrait;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\RawResultInterface;
@@ -71,7 +72,7 @@ final class ResultConverter implements ResultConverterInterface
                 throw new RuntimeException(\sprintf('Unexpected response code %d: "%s"', $code, $httpResponse->getContent(false)));
             }
 
-            return new StreamResult($this->convertStream($result));
+            return new StreamResult($this->convertStream($result, $options));
         }
 
         if (200 !== $code = $httpResponse->getStatusCode()) {
@@ -98,6 +99,8 @@ final class ResultConverter implements ResultConverterInterface
         }
 
         if ('TOOL_CALL' === $finishReason) {
+            $this->throwIfToolCallReachedOutputLimit($options, $data['usage']['tokens']['output_tokens'] ?? null);
+
             return $this->withFinishReason(new ToolCallResult(array_map($this->convertToolCall(...), $data['message']['tool_calls'] ?? [])), FinishReasonMapper::map($finishReason));
         }
 
@@ -109,7 +112,10 @@ final class ResultConverter implements ResultConverterInterface
         return new TokenUsageExtractor();
     }
 
-    private function convertStream(RawResultInterface $result): \Generator
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function convertStream(RawResultInterface $result, array $options): \Generator
     {
         $streamFinishReason = null;
         $toolCalls = [];
@@ -168,6 +174,10 @@ final class ResultConverter implements ResultConverterInterface
                     throw new RuntimeException(\sprintf('Cohere stream error: "%s".', $message));
                 }
 
+                if ('TOOL_CALL' === $finishReason) {
+                    $this->throwIfToolCallReachedOutputLimit($options, $data['delta']['usage']['tokens']['output_tokens'] ?? null);
+                }
+
                 if ([] !== $toolCalls) {
                     yield new ToolCallComplete(array_map($this->convertToolCall(...), $toolCalls));
                 }
@@ -184,6 +194,20 @@ final class ResultConverter implements ResultConverterInterface
 
         if (null !== $streamFinishReason) {
             yield new MetadataDelta('finish_reason', $streamFinishReason);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function throwIfToolCallReachedOutputLimit(array $options, mixed $outputTokens): void
+    {
+        $maxTokens = $options['max_tokens'] ?? $options[PlatformOptions::MAX_OUTPUT_TOKENS] ?? null;
+
+        // Cohere may report TOOL_CALL instead of MAX_TOKENS even for truncated calls.
+        // At the explicit limit, prefer rejecting an ambiguous call to executing incomplete arguments.
+        if (\is_int($maxTokens) && 0 < $maxTokens && (\is_int($outputTokens) || \is_float($outputTokens)) && $outputTokens >= $maxTokens) {
+            throw new MaxOutputTokensException('Model may have truncated a tool call after reaching the output token limit. Raise the output token budget or reduce the request scope.');
         }
     }
 
