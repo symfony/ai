@@ -308,6 +308,8 @@ final class SkillManager
             $issues[] = ['level' => 'error', 'message' => \sprintf('Recorded state "%s" does not match intent "%s"; run "mate skills:install".', $recordedState, $expectedState)];
         }
 
+        $targets = $this->installer->targetsFor($installedName);
+        $skillDir = $this->rootDir.'/'.$targets[0];
         $agentsTarget = $this->rootDir.'/'.SkillInstaller::AGENTS_SKILLS_DIR.'/'.$installedName;
         $claudeTarget = $this->rootDir.'/'.SkillInstaller::CLAUDE_SKILLS_DIR.'/'.$installedName;
 
@@ -323,6 +325,11 @@ final class SkillManager
             $issues[] = ['level' => 'error', 'message' => \sprintf('Overridden skill has no copy at %s/SKILL.md.', $this->overrideCopyPath($name))];
         }
 
+        $selectionChanged = ($state['targets'] ?? []) !== $targets;
+        if ($selectionChanged) {
+            $issues[] = ['level' => 'warning', 'message' => 'mate.agents changed since the last install; run "mate skills:install".'];
+        }
+
         foreach ($state['targets'] ?? [] as $target) {
             $path = $this->rootDir.'/'.$target;
             if (!is_link($path) && !is_dir($path)) {
@@ -330,8 +337,14 @@ final class SkillManager
             }
         }
 
-        $issues = array_merge($issues, $this->collectMirrorIssues($installedName, $claudeTarget));
-        $issues = array_merge($issues, $this->collectContentIssues($installedName, $state, $agentsTarget, $skill));
+        if (!isset($targets[1]) && is_link($skillDir)) {
+            $issues[] = ['level' => 'error', 'message' => \sprintf('"%s" is a link instead of a copy; run "mate skills:install".', $targets[0])];
+        }
+
+        if (!$selectionChanged && isset($targets[1])) {
+            $issues = array_merge($issues, $this->collectMirrorIssues($installedName, $claudeTarget));
+        }
+        $issues = array_merge($issues, $this->collectContentIssues($installedName, $state, $skillDir, $skill));
 
         return $issues;
     }
@@ -361,15 +374,15 @@ final class SkillManager
      *
      * @return list<SkillIssue>
      */
-    private function collectContentIssues(string $installedName, array $state, string $agentsTarget, ?DiscoveredSkill $skill): array
+    private function collectContentIssues(string $installedName, array $state, string $skillDir, ?DiscoveredSkill $skill): array
     {
-        if (!is_dir($agentsTarget)) {
+        if (!is_dir($skillDir)) {
             return [];
         }
 
         $issues = [];
 
-        $installedHash = $this->hasher->hash($agentsTarget);
+        $installedHash = $this->hasher->hash($skillDir);
         if (null !== ($state['hash'] ?? null) && $installedHash !== $state['hash']) {
             $issues[] = ['level' => 'error', 'message' => 'Generated content was modified by hand; run "mate skills:install" to restore it.'];
         }
@@ -391,7 +404,7 @@ final class SkillManager
                 : 'mate.invocation changed since the last install; run "mate skills:install".'];
         }
 
-        $skillFile = $agentsTarget.'/SKILL.md';
+        $skillFile = $skillDir.'/SKILL.md';
         $content = is_file($skillFile) ? file_get_contents($skillFile) : false;
         if (false === $content) {
             $issues[] = ['level' => 'error', 'message' => 'Installed skill has no readable SKILL.md.'];
@@ -407,7 +420,7 @@ final class SkillManager
         return array_merge(
             $issues,
             $this->collectDescriptionIssues($frontmatter['description'] ?? ''),
-            $this->collectReferenceIssues($agentsTarget, $content),
+            $this->collectReferenceIssues($skillDir, $content),
         );
     }
 

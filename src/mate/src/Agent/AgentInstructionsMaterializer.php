@@ -47,6 +47,7 @@ final class AgentInstructionsMaterializer
         private LoggerInterface $logger,
         private string $invocation = 'vendor/bin/mate',
         private ?string $pinnedPhpVersion = null,
+        private AgentSelection $agents = new AgentSelection(),
     ) {
     }
 
@@ -59,6 +60,17 @@ final class AgentInstructionsMaterializer
         $clone = clone $this;
         $clone->invocation = $invocation;
         $clone->pinnedPhpVersion = $pinnedPhpVersion;
+
+        return $clone;
+    }
+
+    /**
+     * Same reason as withInvocation(): `mate init` collects the answer after the container was built.
+     */
+    public function withAgents(AgentSelection $agents): self
+    {
+        $clone = clone $this;
+        $clone->agents = $agents;
 
         return $clone;
     }
@@ -155,7 +167,7 @@ final class AgentInstructionsMaterializer
      */
     private function writeClaudeFile(): ?bool
     {
-        $path = $this->getClaudeFilePath();
+        $path = $this->agents->includes(AgentSelection::CLAUDE) ? $this->getClaudeFilePath() : null;
         if (null === $path) {
             return null;
         }

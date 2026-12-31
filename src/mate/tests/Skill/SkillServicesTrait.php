@@ -12,6 +12,7 @@
 namespace Symfony\AI\Mate\Tests\Skill;
 
 use Psr\Log\NullLogger;
+use Symfony\AI\Mate\Agent\AgentSelection;
 use Symfony\AI\Mate\Discovery\ComposerExtensionDiscovery;
 use Symfony\AI\Mate\Skill\Linker;
 use Symfony\AI\Mate\Skill\LinkerInterface;
@@ -30,7 +31,10 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 trait SkillServicesTrait
 {
-    private function createManager(string $rootDir, ?LinkerInterface $linker = null, string $invocation = 'vendor/bin/mate'): SkillManager
+    /**
+     * @param list<string>|null $agents
+     */
+    private function createManager(string $rootDir, ?LinkerInterface $linker = null, string $invocation = 'vendor/bin/mate', ?array $agents = null): SkillManager
     {
         $logger = new NullLogger();
         $frontmatter = new SkillFrontmatter();
@@ -43,7 +47,7 @@ trait SkillServicesTrait
             new ComposerExtensionDiscovery($rootDir, $logger),
             new SkillDiscovery($rootDir, $frontmatter, $logger),
             $repository,
-            new SkillInstaller($rootDir, $repository, $frontmatter, $hasher, $linker ?? new Linker(), $filesystem, $logger, $invocation),
+            new SkillInstaller($rootDir, $repository, $frontmatter, $hasher, $linker ?? new Linker(), $filesystem, $logger, $invocation, new AgentSelection($agents)),
             $hasher,
             $frontmatter,
             $filesystem,

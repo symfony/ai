@@ -47,7 +47,8 @@ Initialize Mate in your project:
 ``mate init`` asks which command your coding agent should use to run Mate. If your PHP runs in a
 container or behind a wrapper, answer with the wrapper, for example ``ddev exec`` or
 ``symfony php``. Otherwise accept the default. :ref:`mate-choosing-the-interpreter` has the
-details. The command then creates:
+details. It then asks which coding agents to set up, see :ref:`mate-selecting-agents`. The
+command creates:
 
 * ``mate/config.php`` for parameters and services
 * ``mate/extensions.php``, the list of extensions that ``mate discover`` fills

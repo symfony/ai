@@ -27,7 +27,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Reconcile the generated skill folders from source + intent.
  *
- * This is the one idempotent reconciler: it rebuilds .agents/skills/ and .claude/skills/ from the
+ * This is the one idempotent reconciler: it rebuilds the folders `mate.agents` selects from the
  * vendor sources (or user overrides in mate/skills/), prunes skills of disabled or removed
  * extensions, and records what it did back into mate/extensions.php. It never writes into
  * mate/skills/ (user-owned overrides).
@@ -74,8 +74,8 @@ class SkillsInstallCommand extends Command
         $this->setHelp(
             <<<'HELP'
 The <info>%command.name%</info> command rebuilds the generated skill folders
-(<comment>.agents/skills/</comment> and <comment>.claude/skills/</comment>) from the skills declared
-by installed Mate extensions and the root project.
+(<comment>.agents/skills/</comment> and <comment>.claude/skills/</comment>, as selected by
+<comment>mate.agents</comment>) from the skills declared by installed Mate extensions and the root project.
 
 Both the intent it reads (<comment>enabled</comment>, <comment>mode</comment>) and the facts it
 records (<comment>state</comment>, <comment>source</comment>, hashes, targets) live in

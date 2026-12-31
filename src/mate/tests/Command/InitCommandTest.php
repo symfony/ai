@@ -102,8 +102,8 @@ final class InitCommandTest extends TestCase
         file_put_contents($this->tempDir.'/mate/extensions.php', '<?php return ["test" => "value"];');
 
         // Decline overwriting the existing extensions.php.
-        // The first prompt is the agent invocation; the second is the overwrite confirmation.
-        $tester->setInputs(['vendor/bin/mate', 'no']);
+        // The prompts are the agent invocation, the agents and then the overwrite confirmation.
+        $tester->setInputs(['vendor/bin/mate', '', 'no']);
         $tester->execute([]);
 
         // File should still contain original content
@@ -123,8 +123,8 @@ final class InitCommandTest extends TestCase
         file_put_contents($this->tempDir.'/mate/extensions.php', '<?php return ["test" => "value"];');
 
         // Confirm overwriting the existing extensions.php.
-        // The first prompt is the agent invocation; the second is the overwrite confirmation.
-        $tester->setInputs(['vendor/bin/mate', 'yes']);
+        // The prompts are the agent invocation, the agents and then the overwrite confirmation.
+        $tester->setInputs(['vendor/bin/mate', '', 'yes']);
         $tester->execute([]);
 
         // File should be overwritten with template content
@@ -359,8 +359,8 @@ final class InitCommandTest extends TestCase
         $command = $this->createCommand(null, 'ddev exec vendor/bin/mate');
         $tester = new CommandTester($command);
 
-        // extensions.php: no, config.php: yes, then the invocation, then the remaining files.
-        $tester->setInputs(['no', 'yes', 'symfony php', 'no', 'no']);
+        // extensions.php: no, config.php: yes, then the invocation and the agents, then the remaining files.
+        $tester->setInputs(['no', 'yes', 'symfony php', '', 'no', 'no']);
         $tester->execute([]);
 
         $config = file_get_contents($this->tempDir.'/mate/config.php');
@@ -478,6 +478,32 @@ final class InitCommandTest extends TestCase
         $this->assertSame(0750, fileperms($this->tempDir.'/mate') & 0777);
         $this->assertSame(0640, fileperms($this->tempDir.'/mate/.env') & 0777);
         $this->assertSame(0640, fileperms($this->tempDir.'/mate/config.php') & 0777);
+    }
+
+    public function testStoresTheSelectedAgentsAndLeavesClaudeMdAloneWithoutClaude()
+    {
+        file_put_contents($this->tempDir.'/CLAUDE.md', "# Mine\n");
+
+        $tester = new CommandTester($this->createCommand());
+        $tester->setInputs(['', 'calude', 'agents']);
+        $tester->execute([]);
+
+        $config = file_get_contents($this->tempDir.'/mate/config.php');
+        $this->assertIsString($config);
+        $this->assertStringContainsString("->set('mate.agents', ['agents'])", $config);
+        $this->assertSame("# Mine\n", file_get_contents($this->tempDir.'/CLAUDE.md'));
+        $this->assertStringContainsString('Value "calude" is invalid', $tester->getDisplay());
+    }
+
+    public function testSetsUpAllAgentsWithoutInteraction()
+    {
+        $tester = new CommandTester($this->createCommand());
+        $tester->execute([], ['interactive' => false]);
+
+        $config = file_get_contents($this->tempDir.'/mate/config.php');
+        $this->assertIsString($config);
+        $this->assertStringContainsString("->set('mate.agents', ['claude', 'agents'])", $config);
+        $this->assertStringNotContainsString('Which coding agents', $tester->getDisplay());
     }
 
     /**
