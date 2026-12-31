@@ -15,9 +15,8 @@ use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
@@ -33,10 +32,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 #[AsTool('firecrawl_scrape', description: 'Allow to scrape website using url', method: 'scrape', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 #[AsTool('firecrawl_crawl', description: 'Allow to crawl website using url', method: 'crawl', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 #[AsTool('firecrawl_map', description: 'Allow to retrieve all urls from a website using url', method: 'map', effects: [Effect::ReadOnly, Effect::OpenWorld])]
-final class Firecrawl implements HasSourcesInterface
+final class Firecrawl
 {
-    use HasSourcesTrait;
-
     private const SUPPORTED_FORMATS = ['markdown', 'html'];
 
     /**
@@ -78,6 +75,7 @@ final class Firecrawl implements HasSourcesInterface
     public function search(
         #[JsonSchemaConstraint(maxLength: 500)]
         string $query,
+        SourceCollection $sources,
         #[JsonSchemaConstraint(minimum: 1, maximum: 20)]
         int $limit = 5,
     ): array {
@@ -94,7 +92,7 @@ final class Firecrawl implements HasSourcesInterface
         $results = $response->toArray()['data']['web'] ?? [];
 
         foreach ($results as $result) {
-            $this->addSource(new Source($result['title'] ?? '', $result['url'], $result['description'] ?? ''));
+            $sources->add(new Source($result['title'] ?? '', $result['url'], $result['description'] ?? ''));
         }
 
         return array_map(static fn (array $result): array => [

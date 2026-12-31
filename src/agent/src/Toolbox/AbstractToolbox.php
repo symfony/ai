@@ -64,9 +64,13 @@ abstract class AbstractToolbox implements ToolboxInterface
             $this->logger->debug(\sprintf('Executing tool "%s".', $toolCall->getName()), $toolCall->getArguments());
 
             $arguments = $this->resolveArguments($tool, $metadata, $toolCall);
-
-            // Before the invocation: the tool writes into the collection while it runs.
-            $sourceCollection = $this->prepareSources($tool);
+            $sourceCollection = null;
+            foreach ($arguments as $argument) {
+                if ($argument instanceof SourceCollection) {
+                    $sourceCollection = $argument;
+                    break;
+                }
+            }
 
             $result = new ToolResult(
                 $toolCall,
@@ -111,11 +115,6 @@ abstract class AbstractToolbox implements ToolboxInterface
      * @param array<string, mixed> $arguments
      */
     abstract protected function invoke(object $tool, Tool $metadata, array $arguments): mixed;
-
-    protected function prepareSources(object $tool): ?SourceCollection
-    {
-        return null;
-    }
 
     final protected function getMetadata(ToolCall $toolCall): Tool
     {

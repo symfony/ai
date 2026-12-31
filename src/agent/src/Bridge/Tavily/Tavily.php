@@ -12,9 +12,8 @@
 namespace Symfony\AI\Agent\Bridge\Tavily;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -25,10 +24,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 #[AsTool('tavily_search', description: 'search for information on the internet', method: 'search', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 #[AsTool('tavily_extract', description: 'fetch content from websites', method: 'extract', effects: [Effect::ReadOnly, Effect::OpenWorld])]
-final class Tavily implements HasSourcesInterface
+final class Tavily
 {
-    use HasSourcesTrait;
-
     /**
      * @param array<string, string|string[]|int|bool> $options
      */
@@ -42,7 +39,7 @@ final class Tavily implements HasSourcesInterface
     /**
      * @param string $query The search query to use
      */
-    public function search(string $query): string
+    public function search(string $query, SourceCollection $sources): string
     {
         $result = $this->httpClient->request('POST', 'https://api.tavily.com/search', [
             'json' => array_merge($this->options, [
@@ -54,7 +51,7 @@ final class Tavily implements HasSourcesInterface
         $data = $result->toArray();
 
         foreach ($data['results'] ?? [] as $item) {
-            $this->addSource(
+            $sources->add(
                 new Source($item['title'] ?? '', $item['url'] ?? '', $item['raw_content'] ?? '')
             );
         }
@@ -65,7 +62,7 @@ final class Tavily implements HasSourcesInterface
     /**
      * @param string[] $urls URLs to fetch information from
      */
-    public function extract(array $urls): string
+    public function extract(array $urls, SourceCollection $sources): string
     {
         $result = $this->httpClient->request('POST', 'https://api.tavily.com/extract', [
             'json' => [
@@ -77,7 +74,7 @@ final class Tavily implements HasSourcesInterface
         $data = $result->toArray();
 
         foreach ($data['results'] ?? [] as $item) {
-            $this->addSource(
+            $sources->add(
                 new Source($item['title'] ?? '', $item['url'] ?? '', $item['raw_content'] ?? '')
             );
         }

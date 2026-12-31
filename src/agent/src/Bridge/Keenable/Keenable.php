@@ -13,9 +13,8 @@ namespace Symfony\AI\Agent\Bridge\Keenable;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\JsonSchema\Attribute\JsonSchemaConstraint;
 use Symfony\Contracts\HttpClient\Exception\DecodingExceptionInterface;
@@ -29,10 +28,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 #[AsTool('keenable_search', description: 'Search the web and return matching pages with title, url and snippet', method: 'search', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 #[AsTool('keenable_fetch', description: 'Fetch the content of web pages as markdown', method: 'fetch', effects: [Effect::ReadOnly, Effect::OpenWorld])]
-final class Keenable implements HasSourcesInterface
+final class Keenable
 {
-    use HasSourcesTrait;
-
     private const BASE_URL = 'https://api.keenable.ai/v1';
     private const DEFAULT_SEARCH_OPTIONS = ['snippet_max_length' => 1000];
     private const DEFAULT_FETCH_OPTIONS = ['content' => ['max_chars' => 20000]];
@@ -76,6 +73,7 @@ final class Keenable implements HasSourcesInterface
      */
     public function search(
         string $query,
+        SourceCollection $sources,
         #[JsonSchemaConstraint(minimum: 1, maximum: 50)]
         int $maxResults = 5,
     ): array {
@@ -93,7 +91,7 @@ final class Keenable implements HasSourcesInterface
                 'published_at' => $result['published_at'] ?? null,
             ];
 
-            $this->addSource(new Source($result['title'], $result['url'], $result['snippet'] ?? ''));
+            $sources->add(new Source($result['title'], $result['url'], $result['snippet'] ?? ''));
         }
 
         return $results;
@@ -123,6 +121,7 @@ final class Keenable implements HasSourcesInterface
         // The public endpoint reads 10 URLs per call, the one with API key 20.
         #[JsonSchemaConstraint(minItems: 1, maxItems: 10)]
         array $urls,
+        SourceCollection $sources,
     ): array {
         $data = $this->request('fetch', array_merge($this->fetchOptions, ['urls' => $urls]));
 
@@ -139,7 +138,7 @@ final class Keenable implements HasSourcesInterface
                 'links', 'images', 'structured', 'answer_error', 'warnings',
             ]));
 
-            $this->addSource(new Source($result['title'] ?? $result['url'], $result['url'], $result['content']));
+            $sources->add(new Source($result['title'] ?? $result['url'], $result['url'], $result['content']));
         }
 
         return $pages;

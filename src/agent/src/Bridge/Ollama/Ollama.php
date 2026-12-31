@@ -13,9 +13,8 @@ namespace Symfony\AI\Agent\Bridge\Ollama;
 
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\ScopingHttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -23,10 +22,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 
 #[AsTool('web_search', description: 'perform a web search using Ollama', method: 'webSearch', effects: [Effect::ReadOnly, Effect::OpenWorld])]
 #[AsTool('fetch_webpage', description: 'fetch the content of a webpage using Ollama', method: 'fetchWebPage', effects: [Effect::ReadOnly, Effect::OpenWorld])]
-final class Ollama implements HasSourcesInterface
+final class Ollama
 {
-    use HasSourcesTrait;
-
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         #[\SensitiveParameter] private readonly ?string $apiKey = null,
@@ -60,7 +57,7 @@ final class Ollama implements HasSourcesInterface
      *     links: string[]|null,
      * }
      */
-    public function fetchWebPage(string $url): array
+    public function fetchWebPage(string $url, SourceCollection $sources): array
     {
         $response = $this->request('POST', 'web_fetch', [
             'url' => $url,
@@ -68,7 +65,7 @@ final class Ollama implements HasSourcesInterface
 
         $payload = $response->toArray();
 
-        $this->addSource(
+        $sources->add(
             new Source($payload['title'], implode(', ', $payload['links'] ?? []), $payload['content'])
         );
 

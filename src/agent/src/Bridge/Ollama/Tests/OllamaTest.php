@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Ollama\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Ollama\Ollama;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -107,7 +108,8 @@ final class OllamaTest extends TestCase
 
         $ollama = new Ollama($httpClient, 'foo');
 
-        $response = $ollama->fetchWebPage('ollama.com');
+        $sourceCollection = new SourceCollection();
+        $response = $ollama->fetchWebPage('ollama.com', $sourceCollection);
 
         $this->assertSame([
             'title' => 'Ollama',
@@ -121,7 +123,7 @@ final class OllamaTest extends TestCase
 
         $this->assertSame(1, $httpClient->getRequestsCount());
 
-        $sources = $ollama->getSourceCollection()->all();
+        $sources = $sourceCollection->all();
         $this->assertCount(1, $sources);
         $this->assertSame('Ollama', $sources[0]->getName());
         $this->assertSame('[Cloud models](https://ollama.com/blog/cloud-models) are now available in Ollama...', $sources[0]->getContent());
@@ -140,9 +142,10 @@ final class OllamaTest extends TestCase
 
         $ollama = new Ollama($httpClient, 'foo');
 
-        $ollama->fetchWebPage('ollama.com');
+        $sourceCollection = new SourceCollection();
+        $ollama->fetchWebPage('ollama.com', $sourceCollection);
 
-        $sources = $ollama->getSourceCollection()->all();
+        $sources = $sourceCollection->all();
         $this->assertCount(1, $sources);
         $this->assertSame('', $sources[0]->getReference());
     }

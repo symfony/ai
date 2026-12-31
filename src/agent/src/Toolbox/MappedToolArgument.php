@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Toolbox;
 
 use Symfony\AI\Agent\Toolbox\Attribute\MapToolArguments;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Platform\Result\ToolCall;
 
 /**
@@ -37,12 +38,24 @@ final class MappedToolArgument
         return $type instanceof \ReflectionNamedType && ToolCall::class === $type->getName();
     }
 
+    public static function isSourceCollection(\ReflectionParameter $parameter): bool
+    {
+        $type = $parameter->getType();
+
+        return $type instanceof \ReflectionNamedType && SourceCollection::class === $type->getName();
+    }
+
+    public static function isInjected(\ReflectionParameter $parameter): bool
+    {
+        return self::isToolCall($parameter) || self::isSourceCollection($parameter);
+    }
+
     /**
      * @throws ToolConfigurationException When the attribute is present on an unsupported signature
      */
     public static function forMethod(\ReflectionMethod $method): ?self
     {
-        $parameters = array_filter($method->getParameters(), static fn (\ReflectionParameter $parameter): bool => !self::isToolCall($parameter));
+        $parameters = array_filter($method->getParameters(), static fn (\ReflectionParameter $parameter): bool => !self::isInjected($parameter));
         $mappedParameter = null;
         foreach ($parameters as $parameter) {
             if ([] !== $parameter->getAttributes(MapToolArguments::class)) {
@@ -58,7 +71,7 @@ final class MappedToolArgument
         $className = $method->getDeclaringClass()->getName();
         $methodName = $method->getName();
         if (1 !== \count($parameters)) {
-            throw ToolConfigurationException::invalidMapToolArguments($className, $methodName, 'the attribute is only valid on a method with exactly one parameter apart from injected ToolCall arguments, and that parameter must carry the attribute.');
+            throw ToolConfigurationException::invalidMapToolArguments($className, $methodName, 'the attribute is only valid on a method with exactly one parameter apart from injected arguments, and that parameter must carry the attribute.');
         }
 
         $parameter = $mappedParameter;

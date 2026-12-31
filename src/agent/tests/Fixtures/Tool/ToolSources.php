@@ -12,23 +12,20 @@
 namespace Symfony\AI\Agent\Tests\Fixtures\Tool;
 
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesInterface;
-use Symfony\AI\Agent\Toolbox\Source\HasSourcesTrait;
 use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 
 #[AsTool('tool_sources', 'Tool that records some sources')]
-final class ToolSources implements HasSourcesInterface
+final class ToolSources
 {
-    use HasSourcesTrait;
-
     /**
      * @param string $query Search query
      */
-    public function __invoke(string $query): string
+    public function __invoke(string $query, SourceCollection $sources): string
     {
         $foundContent = 'Content of that relevant article.';
 
-        $this->addSource(
+        $sources->add(
             new Source('Relevant Article', 'https://example.com/relevant-article', $foundContent),
         );
 

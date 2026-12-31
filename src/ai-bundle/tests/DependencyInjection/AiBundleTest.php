@@ -36,6 +36,8 @@ use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
 use Symfony\AI\Agent\Toolbox\FiberToolExecutor;
+use Symfony\AI\Agent\Toolbox\Source\Source;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolboxInterface;
 use Symfony\AI\AiBundle\AiBundle;
 use Symfony\AI\AiBundle\DependencyInjection\DebugCompilerPass;
@@ -6132,6 +6134,48 @@ class AiBundleTest extends TestCase
         $this->assertSame(['query'], $schema['required']);
         $result = $toolbox->execute(new ToolCall('real_id', 'lookup', ['query' => 'record', 'toolCall' => 'spoofed']));
         $this->assertSame('record:real_id', $result->getResult());
+    }
+
+    public function testServiceToolSchemaHidesTheInjectedSourceCollection()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'agent' => [
+                    'my_agent' => [
+                        'model' => 'gpt-4',
+                        'tools' => [
+                            ['service' => 'app.sources_tool', 'name' => 'lookup', 'description' => 'Look up a record'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+        $tool = new class {
+            public function __invoke(string $query, SourceCollection $sources): string
+            {
+                $sources->add(new Source($query, 'https://example.com/'.$query, 'content'));
+
+                return 'found:'.$query;
+            }
+        };
+        $container->set('app.sources_tool', $tool);
+        $container->setAlias('logger', LoggerInterface::class);
+        $container->register('property_info', PropertyInfoExtractor::class);
+        $container->register('property_info.reflection_extractor', ReflectionExtractor::class);
+        $container->register('serializer.mapping.class_metadata_factory', ClassMetadataFactory::class)
+            ->setArguments([new Definition(AttributeLoader::class)]);
+        $container->getDefinition('ai.toolbox.my_agent')->setPublic(true);
+        $container->compile();
+        $toolbox = $container->get('ai.toolbox.my_agent');
+        $this->assertInstanceOf(ToolboxInterface::class, $toolbox);
+        $schema = $toolbox->getTools()[0]->getParameters();
+
+        $this->assertSame(['query'], array_keys($schema['properties']));
+        $this->assertSame(['query'], $schema['required']);
+        $result = $toolbox->execute(new ToolCall('real_id', 'lookup', ['query' => 'record', 'sources' => 'spoofed']));
+        $this->assertSame('found:record', $result->getResult());
+        $this->assertCount(1, $result->getSources());
+        $this->assertSame('https://example.com/record', $result->getSources()->all()[0]->getReference());
     }
 
     public function testAgentWithoutToolsConfigDoesNotRegisterToolbox()

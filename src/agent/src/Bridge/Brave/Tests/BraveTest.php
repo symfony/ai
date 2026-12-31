@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Bridge\Brave\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Brave\Brave;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -26,7 +27,8 @@ final class BraveTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $brave = new Brave($httpClient, 'test-api-key');
 
-        $results = $brave('latest Dallas Cowboys game result');
+        $sources = new SourceCollection();
+        $results = $brave('latest Dallas Cowboys game result', $sources);
 
         $this->assertCount(5, $results);
         $this->assertArrayHasKey('title', $results[0]);
@@ -35,6 +37,8 @@ final class BraveTest extends TestCase
         $this->assertSame('Visit ESPN for <strong>Dallas</strong> <strong>Cowboys</strong> live scores, video highlights, and <strong>latest</strong> news. Find standings and the full 2024 season schedule.', $results[0]['description']);
         $this->assertArrayHasKey('url', $results[0]);
         $this->assertSame('https://www.espn.com/nfl/team/_/name/dal/dallas-cowboys', $results[0]['url']);
+        $this->assertCount(5, $sources);
+        $this->assertSame('https://www.espn.com/nfl/team/_/name/dal/dallas-cowboys', $sources->all()[0]->getReference());
     }
 
     public function testPassesCorrectParametersToApi()
@@ -43,7 +47,7 @@ final class BraveTest extends TestCase
         $httpClient = new MockHttpClient($result);
         $brave = new Brave($httpClient, 'test-api-key', ['extra' => 'option']);
 
-        $brave('test query', 10, 5);
+        $brave('test query', new SourceCollection(), 10, 5);
 
         $request = $result->getRequestUrl();
         $this->assertStringContainsString('q=test%20query', $request);
@@ -62,7 +66,7 @@ final class BraveTest extends TestCase
         $httpClient = new MockHttpClient(new JsonMockResponse(['web' => ['results' => []]]));
         $brave = new Brave($httpClient, 'test-api-key');
 
-        $results = $brave('this should return nothing');
+        $results = $brave('this should return nothing', new SourceCollection());
 
         $this->assertEmpty($results);
     }
@@ -81,7 +85,7 @@ final class BraveTest extends TestCase
         ]));
         $brave = new Brave($httpClient, 'test-api-key');
 
-        $results = $brave('test query');
+        $results = $brave('test query', new SourceCollection());
 
         $this->assertCount(1, $results);
         $this->assertSame('Test Title', $results[0]['title']);
@@ -95,5 +99,7 @@ final class BraveTest extends TestCase
 
         $this->assertCount(1, $tools);
         $this->assertSame([Effect::ReadOnly, Effect::OpenWorld], $tools[0]->getEffects());
+        $this->assertSame(['query', 'count', 'offset'], array_keys($tools[0]->getParameters()['properties']));
+        $this->assertSame(['query'], $tools[0]->getParameters()['required']);
     }
 }

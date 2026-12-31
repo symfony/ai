@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\Bridge\Keenable\Keenable;
 use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -34,8 +35,8 @@ final class KeenableTest extends TestCase
         $fetch = JsonMockResponse::fromFile(__DIR__.'/Fixtures/fetch.json');
         $keenable = new Keenable(new MockHttpClient([$search, $fetch]), $apiKey, 'My App');
 
-        $keenable->search('Symfony AI component');
-        $keenable->fetch(['https://symfony.com/doc/current/ai/index.html']);
+        $keenable->search('Symfony AI component', new SourceCollection());
+        $keenable->fetch(['https://symfony.com/doc/current/ai/index.html'], new SourceCollection());
 
         $this->assertSame('https://api.keenable.ai/v1/search/public', $search->getRequestUrl());
         $this->assertSame('https://api.keenable.ai/v1/fetch/public', $fetch->getRequestUrl());
@@ -54,8 +55,8 @@ final class KeenableTest extends TestCase
         $fetch = JsonMockResponse::fromFile(__DIR__.'/Fixtures/fetch.json');
         $keenable = new Keenable(new MockHttpClient([$search, $fetch]), 'test-api-key');
 
-        $keenable->search('Symfony AI component');
-        $keenable->fetch(['https://symfony.com/doc/current/ai/index.html']);
+        $keenable->search('Symfony AI component', new SourceCollection());
+        $keenable->fetch(['https://symfony.com/doc/current/ai/index.html'], new SourceCollection());
 
         $this->assertSame('https://api.keenable.ai/v1/search', $search->getRequestUrl());
         $this->assertSame('https://api.keenable.ai/v1/fetch', $fetch->getRequestUrl());
@@ -72,7 +73,7 @@ final class KeenableTest extends TestCase
         $response = JsonMockResponse::fromFile(__DIR__.'/Fixtures/search.json');
         $keenable = new Keenable(new MockHttpClient($response), null, 'Symfony AI', ['mode' => 'realtime']);
 
-        $keenable->search('Symfony AI component', 3);
+        $keenable->search('Symfony AI component', new SourceCollection(), 3);
 
         $this->assertSame([
             'snippet_max_length' => 1000,
@@ -86,14 +87,15 @@ final class KeenableTest extends TestCase
     {
         $keenable = new Keenable(new MockHttpClient(JsonMockResponse::fromFile(__DIR__.'/Fixtures/search.json')));
 
-        $results = $keenable->search('Symfony AI component');
+        $sourceCollection = new SourceCollection();
+        $results = $keenable->search('Symfony AI component', $sourceCollection);
 
         $this->assertCount(2, $results);
         $this->assertSame(['title', 'url', 'snippet', 'published_at'], array_keys($results[0]));
         $this->assertSame('https://symfony.com/ai', $results[0]['url']);
         $this->assertNull($results[0]['published_at']);
 
-        $sources = $keenable->getSourceCollection()->all();
+        $sources = $sourceCollection->all();
         $this->assertCount(2, $sources);
         $this->assertSame($results[0]['title'], $sources[0]->getName());
         $this->assertSame('https://symfony.com/ai', $sources[0]->getReference());
@@ -112,8 +114,8 @@ final class KeenableTest extends TestCase
             'url' => 'https://example.com',
             'snippet' => '',
             'published_at' => '2026-10-30T00:00:00Z',
-        ]], $keenable->search('example'));
-        $this->assertSame([], $keenable->search('nothing'));
+        ]], $keenable->search('example', new SourceCollection()));
+        $this->assertSame([], $keenable->search('nothing', new SourceCollection()));
     }
 
     public function testFetchSendsUrlsAndOptions()
@@ -121,7 +123,7 @@ final class KeenableTest extends TestCase
         $response = JsonMockResponse::fromFile(__DIR__.'/Fixtures/fetch.json');
         $keenable = new Keenable(new MockHttpClient($response), null, 'Symfony AI', [], ['content' => ['prompt' => 'Summarize'], 'retrieval' => ['max_age_hours' => 24]]);
 
-        $keenable->fetch(['https://symfony.com/a', 'https://symfony.com/b']);
+        $keenable->fetch(['https://symfony.com/a', 'https://symfony.com/b'], new SourceCollection());
 
         $this->assertSame([
             'content' => ['max_chars' => 20000, 'prompt' => 'Summarize'],
@@ -136,8 +138,8 @@ final class KeenableTest extends TestCase
         $fetch = JsonMockResponse::fromFile(__DIR__.'/Fixtures/fetch.json');
         $keenable = new Keenable(new MockHttpClient([$search, $fetch]));
 
-        $keenable->search('Symfony');
-        $keenable->fetch(['https://symfony.com/a']);
+        $keenable->search('Symfony', new SourceCollection());
+        $keenable->fetch(['https://symfony.com/a'], new SourceCollection());
 
         $this->assertSame(['snippet_max_length' => 1000, 'query' => 'Symfony', 'max_results' => 5], json_decode($search->getRequestOptions()['body'], true));
         $this->assertSame(['content' => ['max_chars' => 20000], 'urls' => ['https://symfony.com/a']], json_decode($fetch->getRequestOptions()['body'], true));
@@ -149,8 +151,8 @@ final class KeenableTest extends TestCase
         $fetch = JsonMockResponse::fromFile(__DIR__.'/Fixtures/fetch.json');
         $keenable = new Keenable(new MockHttpClient([$search, $fetch]), null, 'Symfony AI', ['snippet_max_length' => 500], ['content' => ['max_chars' => 5000]]);
 
-        $keenable->search('Symfony');
-        $keenable->fetch(['https://symfony.com/a']);
+        $keenable->search('Symfony', new SourceCollection());
+        $keenable->fetch(['https://symfony.com/a'], new SourceCollection());
 
         $this->assertSame(500, json_decode($search->getRequestOptions()['body'], true)['snippet_max_length']);
         $this->assertSame(['max_chars' => 5000], json_decode($fetch->getRequestOptions()['body'], true)['content']);
@@ -169,14 +171,15 @@ final class KeenableTest extends TestCase
         ];
         $keenable = new Keenable(new MockHttpClient(new JsonMockResponse(['results' => [$page]])));
 
-        $this->assertEquals([$page], $keenable->fetch(['https://example.com']));
+        $this->assertEquals([$page], $keenable->fetch(['https://example.com'], new SourceCollection()));
     }
 
     public function testFetchReturnsPagesAndErrors()
     {
         $keenable = new Keenable(new MockHttpClient(JsonMockResponse::fromFile(__DIR__.'/Fixtures/fetch.json')));
 
-        $pages = $keenable->fetch(['https://symfony.com/doc/current/ai/index.html', 'https://symfony.com/nope-404-xyz']);
+        $sourceCollection = new SourceCollection();
+        $pages = $keenable->fetch(['https://symfony.com/doc/current/ai/index.html', 'https://symfony.com/nope-404-xyz'], $sourceCollection);
 
         $this->assertCount(2, $pages);
         $this->assertSame('Symfony AI Documentation', $pages[0]['title']);
@@ -188,7 +191,7 @@ final class KeenableTest extends TestCase
             'error' => 'The page does not exist at this URL. Check that the URL is correct.',
         ], $pages[1]);
 
-        $sources = $keenable->getSourceCollection()->all();
+        $sources = $sourceCollection->all();
         $this->assertCount(1, $sources);
         $this->assertSame('Symfony AI Documentation', $sources[0]->getName());
         $this->assertSame('https://symfony.com/doc/current/ai/index.html', $sources[0]->getReference());
@@ -200,9 +203,10 @@ final class KeenableTest extends TestCase
             ['url' => 'https://example.com/report.pdf', 'content' => 'Report'],
         ]])));
 
-        $keenable->fetch(['https://example.com/report.pdf']);
+        $sources = new SourceCollection();
+        $keenable->fetch(['https://example.com/report.pdf'], $sources);
 
-        $this->assertSame('https://example.com/report.pdf', $keenable->getSourceCollection()->all()[0]->getName());
+        $this->assertSame('https://example.com/report.pdf', $sources->all()[0]->getName());
     }
 
     public function testFailedRequestTellsTheModelWhy()
@@ -212,7 +216,7 @@ final class KeenableTest extends TestCase
         $this->expectException(ToolErrorException::class);
         $this->expectExceptionMessage('The Keenable "fetch" failed with HTTP status 403: "Fetching from private/internal hosts is not allowed"');
 
-        $keenable->fetch(['http://localhost/']);
+        $keenable->fetch(['http://localhost/'], new SourceCollection());
     }
 
     public function testFailedRequestWithoutJsonBody()
@@ -222,7 +226,7 @@ final class KeenableTest extends TestCase
         $this->expectException(ToolErrorException::class);
         $this->expectExceptionMessage('The Keenable "search" failed with HTTP status 502: "Unknown error"');
 
-        $keenable->search('Symfony');
+        $keenable->search('Symfony', new SourceCollection());
     }
 
     public function testToolDefinitions()
@@ -238,6 +242,10 @@ final class KeenableTest extends TestCase
             $this->assertSame([Effect::ReadOnly, Effect::OpenWorld], $tool->getEffects());
         }
 
+        $this->assertSame(['query', 'maxResults'], array_keys($tools['keenable_search']->getParameters()['properties']));
+        $this->assertSame(['query'], $tools['keenable_search']->getParameters()['required']);
+        $this->assertSame(['urls'], array_keys($tools['keenable_fetch']->getParameters()['properties']));
+        $this->assertSame(['urls'], $tools['keenable_fetch']->getParameters()['required']);
         $this->assertSame(10, $tools['keenable_fetch']->getParameters()['properties']['urls']['maxItems']);
     }
 }

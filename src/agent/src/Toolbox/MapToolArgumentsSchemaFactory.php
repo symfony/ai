@@ -36,7 +36,7 @@ final class MapToolArgumentsSchemaFactory implements ParametersSchemaFactoryInte
 
         $schema = $this->inner->buildParameters($className, $methodName, $context);
         foreach ($method->getParameters() as $parameter) {
-            if (!MappedToolArgument::isToolCall($parameter) || !isset($schema['properties'][$parameter->name])) {
+            if (!MappedToolArgument::isInjected($parameter) || !isset($schema['properties'][$parameter->name])) {
                 continue;
             }
 

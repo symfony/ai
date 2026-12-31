@@ -16,6 +16,7 @@ use Symfony\AI\Agent\Bridge\Firecrawl\Firecrawl;
 use Symfony\AI\Agent\Exception\InvalidArgumentException;
 use Symfony\AI\Agent\Exception\RuntimeException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolErrorException;
+use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
 use Symfony\AI\Agent\Toolbox\ToolFactory\ReflectionToolFactory;
 use Symfony\AI\Platform\Tool\Effect;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -35,7 +36,8 @@ final class FirecrawlTest extends TestCase
 
         $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
 
-        $results = $firecrawl->search('symfony messenger');
+        $sourceCollection = new SourceCollection();
+        $results = $firecrawl->search('symfony messenger', $sourceCollection);
 
         $this->assertCount(3, $results);
         $this->assertSame([
@@ -45,7 +47,7 @@ final class FirecrawlTest extends TestCase
         ], $results[0]);
         $this->assertSame(1, $httpClient->getRequestsCount());
 
-        $sources = $firecrawl->getSourceCollection()->all();
+        $sources = $sourceCollection->all();
         $this->assertCount(3, $sources);
         $this->assertSame('Messenger: Sync & Queued Message Handling (Symfony Docs)', $sources[0]->getName());
         $this->assertSame('https://symfony.com/doc/current/messenger.html', $sources[0]->getReference());
@@ -58,7 +60,7 @@ final class FirecrawlTest extends TestCase
 
         $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
 
-        $firecrawl->search('symfony messenger', 3);
+        $firecrawl->search('symfony messenger', new SourceCollection(), 3);
 
         $this->assertSame('POST', $response->getRequestMethod());
         $this->assertSame('https://127.0.0.1:3002/v2/search', $response->getRequestUrl());
@@ -79,8 +81,9 @@ final class FirecrawlTest extends TestCase
 
         $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
 
-        $this->assertSame([], $firecrawl->search('this should return nothing'));
-        $this->assertCount(0, $firecrawl->getSourceCollection());
+        $sources = new SourceCollection();
+        $this->assertSame([], $firecrawl->search('this should return nothing', $sources));
+        $this->assertCount(0, $sources);
     }
 
     public function testSearchHandlesMissingTitleAndDescription()
@@ -96,10 +99,11 @@ final class FirecrawlTest extends TestCase
 
         $firecrawl = new Firecrawl($httpClient, 'test', 'https://127.0.0.1:3002');
 
-        $results = $firecrawl->search('test query');
+        $sources = new SourceCollection();
+        $results = $firecrawl->search('test query', $sources);
 
         $this->assertSame([['title' => '', 'url' => 'https://example.com', 'description' => '']], $results);
-        $this->assertSame('https://example.com', $firecrawl->getSourceCollection()->all()[0]->getReference());
+        $this->assertSame('https://example.com', $sources->all()[0]->getReference());
     }
 
     public function testScrape()
