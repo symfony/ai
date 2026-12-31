@@ -24,6 +24,6 @@ return (new ArrayNodeDefinition('gemini'))
                 ->defaultValue('http_client')
                 ->info('Service ID of the HTTP client to use')
             ->end()
-            ->append($modelCatalog('static'))
+            ->append($modelCatalog('static_or_api'))
         ->end()
     ->end();

@@ -10979,6 +10979,30 @@ class AiBundleTest extends TestCase
         $this->assertSame([EdenAiFactory::class, 'createModelCatalog'], $container->findDefinition('ai.platform.edenai')->getArgument(2)->getFactory());
     }
 
+    public function testGeminiModelCatalogCanUseTheApi()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'gemini' => [
+                        'bundled' => ['api_key' => 'test'],
+                        'remote' => ['api_key' => 'test', 'model_catalog' => ['api' => true]],
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->assertSame('ai.platform.model_catalog.gemini', (string) $container->findDefinition('ai.platform.gemini.bundled')->getArgument(2));
+
+        $modelCatalog = $container->findDefinition('ai.platform.gemini.remote')->getArgument(2);
+
+        $this->assertSame([GeminiFactory::class, 'createModelCatalog'], $modelCatalog->getFactory());
+        $this->assertSame(['test', 'http_client'], array_map(
+            static fn (mixed $argument): mixed => $argument instanceof Reference ? (string) $argument : $argument,
+            $modelCatalog->getArguments(),
+        ));
+    }
+
     public function testModelCatalogOfAmazeeAiIsApiBased()
     {
         $container = $this->buildContainer([

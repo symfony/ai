@@ -6,6 +6,7 @@ CHANGELOG
 
  * Add decision models (`gemini-decision-1`) through `POST /v1beta/decisions`, invoked with the `questions` option
  * Add batch support: `invoke($model, $inputs, ['batch' => true])` submits the inputs as a Gemini batch and returns a `JobHandle`, resolved later through `Batch\JobClient` (`Factory::createJobClient()`), which also reports the batch's progress and can cancel it
+ * Add `ModelApiCatalog` and `Factory::createModelCatalog()` to fetch the models from the Gemini API instead of using the bundled list
 
 0.15
 ----

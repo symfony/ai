@@ -27,6 +27,7 @@ use Symfony\AI\Platform\Platform;
 use Symfony\AI\Platform\Provider;
 use Symfony\AI\Platform\ProviderInterface;
 use Symfony\Component\HttpClient\EventSourceHttpClient;
+use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -89,5 +90,13 @@ final class Factory
         string $baseUrl = 'https://generativelanguage.googleapis.com',
     ): JobClient {
         return new JobClient($httpClient ?? new EventSourceHttpClient(), $apiKey, $baseUrl);
+    }
+
+    public static function createModelCatalog(
+        #[\SensitiveParameter] string $apiKey,
+        ?HttpClientInterface $httpClient = null,
+        string $baseUrl = 'https://generativelanguage.googleapis.com',
+    ): ModelCatalogInterface {
+        return new ModelApiCatalog($httpClient ?? HttpClient::create(), $apiKey, $baseUrl);
     }
 }
