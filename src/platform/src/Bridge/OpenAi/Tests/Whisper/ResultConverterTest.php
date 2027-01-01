@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Platform\Bridge\OpenAi\Tests\Whisper;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\OpenAi\Whisper;
 use Symfony\AI\Platform\Bridge\OpenAi\Whisper\Result\Segment;
@@ -25,6 +26,9 @@ use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\Result\ObjectResult;
 use Symfony\AI\Platform\Result\RawHttpResult;
 use Symfony\AI\Platform\Result\TextResult;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class ResultConverterTest extends TestCase
@@ -81,6 +85,40 @@ final class ResultConverterTest extends TestCase
 
         $this->assertInstanceOf(TextResult::class, $result);
         $this->assertSame(['type' => 'duration', 'duration' => 3], $result->getMetadata()->get('usage'));
+    }
+
+    #[TestWith(['text', "Hello there\n"])]
+    #[TestWith(['srt', "1\n00:00:00,000 --> 00:00:01,000\nHello there\n\n"])]
+    #[TestWith(['vtt', "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHello there\n\n"])]
+    public function testConvertPlainTextFormats(string $format, string $transcript)
+    {
+        $httpClient = new MockHttpClient(new MockResponse($transcript));
+        $rawResult = new RawHttpResult($httpClient->request('POST', 'https://api.openai.com/v1/audio/transcriptions'));
+
+        $result = $this->resultConverter->convert($rawResult, ['response_format' => $format]);
+
+        $this->assertInstanceOf(TextResult::class, $result);
+        $this->assertSame($transcript, $result->getContent());
+    }
+
+    public function testVerboseOptionWinsOverPlainTextFormat()
+    {
+        $rawResult = $this->createRawResult(['text' => 'Hello', 'language' => 'en', 'duration' => 1.0, 'segments' => []]);
+
+        $result = $this->resultConverter->convert($rawResult, ['verbose' => true, 'response_format' => 'srt']);
+
+        $this->assertInstanceOf(ObjectResult::class, $result);
+    }
+
+    public function testThrowsErrorOfPlainTextFormat()
+    {
+        $httpClient = new MockHttpClient(new JsonMockResponse(['error' => ['message' => 'Something went wrong']], ['http_code' => 500]));
+        $rawResult = new RawHttpResult($httpClient->request('POST', 'https://api.openai.com/v1/audio/transcriptions'));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Something went wrong');
+
+        $this->resultConverter->convert($rawResult, ['response_format' => 'srt']);
     }
 
     public function testConvertVerboseResult()
