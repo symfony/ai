@@ -353,6 +353,27 @@ final class PlatformSubscriberTest extends TestCase
         $this->assertSame('age', $ageItem->type);
     }
 
+    /**
+     * @param non-empty-string $responseFormat
+     */
+    #[TestWith(['json', 'Hello there'])]
+    #[TestWith(['text', 'Hello there'])]
+    #[TestWith(['json', '{"some": "data"}'])]
+    public function testProcessOutputKeepsTextOfPlainResponseFormat(string $responseFormat, string $text)
+    {
+        $processor = new PlatformSubscriber(new ConfigurableResponseFormatFactory());
+
+        $model = new Model('whisper-1');
+        $invocationEvent = new InvocationEvent($model, 'some audio', ['response_format' => $responseFormat]);
+        $processor->processInput($invocationEvent);
+
+        $deferred = new DeferredResult(new PlainConverter(new TextResult($text)), new InMemoryRawResult());
+        $resultEvent = new ResultEvent($model, $deferred, $invocationEvent->getOptions());
+        $processor->processResult($resultEvent);
+
+        $this->assertSame($text, $resultEvent->getDeferredResult()->asText());
+    }
+
     public function testProcessOutputWithoutResponseFormat()
     {
         $resultFormatFactory = new ConfigurableResponseFormatFactory();
@@ -757,7 +778,7 @@ final class PlatformSubscriberTest extends TestCase
         $resultEvent2 = new ResultEvent($model, $deferred2, $invocationEvent2->getOptions());
         $processor->processResult($resultEvent2);
 
-        $this->assertSame(['name' => 'Paris'], $resultEvent2->getDeferredResult()->getResult()->getContent());
+        $this->assertSame('{"name": "Paris"}', $resultEvent2->getDeferredResult()->getResult()->getContent());
     }
 
     public function testInvocationWithoutResultEventDoesNotLeakStateIntoFollowingInvocation()
