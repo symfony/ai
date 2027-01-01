@@ -238,11 +238,11 @@ catalogs of Symfony AI do the same in ``getModels()``, but a custom catalog can 
 fall back to the name::
 
     foreach ($platform->getModelCatalog()->getModels() as $name => $model) {
-        $choices[$model['label'] ?? $name] = $name;
+        $choices[$name] = $model['label'] ?? $name;
     }
 
 The catalog of the :doc:`models-dev` bridge comes with labels for all models. Two models can have the same
-label, so always use the model name to identify a model.
+label, so always use the model name to identify a model, for example as the array key.
 
 Combining Catalogs Explicitly
 -----------------------------

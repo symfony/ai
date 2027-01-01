@@ -1045,7 +1045,8 @@ Platform
 
  * The model catalogs pass the label of a model as fourth constructor argument to its class, if it has one. All models
    of the ModelsDev bridge have a label, and so do the definitions returned by `getModels()`. If your own model class
-   has another fourth argument, move it behind `$label`:
+   has a constructor, add the `$label` argument to it and pass it to the parent, otherwise the label is lost and
+   `getLabel()` returns the model name. If it has another fourth argument, move that one behind `$label`:
 
    ```diff
     public function __construct(
