@@ -1,0 +1,27 @@
+---------------------------------------------------------------------------
+
+by chr-hertel at 2026-08-02T18:36:21Z
+
+were you using the Retriever directly in user land or via SimilaritySearch?
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-09-01T19:22:47Z
+
+**Directly. Through `SimilaritySearch` it cannot be reached at all**, since `__invoke()` takes a bare `string $searchTerm` and calls `retrieve($searchTerm)` with no options. `RetrieveCommand` and direct use are the only ways in.
+
+Which is the uncomfortable half of the answer, because the case this fixes is a RAG one: with Cohere the query is embedded as `search_document` today, so it lands in the wrong corner of the space from the passages that should answer it. The results still look plausible, which is exactly why nobody notices. `SimilaritySearch` being the main RAG entry point and having no way to carry options is then its own gap, and I would rather close it in a separate PR than widen this one.
+
+**Dropped the `DocumentProcessor` sentence**, you are right that it does not earn its place in a retrieval section.
+
+**On restoring `platform_options` for `PostQuery`: I would leave it out, and `RerankerListener` is why.** It reads `$event->getOptions()['topK']`, so there `getOptions()` means "the options the store query ran with". Putting back a key the store never received turns that into a mixed bag with nothing telling a listener which half it holds.
+
+The asymmetry with `PreQueryEvent` follows from the order rather than from a gap: pre-query runs before the split and therefore sees the caller's full input. That is also what makes a pre-query listener able to set `platform_options` centrally, instead of every call site repeating it.
+
+If a post-query listener ever needs the embedding mode, I would add a dedicated accessor on the event rather than smuggle it back through the store options.
+
+---------------------------------------------------------------------------
+
+by wachterjohannes at 2026-11-11T18:30:49Z
+
+Pushed. `PostQueryEvent` now gets `platform_options` back in `getOptions()` (the store query still never sees it), and I dropped the array shape from the interface, which broke PHPStan in the demo. The docs sentence was already removed.
