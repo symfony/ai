@@ -434,6 +434,60 @@ final class ResultConverterTest extends TestCase
         $this->assertSame('Part 2', $output[1]->getContent());
     }
 
+    public function testConvertEveryCommentaryContentPart()
+    {
+        $httpClient = new MockHttpClient(new MockResponse(json_encode([
+            'output' => [[
+                'type' => 'message',
+                'role' => 'assistant',
+                'phase' => 'commentary',
+                'content' => [
+                    ['type' => 'output_text', 'text' => 'First I will search. '],
+                    ['type' => 'output_text', 'text' => 'Then I will compare the results.'],
+                ],
+            ], [
+                'type' => 'message',
+                'role' => 'assistant',
+                'phase' => 'final_answer',
+                'content' => [['type' => 'output_text', 'text' => 'The answer.']],
+            ]],
+        ], \JSON_THROW_ON_ERROR)));
+
+        $result = (new ResultConverter())->convert(new RawHttpResult($httpClient->request('POST', 'https://api.example.com/v1/responses')));
+
+        $this->assertInstanceOf(MultiPartResult::class, $result);
+        $parts = $result->getContent();
+        $this->assertCount(3, $parts);
+        $this->assertInstanceOf(CommentaryResult::class, $parts[0]);
+        $this->assertInstanceOf(CommentaryResult::class, $parts[1]);
+        $this->assertSame('First I will search. ', $parts[0]->getContent());
+        $this->assertSame('Then I will compare the results.', $parts[1]->getContent());
+        $this->assertInstanceOf(TextResult::class, $parts[2]);
+        $this->assertSame('The answer.', $parts[2]->getContent());
+    }
+
+    public function testConvertRefusalAlongsideOtherContentParts()
+    {
+        $httpClient = new MockHttpClient(new MockResponse(json_encode([
+            'output' => [[
+                'type' => 'message',
+                'role' => 'assistant',
+                'content' => [
+                    ['type' => 'refusal', 'refusal' => 'I cannot provide that information.'],
+                    ['type' => 'output_text', 'text' => 'I can explain the general principles.'],
+                ],
+            ]],
+        ], \JSON_THROW_ON_ERROR)));
+
+        $result = (new ResultConverter())->convert(new RawHttpResult($httpClient->request('POST', 'https://api.example.com/v1/responses')));
+
+        $this->assertInstanceOf(MultiPartResult::class, $result);
+        $parts = $result->getContent();
+        $this->assertCount(2, $parts);
+        $this->assertSame('Model refused to generate output: I cannot provide that information.', $parts[0]->getContent());
+        $this->assertSame('I can explain the general principles.', $parts[1]->getContent());
+    }
+
     public function testConvertReasoningPlusMessageIntoMultiPartResult()
     {
         $converter = new ResultConverter();

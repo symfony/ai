@@ -16,6 +16,7 @@ use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\CommentaryResult;
+use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\Stream\Delta\CommentaryComplete;
 use Symfony\AI\Platform\Result\Stream\Delta\CommentaryDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\CommentaryStart;
@@ -44,6 +45,24 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
         $result = $platform->invoke('gpt-5-mini', new MessageBag(Message::ofUser('What is the purpose of an ant?')));
 
         $this->assertSame('The purpose of an ant is to serve its colony.', $result->asText());
+    }
+
+    public function testMessageWithMultipleContentParts()
+    {
+        $platform = $this->platformForCassette('multiple_content_parts');
+
+        $result = $platform->invoke('gpt-5-mini', new MessageBag(Message::ofUser('What is the purpose of an ant?')));
+
+        $this->assertSame('Ants help their colony. They also aerate soil.', $result->asText());
+        $this->assertInstanceOf(MultiPartResult::class, $result->getResult());
+        $parts = $result->getResult()->getContent();
+        $this->assertCount(2, $parts);
+        $this->assertInstanceOf(TextResult::class, $parts[0]);
+        $this->assertInstanceOf(TextResult::class, $parts[1]);
+        $this->assertSame('final_answer', $parts[0]->getPhase());
+        $this->assertSame('final_answer', $parts[1]->getPhase());
+        $this->assertSame(['https://example.com/ants/colony'], $parts[0]->getMetadata()->get('citations'));
+        $this->assertSame(['https://example.com/ants/soil'], $parts[1]->getMetadata()->get('citations'));
     }
 
     public function testStreamingText()
