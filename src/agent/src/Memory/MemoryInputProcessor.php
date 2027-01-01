@@ -14,6 +14,7 @@ namespace Symfony\AI\Agent\Memory;
 use Symfony\AI\Agent\Input;
 use Symfony\AI\Agent\InputProcessorInterface;
 use Symfony\AI\Platform\Message\Message;
+use Symfony\AI\Platform\Message\Template;
 
 /**
  * @author Denis Zunke <denis.zunke@gmail.com>
@@ -50,7 +51,15 @@ final class MemoryInputProcessor implements InputProcessorInterface
         unset($options['use_memory']);
         $input->setOptions($options);
 
-        if (false === $useMemory || 0 === \count($this->memoryProviders)) {
+        if (false === $useMemory) {
+            $messages = $input->getMessageBag();
+            $prompt = $messages->getSystemMessage()?->getMetadata()->get(self::ORIGINAL_SYSTEM_PROMPT_KEY);
+            if ('' === $prompt) {
+                $input->setMessageBag($messages->withoutSystemMessage());
+            } elseif (\is_string($prompt) || $prompt instanceof Template) {
+                $input->setMessageBag($messages->withSystemMessage(Message::forSystem($prompt)));
+            }
+
             return;
         }
 
@@ -75,7 +84,7 @@ final class MemoryInputProcessor implements InputProcessorInterface
 
         $systemMessage = $input->getMessageBag()->getSystemMessage();
         $originalSystemPrompt = $systemMessage?->getMetadata()->get(self::ORIGINAL_SYSTEM_PROMPT_KEY);
-        if (!\is_string($originalSystemPrompt)) {
+        if (!\is_string($originalSystemPrompt) && !$originalSystemPrompt instanceof Template) {
             $originalSystemPrompt = $systemMessage?->getContent() ?? '';
         }
 
