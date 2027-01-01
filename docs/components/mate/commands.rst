@@ -33,8 +33,9 @@ Setup
 ``mate init``
     Create the ``mate/`` directory with its configuration files, register the ``Mate\`` namespace
     and the ``extra.ai-mate`` section in ``composer.json``, and write the agent instructions.
-    It asks which command your coding agent should use to run Mate. See
-    :ref:`mate-choosing-the-interpreter`.
+    It asks which command your coding agent should use to run Mate (see
+    :ref:`mate-choosing-the-interpreter`) and which agents to set up (see
+    :ref:`mate-selecting-agents`).
 
 ``mate discover``
     Scan the installed Composer packages for Mate extensions. This command:

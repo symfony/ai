@@ -77,6 +77,50 @@ final class SkillManagerTest extends TestCase
         $this->createManager($this->rootDir)->resolve('shared');
     }
 
+    public function testClaudeOnlySkillsAreCheckedInTheClaudeFolder()
+    {
+        $this->createInstalledPackage($this->rootDir);
+        $this->createSkill($this->rootDir.'/vendor/vendor/pkg-a/skills', 'demo', 'Use when testing the agent selection of a project.');
+        $manager = $this->createManager($this->rootDir, agents: ['claude']);
+        $manager->reinstall();
+
+        $status = $manager->status()[0];
+        $this->assertSame('ok', $status->status);
+        $this->assertSame([], $status->issues);
+
+        file_put_contents($this->rootDir.'/.claude/skills/mate-demo/SKILL.md', 'edited', \FILE_APPEND);
+
+        $this->assertSame('broken', $manager->status()[0]->status);
+    }
+
+    public function testReportsASelectionThatChangedSinceTheLastInstall()
+    {
+        $this->createInstalledPackage($this->rootDir);
+        $this->createSkill($this->rootDir.'/vendor/vendor/pkg-a/skills', 'demo', 'Use when testing the agent selection of a project.');
+        $this->createManager($this->rootDir)->reinstall();
+
+        $status = $this->createManager($this->rootDir, agents: ['claude'])->status()[0];
+
+        $this->assertStringContainsString('mate.agents changed', implode("\n", array_column($status->issues, 'message')));
+    }
+
+    public function testReportsAMirrorLinkWhereACopyBelongs()
+    {
+        $this->createInstalledPackage($this->rootDir);
+        $this->createSkill($this->rootDir.'/vendor/vendor/pkg-a/skills', 'demo', 'Use when testing the agent selection of a project.');
+        $this->createManager($this->rootDir)->reinstall();
+
+        $repository = new SkillStateRepository($this->rootDir);
+        $config = $repository->read();
+        $config['vendor/pkg-a']['skills']['demo']['targets'] = ['.claude/skills/mate-demo'];
+        $repository->write($config);
+
+        $status = $this->createManager($this->rootDir, agents: ['claude'])->status()[0];
+
+        $this->assertSame('broken', $status->status);
+        $this->assertStringContainsString('is a link instead of a copy', implode("\n", array_column($status->issues, 'message')));
+    }
+
     public function testCreateOverrideCopyKeepsTheOriginalFrontmatterName()
     {
         $this->installFixture();

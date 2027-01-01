@@ -13,6 +13,7 @@ namespace Symfony\AI\Mate\Command;
 
 use HelgeSverre\Toon\Toon;
 use Symfony\AI\Mate\Agent\AgentInstructionsMaterializer;
+use Symfony\AI\Mate\Agent\AgentSelection;
 use Symfony\AI\Mate\Exception\FileWriteException;
 use Symfony\AI\Mate\Runtime\InvocationPhpVersionProbe;
 use Symfony\AI\Mate\Service\FilePermissions;
@@ -20,6 +21,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Question\ChoiceQuestion;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
@@ -52,6 +54,11 @@ class InitCommand extends Command
      * generated instructions promise the interpreter check only where it is actually on.
      */
     private ?string $phpVersion;
+
+    /**
+     * @var list<string>
+     */
+    private array $agents = [AgentSelection::CLAUDE, AgentSelection::AGENTS];
 
     public function __construct(
         private string $rootDir,
@@ -91,8 +98,10 @@ class InitCommand extends Command
         // Asked here for a fresh project, and again below if an existing mate/config.php is about
         // to be replaced. A run that keeps the file must not ask: the answer would be discarded
         // with the file, leaving AGENTS.md promising a command the project does not configure.
-        if (!file_exists($this->rootDir.'/mate/config.php')) {
+        $agentsAsked = !file_exists($this->rootDir.'/mate/config.php');
+        if ($agentsAsked) {
             $this->determineInvocation($io);
+            $this->determineAgents($input, $io);
         }
 
         $mateDir = $this->rootDir.'/mate';
@@ -116,6 +125,8 @@ class InitCommand extends Command
             } elseif ($io->confirm(\sprintf('<question>%s already exists. Replace it with the template, discarding its current content?</question>', $fullPath), false)) {
                 if ('mate/config.php' === $file) {
                     $this->determineInvocation($io);
+                    $this->determineAgents($input, $io);
+                    $agentsAsked = true;
                 }
 
                 unlink($fullPath);
@@ -140,9 +151,11 @@ class InitCommand extends Command
         $actions = array_merge($actions, $composerActions);
 
         // The container was built before mate/config.php existed, so hand the values in directly.
-        $materializationResult = $this->instructionsMaterializer
-            ->withInvocation($this->invocation, $this->phpVersion)
-            ->materializeForExtensions();
+        $materializer = $this->instructionsMaterializer->withInvocation($this->invocation, $this->phpVersion);
+        if ($agentsAsked) {
+            $materializer = $materializer->withAgents(new AgentSelection($this->agents));
+        }
+        $materializationResult = $materializer->materializeForExtensions();
         if ($materializationResult['agents_file_updated']) {
             $actions[] = ['✓', 'Updated', 'AGENTS.md (AI Mate managed instructions block)'];
         } else {
@@ -236,6 +249,32 @@ class InitCommand extends Command
     }
 
     /**
+     * Without interaction, `init` keeps setting up everything, as it did before it asked.
+     */
+    private function determineAgents(InputInterface $input, SymfonyStyle $io): void
+    {
+        $this->agents = [AgentSelection::CLAUDE, AgentSelection::AGENTS];
+
+        if (!$input->isInteractive()) {
+            return;
+        }
+
+        $question = new ChoiceQuestion(
+            'Which coding agents should Mate set up? Answer "claude", "agents" or both separated by a comma',
+            [
+                AgentSelection::CLAUDE => 'Claude Code (.claude/skills/)',
+                AgentSelection::AGENTS => 'Codex and other agents reading .agents/skills/',
+            ],
+            implode(',', $this->agents),
+        );
+        $question->setMultiselect(true);
+
+        /** @var list<string> $answer */
+        $answer = $io->askQuestion($question);
+        $this->agents = array_values(array_unique($answer));
+    }
+
+    /**
      * Asks how the coding agent should invoke Mate, defaulting to a container prefix when the
      * project looks containerized. Running Mate on the host of a containerized application
      * reports on the wrong runtime, and extensions may then behave differently too.
@@ -284,8 +323,8 @@ class InitCommand extends Command
         $version = null === $this->phpVersion ? 'null' : "'".$this->phpVersion."'";
 
         $contents = str_replace(
-            ['##MATE_INVOCATION##', "'##MATE_PHP_VERSION##'"],
-            [$this->invocation, $version],
+            ['##MATE_INVOCATION##', "'##MATE_PHP_VERSION##'", "'##MATE_AGENTS##'"],
+            [$this->invocation, $version, "['".implode("', '", $this->agents)."']"],
             $contents,
         );
 

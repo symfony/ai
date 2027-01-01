@@ -12,6 +12,7 @@
 use Psr\Container\ContainerInterface as PsrContainerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Mate\Agent\AgentInstructionsMaterializer;
+use Symfony\AI\Mate\Agent\AgentSelection;
 use Symfony\AI\Mate\Command\ClearCacheCommand;
 use Symfony\AI\Mate\Command\DebugCapabilitiesCommand;
 use Symfony\AI\Mate\Command\DebugExtensionsCommand;
@@ -76,6 +77,7 @@ return static function (ContainerConfigurator $container): void {
         ->set('mate.debug_enabled', $debugEnabled)
         ->set('mate.php_version', null)
         ->set('mate.invocation', 'vendor/bin/mate')
+        ->set('mate.agents', null)
     ;
 
     $container->services()
@@ -89,6 +91,7 @@ return static function (ContainerConfigurator $container): void {
             ->bind('$disabledFeatures', '%mate.disabled_features%')
             ->bind('$enabledExtensions', '%mate.enabled_extensions%')
             ->bind('$invocation', '%mate.invocation%')
+            ->bind('$configuredAgents', '%mate.agents%')
             ->bind('$pinnedPhpVersion', '%mate.php_version%')
 
         ->set('_build.logger', Logger::class)
@@ -130,6 +133,7 @@ return static function (ContainerConfigurator $container): void {
         ->set(ToolInvoker::class)
         ->set(ResourceReader::class)
 
+        ->set(AgentSelection::class)
         ->set(AgentInstructionsMaterializer::class)
         ->set(ExtensionConfigSynchronizer::class)
 

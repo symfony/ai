@@ -24,10 +24,11 @@ A managed block in an existing ``CLAUDE.md`` or ``.claude/CLAUDE.md``
     An ``@AGENTS.md`` import, delimited by ``<!-- BEGIN AI_MATE_AGENTS_IMPORT -->`` and
     ``<!-- END AI_MATE_AGENTS_IMPORT -->``. Mate never creates this file. Claude Code (2.1.277 or
     later) reads ``AGENTS.md`` on its own while no ``CLAUDE.md`` exists. Once one exists, Claude
-    Code ignores ``AGENTS.md``, so the import keeps the instructions visible.
+    Code ignores ``AGENTS.md``, so the import keeps the instructions visible. Mate leaves the
+    file alone when ``claude`` is not selected.
 
 On top of that, ``mate discover`` installs the Agent Skills of every enabled extension into
-``.agents/skills/`` and mirrors them into ``.claude/skills/``. The skills carry the detailed
+``.agents/skills/`` and mirrors them into ``.claude/skills/``, depending on the selected agents. The skills carry the detailed
 guidance: which tool to use for which task, and how to read its output. See :doc:`skills`.
 
 .. note::
@@ -39,6 +40,27 @@ guidance: which tool to use for which task, and how to read its output. See :doc
 Run ``vendor/bin/mate discover`` whenever you add or remove an extension. With the ``symfony/ai-mate``
 Flex recipe or the Composer scripts from :doc:`../mate`, this happens automatically after
 ``composer install`` and ``composer update``.
+
+.. _mate-selecting-agents:
+
+Selecting the Agents
+--------------------
+
+``mate init`` asks which coding agents to set up and stores the answer in ``mate/config.php``::
+
+    $container->parameters()
+        ->set('mate.agents', ['claude', 'agents']);
+
+``claude``
+    Claude Code: skills in ``.claude/skills/`` and the import in an existing ``CLAUDE.md``.
+
+``agents``
+    Every agent that reads ``.agents/skills/``, such as Codex, OpenCode and GitHub Copilot.
+
+``AGENTS.md`` is written in every case. Without the parameter, Mate sets up both, which is also
+what ``mate init --no-interaction`` stores. To change the selection, edit the parameter and run
+``mate discover``. Mate then removes its own skills from the folder that is no longer selected.
+Other skills and an existing ``CLAUDE.md`` import stay.
 
 Per-Agent Notes
 ---------------

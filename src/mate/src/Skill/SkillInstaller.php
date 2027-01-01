@@ -12,17 +12,20 @@
 namespace Symfony\AI\Mate\Skill;
 
 use Psr\Log\LoggerInterface;
+use Symfony\AI\Mate\Agent\AgentSelection;
 use Symfony\AI\Mate\Exception\RuntimeException;
 use Symfony\AI\Mate\Skill\Model\DiscoveredSkill;
 use Symfony\AI\Mate\Skill\Model\SkillInstallResult;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
 
 /**
  * Idempotent reconciler that rebuilds the generated skill folders from source + intent.
  *
  * A managed skill is a real copy, never a symlink into vendor/: the point is that you can read and
- * diff exactly what your agent will load. Only the .claude/skills/ mirror is a relative symlink to
- * the canonical .agents/skills/ copy, so the two can never drift apart; on filesystems without
+ * diff exactly what your agent will load. Which folders get one follows `mate.agents`. With both
+ * agents selected, the .claude/skills/ mirror is a relative symlink to the canonical
+ * .agents/skills/ copy, so the two can never drift apart; on filesystems without
  * symlink support it falls back to a second copy. When .claude/skills/ already is .agents/skills/
  * (a project that links one folder to the other), there is nothing to mirror.
  *
@@ -64,7 +67,27 @@ final class SkillInstaller
         private Filesystem $filesystem,
         private LoggerInterface $logger,
         private string $invocation = self::BARE_BINARY,
+        private AgentSelection $agents = new AgentSelection(),
     ) {
+    }
+
+    /**
+     * The folders a skill is generated into, the canonical copy first and its mirror, if any, second.
+     *
+     * @return non-empty-list<string>
+     */
+    public function targetsFor(string $installedName): array
+    {
+        $targets = [];
+        if ($this->agents->includes(AgentSelection::AGENTS)) {
+            $targets[] = self::AGENTS_SKILLS_DIR.'/'.$installedName;
+        }
+        if ($this->agents->includes(AgentSelection::CLAUDE)) {
+            $targets[] = self::CLAUDE_SKILLS_DIR.'/'.$installedName;
+        }
+        \assert([] !== $targets);
+
+        return $targets;
     }
 
     /**
@@ -159,7 +182,23 @@ final class SkillInstaller
             $this->repository->write($config);
         }
 
-        $removed = array_merge($removed, $this->pruneStrays($dryRun));
+        $deselected = [];
+        // A dry run has not turned these links into copies yet.
+        foreach ($this->removeStrays($config, $dryRun, $dryRun ? $active : []) as $name => $dirs) {
+            // A skill that is still wanted only left a folder its agent is no longer selected for.
+            if (\in_array($name, $active, true) || isset($skipped[$name])) {
+                $deselected += array_flip($dirs);
+
+                continue;
+            }
+
+            $removed[] = $name;
+        }
+
+        foreach (array_keys($deselected) as $dir) {
+            $notices[] = \sprintf('The Mate skills in %s/ are removed, because "mate.agents" does not select it.', $dir);
+        }
+
         $removed = array_values(array_unique($removed));
         sort($removed);
         sort($active);
@@ -174,47 +213,7 @@ final class SkillInstaller
      */
     public function pruneStrays(bool $dryRun): array
     {
-        $expected = [];
-        foreach ($this->repository->read() as $config) {
-            foreach ($config['skills'] ?? [] as $state) {
-                foreach ($state['targets'] ?? [] as $target) {
-                    $expected[$target] = true;
-                }
-            }
-        }
-
-        $strays = [];
-        foreach ([self::AGENTS_SKILLS_DIR, self::CLAUDE_SKILLS_DIR] as $baseDir) {
-            $absoluteBase = $this->rootDir.'/'.$baseDir;
-            if (!is_dir($absoluteBase)) {
-                continue;
-            }
-
-            $entries = scandir($absoluteBase);
-            if (false === $entries) {
-                continue;
-            }
-
-            foreach ($entries as $entry) {
-                if ('.' === $entry || '..' === $entry || !str_starts_with($entry, 'mate-')) {
-                    continue;
-                }
-
-                if (isset($expected[$baseDir.'/'.$entry])) {
-                    continue;
-                }
-
-                $strays[$entry] = true;
-                if (!$dryRun) {
-                    $this->filesystem->remove($absoluteBase.'/'.$entry);
-                }
-            }
-        }
-
-        $names = array_keys($strays);
-        sort($names);
-
-        return $names;
+        return array_keys($this->removeStrays($this->repository->read(), $dryRun));
     }
 
     /**
@@ -249,6 +248,105 @@ final class SkillInstaller
         }
 
         return 'mispointed';
+    }
+
+    /**
+     * @param ExtensionConfigMap $config
+     * @param list<string>       $replaced skills whose links the run would turn into copies
+     *
+     * @return array<string, list<string>> the folders removed from, by installed skill name
+     */
+    private function removeStrays(array $config, bool $dryRun, array $replaced = []): array
+    {
+        $expected = [];
+        foreach ($config as $entry) {
+            foreach ($entry['skills'] ?? [] as $state) {
+                foreach ($state['targets'] ?? [] as $target) {
+                    $expected[$this->physicalPath($target)] = true;
+
+                    // After pulling a changed selection, the copy can still be a mirror link.
+                    $path = $this->rootDir.'/'.$target;
+                    $resolved = is_link($path) && !\in_array(basename($target), $replaced, true) ? realpath($path) : false;
+                    if (false !== $resolved) {
+                        $expected[$resolved] = true;
+                    }
+                }
+            }
+        }
+
+        $sharedFolder = $this->claudeSkillsDirIsAgentsDir();
+        $strays = [];
+        foreach ([self::AGENTS_SKILLS_DIR, self::CLAUDE_SKILLS_DIR] as $baseDir) {
+            $absoluteBase = $this->rootDir.'/'.$baseDir;
+            if (!is_dir($absoluteBase)) {
+                continue;
+            }
+
+            $entries = scandir($absoluteBase);
+            if (false === $entries) {
+                continue;
+            }
+
+            $removedAny = false;
+            foreach ($entries as $entry) {
+                if (!str_starts_with($entry, 'mate-') || isset($expected[$this->physicalPath($baseDir.'/'.$entry)])) {
+                    continue;
+                }
+
+                $strays[$entry][] = $baseDir;
+                $removedAny = true;
+                if (!$dryRun) {
+                    $this->filesystem->remove($absoluteBase.'/'.$entry);
+                }
+            }
+
+            // An agent the project does not use should not leave an empty folder behind.
+            $agent = self::CLAUDE_SKILLS_DIR === $baseDir ? AgentSelection::CLAUDE : AgentSelection::AGENTS;
+            if ($removedAny && !$dryRun && !$sharedFolder && !$this->agents->includes($agent)) {
+                $this->removeEmptyDirectories($baseDir);
+            }
+        }
+
+        ksort($strays);
+
+        return $strays;
+    }
+
+    /**
+     * Only the parent is resolved: one folder may be linked as both, but a mirror link is a target
+     * of its own.
+     */
+    private function physicalPath(string $target): string
+    {
+        $parent = $this->rootDir.'/'.\dirname($target);
+        $resolved = realpath($parent);
+
+        return (false === $resolved ? $parent : $resolved).'/'.basename($target);
+    }
+
+    /**
+     * A committed link such as .claude/skills -> ../.agents/skills dangles in a fresh clone.
+     */
+    private function createLinkedDirectories(string $baseDir): void
+    {
+        foreach ([\dirname($baseDir), $baseDir] as $dir) {
+            $path = $this->rootDir.'/'.$dir;
+            if (is_link($path) && !file_exists($path)) {
+                $this->filesystem->mkdir(Path::makeAbsolute((string) readlink($path), \dirname($path)));
+            }
+        }
+    }
+
+    private function removeEmptyDirectories(string $baseDir): void
+    {
+        foreach ([$baseDir, \dirname($baseDir)] as $dir) {
+            $path = $this->rootDir.'/'.$dir;
+            if (is_link($path) || !is_dir($path) || [] !== array_diff(scandir($path) ?: ['?'], ['.', '..'])) {
+                return;
+            }
+
+            $this->filesystem->remove($path);
+        }
     }
 
     /**
@@ -340,8 +438,8 @@ final class SkillInstaller
      */
     private function buildSkill(DiscoveredSkill $skill, string $sourceDir, bool $override, array $previous, bool $dryRun): array
     {
-        $agentsTarget = $this->rootDir.'/'.self::AGENTS_SKILLS_DIR.'/'.$skill->installedName;
-        $claudeTarget = $this->rootDir.'/'.self::CLAUDE_SKILLS_DIR.'/'.$skill->installedName;
+        $targets = $this->targetsFor($skill->installedName);
+        $skillDir = $this->rootDir.'/'.$targets[0];
 
         $source = $override ? self::OVERRIDE_SKILLS_DIR.'/'.$skill->originalName : $skill->source;
         $sourceHash = $this->hasher->hash($sourceDir);
@@ -351,13 +449,10 @@ final class SkillInstaller
             'source' => $source,
             'source_hash' => $sourceHash,
             'invocation' => $this->invocation,
-            'targets' => [
-                self::AGENTS_SKILLS_DIR.'/'.$skill->installedName,
-                self::CLAUDE_SKILLS_DIR.'/'.$skill->installedName,
-            ],
+            'targets' => $targets,
         ];
 
-        if ($this->isUpToDate($previous, $sourceHash, $agentsTarget, $skill->installedName)) {
+        if ($this->isUpToDate($previous, $sourceHash, $skill->installedName)) {
             $facts['hash'] = $previous['hash'] ?? null;
 
             return ['facts' => $facts, 'notice' => null, 'changed' => false];
@@ -369,17 +464,18 @@ final class SkillInstaller
             return ['facts' => $facts, 'notice' => null, 'changed' => true];
         }
 
-        $this->filesystem->remove($agentsTarget);
-        $this->copyDirectory($sourceDir, $agentsTarget);
-        $this->rewriteSkillName($agentsTarget.'/SKILL.md', $skill->installedName);
-        $this->rewriteInvocation($agentsTarget);
+        $this->filesystem->remove($skillDir);
+        $this->createLinkedDirectories(\dirname($targets[0]));
+        $this->copyDirectory($sourceDir, $skillDir);
+        $this->rewriteSkillName($skillDir.'/SKILL.md', $skill->installedName);
+        $this->rewriteInvocation($skillDir);
 
         $notice = null;
-        if (!$this->linkMirror($claudeTarget, $skill->installedName, $agentsTarget)) {
+        if (isset($targets[1]) && !$this->linkMirror($this->rootDir.'/'.$targets[1], $skill->installedName, $skillDir)) {
             $notice = \sprintf('Skill "%s" was mirrored into .claude/skills/ as a copy because symlinks are unavailable.', $skill->installedName);
         }
 
-        $facts['hash'] = $this->hasher->hash($agentsTarget);
+        $facts['hash'] = $this->hasher->hash($skillDir);
 
         return ['facts' => $facts, 'notice' => $notice, 'changed' => true];
     }
@@ -387,7 +483,7 @@ final class SkillInstaller
     /**
      * @param SkillState $previous
      */
-    private function isUpToDate(array $previous, ?string $sourceHash, string $agentsTarget, string $installedName): bool
+    private function isUpToDate(array $previous, ?string $sourceHash, string $installedName): bool
     {
         if (null === $sourceHash || ($previous['source_hash'] ?? null) !== $sourceHash) {
             return false;
@@ -398,12 +494,17 @@ final class SkillInstaller
             return false;
         }
 
-        $installedHash = $previous['hash'] ?? null;
-        if (null === $installedHash || $this->hasher->hash($agentsTarget) !== $installedHash) {
+        $targets = $this->targetsFor($installedName);
+        if (($previous['targets'] ?? []) !== $targets || is_link($this->rootDir.'/'.$targets[0])) {
             return false;
         }
 
-        return \in_array($this->mirrorState($installedName), ['linked', 'copied'], true);
+        $installedHash = $previous['hash'] ?? null;
+        if (null === $installedHash || $this->hasher->hash($this->rootDir.'/'.$targets[0]) !== $installedHash) {
+            return false;
+        }
+
+        return !isset($targets[1]) || \in_array($this->mirrorState($installedName), ['linked', 'copied'], true);
     }
 
     /**

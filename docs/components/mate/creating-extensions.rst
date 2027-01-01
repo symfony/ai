@@ -232,7 +232,7 @@ and must contain a ``SKILL.md`` file::
             └── details.md
 
 When a project runs ``mate discover``, each skill is copied into ``.agents/skills/mate-my-skill/``
-and mirrored into ``.claude/skills/``. See :doc:`skills` for what happens on the project side.
+and mirrored into ``.claude/skills/``, depending on the agents the project selected. See :doc:`skills` for what happens on the project side.
 
 Write commands as ``##MATE_INVOCATION## tools:call my-tool``. On install, Mate replaces the
 placeholder with the project's ``mate.invocation``, so the command also runs in a container or

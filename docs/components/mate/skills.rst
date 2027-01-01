@@ -31,16 +31,20 @@ Where Skills Are Installed
 
 Each skill is installed under a ``mate-`` prefixed directory name, for example
 ``mate-demo-skill``. The prefix avoids clashes with skills from other sources. The ``name`` in the
-installed ``SKILL.md`` is rewritten to match. Skills land in two locations:
+installed ``SKILL.md`` is rewritten to match. Which folders Mate writes follows
+:ref:`mate.agents <mate-selecting-agents>`. With all agents selected, skills land in two locations:
 
 * ``.agents/skills/`` is the source of truth. Codex, OpenCode and GitHub Copilot read it directly.
 * ``.claude/skills/`` mirrors it through relative symlinks, because Claude Code only reads its own
   directory. Where symlinks are unavailable, the mirror is a copy.
 
-Both folders are generated output. ``skills:install`` rebuilds them from source on every run and
+The folders are generated output. ``skills:install`` rebuilds them from source on every run and
 removes skills that are gone or disabled. Do not edit them by hand. Your changes are overwritten
 on the next run, and ``mate skills:validate`` reports them as errors. To change a skill, see
 `Overriding a Skill`_.
+
+With only ``claude`` selected, ``.claude/skills/`` holds real copies and there is no
+``.agents/skills/``. With only ``agents`` selected, there is no ``.claude/skills/``.
 
 Skills are copied and never symlinked into ``vendor/``. What your agent loads is a real file you
 can open and diff, and a package update cannot change it underneath you.
