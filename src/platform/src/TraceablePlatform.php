@@ -28,8 +28,9 @@ use Symfony\Contracts\Service\ResetInterface;
  *     model: string,
  *     input: array<mixed>|string|object,
  *     options: array<string, mixed>,
- *     result: DeferredResult,
+ *     result: DeferredResult|null,
  *     callers: list<Caller>,
+ *     exception?: \Throwable,
  * }
  */
 final class TraceablePlatform implements PlatformInterface, ResetInterface
@@ -63,12 +64,9 @@ final class TraceablePlatform implements PlatformInterface, ResetInterface
             $deferredResult = $this->platform->invoke($model, $input, $options);
         } catch (\Throwable $exception) {
             $stopEvent();
+            $this->calls[] = $this->describeCall($modelName, $input, $options, null) + ['exception' => $exception];
 
             throw $exception;
-        }
-
-        if ($input instanceof File) {
-            $input = $input::class.': '.$input->getFormat();
         }
 
         // Keep writing to the cache the stream started with, as reset() may swap it mid-stream
@@ -89,13 +87,7 @@ final class TraceablePlatform implements PlatformInterface, ResetInterface
             $stopEvent();
         });
 
-        $this->calls[] = [
-            'model' => $modelName,
-            'input' => \is_object($input) ? clone $input : $input,
-            'options' => $options,
-            'result' => $deferredResult,
-            'callers' => $this->callerStack?->getCallers() ?? [],
-        ];
+        $this->calls[] = $this->describeCall($modelName, $input, $options, $deferredResult);
 
         return $deferredResult;
     }
@@ -125,6 +117,35 @@ final class TraceablePlatform implements PlatformInterface, ResetInterface
     {
         $this->calls = [];
         $this->resultCache = new \WeakMap();
+    }
+
+    /**
+     * @param array<mixed>|string|object $input
+     * @param array<string, mixed>       $options
+     *
+     * @return PlatformCallData
+     */
+    private function describeCall(string $modelName, array|string|object $input, array $options, ?DeferredResult $result): array
+    {
+        if ($input instanceof File) {
+            $input = $input::class.': '.$input->getFormat();
+        }
+
+        if (\is_object($input)) {
+            try {
+                $input = clone $input;
+            } catch (\Throwable) { // @phpstan-ignore catch.neverThrown (enums and generators cannot be cloned, and __clone() can throw)
+                $input = get_debug_type($input);
+            }
+        }
+
+        return [
+            'model' => $modelName,
+            'input' => $input,
+            'options' => $options,
+            'result' => $result,
+            'callers' => $this->callerStack?->getCallers() ?? [],
+        ];
     }
 
     /**

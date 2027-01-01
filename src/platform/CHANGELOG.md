@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * [BC BREAK] Record calls that fail before there is a result in `TraceablePlatform::getCalls()`, with `null` as `result` and the exception as `exception`
  * Add `MissingModelSupportException::forPdfInput()` for models that do not support PDF input
  * Add `ToolCallMessage::isError()` and `withIsError()`, preserving the status through message serialization
  * Include `isError` in `MessageBagCacheKeyGenerator` cache keys even when `false`, causing a one-time cache miss for existing conversations with tool calls

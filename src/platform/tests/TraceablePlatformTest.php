@@ -13,6 +13,7 @@ namespace Symfony\AI\Platform\Tests;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\CallerStack;
+use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlainConverter;
@@ -260,6 +261,72 @@ final class TraceablePlatformTest extends TestCase
         $event = $stopwatch->getEvent('ai.platform.invoke "gpt-4o"');
         $this->assertFalse($event->isStarted());
         $this->assertCount(1, $event->getPeriods());
+    }
+
+    public function testACallThatFailsBeforeThereIsAResultIsRecorded()
+    {
+        $exception = new RuntimeException('Invocation failed');
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willThrowException($exception);
+        $callerStack = new CallerStack();
+        $traceablePlatform = new TraceablePlatform($platform, null, $callerStack);
+        $agent = ['agent' => 'conference', 'call' => 0];
+
+        try {
+            $callerStack->within($agent, static fn (): DeferredResult => $traceablePlatform->invoke(new Model('gpt-4o'), 'Hello', ['stream' => true]));
+            $this->fail('Expected invocation to fail.');
+        } catch (RuntimeException $thrown) {
+            $this->assertSame($exception, $thrown);
+        }
+
+        $this->assertSame([[
+            'model' => 'gpt-4o',
+            'input' => 'Hello',
+            'options' => ['stream' => true],
+            'result' => null,
+            'callers' => [$agent],
+            'exception' => $exception,
+        ]], $traceablePlatform->getCalls());
+    }
+
+    public function testAnInputThatCannotBeClonedDoesNotHideTheFailure()
+    {
+        $exception = new RuntimeException('Invocation failed');
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willThrowException($exception);
+        $traceablePlatform = new TraceablePlatform($platform);
+
+        try {
+            $traceablePlatform->invoke('gpt-4o', Capability::INPUT_TEXT);
+            $this->fail('Expected invocation to fail.');
+        } catch (RuntimeException $thrown) {
+            $this->assertSame($exception, $thrown);
+        }
+
+        $this->assertSame(Capability::class, $traceablePlatform->getCalls()[0]['input']);
+    }
+
+    public function testAnInputThatFailsToCloneDoesNotHideTheFailure()
+    {
+        $input = new class {
+            public function __clone()
+            {
+                throw new \LogicException('Cannot be cloned.');
+            }
+        };
+        $exception = new RuntimeException('Invocation failed');
+        $platform = $this->createStub(PlatformInterface::class);
+        $platform->method('invoke')->willThrowException($exception);
+        $traceablePlatform = new TraceablePlatform($platform);
+
+        try {
+            $traceablePlatform->invoke('gpt-4o', $input);
+            $this->fail('Expected invocation to fail.');
+        } catch (RuntimeException $thrown) {
+            $this->assertSame($exception, $thrown);
+        }
+
+        $this->assertSame('class@anonymous', $traceablePlatform->getCalls()[0]['input']);
     }
 
     public function testStopwatchEventSpansUntilStreamIsConsumed()

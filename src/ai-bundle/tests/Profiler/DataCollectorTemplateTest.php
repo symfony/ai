@@ -131,6 +131,57 @@ final class DataCollectorTemplateTest extends TestCase
         $this->assertStringContainsString('Errors 1</label>', $html);
     }
 
+    public function testRendersACallThatFailedBeforeThereWasAResult()
+    {
+        $inner = $this->createStub(PlatformInterface::class);
+        $inner->method('invoke')->willThrowException(new RuntimeException('The catalog is down.'));
+        $platform = new TraceablePlatform($inner);
+
+        try {
+            $platform->invoke('gpt-4o', 'Hello');
+            $this->fail('Expected invocation to fail.');
+        } catch (RuntimeException) {
+        }
+
+        $html = $this->render(new DataCollector([$platform], [], [], [], [], []));
+
+        $this->assertStringContainsString('ai-step-model">gpt-4o', $html);
+        $this->assertStringContainsString('RuntimeException: The catalog is down.', $html);
+        $this->assertStringContainsString('Errors 1</label>', $html);
+    }
+
+    /**
+     * @param list<mixed> $tools
+     */
+    #[DataProvider('provideInvalidTools')]
+    public function testRendersAFailedCallWithInvalidTools(array $tools)
+    {
+        $inner = $this->createStub(PlatformInterface::class);
+        $inner->method('invoke')->willThrowException(new RuntimeException('Invalid tools.'));
+        $platform = new TraceablePlatform($inner);
+
+        try {
+            $platform->invoke('gpt-4o', 'Hello', ['tools' => $tools]);
+            $this->fail('Expected invocation to fail.');
+        } catch (RuntimeException) {
+        }
+
+        $html = $this->render(new DataCollector([$platform], [], [], [], [], []));
+
+        $this->assertStringContainsString('RuntimeException: Invalid tools.', $html);
+        $this->assertStringContainsString('<li>tools: ', $html);
+    }
+
+    /**
+     * @return iterable<string, array{list<mixed>}>
+     */
+    public static function provideInvalidTools(): iterable
+    {
+        yield 'object without a name' => [[new \stdClass()]];
+        yield 'closure' => [[static fn () => 1]];
+        yield 'array without parameters' => [[['name' => 'my_tool']]];
+    }
+
     public function testRendersFailedToolCall()
     {
         $toolCall = new ToolCall('call_1', 'my_tool');
