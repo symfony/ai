@@ -11,7 +11,7 @@ Symfony\AI\Platform\Bridge\Anthropic\Claude::SONNET_35: public const
 Symfony\AI\Platform\Bridge\Anthropic\Claude::SONNET_37: public const
 Symfony\AI\Platform\Bridge\Anthropic\Claude::SONNET_4: public const
 Symfony\AI\Platform\Bridge\Anthropic\Claude::SONNET_4_0: public const
-Symfony\AI\Platform\Bridge\Anthropic\Claude::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [])
+Symfony\AI\Platform\Bridge\Anthropic\Claude::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [], null|string $label = null)
 Symfony\AI\Platform\Bridge\Anthropic\Contract\AnthropicContract: final class extends Symfony\AI\Platform\Contract
 Symfony\AI\Platform\Bridge\Anthropic\Contract\AnthropicContract::create(): public static function create(array $normalizers = []): Symfony\AI\Platform\Contract
 Symfony\AI\Platform\Bridge\Anthropic\Contract\AssistantMessageNormalizer: final class extends Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer

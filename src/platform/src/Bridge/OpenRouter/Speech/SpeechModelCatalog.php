@@ -21,7 +21,7 @@ use Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog;
 final class SpeechModelCatalog extends AbstractModelCatalog
 {
     /**
-     * @var array<string, array{class: class-string, capabilities: list<Capability>}>
+     * @var array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}>
      */
     protected array $models = [
         'canopylabs/orpheus-3b-0.1-ft' => [

@@ -23,7 +23,7 @@ use Symfony\AI\Platform\Model;
 final class CompositeModelCatalog implements ModelCatalogInterface
 {
     /**
-     * @var array<string, array{class: string, capabilities: list<Capability>}>|null
+     * @var array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}>|null
      */
     private ?array $mergedModels = null;
 
@@ -48,9 +48,6 @@ final class CompositeModelCatalog implements ModelCatalogInterface
         throw new ModelNotFoundException(\sprintf('Model "%s" not found in any registered catalog.', $modelName));
     }
 
-    /**
-     * @return array<string, array{class: string, capabilities: list<Capability>}>
-     */
     public function getModels(): array
     {
         if (null !== $this->mergedModels) {

@@ -3280,7 +3280,7 @@ final class AiBundle extends AbstractBundle
     }
 
     /**
-     * @param array{service?: string, api?: bool, models: array<string, array{class: class-string<Model>, capabilities: list<Capability>}>, cache: array{enabled: bool, service: string, ttl: int}} $config
+     * @param array{service?: string, api?: bool, models: array<string, array{class: class-string<Model>, capabilities: list<Capability>, label?: non-empty-string}>, cache: array{enabled: bool, service: string, ttl: int}} $config
      */
     private function createModelCatalog(string $platformId, array $config, Reference|Definition $defaultCatalog, ?Definition $apiCatalog = null): Reference|Definition
     {

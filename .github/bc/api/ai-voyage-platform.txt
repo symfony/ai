@@ -41,4 +41,4 @@ Symfony\AI\Platform\Bridge\Voyage\ResultConverter::supports(): public function s
 Symfony\AI\Platform\Bridge\Voyage\Voyage: class extends Symfony\AI\Platform\Model
 Symfony\AI\Platform\Bridge\Voyage\Voyage::INPUT_TYPE_DOCUMENT: public const
 Symfony\AI\Platform\Bridge\Voyage\Voyage::INPUT_TYPE_QUERY: public const
-Symfony\AI\Platform\Bridge\Voyage\Voyage::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [])
+Symfony\AI\Platform\Bridge\Voyage\Voyage::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [], null|string $label = null)

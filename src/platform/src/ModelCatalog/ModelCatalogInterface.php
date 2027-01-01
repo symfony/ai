@@ -28,7 +28,7 @@ interface ModelCatalogInterface
     public function getModel(string $modelName): Model;
 
     /**
-     * @return array<string, array{class: string, capabilities: list<Capability>}>
+     * @return array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}>
      *
      * @throws ExceptionInterface
      */

@@ -82,6 +82,7 @@ final class ModelCatalog extends AbstractModelCatalog
                     $retrievedModel->getName() => [
                         'class' => $retrievedModel::class,
                         'capabilities' => $retrievedModel->getCapabilities(),
+                        'label' => $retrievedModel->getLabel(),
                     ],
                 ];
             },

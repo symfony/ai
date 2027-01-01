@@ -11,7 +11,6 @@
 
 namespace Symfony\AI\Platform\ModelCatalog;
 
-use Symfony\AI\Platform\Capability;
 use Symfony\AI\Platform\Model;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -45,9 +44,6 @@ final class CachedModelCatalog implements ModelCatalogInterface
         );
     }
 
-    /**
-     * @return array<string, array{class: class-string, capabilities: list<Capability>}>
-     */
     public function getModels(): array
     {
         return $this->cache->get(

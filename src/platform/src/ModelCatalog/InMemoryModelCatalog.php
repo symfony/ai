@@ -21,7 +21,7 @@ use Symfony\AI\Platform\Capability;
 final class InMemoryModelCatalog extends AbstractModelCatalog
 {
     /**
-     * @param array<string, array{class: class-string, capabilities: list<Capability>}> $models
+     * @param array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}> $models
      */
     public function __construct(array $models = [])
     {

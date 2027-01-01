@@ -72,7 +72,7 @@ final class ModelApiCatalog extends AbstractOpenRouterModelCatalog
     }
 
     /**
-     * @return iterable<string, array{class: class-string<Model>, capabilities: list<Capability::*>}>
+     * @return iterable<string, array{class: class-string<Model>, capabilities: list<Capability::*>, label?: non-empty-string}>
      */
     protected function fetchRemoteModels(): iterable
     {
@@ -140,7 +140,7 @@ final class ModelApiCatalog extends AbstractOpenRouterModelCatalog
     }
 
     /**
-     * @return iterable<string, array{class: class-string<EmbeddingsModel>, capabilities: list<Capability::*>}>
+     * @return iterable<string, array{class: class-string<EmbeddingsModel>, capabilities: list<Capability::*>, label?: non-empty-string}>
      */
     protected function fetchRemoteEmbeddings(): iterable
     {
@@ -154,7 +154,7 @@ final class ModelApiCatalog extends AbstractOpenRouterModelCatalog
     }
 
     /**
-     * @return iterable<string, array{class: class-string<DecisionModel>, capabilities: list<Capability::*>}>
+     * @return iterable<string, array{class: class-string<DecisionModel>, capabilities: list<Capability::*>, label?: non-empty-string}>
      */
     protected function fetchRemoteDecisions(): iterable
     {

@@ -32,15 +32,16 @@ class Claude extends Model
     public const OPUS_4_1 = 'claude-opus-4-1';
 
     /**
-     * @param array<string, mixed> $options The default options for the model usage
+     * @param array<string, mixed>  $options The default options for the model usage
+     * @param non-empty-string|null $label
      */
-    public function __construct(string $name, array $capabilities = [], array $options = [])
+    public function __construct(string $name, array $capabilities = [], array $options = [], ?string $label = null)
     {
         // Anthropic requires an output limit; a canonical default lets call-time options override it
         if (!isset($options['max_tokens']) && !isset($options[PlatformOptions::MAX_OUTPUT_TOKENS])) {
             $options[PlatformOptions::MAX_OUTPUT_TOKENS] = 1000;
         }
 
-        parent::__construct($name, $capabilities, $options);
+        parent::__construct($name, $capabilities, $options, $label);
     }
 }

@@ -112,7 +112,7 @@ final class OllamaApiCatalogTest extends TestCase
 
         $models = (new ModelCatalog($httpClient))->getModels();
 
-        $this->assertSame(['class' => Decision::class, 'capabilities' => [Capability::DECISION]], $models['nimble']);
+        $this->assertSame(['class' => Decision::class, 'capabilities' => [Capability::DECISION], 'label' => 'nimble'], $models['nimble']);
         $this->assertSame(Ollama::class, $models['llama3']['class']);
     }
 

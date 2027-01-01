@@ -191,7 +191,7 @@ final class ModelCatalogTest extends ModelCatalogTestCase
     }
 
     /**
-     * @param array<string, array{class: string, capabilities: list<Capability>}> $additionalModels
+     * @param array<string, array{class: class-string, capabilities: list<Capability>}> $additionalModels
      */
     #[DataProvider('additionalModelsProvider')]
     public function testConstructorWithAdditionalModels(array $additionalModels, string $modelName, string $expectedClass)
@@ -236,6 +236,19 @@ final class ModelCatalogTest extends ModelCatalogTestCase
         // Override parent test because OpenRouter catalog does NOT throw exception
         // for unknown models - it creates a default model instead
         $this->markTestSkipped('OpenRouter ModelCatalog creates default models for unknown model names.');
+    }
+
+    public function testLabelIsPassedToTheModel()
+    {
+        $catalog = new ModelCatalog([
+            'acme/custom' => [
+                'class' => CompletionsModel::class,
+                'capabilities' => [Capability::INPUT_TEXT],
+                'label' => 'Acme Custom',
+            ],
+        ]);
+
+        $this->assertSame('Acme Custom', $catalog->getModel('acme/custom')->getLabel());
     }
 
     protected function createModelCatalog(): ModelCatalogInterface

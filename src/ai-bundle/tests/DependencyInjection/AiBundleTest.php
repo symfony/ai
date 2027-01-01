@@ -10810,6 +10810,7 @@ class AiBundleTest extends TestCase
                                 'my-custom-model' => [
                                     'class' => Gpt::class,
                                     'capabilities' => ['input-text', 'output-text'],
+                                    'label' => 'My Custom Model',
                                 ],
                             ],
                         ],
@@ -10825,6 +10826,7 @@ class AiBundleTest extends TestCase
             'my-custom-model' => [
                 'class' => Gpt::class,
                 'capabilities' => [Capability::INPUT_TEXT, Capability::OUTPUT_TEXT],
+                'label' => 'My Custom Model',
             ],
         ], $configuredCatalog->getArgument(0));
         $this->assertSame('ai.platform.model_catalog.openai', (string) $modelCatalog);
@@ -11130,6 +11132,10 @@ class AiBundleTest extends TestCase
      */
     public static function provideInvalidModelCatalogConfigurations(): iterable
     {
+        yield 'model with only a label' => [
+            ['openai' => ['api_key' => 'sk-test', 'model_catalog' => ['models' => ['gpt-4o' => ['label' => 'GPT-4o']]]]],
+            'A model with a "label" also needs its "capabilities", and its "class" if it is not the default one, as it replaces the model of the catalog with the same name.',
+        ];
         yield 'cache on the bundled list' => [
             ['openai' => ['api_key' => 'sk-test', 'model_catalog' => ['cache' => true]]],
             'Caching the model catalog requires a custom "service", the bundled list needs no cache.',

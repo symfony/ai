@@ -75,7 +75,7 @@ final class ModelMapper
      * @param ?string        $provider  Only consider chat completion on this inference provider, any provider when null
      * @param ChatModel|null $chatModel The model in the router listing, which holds the features of each chat provider
      *
-     * @return array{class: class-string<Model>, capabilities: list<Capability>}|null null if the model is not served by a supported task
+     * @return array{class: class-string<Model>, capabilities: list<Capability>, label?: non-empty-string}|null null if the model is not served by a supported task
      */
     public static function map(array $model, ?string $provider = null, ?array $chatModel = null): ?array
     {

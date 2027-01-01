@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+1.0
+---
+
+ * Add argument `$label` to the constructor of `Voyage`
+
 0.15
 ----
 

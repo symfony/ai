@@ -19,13 +19,15 @@ use Symfony\AI\Platform\Model;
 final class Scaleway extends Model
 {
     /**
-     * @param array<string, mixed> $options
+     * @param array<string, mixed>  $options
+     * @param non-empty-string|null $label
      */
     public function __construct(
         string $name,
         array $capabilities = [],
         array $options = [],
+        ?string $label = null,
     ) {
-        parent::__construct($name, $capabilities, $options);
+        parent::__construct($name, $capabilities, $options, $label);
     }
 }

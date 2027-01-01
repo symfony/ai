@@ -95,7 +95,7 @@ final class ModelApiCatalog extends AbstractModelCatalog
     }
 
     /**
-     * @return array<string, array{class: class-string, capabilities: list<Capability>}>
+     * @return array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}>
      */
     private function fetchRemoteModels(): array
     {

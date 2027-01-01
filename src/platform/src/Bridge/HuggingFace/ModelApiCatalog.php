@@ -75,11 +75,11 @@ final class ModelApiCatalog extends AbstractModelCatalog
             $this->modelsAreListed = true;
         }
 
-        return $this->models;
+        return parent::getModels();
     }
 
     /**
-     * @return array{class: class-string<Model>, capabilities: list<Capability>}
+     * @return array{class: class-string<Model>, capabilities: list<Capability>, label?: non-empty-string}
      */
     private function resolveModel(string $modelId): array
     {

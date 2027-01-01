@@ -60,7 +60,7 @@ final class ModelCatalog extends AbstractModelCatalog
     ];
 
     /**
-     * @param array<string, array{class: class-string, capabilities: list<Capability>}> $additionalModels
+     * @param array<string, array{class: class-string, capabilities: list<Capability>, label?: non-empty-string}> $additionalModels
      */
     public function __construct(array $additionalModels = [])
     {

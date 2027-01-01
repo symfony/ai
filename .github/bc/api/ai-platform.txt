@@ -556,8 +556,9 @@ Symfony\AI\Platform\Metadata\MetadataAwareTrait::getMetadata(): public function 
 Symfony\AI\Platform\Metadata\StreamListener: final class extends Symfony\AI\Platform\Result\Stream\AbstractStreamListener
 Symfony\AI\Platform\Metadata\StreamListener::onDelta(): public function onDelta(Symfony\AI\Platform\Result\Stream\DeltaEvent $event): void
 Symfony\AI\Platform\Model: class
-Symfony\AI\Platform\Model::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [])
+Symfony\AI\Platform\Model::__construct(): public function __construct(string $name, array $capabilities = [], array $options = [], null|string $label = null)
 Symfony\AI\Platform\Model::getCapabilities(): public function getCapabilities(): array
+Symfony\AI\Platform\Model::getLabel(): public function getLabel(): string
 Symfony\AI\Platform\Model::getName(): public function getName(): string
 Symfony\AI\Platform\Model::getOptions(): public function getOptions(): array
 Symfony\AI\Platform\Model::supports(): public function supports(Symfony\AI\Platform\Capability $capability): bool
@@ -1037,6 +1038,7 @@ Symfony\AI\Platform\Test\ModelCatalogTestCase::testAllModelsHaveValidClass(): pu
 Symfony\AI\Platform\Test\ModelCatalogTestCase::testGetModel(): public function testGetModel(string $modelName, string $expectedClass, array $expectedCapabilities)
 Symfony\AI\Platform\Test\ModelCatalogTestCase::testGetModels(): public function testGetModels()
 Symfony\AI\Platform\Test\ModelCatalogTestCase::testGetModelThrowsExceptionForUnknownModel(): public function testGetModelThrowsExceptionForUnknownModel()
+Symfony\AI\Platform\Test\ModelCatalogTestCase::testModelClassesSupportLabels(): public function testModelClassesSupportLabels()
 Symfony\AI\Platform\Test\Recording\Cassette: final class
 Symfony\AI\Platform\Test\Recording\Cassette::__construct(): public function __construct(string $path)
 Symfony\AI\Platform\Test\Recording\Cassette::exists(): public function exists(): bool

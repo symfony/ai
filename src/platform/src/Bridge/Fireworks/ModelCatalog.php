@@ -94,8 +94,8 @@ final class ModelCatalog extends AbstractModelCatalog
     }
 
     /**
-     * @return array{class: class-string<Model>, capabilities: list<Capability>}|null Null lets the parent
-     *                                                                                raise ModelNotFoundException
+     * @return array{class: class-string<Model>, capabilities: list<Capability>, label?: non-empty-string}|null Null lets the parent
+     *                                                                                                          raise ModelNotFoundException
      */
     private function fetchRemoteModel(string $modelName): ?array
     {
@@ -126,7 +126,7 @@ final class ModelCatalog extends AbstractModelCatalog
     }
 
     /**
-     * @return iterable<string, array{class: class-string<Model>, capabilities: list<Capability>}>
+     * @return iterable<string, array{class: class-string<Model>, capabilities: list<Capability>, label?: non-empty-string}>
      */
     private function fetchRemoteModels(): iterable
     {

@@ -229,6 +229,14 @@ final class ModelCatalogTest extends TestCase
         }
     }
 
+    public function testUsesTheModelsDevNameAsLabel()
+    {
+        $catalog = new ModelCatalog('openai');
+
+        $this->assertSame('GPT-4o', $catalog->getModel('gpt-4o')->getLabel());
+        $this->assertSame('GPT-4o', $catalog->getModels()['gpt-4o']['label']);
+    }
+
     /**
      * @param array<string, mixed> $data
      */

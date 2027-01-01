@@ -480,7 +480,8 @@ supports:
                 model: 'qwen3-coder-next'
 
 The configured models take precedence over models with the same name in the platform's catalog,
-so you can also use this option to change the capabilities of an existing model.
+so you can also use this option to change the capabilities of an existing model. Such an entry
+replaces the whole model, so always configure its ``class``, ``capabilities`` and ``label`` together.
 
 * ``class`` (string): The fully qualified class name of the model, defaults to
   :class:`Symfony\\AI\\Platform\\Model`. It must extend :class:`Symfony\\AI\\Platform\\Model`.
@@ -489,6 +490,7 @@ so you can also use this option to change the capabilities of an existing model.
   :class:`Symfony\\AI\\Platform\\Bridge\\Generic\\EmbeddingsModel` for embedding models.
 * ``capabilities`` (list): The :class:`Symfony\\AI\\Platform\\Capability` cases the model supports.
   At least one capability must be specified for each model.
+* ``label`` (string): The human-readable name of the model, defaults to the model name.
 
 The ``models`` option works with every platform and catalog: the bundled list, a custom
 ``service`` and a catalog that fetches its models from the provider API. The ``generic``,
