@@ -314,8 +314,8 @@ final class ProfilerDataProviderTest extends TestCase
             $this->assertSame('***REDACTED***', $raw['x-api-key']);
             $this->assertSame('***REDACTED***', $raw['jwt']);
             $this->assertSame('***REDACTED***', $raw['request']['authorization']);
-            // URL-shaped values under a non-sensitive key get their query and
-            // userinfo (incl. a bare token-as-username) stripped.
+            // URL-shaped values under a non-sensitive key lose their secrets and
+            // their userinfo (incl. a bare token-as-username).
             $this->assertSame('https://api.example.com/v1/resource?***REDACTED***', $raw['url']);
             $this->assertSame('https://github.com/owner/repo', $raw['callback_url']);
 

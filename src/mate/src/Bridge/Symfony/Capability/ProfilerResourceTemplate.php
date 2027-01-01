@@ -14,6 +14,7 @@ namespace Symfony\AI\Mate\Bridge\Symfony\Capability;
 use Symfony\AI\Mate\Attribute\MateResourceTemplate;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Service\ProfilerDataProvider;
 use Symfony\AI\Mate\Encoding\ResponseEncoder;
+use Symfony\AI\Mate\Encoding\SecretRedactor;
 use Symfony\AI\Mate\Exception\RuntimeException;
 
 /**
@@ -68,7 +69,7 @@ final class ProfilerResourceTemplate
         $data = [
             'token' => $profile->getToken(),
             'method' => $profile->getMethod(),
-            'url' => $profile->getUrl(),
+            'url' => SecretRedactor::redactUrl($profile->getUrl()),
             'status_code' => $profile->getStatusCode(),
             'time' => $profile->getTime(),
             'ip' => $profile->getIp(),

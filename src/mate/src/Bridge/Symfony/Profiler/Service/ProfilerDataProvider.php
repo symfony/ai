@@ -15,6 +15,7 @@ use Symfony\AI\Mate\Bridge\Symfony\Profiler\Exception\InvalidCollectorException;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Exception\ProfileNotFoundException;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Model\ProfileData;
 use Symfony\AI\Mate\Bridge\Symfony\Profiler\Model\ProfileIndex;
+use Symfony\AI\Mate\Encoding\SecretRedactor;
 use Symfony\AI\Mate\Exception\InvalidArgumentException;
 use Symfony\Component\HttpKernel\DataCollector\DataCollector;
 use Symfony\Component\HttpKernel\DataCollector\DataCollectorInterface;
@@ -37,47 +38,6 @@ use Symfony\Component\VarDumper\Cloner\Data;
 final class ProfilerDataProvider
 {
     public const MAX_LIMIT = 500;
-
-    /**
-     * Key-name substrings (case-insensitive) used to redact values in the raw
-     * fallback dump of collectors that have no dedicated formatter. Best-effort:
-     * a secret stored under a non-sensitive key name is only caught when it is
-     * embedded in a URL or in a header-like `Name: value` pair (see
-     * scrubStringValue). Bare `AUTH` is excluded to avoid redacting diagnostic
-     * keys like `authenticated`/`author`, while the `AUTH_` prefix form catches
-     * the `auth_basic`/`auth_bearer`/`auth_ntlm` HttpClient request options.
-     *
-     * @var array<string>
-     */
-    private const SENSITIVE_RAW_KEY_PATTERNS = [
-        'PASSWORD',
-        'PASSWD',
-        'PASSPHRASE',
-        'PWD',
-        'SECRET',
-        'TOKEN',
-        'JWT',
-        'API_KEY',
-        'APIKEY',
-        'ACCESS_KEY',
-        'SIGNING_KEY',
-        'ENCRYPTION_KEY',
-        'OAUTH',
-        'AUTH_',
-        'AUTHORIZATION',
-        'AUTHENTICATION',
-        'CREDENTIAL',
-        'PRIVATE',
-        'BEARER',
-        'CSRF',
-        'XSRF',
-        'SESSION',
-        'SESSID',
-        'SIGNATURE',
-        'SALT',
-        'COOKIE',
-        'OTP',
-    ];
 
     /**
      * @var array<string|int, FileProfilerStorage>
@@ -340,8 +300,8 @@ final class ProfilerDataProvider
     /**
      * Scrub secrets embedded anywhere in a string value, in three passes: the
      * value of every header-like `Name: value` pair whose name is sensitive,
-     * every absolute URL the string contains, and the query string of every
-     * bare request target. The http_client collector stores a ready-to-run
+     * every absolute URL the string contains, and every bare request target
+     * with a query string. The http_client collector stores a ready-to-run
      * `curlCommand` plus the raw curl transcript under `info.debug`, both of
      * which carry the credentials of the whole exchange - request headers, the
      * request line, a `Location:` redirect target, `Set-Cookie:` - without a key
@@ -362,47 +322,19 @@ final class ProfilerDataProvider
             $value,
         ) ?? $value;
 
-        $value = preg_replace_callback(
-            '~[a-z][a-z0-9+.\-]*://[^\s\'"]+~i',
-            fn (array $match): string => $this->scrubUrlValue($match[0]),
-            $value,
-        ) ?? $value;
-
-        // A request line such as `> GET /v1/me?access_token=... HTTP/1.1` carries
-        // its credentials in a bare target that no scheme introduces. Only a
-        // token that both starts a word and starts with a slash qualifies, so
-        // prose that merely ends in a question mark is left alone, and the path
-        // itself is kept next to the method and the protocol version.
-        return preg_replace('~(?<![^\s\'"])(/[^\s\'"?]*)\?[^\s\'"]*~', '$1?***REDACTED***', $value) ?? $value;
+        return SecretRedactor::redactUrls($value);
     }
 
     /**
-     * Drop userinfo and redact the query string / fragment of a URL value, where
-     * credentials and tokens commonly live, keeping scheme, host and path.
+     * `AUTH_` also catches the `auth_basic`/`auth_bearer`/`auth_ntlm` HttpClient options.
      */
-    private function scrubUrlValue(string $value): string
-    {
-        // Drop the whole userinfo segment (both `user:pass@` and a bare
-        // `token@` credential-as-username form).
-        $value = preg_replace('~(://)[^/@\s]*@~', '$1', $value) ?? $value;
-        $value = preg_replace('~\?[^#\s]*~', '?***REDACTED***', $value) ?? $value;
-        $value = preg_replace('~#[^\s]*~', '', $value) ?? $value;
-
-        return $value;
-    }
-
     private function isSensitiveRawKey(string $key): bool
     {
-        // Normalise hyphens to underscores so `api-key` / `x-api-key` match the
-        // underscore-style patterns too.
-        $upperKey = str_replace('-', '_', strtoupper($key));
-        foreach (self::SENSITIVE_RAW_KEY_PATTERNS as $pattern) {
-            if (str_contains($upperKey, $pattern)) {
-                return true;
-            }
+        if (SecretRedactor::isSensitiveKey($key)) {
+            return true;
         }
 
-        return false;
+        return str_contains(str_replace('-', '_', strtoupper($key)), 'AUTH_');
     }
 
     /**
