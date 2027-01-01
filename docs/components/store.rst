@@ -90,6 +90,18 @@ All stores read the ``limit`` option, which sets the maximum number of returned 
 
     $documents = $retriever->retrieve('What is the capital of France?', ['limit' => 5]);
 
+The ``platform_options`` option is the one exception: it is not passed to the store, but to the
+vectorizer, and from there to the platform that embeds the query. Some embedding models treat a
+stored document and a search query differently, and expect to be told which of the two they are
+looking at::
+
+    use Symfony\AI\Platform\Bridge\Cohere\InputType;
+
+    $documents = $retriever->retrieve('What is the capital of France?', [
+        'limit' => 5,
+        'platform_options' => ['input_type' => InputType::SearchQuery],
+    ]);
+
 Reranking
 ~~~~~~~~~
 

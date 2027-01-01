@@ -37,7 +37,7 @@ final class Retriever implements RetrieverInterface
     }
 
     /**
-     * @param array<string, mixed> $options
+     * @param array<string, mixed> $options Store options; `platform_options` is forwarded to the vectorizer instead
      *
      * @return iterable<VectorDocumentInterface>
      */
@@ -53,7 +53,8 @@ final class Retriever implements RetrieverInterface
 
         $this->logger->debug('Searching store', ['query_type' => $queryObject::class]);
 
-        $documents = $this->store->query($queryObject, $options);
+        // Stores such as MongoDB merge their options into the query payload.
+        $documents = $this->store->query($queryObject, array_diff_key($options, ['platform_options' => true]));
 
         if (null !== $this->eventDispatcher) {
             $documents = $this->dispatchPostQuery($query, $documents, $options);
@@ -106,7 +107,7 @@ final class Retriever implements RetrieverInterface
     }
 
     /**
-     * @param array<string, mixed> $options
+     * @param array{semanticRatio?: float, platform_options?: array<string, mixed>}&array<string, mixed> $options
      */
     private function createQuery(string $query, array $options): QueryInterface
     {
@@ -125,11 +126,11 @@ final class Retriever implements RetrieverInterface
         if ($this->store->supports(HybridQuery::class)) {
             $this->logger->debug('Store supports hybrid queries, using HybridQuery with semantic ratio', ['semanticRatio' => $options['semanticRatio'] ?? 0.5]);
 
-            return new HybridQuery($this->vectorizer->vectorize($query), explode(' ', $query), $options['semanticRatio'] ?? 0.5);
+            return new HybridQuery($this->vectorizer->vectorize($query, $options['platform_options'] ?? []), explode(' ', $query), $options['semanticRatio'] ?? 0.5);
         }
 
         $this->logger->debug('Store supports vector queries, using VectorQuery');
 
-        return new VectorQuery($this->vectorizer->vectorize($query));
+        return new VectorQuery($this->vectorizer->vectorize($query, $options['platform_options'] ?? []));
     }
 }
