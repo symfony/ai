@@ -16,10 +16,14 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\VertexAi\Contract\UserMessageNormalizer;
 use Symfony\AI\Platform\Bridge\VertexAi\Gemini\Model;
 use Symfony\AI\Platform\Contract;
+use Symfony\AI\Platform\Exception\InvalidArgumentException;
 use Symfony\AI\Platform\Message\Content\Audio;
+use Symfony\AI\Platform\Message\Content\ContentInterface;
 use Symfony\AI\Platform\Message\Content\Document;
+use Symfony\AI\Platform\Message\Content\DocumentUrl;
 use Symfony\AI\Platform\Message\Content\File;
 use Symfony\AI\Platform\Message\Content\Image;
+use Symfony\AI\Platform\Message\Content\ImageUrl;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\UserMessage;
 
@@ -77,5 +81,40 @@ final class UserMessageNormalizerTest extends TestCase
         $this->assertNotEmpty($normalized[1]['inlineData']['data']);
 
         $this->assertStringStartsWith($expectedPrefix, $normalized[1]['inlineData']['data']);
+    }
+
+    /**
+     * @return iterable<string, array{0: ContentInterface, 1: string, 2: string}>
+     */
+    public static function urlContentProvider(): iterable
+    {
+        yield 'image url' => [new ImageUrl('https://example.com/image.PNG'), 'image/png', 'https://example.com/image.PNG'];
+        yield 'document url with query' => [new DocumentUrl('https://example.com/report.pdf?token=abc'), 'application/pdf', 'https://example.com/report.pdf?token=abc'];
+        yield 'cloud storage video' => [new DocumentUrl('gs://bucket/videos/clip.mp4'), 'video/mp4', 'gs://bucket/videos/clip.mp4'];
+    }
+
+    #[DataProvider('urlContentProvider')]
+    public function testNormalizeUrlContent(ContentInterface $content, string $expectedMimeType, string $expectedUri)
+    {
+        $normalizer = new UserMessageNormalizer();
+        $message = new UserMessage(new Text('Describe this file'), $content);
+
+        $normalized = $normalizer->normalize($message);
+
+        $this->assertSame([
+            ['text' => 'Describe this file'],
+            ['fileData' => ['mimeType' => $expectedMimeType, 'fileUri' => $expectedUri]],
+        ], $normalized);
+    }
+
+    public function testNormalizeUrlContentWithUnknownExtensionThrows()
+    {
+        $normalizer = new UserMessageNormalizer();
+        $message = new UserMessage(new DocumentUrl('https://example.com/download'));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Cannot guess the MIME type of "https://example.com/download"');
+
+        $normalizer->normalize($message);
     }
 }

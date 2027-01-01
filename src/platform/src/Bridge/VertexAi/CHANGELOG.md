@@ -1,6 +1,11 @@
 CHANGELOG
 =========
 
+1.0
+---
+
+ * Add support for `ImageUrl` and `DocumentUrl` contents as `fileData` parts, with the MIME type guessed from the URL extension
+
 0.14
 ----
 
