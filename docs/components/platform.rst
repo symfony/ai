@@ -148,6 +148,7 @@ Supported Models & Platforms
   * `Vertex AI Text Embeddings`_ with `Vertex AI`_
   * `OpenAI's Text Embeddings`_ with `OpenAI`_, `Azure`_, `OpenRouter`_ and `Eden AI`_ as Platform
   * `Voyage's Embeddings`_ with `Voyage`_ as Platform
+  * `Cohere's Embeddings`_ with `Cohere`_ as Platform, see :doc:`platform/cohere`
   * `Venice's Embeddings`_ with `Venice`_ as Platform
   * `Mistral Embed`_ with `Mistral`_ and `OpenRouter`_ as Platform
   * `Qwen`_ with `OpenRouter`_ as Platform
@@ -1813,6 +1814,7 @@ Code Examples
 ~~~~~~~~~~~~~
 
 * `Embeddings with OpenAI`_
+* `Embeddings with Cohere`_
 * `Embeddings with Voyage`_
 * `Multimodal embeddings with Voyage`_
 * `Embeddings with Venice`_
@@ -2958,6 +2960,8 @@ Code Examples
 .. _`Vertex AI Gen AI`: https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/inference
 .. _`Vertex AI Text Embeddings`: https://cloud.google.com/vertex-ai/generative-ai/docs/model-reference/text-embeddings-api
 .. _`OpenAI's Text Embeddings`: https://platform.openai.com/docs/guides/embeddings/embedding-models
+.. _`Cohere's Embeddings`: https://docs.cohere.com/reference/embed
+.. _`Cohere`: https://cohere.com/
 .. _`Voyage's Embeddings`: https://docs.voyageai.com/docs/embeddings
 .. _`Voyage's Reranking`: https://docs.voyageai.com/docs/reranker
 .. _`Voyage`: https://www.voyageai.com/
@@ -2996,6 +3000,7 @@ Code Examples
 .. _`OCR with Mistral (binary)`: https://github.com/symfony/ai/blob/main/examples/mistral/ocr-binary.php
 .. _`Moderation with Mistral`: https://github.com/symfony/ai/blob/main/examples/mistral/moderation.php
 .. _`Embeddings with OpenAI`: https://github.com/symfony/ai/blob/main/examples/openai/embeddings.php
+.. _`Embeddings with Cohere`: https://github.com/symfony/ai/blob/main/examples/cohere/embeddings.php
 .. _`Embeddings with Voyage`: https://github.com/symfony/ai/blob/main/examples/voyage/text-embeddings.php
 .. _`Multimodal embeddings with Voyage`: https://github.com/symfony/ai/blob/main/examples/voyage/multimodal-embeddings.php
 .. _`Embeddings with Mistral`: https://github.com/symfony/ai/blob/main/examples/mistral/embeddings.php
