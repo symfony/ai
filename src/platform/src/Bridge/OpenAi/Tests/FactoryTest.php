@@ -16,9 +16,12 @@ use Symfony\AI\Platform\Bridge\OpenAi\Batch\JobClient;
 use Symfony\AI\Platform\Bridge\OpenAi\Factory;
 use Symfony\AI\Platform\Bridge\OpenAi\ModelCatalog;
 use Symfony\AI\Platform\Job\JobHandle;
+use Symfony\AI\Platform\Message\Content\Audio;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Platform;
+use Symfony\AI\Platform\StructuredOutput\PlatformSubscriber;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpClient\EventSourceHttpClient;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
@@ -71,5 +74,18 @@ final class FactoryTest extends TestCase
         $handle = new JobHandle('batch_123', ['kind' => JobClient::KIND], 'openai');
 
         $this->assertTrue(Factory::createJobClient('sk-test-api-key')->supports($handle));
+    }
+
+    public function testPlainResponseFormatOfWhisperWorksWithStructuredOutputRegistered()
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new PlatformSubscriber());
+
+        $httpClient = new MockHttpClient(new JsonMockResponse(['text' => 'Hello there']));
+        $platform = Factory::createPlatform('sk-test-api-key', $httpClient, new ModelCatalog(), null, null, $dispatcher);
+
+        $result = $platform->invoke('whisper-1', Audio::fromFile(\dirname(__DIR__, 6).'/fixtures/audio.mp3'), ['response_format' => 'json']);
+
+        $this->assertSame('Hello there', $result->asText());
     }
 }

@@ -137,7 +137,8 @@ final class PlatformSubscriber implements EventSubscriberInterface
     {
         $options = $event->getOptions();
 
-        if (!isset($options[self::RESPONSE_FORMAT])) {
+        // Only a schema is an array, a string is a format of the provider like "json" or "mp3"
+        if (!\is_array($options[self::RESPONSE_FORMAT] ?? null)) {
             return;
         }
 
