@@ -137,7 +137,20 @@ Each component uses:
 - Use project specific exceptions instead of global exception classes like \RuntimeException, \InvalidArgumentException etc.
 - NEVER mention Claude as co-author in commits
 - Avoid using the `empty()` function; prefer explicit checks like `[] === $array`, `'' === $string`, or `null === $value`
-- After any change to a public or protected signature, including additions like new classes, methods, arguments or interfaces, run `php .github/bc/bc.php dump` and commit the updated snapshots in `.github/bc/api/`, unless the code is `@internal` or `@experimental`; follow the `deprecate` skill (`.claude/skills/deprecate/SKILL.md`) whenever a change removes or changes existing API
+- After any change to a public or protected signature, including additions like new classes, methods, arguments or interfaces, run `php .github/bc/bc.php dump` and commit the updated snapshots in `.github/bc/api/`, unless the code is `@internal` or `@experimental`; follow the `deprecate` skill (`.agents/skills/deprecate/SKILL.md`) whenever a change removes or changes existing API
+
+## Skills
+
+The skills are in `.agents/skills/`. Read the `SKILL.md` file of a skill before you start the task it covers:
+
+- `pr-review` to review a pull request, or your own changes before you open one
+- `pr-review-post` to draft and post a review with inline comments
+- `pr-triage` to rank the open pull requests by what to review next
+- `issue-triage` to find the open issues that can be answered or fixed now
+- `deprecate` to remove or change existing public API
+- `run-examples` to run the examples that a change affects
+- `docs-check` to look for outdated code references in the documentation
+- `llms-txt-update` to update the `llms.txt` file of the website
 
 ## Code Comments
 
@@ -231,6 +244,11 @@ When deciding whether a piece belongs in the cookbook, apply these tests:
 - Only add entries to the upcoming (unreleased) version section; sections already released (version `<=` the latest git tag) are frozen
 
 These conventions are enforced on every PR by `.github/workflows/changelog.yaml`.
+
+### Reviewing
+- Follow the `pr-review` skill (`.agents/skills/pr-review/SKILL.md`) to review a pull request, and to review your own changes before you open one
+- The rules of this file, and of the `AGENTS.md` of each component, win when they disagree with the skill
+- The skill is a copy from https://github.com/symfony/skills, so do not edit it here; change it there, then run `npx skills update pr-review`
 
 ### Pull Requests
 - Always use the PR template from `.github/PULL_REQUEST_TEMPLATE.md`
