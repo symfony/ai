@@ -24,8 +24,9 @@ use Composer\Script\ScriptEvents;
  * after composer install/update operations.
  *
  * If the project has been initialized (mate/extensions.php exists),
- * runs `vendor/bin/mate discover` automatically. Otherwise, suggests
- * running `vendor/bin/mate init`.
+ * runs `<bin-dir>/mate discover` automatically, resolving `bin-dir` from
+ * the Composer configuration and falling back to `vendor/bin`. Otherwise,
+ * suggests running `<bin-dir>/mate init`.
  *
  * @author Johannes Wachter <johannes@sulu.io>
  */
@@ -63,20 +64,28 @@ final class MatePlugin implements PluginInterface, EventSubscriberInterface
         $composerFile = Factory::getComposerFile();
         $rootDir = \dirname(realpath($composerFile) ?: $composerFile);
         $extensionsFile = $rootDir.'/mate/extensions.php';
+        $binDir = $this->resolveBinDir($event, $rootDir);
 
         if (!file_exists($extensionsFile)) {
+            $relativeBinDir = $this->makeRelativePath($binDir, $rootDir);
+            $command = $relativeBinDir.'/mate init';
+            $width = max(56, \strlen($command) + 8);
+            $title = str_pad('  AI Mate installed! Run the following to get started:  ', $width);
+            $border = str_repeat(' ', $width);
+            $commandLine = '    <fg=yellow>'.$command.'</>'.str_repeat(' ', $width - \strlen($command) - 4);
+
             $this->io->write('');
-            $this->io->write('<bg=blue;fg=white>                                                        </>');
-            $this->io->write('<bg=blue;fg=white>  AI Mate installed! Run the following to get started:  </>');
-            $this->io->write('<bg=blue;fg=white>                                                        </>');
-            $this->io->write('<bg=blue;fg=white>    <fg=yellow>vendor/bin/mate init</>                              </>');
-            $this->io->write('<bg=blue;fg=white>                                                        </>');
+            $this->io->write('<bg=blue;fg=white>'.$border.'</>');
+            $this->io->write('<bg=blue;fg=white>'.$title.'</>');
+            $this->io->write('<bg=blue;fg=white>'.$border.'</>');
+            $this->io->write('<bg=blue;fg=white>'.$commandLine.'</>');
+            $this->io->write('<bg=blue;fg=white>'.$border.'</>');
             $this->io->write('');
 
             return;
         }
 
-        $mateBin = $rootDir.'/vendor/bin/mate';
+        $mateBin = $binDir.'/mate';
         if (!file_exists($mateBin)) {
             return;
         }
@@ -113,5 +122,35 @@ final class MatePlugin implements PluginInterface, EventSubscriberInterface
         if ('' !== $output) {
             $this->io->write($output);
         }
+    }
+
+    private function resolveBinDir(Event $event, string $rootDir): string
+    {
+        try {
+            $binDir = $event->getComposer()->getConfig()->get('bin-dir');
+        } catch (\TypeError) {
+            $binDir = null;
+        }
+
+        if (!\is_string($binDir) || '' === $binDir) {
+            return $rootDir.'/vendor/bin';
+        }
+
+        $binDir = rtrim($binDir, '/\\');
+        if (str_starts_with($binDir, '/') || str_starts_with($binDir, '\\') || 1 === preg_match('/^[a-z]:[\\\\\\/]/i', $binDir)) {
+            return $binDir;
+        }
+
+        return $rootDir.'/'.ltrim($binDir, '/\\');
+    }
+
+    private function makeRelativePath(string $path, string $rootDir): string
+    {
+        $rootDir = rtrim($rootDir, '/\\');
+        if (str_starts_with($path, $rootDir.'/') || str_starts_with($path, $rootDir.'\\')) {
+            return substr($path, \strlen($rootDir) + 1);
+        }
+
+        return $path;
     }
 }

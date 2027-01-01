@@ -62,6 +62,40 @@ final class MatePluginTest extends TestCase
         }
     }
 
+    public function testRunsDiscoverFromConfiguredBinDir()
+    {
+        $fixtureRoot = $this->createFixtureProject(['bin-dir' => 'bin']);
+
+        try {
+            mkdir($fixtureRoot.'/mate', 0755, true);
+            if (!is_dir($fixtureRoot.'/bin')) {
+                mkdir($fixtureRoot.'/bin', 0755, true);
+            }
+            file_put_contents($fixtureRoot.'/mate/extensions.php', "<?php\nreturn [];\n");
+            file_put_contents($fixtureRoot.'/bin/mate', "#!/usr/bin/env php\n<?php\necho 'MATE-DISCOVER-RAN';\n");
+
+            $output = $this->runPluginInFixture($fixtureRoot, $fixtureRoot);
+
+            $this->assertStringContainsString('MATE-DISCOVER-RAN', $output);
+        } finally {
+            $this->removeDirectory($fixtureRoot);
+        }
+    }
+
+    public function testSuggestsInitWithConfiguredBinDir()
+    {
+        $fixtureRoot = $this->createFixtureProject(['bin-dir' => 'bin']);
+
+        try {
+            $output = $this->runPluginInFixture($fixtureRoot, $fixtureRoot);
+
+            $this->assertStringContainsString('bin/mate init', $output);
+            $this->assertStringNotContainsString('vendor/bin/mate init', $output);
+        } finally {
+            $this->removeDirectory($fixtureRoot);
+        }
+    }
+
     /**
      * Inside a Composer run InstalledVersions describes Composer, so the root must come from the working directory.
      */
@@ -121,16 +155,22 @@ final class MatePluginTest extends TestCase
 
     /**
      * Requires only composer/composer, so the fixture's own autoloader is the one InstalledVersions sees.
+     *
+     * @param array<string, mixed> $config
      */
-    private function createFixtureProject(): string
+    private function createFixtureProject(array $config = []): string
     {
         $fixtureRoot = sys_get_temp_dir().'/mate-plugin-test-'.uniqid();
         mkdir($fixtureRoot, 0755, true);
 
-        file_put_contents($fixtureRoot.'/composer.json', json_encode([
+        $composerJson = [
             'name' => 'fixture/mate-plugin-root-detection',
             'require' => ['composer/composer' => '^2'],
-        ]));
+        ];
+        if ([] !== $config) {
+            $composerJson['config'] = $config;
+        }
+        file_put_contents($fixtureRoot.'/composer.json', json_encode($composerJson));
 
         $process = proc_open(
             ['composer', 'install', '--no-interaction', '--no-progress', '--no-scripts', '-q'],
@@ -161,9 +201,16 @@ final class MatePluginTest extends TestCase
             require '{$pluginSource}';
 
             \$io = new Composer\IO\BufferIO();
+            \$composer = new Composer\Composer();
+            \$composerFile = getenv('COMPOSER') ?: 'composer.json';
+            \$rootDir = dirname(realpath(\$composerFile) ?: \$composerFile);
+            \$composerConfig = json_decode(file_get_contents(\$composerFile), true)['config'] ?? [];
+            \$config = new Composer\Config(false, \$rootDir);
+            \$config->merge(['config' => \$composerConfig]);
+            \$composer->setConfig(\$config);
             \$plugin = new Symfony\AI\Mate\ComposerPlugin\MatePlugin();
-            \$plugin->activate(new Composer\Composer(), \$io);
-            \$plugin->onPostInstallOrUpdate(new Composer\Script\Event('post-install-cmd', new Composer\Composer(), \$io));
+            \$plugin->activate(\$composer, \$io);
+            \$plugin->onPostInstallOrUpdate(new Composer\Script\Event('post-install-cmd', \$composer, \$io));
 
             echo \$io->getOutput();
             PHP);
