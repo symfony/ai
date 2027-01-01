@@ -429,6 +429,29 @@ final class ToolCallCancellationTest extends TestCase
         $this->assertSame(['waiting started', 'canceling started', 'waiting closed'], $events);
     }
 
+    public function testCancellationFromTheEventLoopEndsTheWaitOfTheFiberExecutor()
+    {
+        $events = [];
+        $canceledByTool = null;
+        $release = new DeferredFuture();
+        $toolbox = $this->suspendingToolbox($canceledByTool, $events, static fn () => $release->getFuture()->await());
+        // the timer only ends the tool if the executor waits for it
+        $timer = EventLoop::delay(2, static fn () => $release->complete());
+        $store = new InMemoryMessageStore();
+        $messages = new MessageBag(Message::ofUser('Run the tools.'));
+
+        $execution = $this->agentRequestingTwoTools($toolbox, new FiberToolExecutor(), $store)->call($messages);
+        EventLoop::delay(0.05, static fn () => $execution->cancel());
+        iterator_to_array($execution, false);
+
+        $this->assertNotContains('waiting closed', $events);
+        $this->assertSame(self::CUT_OFF_ANSWERS, $this->storedAnswers($store, $messages));
+
+        EventLoop::cancel($timer);
+        $release->complete();
+        delay(0.02);
+    }
+
     public function testSuspendedToolRunsToItsEndInTheEventLoop()
     {
         $tool = new class {
