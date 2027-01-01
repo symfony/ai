@@ -282,6 +282,7 @@ final class AgentInstructionsMaterializer
             '- Resources work the same way: `resources:list`, `resources:inspect <name-or-uri>` and `resources:read <uri>`, with the `{placeholders}` of the URI filled in.',
             \sprintf('- Need several tools or resources for one question? `%s tools:call-batch --json=\'[{"tool":"a","params":{}},{"resource":"scheme://uri"}]\'` runs them in one call and reports each result separately, saving a round trip per extra item.', $this->invocation),
             '- Installed extensions: '.$this->buildInstalledExtensionsText($extensions),
+            '',
             self::AGENTS_END_MARKER,
         ]);
     }

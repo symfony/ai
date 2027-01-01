@@ -104,6 +104,14 @@ MD
         $this->assertSame(1, substr_count($agents, AgentInstructionsMaterializer::AGENTS_END_MARKER));
     }
 
+    public function testEnsureNewLIneBeforeEndMarker()
+    {
+        $this->createMaterializer()->materializeForExtensions();
+        $agents = file_get_contents($this->tempDir.'/AGENTS.md');
+        $pos = strpos($agents, AgentInstructionsMaterializer::AGENTS_END_MARKER);
+        $this->assertSame("\n", substr($agents, $pos - 2, 1));
+    }
+
     public function testMaterializeDoesNotCreateClaudeFile()
     {
         $result = $this->createMaterializer()->materializeForExtensions();
