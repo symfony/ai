@@ -62,6 +62,20 @@ For a one-off question without any conversation history, a plain string or a sin
 
     $result = $agent->call('Hello, how are you?');
 
+Instructions
+~~~~~~~~~~~~
+
+The instructions of an agent are sent to the model as the system message::
+
+    $agent = new Agent($platform, $model, instructions: 'You are a helpful assistant.');
+
+A system message of the message bag replaces them. They can be a string, a
+:class:`Symfony\\AI\\Platform\\Message\\Content\\File` or a
+:class:`Symfony\\AI\\Platform\\Message\\Template`. To translate them or to append the descriptions of the tools,
+pass a :class:`Symfony\\AI\\Agent\\InputProcessor\\SystemPromptInputProcessor` as input processor instead.
+
+In both cases ``$agent->getInstructions()`` returns them as configured, for example to show what an agent does.
+
 Options
 ~~~~~~~
 

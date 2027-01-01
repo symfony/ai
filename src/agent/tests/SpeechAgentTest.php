@@ -24,6 +24,7 @@ use Symfony\AI\Agent\MockAgent;
 use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Agent\SpeechAgent;
 use Symfony\AI\Agent\Tests\Fixtures\SuspendingConverter;
+use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\Message\AssistantMessage;
 use Symfony\AI\Platform\Message\Content\Audio;
@@ -43,6 +44,7 @@ use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ThinkingResult;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\AI\Platform\Test\MockPlatformFactory;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 final class SpeechAgentTest extends TestCase
@@ -64,6 +66,14 @@ final class SpeechAgentTest extends TestCase
         $result = $agent->call(new MessageBag(Message::ofUser('Hello')))->getResult();
 
         $this->assertSame($expectedResult, $result);
+    }
+
+    public function testGetInstructionsDelegatesToInnerAgent()
+    {
+        $inner = new Agent(MockPlatformFactory::createPlatform('Hello'), 'gpt-4o', [], [], 'agent', null, null, 50, false, null, new ToolResultConverter(), null, 'Be brief.');
+
+        $this->assertSame('Be brief.', (new SpeechAgent($inner, new SpeechConfiguration()))->getInstructions());
+        $this->assertNull((new SpeechAgent(new MockAgent(), new SpeechConfiguration()))->getInstructions());
     }
 
     public function testCallTranscribesAudioInput()

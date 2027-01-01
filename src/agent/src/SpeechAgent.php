@@ -20,15 +20,18 @@ use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\Update\Result as ResultUpdate;
 use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Platform\Exception\InvalidArgumentException;
+use Symfony\AI\Platform\Message\Content\File;
 use Symfony\AI\Platform\Message\Content\Text;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\Role;
+use Symfony\AI\Platform\Message\Template;
 use Symfony\AI\Platform\Message\UserMessage;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\MultiPartResult;
 use Symfony\AI\Platform\Result\ResultInterface;
 use Symfony\AI\Platform\Result\ToolCallResult;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * @author Guillaume Loulier <personal@guillaumeloulier.fr>
@@ -119,6 +122,15 @@ final class SpeechAgent implements AgentInterface
                 $cancellation->deactivate();
             }
         }, cancellation: $cancellation, injections: $injections);
+    }
+
+    public function getInstructions(): \Stringable|TranslatableInterface|string|File|Template|null
+    {
+        if (!\is_callable([$this->agent, 'getInstructions'])) {
+            return null;
+        }
+
+        return $this->agent->getInstructions();
     }
 
     public function getName(): string

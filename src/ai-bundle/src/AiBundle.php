@@ -1665,6 +1665,7 @@ final class AiBundle extends AbstractBundle
                 null,
                 new Definition(ToolResultConverter::class),
                 null,
+                null,
             ]);
 
         // TOOLBOX

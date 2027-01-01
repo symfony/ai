@@ -27,6 +27,7 @@ use Symfony\AI\Agent\Toolbox\Tool\Subagent;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Agent\Toolbox\ToolExecution;
 use Symfony\AI\Agent\Toolbox\ToolFactory\MemoryToolFactory;
+use Symfony\AI\Agent\Toolbox\ToolResultConverter;
 use Symfony\AI\Agent\TraceableAgent;
 use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Message\Message;
@@ -35,6 +36,7 @@ use Symfony\AI\Platform\Model;
 use Symfony\AI\Platform\PlatformInterface;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\Result\ToolCall;
+use Symfony\AI\Platform\Test\MockPlatformFactory;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\Stopwatch\Stopwatch;
@@ -84,6 +86,14 @@ final class TraceableAgentTest extends TestCase
         $this->expectExceptionMessage(\sprintf('The agent "mock" of class "%s" does not provide a model.', MockAgent::class));
 
         $agent->getModel();
+    }
+
+    public function testGetInstructionsDelegatesToInnerAgent()
+    {
+        $agent = new Agent(MockPlatformFactory::createPlatform('Hello'), 'gpt-4o', [], [], 'agent', null, null, 50, false, null, new ToolResultConverter(), null, 'Be brief.');
+
+        $this->assertSame('Be brief.', (new TraceableAgent(new TraceableAgent($agent)))->getInstructions());
+        $this->assertNull((new TraceableAgent(new MockAgent()))->getInstructions());
     }
 
     public function testGetModelsTracksRequestsThroughStopwatchDecorator()

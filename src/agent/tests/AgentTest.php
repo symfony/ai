@@ -951,6 +951,45 @@ final class AgentTest extends TestCase
         $this->assertSame('Done', $executor->results[0]->getResult());
     }
 
+    public function testInstructionsAreAddedBeforeTheInputProcessorsRun()
+    {
+        $capturing = new MessageBagCapturingProcessor();
+        $agent = new Agent(MockPlatformFactory::createPlatform('Hello'), 'gpt-4', [$capturing], [], 'agent', null, null, 50, false, null, new ToolResultConverter(), null, 'You are a helpful assistant.');
+
+        $agent->call('Hi')->getContent();
+
+        $this->assertSame('You are a helpful assistant.', $capturing->messageBag?->getSystemMessage()?->getContent());
+    }
+
+    public function testSystemMessageOfTheInputReplacesTheInstructions()
+    {
+        $capturing = new MessageBagCapturingProcessor();
+        $agent = new Agent(MockPlatformFactory::createPlatform('Hello'), 'gpt-4', [$capturing], [], 'agent', null, null, 50, false, null, new ToolResultConverter(), null, 'You are a helpful assistant.');
+
+        $agent->call(new MessageBag(Message::forSystem('Answer in French.'), Message::ofUser('Hi')))->getContent();
+
+        $this->assertSame('Answer in French.', $capturing->messageBag?->getSystemMessage()?->getContent());
+    }
+
+    public function testInstructionsCannotBeCombinedWithASystemPromptInputProcessor()
+    {
+        $agent = new Agent(MockPlatformFactory::createPlatform('Hello'), 'gpt-4', [new SystemPromptInputProcessor('Processor')], [], 'assistant', null, null, 50, false, null, new ToolResultConverter(), null, 'Argument');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The agent "assistant" has instructions, so its');
+
+        $agent->call('Hi')->getContent();
+    }
+
+    public function testGetInstructions()
+    {
+        $platform = MockPlatformFactory::createPlatform('Hello');
+
+        $this->assertNull((new Agent($platform, 'gpt-4'))->getInstructions());
+        $this->assertSame('Argument', (new Agent($platform, 'gpt-4', [], [], 'agent', null, null, 50, false, null, new ToolResultConverter(), null, 'Argument'))->getInstructions());
+        $this->assertSame('Processor', (new Agent($platform, 'gpt-4', [new SystemPromptInputProcessor('Processor')]))->getInstructions());
+    }
+
     public function testToolExecutorRequiresAToolbox()
     {
         $this->expectException(InvalidArgumentException::class);
