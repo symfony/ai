@@ -265,7 +265,10 @@ return static function (ContainerConfigurator $container): void {
                 service('event_dispatcher')->nullOnInvalid(),
             ])
         ->set('ai.toolbox.json_schema_factory', MapToolArgumentsSchemaFactory::class)
-            ->args([service('ai.platform.json_schema_factory')])
+            ->args([
+                service('ai.platform.json_schema_factory'),
+                tagged_iterator('ai.tool.argument_resolver'),
+            ])
         ->set('ai.tool_factory', ReflectionToolFactory::class)
             ->args([
                 service('ai.toolbox.json_schema_factory'),
@@ -278,6 +281,7 @@ return static function (ContainerConfigurator $container): void {
             ->args([
                 service('serializer'),
                 service('type_info.resolver')->nullOnInvalid(),
+                tagged_iterator('ai.tool.argument_resolver'),
             ])
         ->set('ai.tool.validate_tool_call_arguments_listener', ValidateToolCallArgumentsListener::class)
             ->args([

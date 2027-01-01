@@ -46,6 +46,7 @@ use Symfony\AI\Agent\Speech\SpeechConfiguration;
 use Symfony\AI\Agent\SpeechAgent;
 use Symfony\AI\Agent\Toolbox\AmpToolExecutor;
 use Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy;
+use Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface;
 use Symfony\AI\Agent\Toolbox\Attribute\AsTool;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
 use Symfony\AI\Agent\Toolbox\Event\ToolCallRequested;
@@ -444,6 +445,8 @@ final class AiBundle extends AbstractBundle
                 ->addTag('ai.agent.input_processor', ['tagged_by' => 'interface']);
             $builder->registerForAutoconfiguration(OutputProcessorInterface::class)
                 ->addTag('ai.agent.output_processor', ['tagged_by' => 'interface']);
+            $builder->registerForAutoconfiguration(ToolArgumentResolverInterface::class)
+                ->addTag('ai.tool.argument_resolver');
         }
 
         $builder->registerForAutoconfiguration(ModelClientInterface::class)

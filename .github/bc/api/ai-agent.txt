@@ -263,6 +263,28 @@ Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy::getToolNames(): public functio
 Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicy::needsApproval(): public function needsApproval(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Platform\Tool\Tool|null $tool): bool
 Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicyInterface: interface
 Symfony\AI\Agent\Toolbox\Approval\ApprovalPolicyInterface::needsApproval(): public function needsApproval(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Platform\Tool\Tool|null $tool): bool
+Symfony\AI\Agent\Toolbox\Argument\DenormalizingResolver: final class implements Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface
+Symfony\AI\Agent\Toolbox\Argument\DenormalizingResolver::__construct(): public function __construct(Symfony\Component\Serializer\Normalizer\DenormalizerInterface $denormalizer, Symfony\Component\TypeInfo\TypeResolver\TypeResolver $typeResolver)
+Symfony\AI\Agent\Toolbox\Argument\DenormalizingResolver::isProvidedByModel(): public function isProvidedByModel(): bool
+Symfony\AI\Agent\Toolbox\Argument\DenormalizingResolver::resolve(): public function resolve(ReflectionParameter $parameter, Symfony\AI\Platform\Result\ToolCall $toolCall): iterable
+Symfony\AI\Agent\Toolbox\Argument\DenormalizingResolver::supports(): public function supports(ReflectionParameter $parameter): bool
+Symfony\AI\Agent\Toolbox\Argument\MappedArgumentsResolver: final class implements Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface
+Symfony\AI\Agent\Toolbox\Argument\MappedArgumentsResolver::__construct(): public function __construct(Symfony\Component\Serializer\Normalizer\DenormalizerInterface $denormalizer)
+Symfony\AI\Agent\Toolbox\Argument\MappedArgumentsResolver::isProvidedByModel(): public function isProvidedByModel(): bool
+Symfony\AI\Agent\Toolbox\Argument\MappedArgumentsResolver::resolve(): public function resolve(ReflectionParameter $parameter, Symfony\AI\Platform\Result\ToolCall $toolCall): iterable
+Symfony\AI\Agent\Toolbox\Argument\MappedArgumentsResolver::supports(): public function supports(ReflectionParameter $parameter): bool
+Symfony\AI\Agent\Toolbox\Argument\SourceCollectionResolver: final class implements Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface
+Symfony\AI\Agent\Toolbox\Argument\SourceCollectionResolver::isProvidedByModel(): public function isProvidedByModel(): bool
+Symfony\AI\Agent\Toolbox\Argument\SourceCollectionResolver::resolve(): public function resolve(ReflectionParameter $parameter, Symfony\AI\Platform\Result\ToolCall $toolCall): iterable
+Symfony\AI\Agent\Toolbox\Argument\SourceCollectionResolver::supports(): public function supports(ReflectionParameter $parameter): bool
+Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface: interface
+Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface::isProvidedByModel(): public function isProvidedByModel(): bool
+Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface::resolve(): public function resolve(ReflectionParameter $parameter, Symfony\AI\Platform\Result\ToolCall $toolCall): iterable
+Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface::supports(): public function supports(ReflectionParameter $parameter): bool
+Symfony\AI\Agent\Toolbox\Argument\ToolCallResolver: final class implements Symfony\AI\Agent\Toolbox\Argument\ToolArgumentResolverInterface
+Symfony\AI\Agent\Toolbox\Argument\ToolCallResolver::isProvidedByModel(): public function isProvidedByModel(): bool
+Symfony\AI\Agent\Toolbox\Argument\ToolCallResolver::resolve(): public function resolve(ReflectionParameter $parameter, Symfony\AI\Platform\Result\ToolCall $toolCall): iterable
+Symfony\AI\Agent\Toolbox\Argument\ToolCallResolver::supports(): public function supports(ReflectionParameter $parameter): bool
 Symfony\AI\Agent\Toolbox\Attribute\AsTool: final class
 Symfony\AI\Agent\Toolbox\Attribute\AsTool::$description: public readonly string
 Symfony\AI\Agent\Toolbox\Attribute\AsTool::$effects: public readonly array|null
@@ -353,6 +375,7 @@ Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException::duplicateToolName
 Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException::duplicateToolNameInToolbox(): public static function duplicateToolNameInToolbox(string $name, Symfony\AI\Platform\Tool\Tool $firstTool, Symfony\AI\Platform\Tool\Tool $secondTool): self
 Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException::invalidMapToolArguments(): public static function invalidMapToolArguments(string $toolClass, string $methodName, string $reason): self
 Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException::invalidMethod(): public static function invalidMethod(string $toolClass, string $methodName, ReflectionException $previous): self
+Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException::multipleSourceCollections(): public static function multipleSourceCollections(string $toolClass, string $methodName, string $firstParameter, string $secondParameter): self
 Symfony\AI\Agent\Toolbox\Exception\ToolErrorException: final class extends Symfony\AI\Agent\Exception\RuntimeException implements Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface
 Symfony\AI\Agent\Toolbox\Exception\ToolErrorException::getToolCallResult(): public function getToolCallResult(): string
 Symfony\AI\Agent\Toolbox\Exception\ToolException: final class extends Symfony\AI\Agent\Exception\InvalidArgumentException implements Symfony\AI\Agent\Toolbox\Exception\ExceptionInterface
@@ -377,7 +400,7 @@ Symfony\AI\Agent\Toolbox\FaultTolerantToolbox::getTools(): public function getTo
 Symfony\AI\Agent\Toolbox\FiberToolExecutor: final class implements Symfony\AI\Agent\Toolbox\ToolExecutorInterface
 Symfony\AI\Agent\Toolbox\FiberToolExecutor::execute(): public function execute(array $executions): Generator
 Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory: final class implements Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface
-Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface&Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface $inner = new \Symfony\AI\Platform\Contract\JsonSchema\Factory())
+Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory::__construct(): public function __construct(Symfony\AI\Platform\Contract\JsonSchema\ParametersSchemaFactoryInterface&Symfony\AI\Platform\Contract\JsonSchema\PropertiesSchemaFactoryInterface $inner = new \Symfony\AI\Platform\Contract\JsonSchema\Factory(), iterable $resolvers = [])
 Symfony\AI\Agent\Toolbox\MapToolArgumentsSchemaFactory::buildParameters(): public function buildParameters(string $className, string $methodName, array $context = []): array|null
 Symfony\AI\Agent\Toolbox\SequentialToolExecutor: final class implements Symfony\AI\Agent\Toolbox\ToolExecutorInterface
 Symfony\AI\Agent\Toolbox\SequentialToolExecutor::execute(): public function execute(array $executions): Generator
@@ -402,7 +425,7 @@ Symfony\AI\Agent\Toolbox\Source\SourceCollectionNormalizer::supportsNormalizatio
 Symfony\AI\Agent\Toolbox\SuspendableTrait: trait
 Symfony\AI\Agent\Toolbox\SuspendableTrait::suspend(): protected function suspend(): void
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver: final class implements Symfony\AI\Agent\Toolbox\ToolCallArgumentResolverInterface
-Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver::__construct(): public function __construct(Symfony\Component\Serializer\Normalizer\DenormalizerInterface|null $denormalizer = null, Symfony\Component\TypeInfo\TypeResolver\TypeResolver|null $typeResolver = null)
+Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver::__construct(): public function __construct(Symfony\Component\Serializer\Normalizer\DenormalizerInterface|null $denormalizer = null, Symfony\Component\TypeInfo\TypeResolver\TypeResolver|null $typeResolver = null, iterable $resolvers = [])
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolver::resolveArguments(): public function resolveArguments(Symfony\AI\Platform\Tool\Tool $metadata, Symfony\AI\Platform\Result\ToolCall $toolCall): array
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolverInterface: interface
 Symfony\AI\Agent\Toolbox\ToolCallArgumentResolverInterface::resolveArguments(): public function resolveArguments(Symfony\AI\Platform\Tool\Tool $metadata, Symfony\AI\Platform\Result\ToolCall $toolCall): array

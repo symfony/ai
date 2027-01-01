@@ -4,6 +4,7 @@ CHANGELOG
 1.0
 ---
 
+ * Register services implementing `ToolArgumentResolverInterface` with the `ai.tool.argument_resolver` tag to resolve tool parameters
  * [BC BREAK] Cache every call of a `cache` platform with its `cache_key`, by default the name of the platform, instead of only the calls with the `prompt_cache_key` option
  * Use the `cache.app.taggable` service by default for a `cache` platform, as `cache.app` is not tag-aware
  * Fail the container build when a listener or subscriber is registered for a tool event of `symfony/ai-agent` that was renamed in 1.0

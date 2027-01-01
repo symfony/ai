@@ -13,8 +13,6 @@ namespace Symfony\AI\Agent\Toolbox;
 
 use Symfony\AI\Agent\Toolbox\Attribute\MapToolArguments;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
-use Symfony\AI\Agent\Toolbox\Source\SourceCollection;
-use Symfony\AI\Platform\Result\ToolCall;
 
 /**
  * Resolves an opt-in #[MapToolArguments] method signature for schema generation and argument resolution.
@@ -31,31 +29,13 @@ final class MappedToolArgument
     ) {
     }
 
-    public static function isToolCall(\ReflectionParameter $parameter): bool
-    {
-        $type = $parameter->getType();
-
-        return $type instanceof \ReflectionNamedType && ToolCall::class === $type->getName();
-    }
-
-    public static function isSourceCollection(\ReflectionParameter $parameter): bool
-    {
-        $type = $parameter->getType();
-
-        return $type instanceof \ReflectionNamedType && SourceCollection::class === $type->getName();
-    }
-
-    public static function isInjected(\ReflectionParameter $parameter): bool
-    {
-        return self::isToolCall($parameter) || self::isSourceCollection($parameter);
-    }
-
     /**
+     * @param array<string, \ReflectionParameter> $parameters The parameters of the method the model provides
+     *
      * @throws ToolConfigurationException When the attribute is present on an unsupported signature
      */
-    public static function forMethod(\ReflectionMethod $method): ?self
+    public static function forMethod(\ReflectionMethod $method, array $parameters): ?self
     {
-        $parameters = array_filter($method->getParameters(), static fn (\ReflectionParameter $parameter): bool => !self::isInjected($parameter));
         $mappedParameter = null;
         foreach ($parameters as $parameter) {
             if ([] !== $parameter->getAttributes(MapToolArguments::class)) {
