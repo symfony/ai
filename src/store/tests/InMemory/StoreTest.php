@@ -422,6 +422,16 @@ final class StoreTest extends TestCase
         $this->assertStringContainsString('quick brown', $result[0]->getMetadata()->getText());
     }
 
+    public function testTextQueryIgnoresCaseForNonAsciiLetters()
+    {
+        $store = new Store();
+        $store->add(new VectorDocument('city', new Vector([1.0, 0.0]), new Metadata(['_text' => 'Łódź'])));
+
+        $result = iterator_to_array($store->query(new TextQuery(['Paris', 'łÓDŹ'])), false);
+
+        $this->assertCount(1, $result);
+    }
+
     public function testStoreCanSearchUsingTextQueryWithLimit()
     {
         $store = new Store();
@@ -564,6 +574,20 @@ final class StoreTest extends TestCase
 
         $this->assertCount(1, $result);
         $this->assertSame('orthogonal', $result[0]->getId());
+    }
+
+    public function testHybridQueryRanksNonAsciiKeywordMatchesIgnoringCase()
+    {
+        $store = new Store();
+        $vector = new Vector([1.0, 0.0]);
+        $store->add([
+            new VectorDocument('other', $vector, new Metadata(['_text' => 'School'])),
+            new VectorDocument('match', $vector, new Metadata(['_text' => 'École'])),
+        ]);
+
+        $result = iterator_to_array($store->query(new HybridQuery($vector, 'école', 0.5), ['limit' => 1]), false);
+
+        $this->assertSame('match', $result[0]->getId());
     }
 
     public function testHybridQueryThrowsExceptionForInvalidSemanticRatio()
