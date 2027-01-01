@@ -7,6 +7,9 @@ To send a PDF, pass `Document::fromFile($path)` or `new DocumentUrl($url)` to
 `Message::ofUser()`. The bridge sends the file as base64 or forwards the URL
 to Claude Code over stdin. See the [PDF example](https://github.com/symfony/ai/blob/main/examples/claude-code/pdf-input-binary.php).
 
+The `timeout` argument of the factory defaults to 300 seconds and covers the whole run, including
+streamed responses. Pass `null` to disable it.
+
 Claude Code Documentation
 -------------------------
 

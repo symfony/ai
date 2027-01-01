@@ -14,6 +14,7 @@ namespace Symfony\AI\Platform\Bridge\Codex\Tests;
 use PHPUnit\Framework\TestCase;
 use Symfony\AI\Platform\Bridge\Codex\RawProcessResult;
 use Symfony\AI\Platform\Exception\RuntimeException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
 /**
@@ -369,6 +370,38 @@ final class RawProcessResultTest extends TestCase
 
         foreach ($rawResult->getDataStream() as $data) {
         }
+    }
+
+    public function testGetDataStreamThrowsOnTimeout()
+    {
+        $process = new Process(['php', '-r', 'sleep(2);']);
+        $process->start();
+        $process->setTimeout(0.1);
+
+        $rawResult = new RawProcessResult($process);
+
+        $this->expectException(ProcessTimedOutException::class);
+
+        foreach ($rawResult->getDataStream() as $data) {
+        }
+    }
+
+    public function testGetDataStreamYieldsPendingOutputBeforeTimeout()
+    {
+        $process = new Process(['php', '-r', 'echo "{\"type\":\"first\"}\n{\"type\":\"second\"}\n"; sleep(2);']);
+        $process->start();
+        $process->waitUntil(static fn (string $type, string $output): bool => str_contains($output, 'second'));
+        $process->setTimeout(0.001);
+
+        $stream = (new RawProcessResult($process))->getDataStream();
+
+        $this->assertSame(['type' => 'first'], $stream->current());
+        $stream->next();
+        $this->assertSame(['type' => 'second'], $stream->current());
+
+        $this->expectException(ProcessTimedOutException::class);
+
+        $stream->next();
     }
 
     public function testGetObjectReturnsProcess()

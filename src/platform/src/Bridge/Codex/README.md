@@ -3,6 +3,9 @@ Codex Platform
 
 OpenAI Codex CLI platform bridge for Symfony AI.
 
+The `timeout` argument of the factory defaults to 300 seconds and covers the whole run, including
+streamed responses. Pass `null` to disable it.
+
 Codex Documentation
 -------------------
 
