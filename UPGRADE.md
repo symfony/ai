@@ -297,6 +297,9 @@ AI Bundle
    The results stay in the cache as long as the cache pool keeps them, set the `ttl` option to limit that. The `service`
    option defaults to `cache.app.taggable` instead of `cache.app`, which only worked with a tag-aware adapter.
 
+ * Providers are named after their configured platform, like `azure.main` instead of `azure-openai`. Update listeners
+   that compare `ProviderInterface::getName()`.
+
  * The `failover` platform is a `Platform` with the `FailoverModelRouter` instead of a `FailoverPlatform`. Its
    `platforms` have to be configured under `ai.platform`; custom services and `cache` platforms are rejected. Put the
    cache around the failover instead:

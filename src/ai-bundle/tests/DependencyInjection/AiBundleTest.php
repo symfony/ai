@@ -5062,7 +5062,7 @@ class AiBundleTest extends TestCase
             DecartFactory::class,
             'createPlatform',
         ], $definition->getFactory());
-        $this->assertCount(6, $definition->getArguments());
+        $this->assertCount(7, $definition->getArguments());
         $this->assertSame('foo', $definition->getArgument(0));
         $this->assertSame('https://api.decart.ai/v2', $definition->getArgument(1));
         $this->assertInstanceOf(Reference::class, $definition->getArgument(2));
@@ -5105,7 +5105,7 @@ class AiBundleTest extends TestCase
             MiniMaxFactory::class,
             'createPlatform',
         ], $definition->getFactory());
-        $this->assertCount(6, $definition->getArguments());
+        $this->assertCount(7, $definition->getArguments());
         $this->assertSame('minimax_key_full', $definition->getArgument(0));
         $this->assertInstanceOf(Reference::class, $definition->getArgument(1));
         $this->assertSame('http_client', (string) $definition->getArgument(1));
@@ -5283,6 +5283,105 @@ class AiBundleTest extends TestCase
         $this->assertTrue($container->hasAlias(PlatformInterface::class.' $azureDefault'));
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
+    #[DataProvider('providePlatformConfigs')]
+    public function testProviderIsNamedAfterThePlatformInstance(string $type, array $config)
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    $type => ['default' => $config, 'second' => $config],
+                ],
+            ],
+        ]);
+
+        foreach (['default' => $type, 'second' => $type.'.second'] as $instance => $expectedName) {
+            $definition = $container->getDefinition('ai.platform.'.$type.'.'.$instance);
+            $factory = $definition->getFactory();
+
+            $names = [];
+            foreach ((new \ReflectionMethod($factory[0], $factory[1]))->getParameters() as $parameter) {
+                if ('name' === $parameter->getName()) {
+                    $names[] = $definition->getArgument($parameter->getPosition());
+                }
+            }
+
+            $this->assertSame([$expectedName], $names);
+            $this->assertCount(1, array_keys($definition->getArguments(), $expectedName, true));
+
+            $jobClientId = 'ai.platform.job_client.'.$type.'.'.$instance;
+            if ($container->hasDefinition($jobClientId)) {
+                $this->assertContains(['key' => $expectedName], $container->getDefinition($jobClientId)->getTag('ai.platform.job_client'));
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, mixed>}>
+     */
+    public static function providePlatformConfigs(): iterable
+    {
+        yield 'albert' => ['albert', ['api_key' => 'key', 'base_url' => 'https://albert.example.com']];
+        yield 'amazeeai' => ['amazeeai', ['api_key' => 'key', 'base_url' => 'https://amazeeai.example.com']];
+        yield 'azure' => ['azure', ['api_key' => 'key', 'base_url' => 'azure.example.com', 'deployment' => 'gpt', 'api_version' => '2024-02-15-preview']];
+        yield 'bedrock invoke model' => ['bedrock', []];
+        yield 'bedrock mantle' => ['bedrock', ['api' => 'completions', 'api_key' => 'key']];
+        yield 'cartesia' => ['cartesia', ['api_key' => 'key', 'version' => '2025-04-16']];
+        yield 'dockermodelrunner' => ['dockermodelrunner', []];
+        yield 'generic' => ['generic', ['base_url' => 'https://generic.example.com']];
+        yield 'higgsfield' => ['higgsfield', ['api_key' => 'key', 'api_secret' => 'secret']];
+        yield 'lmstudio' => ['lmstudio', []];
+        yield 'mock' => ['mock', ['responses' => 'app.mock_responses']];
+        yield 'ollama' => ['ollama', []];
+        yield 'openresponses' => ['openresponses', ['base_url' => 'https://responses.example.com']];
+        yield 'transformersphp' => ['transformersphp', []];
+
+        foreach (['anthropic', 'cerebras', 'cohere', 'decart', 'deepgram', 'deepseek', 'edenai', 'elevenlabs', 'fireworks', 'gemini', 'huggingface', 'minimax', 'mistral', 'openai', 'openrouter', 'ovh', 'perplexity', 'scaleway', 'together', 'typesafe', 'venice', 'vertexai', 'voyage'] as $type) {
+            yield $type => [$type, ['api_key' => 'sk-key']];
+        }
+    }
+
+    public function testFailoverKeepsTheProviderNamesOfItsPlatforms()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'openai' => [
+                        'default' => ['api_key' => 'sk-default'],
+                        'eu' => ['api_key' => 'sk-eu', 'region' => 'EU'],
+                    ],
+                    'failover' => [
+                        'main' => [
+                            'platforms' => ['ai.platform.openai', 'ai.platform.openai.eu'],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $providers = $container->getDefinition('ai.platform.failover.main')->getArgument(0);
+
+        $this->assertSame('openai', $providers[0]->getArgument(6));
+        $this->assertSame('openai.eu', $providers[1]->getArgument(6));
+    }
+
+    public function testNamedEdenAiJobClientUsesTheNameOfItsPlatform()
+    {
+        $container = $this->buildContainer([
+            'ai' => [
+                'platform' => [
+                    'edenai' => [
+                        'eu' => ['api_key' => 'edenai-test-key'],
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->assertSame('edenai.eu', $container->getDefinition('ai.platform.job_client.edenai.eu')->getArgument(3));
+    }
+
     public function testPlatformWithoutRequiredOptionsCanBeConfiguredWithNull()
     {
         $container = $this->buildContainer([
@@ -5390,7 +5489,7 @@ class AiBundleTest extends TestCase
             BedrockMantleFactory::class,
             'createPlatform',
         ], $definition->getFactory());
-        $this->assertCount(11, $definition->getArguments());
+        $this->assertCount(12, $definition->getArguments());
         $this->assertSame('bedrock_api_key', $definition->getArgument(0));
         $this->assertSame('eu-central-1', $definition->getArgument(1));
         $this->assertSame('completions', $definition->getArgument(2));
@@ -5462,7 +5561,7 @@ class AiBundleTest extends TestCase
             BedrockMantleFactory::class,
             'createPlatform',
         ], $definition->getFactory());
-        $this->assertCount(11, $definition->getArguments());
+        $this->assertCount(12, $definition->getArguments());
         $this->assertSame('bedrock_api_key', $definition->getArgument(0));
         $this->assertSame('us-east-1', $definition->getArgument(1));
         $this->assertSame('messages', $definition->getArgument(2));
@@ -5544,9 +5643,8 @@ class AiBundleTest extends TestCase
 
         $definition = $container->getDefinition('ai.platform.bedrock.default');
 
-        // The pre-existing shape keeps working untouched: four arguments, SDK factory.
         $this->assertSame([BedrockFactory::class, 'createPlatform'], $definition->getFactory());
-        $this->assertCount(4, $definition->getArguments());
+        $this->assertCount(5, $definition->getArguments());
         $this->assertSame('ai.platform.model_catalog.bedrock', (string) $definition->getArgument(1));
     }
 
@@ -6631,7 +6729,7 @@ class AiBundleTest extends TestCase
         $definition = $container->findDefinition('ai.platform.openai');
         $arguments = $definition->getArguments();
 
-        $this->assertCount(6, $arguments);
+        $this->assertCount(7, $arguments);
         $this->assertSame('sk-test-key', $arguments[0]);
         $this->assertNull($arguments[4]); // region should be null by default
     }
@@ -6657,7 +6755,7 @@ class AiBundleTest extends TestCase
         $definition = $container->findDefinition('ai.platform.openai');
         $arguments = $definition->getArguments();
 
-        $this->assertCount(6, $arguments);
+        $this->assertCount(7, $arguments);
         $this->assertSame('sk-test-key', $arguments[0]);
         $this->assertSame($region, $arguments[4]);
     }
@@ -6696,7 +6794,7 @@ class AiBundleTest extends TestCase
         $definition = $container->findDefinition('ai.platform.perplexity');
         $arguments = $definition->getArguments();
 
-        $this->assertCount(5, $arguments);
+        $this->assertCount(6, $arguments);
         $this->assertSame('pplx-test-key', $arguments[0]);
         $this->assertInstanceOf(Reference::class, $arguments[1]);
         $this->assertSame('http_client', (string) $arguments[1]);
@@ -6730,7 +6828,7 @@ class AiBundleTest extends TestCase
 
         $arguments = $definition->getArguments();
 
-        $this->assertCount(5, $arguments);
+        $this->assertCount(6, $arguments);
         $this->assertSame('edenai-test-key', $arguments[0]);
         $this->assertInstanceOf(Reference::class, $arguments[1]);
         $this->assertSame('http_client', (string) $arguments[1]);
@@ -6791,7 +6889,7 @@ class AiBundleTest extends TestCase
         $definition = $container->findDefinition('ai.platform.deepseek');
         $arguments = $definition->getArguments();
 
-        $this->assertCount(5, $arguments);
+        $this->assertCount(6, $arguments);
         $this->assertSame('sk-deepseek-test-key', $arguments[0]);
         $this->assertInstanceOf(Reference::class, $arguments[1]);
         $this->assertSame('http_client', (string) $arguments[1]);
@@ -6893,7 +6991,7 @@ class AiBundleTest extends TestCase
         $definition = $container->findDefinition('ai.platform.higgsfield');
         $arguments = $definition->getArguments();
 
-        $this->assertCount(7, $arguments);
+        $this->assertCount(8, $arguments);
         $this->assertSame('higgsfield-test-key', $arguments[0]);
         $this->assertSame('higgsfield-test-secret', $arguments[1]);
         $this->assertNull($arguments[2]);
@@ -7179,7 +7277,7 @@ class AiBundleTest extends TestCase
         $definition = $container->findDefinition('ai.platform.transformersphp');
         $arguments = $definition->getArguments();
 
-        $this->assertCount(2, $arguments);
+        $this->assertCount(3, $arguments);
         $this->assertInstanceOf(Reference::class, $arguments[0]);
         $this->assertSame('ai.platform.model_catalog.transformersphp', (string) $arguments[0]);
         $this->assertInstanceOf(Reference::class, $arguments[1]);
@@ -11500,7 +11598,7 @@ class AiBundleTest extends TestCase
         $definition = $container->findDefinition('ai.platform.ovh');
         $arguments = $definition->getArguments();
 
-        $this->assertCount(5, $arguments);
+        $this->assertCount(6, $arguments);
         $this->assertSame('ovh-test-key', $arguments[0]);
         $this->assertInstanceOf(Reference::class, $arguments[1]);
         $this->assertSame('http_client', (string) $arguments[1]);

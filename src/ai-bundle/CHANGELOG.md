@@ -5,6 +5,7 @@ CHANGELOG
 ---
 
  * [BC BREAK] Cache every call of a `cache` platform with its `cache_key`, by default the name of the platform, instead of only the calls with the `prompt_cache_key` option
+ * [BC BREAK] Name the provider of a platform after its configuration: `<type>` for the `default` instance and `<type>.<name>` for every other one
  * Use the `cache.app.taggable` service by default for a `cache` platform, as `cache.app` is not tag-aware
  * Fail the container build when a listener or subscriber is registered for a tool event of `symfony/ai-agent` that was renamed in 1.0
  * [BC BREAK] Build the `failover` platform as a `Platform` with the `FailoverModelRouter` instead of a `FailoverPlatform`; it only accepts platforms configured under `ai.platform`
