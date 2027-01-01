@@ -336,6 +336,168 @@ final class RunnerTest extends TestCase
         $this->assertEquals(['tools' => [$this->functionTool('tool2', 'description2'), $serverTool]], $options);
     }
 
+    public function testToolboxChangesDuringARunAreOfferedToTheModel()
+    {
+        $toolbox = new class implements ToolboxInterface {
+            private bool $paid = false;
+
+            public function getTools(): array
+            {
+                $name = $this->paid ? 'ship' : 'pay';
+
+                return [new Tool(new ExecutionReference(self::class, 'run'), $name, ucfirst($name).' the order.', null)];
+            }
+
+            public function execute(ToolCall $toolCall): ToolResult
+            {
+                $this->paid = true;
+
+                return new ToolResult($toolCall, 'done');
+            }
+        };
+
+        $capturedOptions = [];
+        $results = [new ToolCallResult([new ToolCall('id1', 'pay')]), new TextResult('Done')];
+        $platform = MockPlatformFactory::createPlatform(static function (mixed $model, mixed $input, array $options) use (&$capturedOptions, &$results): ResultInterface {
+            $capturedOptions[] = $options;
+
+            return array_shift($results);
+        });
+
+        $result = $this->drive($this->createRunner($platform, $toolbox), new MessageBag());
+
+        $this->assertSame('Done', $result->getContent());
+        $this->assertEquals([
+            ['tools' => [$this->functionTool('pay', 'Pay the order.')]],
+            ['tools' => [$this->functionTool('ship', 'Ship the order.')]],
+        ], $capturedOptions);
+    }
+
+    public function testToolboxChangesDuringARunKeepToolsOptionRestrictionAndServerTools()
+    {
+        $toolbox = new class implements ToolboxInterface {
+            private int $stage = 0;
+
+            public function getTools(): array
+            {
+                return match ($this->stage) {
+                    0 => [
+                        new Tool(new ExecutionReference(self::class, 'pay'), 'pay', 'Pay the order.', null),
+                        new Tool(new ExecutionReference(self::class, 'refund'), 'refund', 'Refund the order.', null),
+                    ],
+                    1 => [
+                        new Tool(new ExecutionReference(self::class, 'ship'), 'ship', 'Ship the order.', null),
+                        new Tool(new ExecutionReference(self::class, 'refund'), 'refund', 'Refund the order.', null),
+                    ],
+                    default => [],
+                };
+            }
+
+            public function execute(ToolCall $toolCall): ToolResult
+            {
+                ++$this->stage;
+
+                return new ToolResult($toolCall, 'done');
+            }
+        };
+
+        $serverTool = ['type' => 'web_fetch_20260318', 'name' => 'web_fetch'];
+        $capturedOptions = [];
+        $results = [
+            new ToolCallResult([new ToolCall('id1', 'pay')]),
+            new ToolCallResult([new ToolCall('id2', 'ship')]),
+            new TextResult('Done'),
+        ];
+        $platform = MockPlatformFactory::createPlatform(static function (mixed $model, mixed $input, array $options) use (&$capturedOptions, &$results): ResultInterface {
+            $capturedOptions[] = $options;
+
+            return array_shift($results);
+        });
+
+        $result = $this->drive($this->createRunner($platform, $toolbox), new MessageBag(), ['tools' => ['pay', 'ship', $serverTool]]);
+
+        $this->assertSame('Done', $result->getContent());
+        $this->assertEquals([
+            ['tools' => [$this->functionTool('pay', 'Pay the order.'), $serverTool]],
+            ['tools' => [$this->functionTool('ship', 'Ship the order.'), $serverTool]],
+            ['tools' => [$serverTool]],
+        ], $capturedOptions);
+    }
+
+    public function testToolboxBecomingEmptyDuringARunRemovesToolsOption()
+    {
+        $toolbox = new class implements ToolboxInterface {
+            private bool $done = false;
+
+            public function getTools(): array
+            {
+                if ($this->done) {
+                    return [];
+                }
+
+                return [new Tool(new ExecutionReference(self::class, 'pay'), 'pay', 'Pay the order.', null)];
+            }
+
+            public function execute(ToolCall $toolCall): ToolResult
+            {
+                $this->done = true;
+
+                return new ToolResult($toolCall, 'done');
+            }
+        };
+
+        $capturedOptions = [];
+        $results = [new ToolCallResult([new ToolCall('id1', 'pay')]), new TextResult('Done')];
+        $platform = MockPlatformFactory::createPlatform(static function (mixed $model, mixed $input, array $options) use (&$capturedOptions, &$results): ResultInterface {
+            $capturedOptions[] = $options;
+
+            return array_shift($results);
+        });
+
+        $result = $this->drive($this->createRunner($platform, $toolbox), new MessageBag());
+
+        $this->assertSame('Done', $result->getContent());
+        $this->assertEquals([
+            ['tools' => [$this->functionTool('pay', 'Pay the order.')]],
+            [],
+        ], $capturedOptions);
+    }
+
+    public function testToolboxChangesDuringAResumedRoundAreOfferedToTheModel()
+    {
+        $toolbox = new class implements ToolboxInterface {
+            private bool $paid = false;
+
+            public function getTools(): array
+            {
+                $name = $this->paid ? 'ship' : 'pay';
+
+                return [new Tool(new ExecutionReference(self::class, 'run'), $name, ucfirst($name).' the order.', null)];
+            }
+
+            public function execute(ToolCall $toolCall): ToolResult
+            {
+                $this->paid = true;
+
+                return new ToolResult($toolCall, 'done');
+            }
+        };
+
+        $capturedOptions = [];
+        $platform = MockPlatformFactory::createPlatform(static function (mixed $model, mixed $input, array $options) use (&$capturedOptions): ResultInterface {
+            $capturedOptions[] = $options;
+
+            return new TextResult('Done');
+        });
+
+        $result = $this->drive($this->createRunner($platform, $toolbox), $this->decided((new ToolCall('id2', 'pay'))->suspend()->approve()));
+
+        $this->assertSame('Done', $result->getContent());
+        $this->assertEquals([
+            ['tools' => [$this->functionTool('ship', 'Ship the order.')]],
+        ], $capturedOptions);
+    }
+
     public function testToolCallMessagesReachTheNextRoundButNotTheCallersMessageBag()
     {
         $toolCall = new ToolCall('id1', 'tool1', ['arg1' => 'value1']);

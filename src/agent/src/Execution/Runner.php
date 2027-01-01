@@ -77,9 +77,6 @@ final class Runner
      */
     public function run(string|Model $model, MessageBag $messages, array $options, ?Cancellation $cancellation = null, ?\Closure $onToolRound = null, ?\Closure $onStart = null, ?PendingInjections $injections = null, ?\Closure $onBranch = null, ?\Closure $onDelegate = null): \Generator
     {
-        $tools = ToolSelection::fromOptions($options, $this->toolbox);
-        $options = $tools->getOptions();
-
         $metadata = new Metadata();
         // a resumed round continues the count of its turn, a round without its number counts as one
         $round = $messages->getToolCallRound();
@@ -89,7 +86,7 @@ final class Runner
         $assistantMessage = null;
 
         // a listener can answer the resumed round, like any other round, instead of invoking the model again
-        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($messages, $tools, $sources, $cancellation, $onToolRound, $onStart, $onDelegate);
+        [$messages, $sources, $suspendedToolCalls, $result] = yield from $this->resume($messages, $options, $sources, $cancellation, $onToolRound, $onStart, $onDelegate);
         $answered = null !== $result;
         if ([] !== $suspendedToolCalls) {
             $result = yield from $this->suspend($suspendedToolCalls);
@@ -109,7 +106,9 @@ final class Runner
                 return;
             }
 
-            $deferredResult = $this->platform->invoke($model, $messages, $options);
+            $tools = ToolSelection::fromOptions($options, $this->toolbox);
+
+            $deferredResult = $this->platform->invoke($model, $messages, $tools->getOptions());
             $cancellation?->activate($deferredResult->getRawResult());
 
             try {
@@ -251,13 +250,14 @@ final class Runner
      * A started call without an answer may or may not have run before, so it waits like a suspended one, to be
      * rejected or fulfilled.
      *
+     * @param array<string, mixed>                  $options
      * @param (\Closure(MessageBag): void)|null     $onToolRound
      * @param (\Closure(list<ToolCall>): void)|null $onStart
      * @param (\Closure(list<ToolCall>): void)|null $onDelegate
      *
      * @return \Generator<int, UpdateInterface, mixed, array{MessageBag, SourceCollection, list<ToolCall>, ResultInterface|null}> with the tool calls that stay suspended and the result a listener set
      */
-    private function resume(MessageBag $messages, ToolSelection $tools, SourceCollection $sources, ?Cancellation $cancellation, ?\Closure $onToolRound, ?\Closure $onStart, ?\Closure $onDelegate): \Generator
+    private function resume(MessageBag $messages, array $options, SourceCollection $sources, ?Cancellation $cancellation, ?\Closure $onToolRound, ?\Closure $onStart, ?\Closure $onDelegate): \Generator
     {
         $waiting = $messages->getOpenToolCalls(ToolCallState::Suspended, ToolCallState::Started);
         $decided = $messages->getOpenToolCalls(ToolCallState::Approved, ToolCallState::Rejected, ToolCallState::Fulfilled);
@@ -271,7 +271,9 @@ final class Runner
             throw new InvalidArgumentException('Resuming tool calls requires a toolbox.');
         }
 
-        $tools->denyRestricted($approved);
+        if ([] !== $approved) {
+            ToolSelection::fromOptions($options, $this->toolbox)->denyRestricted($approved);
+        }
 
         $this->eventDispatcher?->dispatch(new ToolCallRoundStarting($this->roundOf($messages), $messages, $this->agentName));
 
