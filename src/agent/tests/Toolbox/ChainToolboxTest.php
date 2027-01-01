@@ -12,6 +12,7 @@
 namespace Symfony\AI\Agent\Tests\Toolbox;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Agent\Toolbox\ChainToolbox;
 use Symfony\AI\Agent\Toolbox\Exception\ToolConfigurationException;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
@@ -77,7 +78,7 @@ final class ChainToolboxTest extends TestCase
                 return [];
             }
 
-            public function execute(ToolCall $toolCall): ToolResult
+            public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
             {
                 throw new \LogicException('Not expected to run.');
             }
@@ -131,7 +132,7 @@ final class ChainToolboxTest extends TestCase
                 return $this->tools;
             }
 
-            public function execute(ToolCall $toolCall): ToolResult
+            public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
             {
                 throw new \LogicException('Not expected to run.');
             }
@@ -187,7 +188,7 @@ final class ChainToolboxTest extends TestCase
                 return $this->tools;
             }
 
-            public function execute(ToolCall $toolCall): ToolResult
+            public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
             {
                 if (null === $this->result) {
                     throw new \LogicException('Not expected to run.');

@@ -11,7 +11,11 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
+use Amp\CancelledException;
+use Amp\DeferredCancellation;
 use Amp\Future;
+use Revolt\EventLoop;
+use Symfony\AI\Agent\Exception\CancellationException;
 use Symfony\AI\Agent\Exception\LogicException;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Execution\UpdateInterface;
@@ -21,6 +25,8 @@ use function Amp\Future\awaitAll;
 
 /**
  * Executes tool calls concurrently using Amp and the Revolt event loop.
+ *
+ * Once the agent execution is canceled, the unfinished tool calls are left to the event loop.
  *
  * @author Illia Vasylevskyi <ineersa@gmail.com>
  */
@@ -50,7 +56,24 @@ final class AmpToolExecutor implements ToolExecutorInterface
             $futures[] = async($execution->execute(...));
         }
 
-        [$errors, $results] = awaitAll($futures);
+        $deferredCancellation = new DeferredCancellation();
+        $timer = EventLoopScheduler::onCancel(
+            static fn (): bool => [] !== array_filter($executions, static fn (ToolExecution $execution): bool => $execution->isCanceled()),
+            static fn () => $deferredCancellation->cancel(),
+        );
+
+        try {
+            [$errors, $results] = awaitAll($futures, $deferredCancellation->getCancellation());
+        } catch (CancelledException) {
+            foreach ($futures as $future) {
+                $future->ignore();
+            }
+
+            throw new CancellationException();
+        } finally {
+            EventLoop::cancel($timer);
+        }
+
         if ([] !== $errors) {
             throw $errors[array_key_first($errors)];
         }

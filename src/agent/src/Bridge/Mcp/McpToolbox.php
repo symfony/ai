@@ -18,6 +18,7 @@ use Mcp\Schema\ToolAnnotations;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\AI\Agent\Bridge\Mcp\Exception\ToolErrorException;
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Agent\Toolbox\AbstractToolbox;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Tool\Effect;
@@ -132,7 +133,7 @@ final class McpToolbox extends AbstractToolbox implements ResetInterface
     /**
      * @param array<string, mixed> $arguments
      */
-    protected function invoke(object $tool, Tool $metadata, array $arguments): mixed
+    protected function invoke(object $tool, Tool $metadata, array $arguments, ?ToolCallCancellation $cancellation = null): mixed
     {
         $remoteName = $metadata->getReference()->getMethod();
 

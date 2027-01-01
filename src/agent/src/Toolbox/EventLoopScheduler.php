@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Toolbox;
 
 use Revolt\EventLoop;
 use Revolt\EventLoop\Suspension;
+use Symfony\AI\Agent\Exception\CancellationException;
 
 /**
  * Cooperative scheduling on the Revolt event loop, whose fibers must only be suspended and resumed through it.
@@ -70,18 +71,20 @@ final class EventLoopScheduler
     }
 
     /**
-     * Runs the event loop, also outside of its fibers, until one of the given fibers no longer waits for it.
+     * Runs the event loop, also outside of its fibers, until one of the given fibers no longer waits for it or the wait
+     * is canceled.
      *
      * @param array<\Fiber<mixed, mixed, mixed, mixed>> $fibers
+     * @param (\Closure(): bool)|null                   $isCanceled
      *
      * @return bool false if nothing is left on the event loop that could resume the fibers
      */
-    public static function wait(array $fibers): bool
+    public static function wait(array $fibers, ?\Closure $isCanceled = null): bool
     {
         $suspension = EventLoop::getSuspension();
         // the loop does not tell when a fiber it resumed calls \Fiber::suspend() itself, so this has to poll
-        $timer = EventLoop::repeat(0.001, static function (string $timer) use ($suspension): void {
-            $released = self::isAnyReleased(self::$waits[$timer][1]);
+        $timer = EventLoop::repeat(0.001, static function (string $timer) use ($suspension, $isCanceled): void {
+            $released = self::isAnyReleased(self::$waits[$timer][1]) || (null !== $isCanceled && $isCanceled());
             if ($released || self::isDeadlocked($timer)) {
                 EventLoop::cancel($timer);
                 $suspension->resume($released);
@@ -113,16 +116,19 @@ final class EventLoopScheduler
      *
      * Each closure runs in its own fiber, so a closure awaiting I/O lets the others make progress.
      * Results keep the keys of the given closures. If closures fail, the error of the first one in
-     * order is thrown once all of them finished.
+     * order is thrown once all of them finished. After a cancellation, the unfinished ones are left to the loop.
      *
      * @template TKey of array-key
      * @template TResult
      *
      * @param array<TKey, \Closure(): TResult> $closures
+     * @param (\Closure(): bool)|null          $isCanceled
      *
      * @return array<TKey, TResult>
+     *
+     * @throws CancellationException when canceled before all closures finished
      */
-    public static function all(array $closures): array
+    public static function all(array $closures, ?\Closure $isCanceled = null): array
     {
         if ([] === $closures) {
             return [];
@@ -132,22 +138,41 @@ final class EventLoopScheduler
         $pending = \count($closures);
         $results = [];
         $errors = [];
+        /** @var bool $canceled set by the timer while suspended */
+        $canceled = false;
 
         foreach ($closures as $key => $closure) {
-            EventLoop::queue(static function () use ($key, $closure, $suspension, &$pending, &$results, &$errors): void {
+            EventLoop::queue(static function () use ($key, $closure, $suspension, &$pending, &$results, &$errors, &$canceled): void {
                 try {
                     $results[$key] = $closure();
                 } catch (\Throwable $e) {
                     $errors[$key] = $e;
                 }
 
-                if (0 === --$pending) {
+                if (0 === --$pending && !$canceled) {
                     $suspension->resume();
                 }
             });
         }
 
-        $suspension->suspend();
+        $timer = null === $isCanceled ? null : self::onCancel($isCanceled, static function () use ($suspension, &$pending, &$canceled): void {
+            if (0 !== $pending) {
+                $canceled = true;
+                $suspension->resume();
+            }
+        });
+
+        try {
+            $suspension->suspend();
+        } finally {
+            if (null !== $timer) {
+                EventLoop::cancel($timer);
+            }
+        }
+
+        if ($canceled) {
+            throw new CancellationException();
+        }
 
         foreach (array_keys($closures) as $key) {
             if (isset($errors[$key])) {
@@ -161,6 +186,24 @@ final class EventLoopScheduler
         }
 
         return $ordered;
+    }
+
+    /**
+     * Calls the given callback once canceled, without keeping the event loop running for it.
+     *
+     * @param \Closure(): bool $isCanceled
+     * @param \Closure(): void $callback
+     *
+     * @return string the identifier to cancel with {@see EventLoop::cancel()}
+     */
+    public static function onCancel(\Closure $isCanceled, \Closure $callback): string
+    {
+        return EventLoop::unreference(EventLoop::repeat(0.01, static function (string $timer) use ($isCanceled, $callback): void {
+            if ($isCanceled()) {
+                EventLoop::cancel($timer);
+                $callback();
+            }
+        }));
     }
 
     /**

@@ -54,7 +54,7 @@ Symfony\AI\AiBundle\Profiler\DataCollector::hasCalls(): public function hasCalls
 Symfony\AI\AiBundle\Profiler\DataCollector::lateCollect(): public function lateCollect(): void
 Symfony\AI\AiBundle\Profiler\DeferredToolbox: final class implements Symfony\AI\Agent\Toolbox\ToolboxInterface, Symfony\Contracts\Service\ResetInterface
 Symfony\AI\AiBundle\Profiler\DeferredToolbox::__construct(): public function __construct(Symfony\AI\Agent\Toolbox\ToolboxInterface $toolbox)
-Symfony\AI\AiBundle\Profiler\DeferredToolbox::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall): Symfony\AI\Agent\Toolbox\ToolResult
+Symfony\AI\AiBundle\Profiler\DeferredToolbox::execute(): public function execute(Symfony\AI\Platform\Result\ToolCall $toolCall, Symfony\AI\Agent\Execution\ToolCallCancellation|null $cancellation = null): Symfony\AI\Agent\Toolbox\ToolResult
 Symfony\AI\AiBundle\Profiler\DeferredToolbox::getLoadedTools(): public function getLoadedTools(): array
 Symfony\AI\AiBundle\Profiler\DeferredToolbox::getTools(): public function getTools(): array
 Symfony\AI\AiBundle\Profiler\DeferredToolbox::reset(): public function reset(): void

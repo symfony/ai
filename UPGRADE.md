@@ -117,6 +117,20 @@ Agent
 
    An `Agent` with a tool executor but without a toolbox throws an `InvalidArgumentException`.
 
+ * `Toolbox\ToolboxInterface::execute()` and `Toolbox\AbstractToolbox::invoke()` get the cancellation of the agent
+   execution as optional last argument. Add it to your own toolboxes, and pass it on when you decorate another one:
+
+   ```diff
+   +use Symfony\AI\Agent\Execution\ToolCallCancellation;
+
+   -public function execute(ToolCall $toolCall): ToolResult
+   +public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
+    {
+   -    return $this->innerToolbox->execute($toolCall);
+   +    return $this->innerToolbox->execute($toolCall, $cancellation);
+    }
+   ```
+
  * `ToolCallArgumentResolver` honors the Serializer's `#[SerializedName]` attribute by default, so a DTO argument is
    mapped from the serialized name, which the generated tool schema uses as well. A property with `#[SerializedPath]`
    is nested under that path, and a constructor argument with `#[Ignore]` needs a default value.

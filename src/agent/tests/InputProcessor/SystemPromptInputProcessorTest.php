@@ -13,6 +13,7 @@ namespace Symfony\AI\Agent\Tests\InputProcessor;
 
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Agent\Input;
 use Symfony\AI\Agent\InputProcessor\SystemPromptInputProcessor;
 use Symfony\AI\Agent\Tests\Fixtures\Tool\ToolNoParams;
@@ -82,7 +83,7 @@ final class SystemPromptInputProcessorTest extends TestCase
                 return [new Tool(new ExecutionReference(ToolNoParams::class), 'tool', 'A tool', null)];
             }
 
-            public function execute(ToolCall $toolCall): ToolResult
+            public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
             {
                 return new ToolResult($toolCall, null);
             }
@@ -105,7 +106,7 @@ final class SystemPromptInputProcessorTest extends TestCase
                 return [new Tool(new ExecutionReference(ToolNoParams::class), 'tool', 'A "helpful" tool', null)];
             }
 
-            public function execute(ToolCall $toolCall): ToolResult
+            public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
             {
                 return new ToolResult($toolCall, null);
             }
@@ -168,7 +169,7 @@ final class SystemPromptInputProcessorTest extends TestCase
                     return [];
                 }
 
-                public function execute(ToolCall $toolCall): ToolResult
+                public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
                 {
                     return new ToolResult($toolCall, null);
                 }
@@ -206,7 +207,7 @@ final class SystemPromptInputProcessorTest extends TestCase
                     ];
                 }
 
-                public function execute(ToolCall $toolCall): ToolResult
+                public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
                 {
                     return new ToolResult($toolCall, null);
                 }
@@ -337,7 +338,7 @@ final class SystemPromptInputProcessorTest extends TestCase
                     ];
                 }
 
-                public function execute(ToolCall $toolCall): ToolResult
+                public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
                 {
                     return new ToolResult($toolCall, null);
                 }
@@ -459,7 +460,7 @@ final class SystemPromptInputProcessorTest extends TestCase
                 ];
             }
 
-            public function execute(ToolCall $toolCall): ToolResult
+            public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
             {
                 return new ToolResult($toolCall, null);
             }

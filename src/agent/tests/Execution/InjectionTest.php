@@ -18,6 +18,7 @@ use Symfony\AI\Agent\AgentInterface;
 use Symfony\AI\Agent\Execution\Execution;
 use Symfony\AI\Agent\Execution\ExecutionInterface;
 use Symfony\AI\Agent\Execution\PendingInjections;
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\MockAgent;
@@ -496,7 +497,7 @@ final class InjectionTest extends TestCase
                 return [new Tool(new ExecutionReference(self::class), 'lookup', 'Looks something up')];
             }
 
-            public function execute(ToolCall $toolCall): ToolResult
+            public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
             {
                 ($this->onExecute)();
 

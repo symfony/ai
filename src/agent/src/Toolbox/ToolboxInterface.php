@@ -11,6 +11,8 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
+use Symfony\AI\Agent\Exception\CancellationException;
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Agent\Toolbox\Exception\ToolExecutionExceptionInterface;
 use Symfony\AI\Agent\Toolbox\Exception\ToolNotFoundException;
 use Symfony\AI\Platform\Result\ToolCall;
@@ -27,8 +29,11 @@ interface ToolboxInterface
     public function getTools(): array;
 
     /**
+     * @param ToolCallCancellation|null $cancellation the cancellation of the agent execution the call belongs to
+     *
+     * @throws CancellationException           if the execution was canceled while the tool was running
      * @throws ToolExecutionExceptionInterface if the tool execution fails
      * @throws ToolNotFoundException           if the tool is not found
      */
-    public function execute(ToolCall $toolCall): ToolResult;
+    public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult;
 }

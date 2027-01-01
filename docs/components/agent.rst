@@ -374,11 +374,13 @@ partial answer. The optional reason given to ``cancel()`` is available on that e
         }
     }
 
-After a cancellation, the agent doesn't start any further tool calls. Tools that are already running are not
-interrupted. With a :ref:`message store <agent-storing-conversations>`, the agent still saves the canceled round:
-finished tool calls keep their results, calls that still wait for a decision stay open, and the others are answered as
-canceled. This way, the model knows with the next message which tools already ran. An approved tool call that was
-started but has no result stays open as well, see `Handling Interrupted Tool Calls`_.
+After a cancellation, the agent doesn't start any further tool calls. Whether it still waits for the tools that are
+already running depends on the :ref:`tool executor <agent-canceling-running-tools>`.
+
+With a :ref:`message store <agent-storing-conversations>`, the agent still saves the canceled round: finished tool
+calls keep their results, calls that still wait for a decision stay open, and the others are answered as canceled.
+This way, the model knows with the next message which tools already ran. An approved tool call that was started but
+has no result stays open as well, see `Handling Interrupted Tool Calls`_.
 
 If the canceled round can't be saved, for example because the store fails or a tool result can't be serialized, the
 execution stays canceled, and the error is the previous exception of the ``CancellationException`` that
@@ -1080,6 +1082,13 @@ complex logic or to reuse an agent in multiple places or hide sub-agents from th
         ->addTool($subagent, 'research_agent', 'Meaningful description for sub-agent');
     $toolbox = new Toolbox([$subagent], $metadataFactory);
 
+When you :ref:`cancel the execution <agent-cancellation>` of the agent, the running subagents are canceled as well. If
+you decorate the toolbox, pass the ``$cancellation`` argument of ``execute()`` on to the inner toolbox. Otherwise, the
+subagents continue until they have their answer.
+
+With the ``AmpToolExecutor`` or the ``FiberToolExecutor``, the agent can return before a canceled subagent has saved
+its own conversation. Keep the event loop running until then if you read that conversation or need errors of its store.
+
 Fault Tolerance
 ~~~~~~~~~~~~~~~
 
@@ -1760,6 +1769,28 @@ calls are running - they are passed through to whoever consumes the agent's
 
 Run every tool call with ``execute()`` of its ``ToolExecution``, in the process of the agent. Otherwise, the agent
 doesn't know that the tool ran, and :ref:`a canceled round <agent-cancellation>` is saved as if it didn't.
+
+.. _agent-canceling-running-tools:
+
+Canceling Running Tools
+~~~~~~~~~~~~~~~~~~~~~~~
+
+When you :ref:`cancel the execution <agent-cancellation>`, each executor handles the tools that are already running
+differently:
+
+* The ``SequentialToolExecutor`` waits until the running tool returns.
+* The ``FiberToolExecutor`` drops a tool that is suspended with ``SuspendableTrait::suspend()``. Only its ``finally``
+  blocks still run. In an event loop, or if the tool waits for one, the executor only stops waiting for the tool.
+* The ``AmpToolExecutor`` only stops waiting for the tool.
+
+A tool that the executor only stops waiting for continues as long as the event loop runs. If the script ends first,
+only its ``finally`` blocks still run. With the ``FiberToolExecutor`` outside of an event loop, the same happens at the
+tool's next ``SuspendableTrait::suspend()``. The agent ignores the result of such a tool. With a message store, the
+model reads that the outcome of the call is unknown. A tool that blocks the process always runs until it returns or
+suspends.
+
+A custom executor that waits for several tools can check ``isCanceled()`` of the ``ToolExecution`` and throw a
+:class:`Symfony\\AI\\Agent\\Exception\\CancellationException` to stop waiting.
 
 .. _agent-event-loop:
 

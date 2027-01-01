@@ -11,6 +11,7 @@
 
 namespace Symfony\AI\Agent\Toolbox;
 
+use Symfony\AI\Agent\Execution\ToolCallCancellation;
 use Symfony\AI\Platform\CallerStack;
 use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\Component\Stopwatch\Stopwatch;
@@ -46,16 +47,16 @@ final class TraceableToolbox implements ToolboxInterface, ResetInterface
         return $this->toolbox->getTools();
     }
 
-    public function execute(ToolCall $toolCall): ToolResult
+    public function execute(ToolCall $toolCall, ?ToolCallCancellation $cancellation = null): ToolResult
     {
         $event = $this->stopwatch?->start(\sprintf('ai.toolbox.execute "%s"', $toolCall->getName()), 'ai');
 
         try {
             if (null === $this->callerStack) {
-                return $this->calls[] = $this->toolbox->execute($toolCall);
+                return $this->calls[] = $this->toolbox->execute($toolCall, $cancellation);
             }
 
-            return $this->calls[] = $this->callerStack->within(['tool_call' => $toolCall], fn (): ToolResult => $this->toolbox->execute($toolCall));
+            return $this->calls[] = $this->callerStack->within(['tool_call' => $toolCall], fn (): ToolResult => $this->toolbox->execute($toolCall, $cancellation));
         } catch (\Throwable $e) {
             $this->failures[] = ['tool_call' => $toolCall, 'class' => $e::class, 'message' => $e->getMessage()];
 
