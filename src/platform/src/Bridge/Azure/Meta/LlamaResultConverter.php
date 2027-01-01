@@ -12,6 +12,7 @@
 namespace Symfony\AI\Platform\Bridge\Azure\Meta;
 
 use Symfony\AI\Platform\Bridge\Generic\Completions\FinishReasonMapper;
+use Symfony\AI\Platform\Bridge\Generic\Completions\TokenUsageExtractor;
 use Symfony\AI\Platform\Bridge\Meta\Llama;
 use Symfony\AI\Platform\Exception\RuntimeException;
 use Symfony\AI\Platform\FinishReason\FinishReasonAwareTrait;
@@ -51,8 +52,8 @@ final class LlamaResultConverter implements ResultConverterInterface
         return $this->withFinishReason(new TextResult($data['choices'][0]['message']['content']), FinishReasonMapper::map($data['choices'][0]['finish_reason'] ?? null));
     }
 
-    public function getTokenUsageExtractor(): ?TokenUsageExtractorInterface
+    public function getTokenUsageExtractor(): TokenUsageExtractorInterface
     {
-        return null;
+        return new TokenUsageExtractor();
     }
 }
