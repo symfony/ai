@@ -239,7 +239,7 @@ These conventions are enforced on every PR by `.github/workflows/changelog.yaml`
 ### Reviewing
 - Follow the `pr-review` skill (`.agents/skills/pr-review/SKILL.md`) to review a pull request, and to review your own changes before you open one
 - The rules of this file, and of the `AGENTS.md` of each component, win when they disagree with the skill
-- The skill is a copy from https://github.com/symfony/skills, so do not edit it here; change it there, then run `npx skills update pr-review`
+- The skill is a copy from https://github.com/symfony/skills, so do not edit it here; change it there, and the `update-skills.yaml` workflow opens a PR with the change every Monday
 
 ### Pull Requests
 - Always use the PR template from `.github/PULL_REQUEST_TEMPLATE.md`
