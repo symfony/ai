@@ -26,6 +26,7 @@ use Symfony\AI\Platform\Result\Stream\Delta\ToolInputDelta;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Result\TextResult;
 use Symfony\AI\Platform\ResultConverterInterface;
+use Symfony\AI\Platform\StructuredOutput\PlatformSubscriber;
 use Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface;
 
 /**
@@ -42,30 +43,26 @@ final class ResultConverter implements ResultConverterInterface
 
     public function convert(RawResultInterface $result, array $options = []): ResultInterface
     {
+        $structured = isset($options[PlatformSubscriber::RESPONSE_FORMAT]) || \is_string($options['json_schema'] ?? null);
+
         if ($options['stream'] ?? false) {
-            return new StreamResult($this->convertStream($result));
+            return new StreamResult($this->convertStream($result, $structured));
         }
 
         $data = $result->getData();
-
-        if ([] === $data) {
-            throw new RuntimeException('Claude Code CLI did not return any result.');
-        }
-
-        if (isset($data['is_error']) && true === $data['is_error']) {
-            throw new RuntimeException(\sprintf('Claude Code CLI error: "%s"', $data['result'] ?? 'Unknown error'));
-        }
-
-        if (!isset($data['result'])) {
-            throw new RuntimeException('Claude Code CLI result does not contain a "result" field.');
-        }
+        $text = $this->resultText($data, $structured);
 
         $results = [];
         foreach ($data['tool_calls'] ?? [] as $toolCall) {
+            // the CLI returns the structured answer through a tool of its own
+            if ($structured && 'StructuredOutput' === $toolCall['name']) {
+                continue;
+            }
+
             $results[] = $this->convertExecutedToolCall($toolCall);
         }
 
-        $results[] = new TextResult($data['result']);
+        $results[] = new TextResult($text);
 
         if (1 === \count($results)) {
             return $results[0];
@@ -77,6 +74,34 @@ final class ResultConverter implements ResultConverterInterface
     public function getTokenUsageExtractor(): TokenUsageExtractorInterface
     {
         return new TokenUsageExtractor();
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function resultText(array $data, bool $structured): string
+    {
+        if ([] === $data) {
+            throw new RuntimeException('Claude Code CLI did not return any result.');
+        }
+
+        if (true === ($data['is_error'] ?? false)) {
+            throw new RuntimeException(\sprintf('Claude Code CLI error: "%s"', $data['result'] ?? $data['errors'][0] ?? $data['subtype'] ?? 'Unknown error'));
+        }
+
+        if (isset($data['structured_output'])) {
+            return json_encode($data['structured_output'], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+        }
+
+        if ($structured) {
+            throw new RuntimeException('Claude Code CLI result does not contain a "structured_output" field.');
+        }
+
+        if (!isset($data['result'])) {
+            throw new RuntimeException('Claude Code CLI result does not contain a "result" field.');
+        }
+
+        return $data['result'];
     }
 
     /**
@@ -111,8 +136,9 @@ final class ResultConverter implements ResultConverterInterface
         return 1 === preg_match('/^mcp__(.+?)__(.+)$/', $name, $match) ? [$match[1], $match[2]] : [null, null];
     }
 
-    private function convertStream(RawResultInterface $result): \Generator
+    private function convertStream(RawResultInterface $result, bool $structured): \Generator
     {
+        $finalResult = [];
         $currentToolCall = null;
         $currentToolCallJson = '';
         $inMessage = false;
@@ -129,8 +155,13 @@ final class ResultConverter implements ResultConverterInterface
                 $inMessage = true;
             }
 
+            if ('result' === $type) {
+                $finalResult = $data;
+            }
+
             // Handle streaming text deltas (wrapped in stream_event)
-            if ('stream_event' === $type
+            if (!$structured
+                && 'stream_event' === $type
                 && 'content_block_delta' === $eventType
                 && 'text_delta' === ($data['event']['delta']['type'] ?? '')
             ) {
@@ -141,6 +172,7 @@ final class ResultConverter implements ResultConverterInterface
             if ('stream_event' === $type
                 && 'content_block_start' === $eventType
                 && 'tool_use' === ($data['event']['content_block']['type'] ?? '')
+                && !($structured && 'StructuredOutput' === $data['event']['content_block']['name'])
             ) {
                 $currentToolCall = [
                     'id' => $data['event']['content_block']['id'],
@@ -189,6 +221,10 @@ final class ResultConverter implements ResultConverterInterface
 
         if ($inMessage) {
             throw new IncompleteStreamException('Claude Code stream ended before message_stop.');
+        }
+
+        if ($structured) {
+            yield new TextDelta($this->resultText($finalResult, true));
         }
     }
 }

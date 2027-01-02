@@ -6,6 +6,7 @@ CHANGELOG
 
  * Add PDF input support for `Document` and `DocumentUrl`
  * Add image input support via `--input-format stream-json` stdin content blocks and throw `MissingModelSupportException` on audio input
+ * Add structured output support through the Claude Code CLI's `--json-schema` option
 
 0.12
 ----
