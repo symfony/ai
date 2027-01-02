@@ -558,6 +558,7 @@ final class AiBundle extends AbstractBundle
     {
         $platformName = $type.'.'.$name;
         $platformId = 'ai.platform.'.$platformName;
+        $providerName = 'default' === $name ? $type : $platformName;
 
         if ('albert' === $type) {
             if (!ContainerBuilder::willBeAvailable('symfony/ai-albert-platform', AlbertFactory::class, ['symfony/ai-bundle'])) {
@@ -574,6 +575,7 @@ final class AiBundle extends AbstractBundle
                     new Reference($platform['http_client'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.albert')),
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -602,6 +604,7 @@ final class AiBundle extends AbstractBundle
                     ])),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -626,6 +629,7 @@ final class AiBundle extends AbstractBundle
                     new Reference('ai.platform.contract.anthropic'),
                     new Reference('event_dispatcher'),
                     $platform['cache_retention'],
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -652,6 +656,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.azure.openai')),
                     new Reference('ai.platform.contract.openai'),
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -674,6 +679,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.bedrock')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ];
             } else {
                 $arguments = [
@@ -688,6 +694,7 @@ final class AiBundle extends AbstractBundle
                     $platform['cache_retention'] ?? null,
                     $platform['workspace'] ?? null,
                     $platform['path'] ?? null,
+                    $providerName,
                 ];
             }
 
@@ -750,6 +757,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.cartesia')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('proxy', ['interface' => PlatformInterface::class])
                 ->addTag('ai.platform.speech', ['name' => $platformName])
@@ -771,6 +779,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.decart')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('proxy', ['interface' => PlatformInterface::class])
                 ->addTag('ai.platform', ['name' => $platformName]);
@@ -794,7 +803,7 @@ final class AiBundle extends AbstractBundle
                     new Reference($platform['http_client']),
                     new Reference('ai.platform.contract.'.$type),
                     new Reference('event_dispatcher'),
-                    $type,
+                    $providerName,
                     null,
                     $this->createModelCatalog($platformId, $platform['model_catalog'], $this->createApiModelCatalog(ElevenLabsFactory::class, [
                         $platform['endpoint'],
@@ -853,6 +862,7 @@ final class AiBundle extends AbstractBundle
                     ])),
                     new Reference('ai.platform.contract.gemini'),
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -891,6 +901,7 @@ final class AiBundle extends AbstractBundle
                     $platform['supports_embeddings'],
                     $platform['completions_path'],
                     $platform['embeddings_path'],
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -921,6 +932,7 @@ final class AiBundle extends AbstractBundle
                     ])),
                     new Reference('ai.platform.contract.higgsfield'),
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -961,6 +973,7 @@ final class AiBundle extends AbstractBundle
                     ])),
                     new Reference('ai.platform.contract.huggingface'),
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -983,7 +996,7 @@ final class AiBundle extends AbstractBundle
                     new Reference($platform['http_client']),
                     new Reference('ai.platform.contract.'.$type),
                     new Reference('event_dispatcher'),
-                    $type,
+                    $providerName,
                     null,
                     $this->createModelCatalog($platformId, $platform['model_catalog'], $this->createApiModelCatalog(VeniceFactory::class, [
                         $platform['api_key'],
@@ -1053,6 +1066,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.vertexai.gemini')),
                     new Reference('ai.platform.contract.vertexai.gemini'),
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1077,6 +1091,7 @@ final class AiBundle extends AbstractBundle
                     new Reference('ai.platform.contract.openai'),
                     $platform['region'] ?? null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1113,6 +1128,7 @@ final class AiBundle extends AbstractBundle
                     null, // $contract
                     new Reference('event_dispatcher'),
                     $platform['responses_path'],
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1138,6 +1154,7 @@ final class AiBundle extends AbstractBundle
                     ])),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1163,6 +1180,7 @@ final class AiBundle extends AbstractBundle
                     ])),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1175,7 +1193,7 @@ final class AiBundle extends AbstractBundle
                     $platform['api_key'],
                     new Reference($platform['http_client'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
                     'https://api.edenai.run',
-                    'edenai',
+                    $providerName,
                 ])
                 ->addTag('ai.platform.job_client', ['key' => $platformName]));
             $container->registerAliasForArgument($jobClientId, JobClientInterface::class, str_replace('.', '_', $platformName));
@@ -1198,7 +1216,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.mistral')),
                     null,
                     new Reference('event_dispatcher'),
-                    'mistral',
+                    $providerName,
                     null,
                     $platform['base_url'],
                 ])
@@ -1235,6 +1253,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.lmstudio')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1253,6 +1272,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Definition(FallbackModelCatalog::class)),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1273,7 +1293,7 @@ final class AiBundle extends AbstractBundle
                     new Reference($platform['http_client']),
                     new Reference('ai.platform.contract.ollama'),
                     new Reference('event_dispatcher'),
-                    $type,
+                    $providerName,
                     null,
                     $this->createModelCatalog($platformId, $platform['model_catalog'], $this->createApiModelCatalog(OllamaFactory::class, [
                         $platform['endpoint'] ?? null,
@@ -1306,6 +1326,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.minimax')),
                     new Reference('ai.platform.contract.minimax'),
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1340,6 +1361,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.cerebras')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1363,6 +1385,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.cohere')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1385,7 +1408,7 @@ final class AiBundle extends AbstractBundle
                     new Reference($platform['http_client']),
                     new Reference('ai.platform.contract.deepgram'),
                     new Reference('event_dispatcher'),
-                    $type,
+                    $providerName,
                     null,
                     $this->createModelCatalog($platformId, $platform['model_catalog'], $this->createApiModelCatalog(DeepgramFactory::class, [
                         $platform['endpoint'],
@@ -1417,6 +1440,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.deepseek')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1439,7 +1463,7 @@ final class AiBundle extends AbstractBundle
                     new Reference($platform['http_client'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
                     null, // $contract, defaults to Contract::create() inside the factory
                     new Reference('event_dispatcher'),
-                    $type,
+                    $providerName,
                     null,
                     $this->createModelCatalog($platformId, $platform['model_catalog'], $this->createApiModelCatalog(FireworksFactory::class, [
                         $platform['api_key'],
@@ -1468,6 +1492,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.typesafe')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1491,6 +1516,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.voyage')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1514,6 +1540,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.perplexity')),
                     new Reference('ai.platform.contract.perplexity'),
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1537,6 +1564,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.dockermodelrunner')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1560,6 +1588,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.scaleway')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1583,7 +1612,7 @@ final class AiBundle extends AbstractBundle
                     new Reference($platform['http_client'], ContainerInterface::NULL_ON_INVALID_REFERENCE),
                     new Reference('ai.platform.contract.together'),
                     new Reference('event_dispatcher'),
-                    $type,
+                    $providerName,
                     null,
                     $this->createModelCatalog($platformId, $platform['model_catalog'], $this->createApiModelCatalog(TogetherFactory::class, [
                         $platform['endpoint'] ?? null,
@@ -1610,6 +1639,7 @@ final class AiBundle extends AbstractBundle
                 ->setArguments([
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.transformersphp')),
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 
@@ -1633,6 +1663,7 @@ final class AiBundle extends AbstractBundle
                     $this->createModelCatalog($platformId, $platform['model_catalog'], new Reference('ai.platform.model_catalog.ovh')),
                     null,
                     new Reference('event_dispatcher'),
+                    $providerName,
                 ])
                 ->addTag('ai.platform', ['name' => $platformName]);
 

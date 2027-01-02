@@ -221,6 +221,11 @@ Each instance is registered as ``ai.platform.<type>.<name>`` and can be autowire
 ``PlatformInterface $geminiSecondary``. The ``default`` instance is also available as
 ``ai.platform.gemini`` and ``PlatformInterface $gemini``.
 
+The provider of an instance is named ``<type>.<name>``, for example ``gemini.secondary``, and the
+provider of the ``default`` instance is named ``<type>``. This is the name that
+:method:`Symfony\\AI\\Platform\\ProviderInterface::getName` returns, for example in listeners of the
+platform events.
+
 The flat form is recognized by its option keys, or by a scalar value, so a typo like ``host_url`` is reported
 as an unrecognized option. For that reason an instance must not be named like an option of the platform, for
 example ``http_client`` or ``api_key``.
