@@ -94,29 +94,29 @@ final class FailedMessageGrouper
         foreach ($groups as $group) {
             /** @var list<FailedMessage> $members */
             $members = $group['messages'];
-            $retries = array_map(static fn (FailedMessage $m): int => $m->retryCount, $members);
-            $first = array_filter(array_map(static fn (FailedMessage $m): ?\DateTimeImmutable => $m->firstFailedAt, $members));
-            $last = array_filter(array_map(static fn (FailedMessage $m): ?\DateTimeImmutable => $m->lastFailedAt, $members));
-            $ids = array_map(static fn (FailedMessage $m): string => $m->id, $members);
+            $retries = \array_map(static fn (FailedMessage $m): int => $m->retryCount, $members);
+            $first = array_filter(\array_map(static fn (FailedMessage $m): ?\DateTimeImmutable => $m->firstFailedAt, $members));
+            $last = array_filter(\array_map(static fn (FailedMessage $m): ?\DateTimeImmutable => $m->lastFailedAt, $members));
+            $ids = \array_map(static fn (FailedMessage $m): string => $m->id, $members);
             $idLimit = null === $only ? self::MAX_IDS : self::MAX_MESSAGES;
 
             $entry = [
                 'group_id' => $group['id'],
                 'count' => \count($members),
-                'message_classes' => array_values(array_unique(array_map(static fn (FailedMessage $m): string => $m->messageClass, $members))),
+                'message_classes' => array_values(array_unique(\array_map(static fn (FailedMessage $m): string => $m->messageClass, $members))),
                 'exception_class' => $members[0]->exceptionClass,
                 'failed_in' => $group['failed_in'],
-                'sample_messages' => \array_slice(array_values(array_unique(array_map(fn (FailedMessage $m): string => $this->sample($m), $members))), 0, self::MAX_SAMPLES),
+                'sample_messages' => \array_slice(array_values(array_unique(\array_map(fn (FailedMessage $m): string => $this->sample($m), $members))), 0, self::MAX_SAMPLES),
                 'trace' => $this->trace($group['frames']),
                 'retry_count' => min($retries) === max($retries) ? min($retries) : ['min' => min($retries), 'max' => max($retries)],
                 'first_failed_at' => [] === $first ? null : min($first)->format(\DATE_ATOM),
                 'last_failed_at' => [] === $last ? null : max($last)->format(\DATE_ATOM),
-                'original_transports' => array_values(array_unique(array_filter(array_map(static fn (FailedMessage $m): ?string => $m->originalTransport, $members)))),
+                'original_transports' => array_values(array_unique(array_filter(\array_map(static fn (FailedMessage $m): ?string => $m->originalTransport, $members)))),
                 'ids' => \array_slice($ids, 0, $idLimit),
                 'ids_truncated' => \count($ids) > $idLimit,
             ];
             if (null !== $only) {
-                $entry['messages'] = array_map(fn (FailedMessage $m): array => [
+                $entry['messages'] = \array_map(fn (FailedMessage $m): array => [
                     'id' => $m->id,
                     'class' => $m->messageClass,
                     'exception_message' => $this->sample($m),
@@ -134,7 +134,7 @@ final class FailedMessageGrouper
             'group_count' => $groupCount,
             'groups_truncated' => [] !== $omitted,
             'omitted_groups' => \count($omitted),
-            'omitted_messages' => array_sum(array_map(static fn (array $g): int => \count($g['messages']), $omitted)),
+            'omitted_messages' => array_sum(\array_map(static fn (array $g): int => \count($g['messages']), $omitted)),
             'groups' => $result,
         ];
     }
@@ -217,7 +217,7 @@ final class FailedMessageGrouper
      */
     private function trace(array $frames): array
     {
-        return array_map(fn (array $f): string => ($f['app'] ? '' : '[vendor] ').$f['at'].(null === $f['call'] ? '' : ' '.$this->trim($f['call'], self::MAX_CALL_LENGTH)), \array_slice($frames, 0, self::MAX_FRAMES));
+        return \array_map(fn (array $f): string => ($f['app'] ? '' : '[vendor] ').$f['at'].(null === $f['call'] ? '' : ' '.$this->trim($f['call'], self::MAX_CALL_LENGTH)), \array_slice($frames, 0, self::MAX_FRAMES));
     }
 
     /**
@@ -225,7 +225,7 @@ final class FailedMessageGrouper
      */
     private function last(array $messages): float
     {
-        $dates = array_filter(array_map(static fn (FailedMessage $m): ?float => null === $m->lastFailedAt ? null : (float) $m->lastFailedAt->format('U.u'), $messages));
+        $dates = array_filter(\array_map(static fn (FailedMessage $m): ?float => null === $m->lastFailedAt ? null : (float) $m->lastFailedAt->format('U.u'), $messages));
 
         return [] === $dates ? 0.0 : max($dates);
     }

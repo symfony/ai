@@ -126,7 +126,7 @@ final class TogetherResultConverter implements ResultConverterInterface
         /** @var list<array{index: int, message: array{role: 'assistant', content: ?string, tool_calls: list<array{id: string, type: 'function', function: array{name: string, arguments: string}}>, refusal: ?mixed}, logprobs: string, finish_reason: 'stop'|'eos'|'length'|'tool_calls'|'content_filter'}> $rawChoices */
         $rawChoices = $data['choices'];
 
-        $choices = array_map($this->convertChoice(...), $rawChoices);
+        $choices = \array_map($this->convertChoice(...), $rawChoices);
 
         return 1 === \count($choices) ? $choices[0] : new ChoiceResult($choices);
     }

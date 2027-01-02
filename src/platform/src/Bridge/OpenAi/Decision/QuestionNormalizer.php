@@ -43,7 +43,7 @@ final class QuestionNormalizer extends ModelContractNormalizer
             $data instanceof ChoiceQuestion => [
                 'type' => 'choice',
                 'instructions' => $data->getInstructions(),
-                'choices' => array_map(
+                'choices' => \array_map(
                     static fn (string|int $value, ?string $description): array => null === $description ? ['value' => (string) $value] : ['value' => (string) $value, 'description' => $description],
                     array_keys($data->getOptions()),
                     $data->getOptions(),
@@ -52,7 +52,7 @@ final class QuestionNormalizer extends ModelContractNormalizer
             $data instanceof ScoreQuestion => [
                 'type' => 'score',
                 'instructions' => $data->getInstructions(),
-                'levels' => array_map(static fn (string $level): array => ['label' => $level], $data->getLevels()),
+                'levels' => \array_map(static fn (string $level): array => ['label' => $level], $data->getLevels()),
             ],
             default => throw new InvalidArgumentException(\sprintf('Unsupported question type "%s".', $data::class)),
         };

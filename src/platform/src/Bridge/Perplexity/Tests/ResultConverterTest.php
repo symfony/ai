@@ -240,7 +240,7 @@ final class ResultConverterTest extends TestCase
 
     public function testBufferedAndStreamedCitationsAgreeWhenTheMessageCarriesUrlCitations()
     {
-        $searchResults = self::searchResults(array_map(
+        $searchResults = self::searchResults(\array_map(
             static fn (int $id): array => self::searchResult($id, 'https://example.com/'.$id),
             range(1, 9),
         ));

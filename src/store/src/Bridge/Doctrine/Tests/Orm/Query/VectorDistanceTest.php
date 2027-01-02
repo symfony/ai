@@ -49,7 +49,7 @@ final class VectorDistanceTest extends TestCase
             ->setParameter('vector', (new KeywordVectorizer())->vectorFor('cat'), VectorType::NAME)
             ->getResult();
 
-        $this->assertSame(['Cats and dogs', 'Fish'], array_map(static fn (Article $article): string => $article->getTitle(), $articles));
+        $this->assertSame(['Cats and dogs', 'Fish'], \array_map(static fn (Article $article): string => $article->getTitle(), $articles));
     }
 
     public function testSelectsTheDistanceForTheGivenMetric()

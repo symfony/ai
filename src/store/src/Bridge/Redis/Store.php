@@ -151,7 +151,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
         $this->redis->clearLastError();
 
-        $keys = array_map(fn ($id) => $this->keyPrefix.$id, $ids);
+        $keys = \array_map(fn ($id) => $this->keyPrefix.$id, $ids);
 
         $this->redis->del($keys);
 

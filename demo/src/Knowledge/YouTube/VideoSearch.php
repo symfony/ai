@@ -106,6 +106,6 @@ final class VideoSearch
             return null;
         }
 
-        return implode('', array_map(static fn (mixed $run): string => \is_array($run) && \is_string($run['text'] ?? null) ? $run['text'] : '', $text['runs']));
+        return implode('', \array_map(static fn (mixed $run): string => \is_array($run) && \is_string($run['text'] ?? null) ? $run['text'] : '', $text['runs']));
     }
 }

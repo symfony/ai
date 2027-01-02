@@ -117,7 +117,7 @@ final class FactoryTest extends TestCase
             ['choices' => [['delta' => ['role' => 'assistant', 'content' => 'Hello'], 'finish_reason' => null]]],
             ['choices' => [['delta' => ['content' => ' world'], 'finish_reason' => 'stop']]],
         ];
-        $body = implode('', array_map(static fn (array $chunk): string => 'data: '.json_encode($chunk)."\n\n", $chunks))."data: [DONE]\n\n";
+        $body = implode('', \array_map(static fn (array $chunk): string => 'data: '.json_encode($chunk)."\n\n", $chunks))."data: [DONE]\n\n";
         $httpClient = new MockHttpClient(new MockResponse($body, ['response_headers' => ['content-type' => 'text/event-stream']]));
         $platform = Factory::createPlatform('test-api-key', null, $httpClient, self::createModelCatalog());
 

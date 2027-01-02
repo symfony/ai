@@ -71,7 +71,7 @@ final class ServerConnectionTest extends TestCase
         $tools = $this->createConnection($transport)->getTools();
 
         $this->assertCount(2, $tools);
-        $this->assertSame(['first', 'second'], array_map(static fn ($tool): string => $tool->name, $tools));
+        $this->assertSame(['first', 'second'], \array_map(static fn ($tool): string => $tool->name, $tools));
     }
 
     public function testGetToolsFailsWhenTheServerRepeatsACursor()

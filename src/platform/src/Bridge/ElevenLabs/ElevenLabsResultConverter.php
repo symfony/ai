@@ -93,7 +93,7 @@ final class ElevenLabsResultConverter implements ResultConverterInterface
         }
 
         $additionalFormats = \is_array($data['additional_formats'] ?? null)
-            ? array_values(array_map(AdditionalFormat::fromArray(...), $data['additional_formats']))
+            ? array_values(\array_map(AdditionalFormat::fromArray(...), $data['additional_formats']))
             : [];
 
         return new ObjectResult(new Transcript($text, $additionalFormats));

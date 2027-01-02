@@ -352,7 +352,7 @@ final class SkillReferenceIntegrityTest extends TestCase
     private function templateRegex(string $template): string
     {
         $parts = preg_split('/\{[^}]+\}/', $template) ?: [$template];
-        $quoted = array_map(static fn (string $part): string => preg_quote($part, '#'), $parts);
+        $quoted = \array_map(static fn (string $part): string => preg_quote($part, '#'), $parts);
 
         return '#^'.implode('[^/]+', $quoted).'$#';
     }

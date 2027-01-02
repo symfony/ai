@@ -62,7 +62,7 @@ class MessageBag implements \Countable, \IteratorAggregate
      */
     public static function forId(AbstractUid&TimeBasedUidInterface $id, MessageInterface|string ...$messages): self
     {
-        $bag = new self(...array_map(
+        $bag = new self(...\array_map(
             static fn (MessageInterface|string $message): MessageInterface => \is_string($message) ? Message::ofUser($message) : $message,
             $messages,
         ));
@@ -87,7 +87,7 @@ class MessageBag implements \Countable, \IteratorAggregate
      */
     public function branch((AbstractUid&TimeBasedUidInterface)|null $after, MessageInterface ...$messages): self
     {
-        $ids = array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $this->messages);
+        $ids = \array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $this->messages);
         if (null !== $after && !\in_array($after->toRfc4122(), $ids, true)) {
             throw new InvalidArgumentException(\sprintf('No message found for Uuid: "%s".', $after->toRfc4122()));
         }
@@ -155,7 +155,7 @@ class MessageBag implements \Countable, \IteratorAggregate
             return $systemMessages[0];
         }
 
-        $content = implode($separator, array_map(
+        $content = implode($separator, \array_map(
             static fn (SystemMessage $message): string => (string) $message->getContent(),
             $systemMessages,
         ));

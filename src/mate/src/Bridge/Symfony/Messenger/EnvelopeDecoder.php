@@ -73,7 +73,7 @@ final class EnvelopeDecoder
             $flat['file'] ?? null,
             $flat['line'] ?? null,
             $flat['trace_as_string'] ?? $flat['traceAsString'] ?? '',
-            array_map(static fn (array $stamp): array => ['retryCount' => $stamp['retryCount'] ?? null, 'at' => $stamp['redeliveredAt'] ?? null], $stamps[self::REDELIVERY] ?? []),
+            \array_map(static fn (array $stamp): array => ['retryCount' => $stamp['retryCount'] ?? null, 'at' => $stamp['redeliveredAt'] ?? null], $stamps[self::REDELIVERY] ?? []),
             $this->last($stamps, self::SENT_TO_FAILURE)['originalReceiverName'] ?? null,
             $storedAt,
         );
@@ -125,7 +125,7 @@ final class EnvelopeDecoder
 
         $stamps = [];
         foreach (\is_array($properties['stamps'] ?? null) ? $properties['stamps'] : [] as $class => $list) {
-            $stamps[(string) $class] = array_map($this->properties(...), \is_array($list) ? array_values($list) : []);
+            $stamps[(string) $class] = \array_map($this->properties(...), \is_array($list) ? array_values($list) : []);
         }
 
         $error = $this->last($stamps, self::ERROR_DETAILS);
@@ -139,7 +139,7 @@ final class EnvelopeDecoder
             $flat['file'] ?? null,
             $flat['line'] ?? null,
             $flat['traceAsString'] ?? '',
-            array_map(fn (array $stamp): array => ['retryCount' => $stamp['retryCount'] ?? null, 'at' => $this->date($stamp['redeliveredAt'] ?? null)], $stamps[self::REDELIVERY] ?? []),
+            \array_map(fn (array $stamp): array => ['retryCount' => $stamp['retryCount'] ?? null, 'at' => $this->date($stamp['redeliveredAt'] ?? null)], $stamps[self::REDELIVERY] ?? []),
             $this->last($stamps, self::SENT_TO_FAILURE)['originalReceiverName'] ?? null,
             $storedAt,
         );

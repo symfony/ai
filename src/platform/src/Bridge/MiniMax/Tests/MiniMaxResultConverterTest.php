@@ -445,7 +445,7 @@ final class MiniMaxResultConverterTest extends TestCase
      */
     private function streamDeltas(array $deltas): array
     {
-        $events = array_map(static fn (array $delta): array => ['choices' => [['index' => 0, 'delta' => $delta]]], $deltas);
+        $events = \array_map(static fn (array $delta): array => ['choices' => [['index' => 0, 'delta' => $delta]]], $deltas);
         $events[] = ['choices' => [['index' => 0, 'delta' => [], 'finish_reason' => 'stop']]];
 
         $httpResponse = $this->createStub(ResponseInterface::class);

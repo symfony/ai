@@ -39,7 +39,7 @@ final class QuestionNormalizer extends ModelContractNormalizer
             $data instanceof ChoiceQuestion => [
                 'type' => 'choice',
                 'instructions' => $data->getInstructions(),
-                'criteria' => (object) array_map(static fn (?string $description): string => $description ?? '', $data->getOptions()),
+                'criteria' => (object) \array_map(static fn (?string $description): string => $description ?? '', $data->getOptions()),
             ],
             $data instanceof ScoreQuestion => [
                 'type' => 'score',

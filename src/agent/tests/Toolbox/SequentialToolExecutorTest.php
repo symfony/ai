@@ -87,6 +87,6 @@ final class SequentialToolExecutorTest extends TestCase
      */
     private static function createExecutions(ToolboxInterface $toolbox, array $toolCalls): array
     {
-        return array_map(static fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $toolbox->execute(...)), $toolCalls);
+        return \array_map(static fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $toolbox->execute(...)), $toolCalls);
     }
 }

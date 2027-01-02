@@ -244,7 +244,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
         // the Query API answers with 202 whether the statement succeeded or not, the failure is in the body
         if (\is_array($result['errors'] ?? null) && [] !== $result['errors']) {
-            $messages = array_map(
+            $messages = \array_map(
                 static fn (mixed $error): string => \is_array($error) && \is_string($error['message'] ?? null) ? $error['message'] : 'Unknown error',
                 $result['errors'],
             );

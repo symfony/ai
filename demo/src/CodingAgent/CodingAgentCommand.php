@@ -96,7 +96,7 @@ final class CodingAgentCommand
             while ($execution->isSuspended()) {
                 $pending = $execution->getPendingMessages();
                 $this->execution = $execution = $this->agent->call($this->decide($execution), ['stream' => true]);
-                array_map($execution->inject(...), $pending);
+                \array_map($execution->inject(...), $pending);
 
                 $this->follow($execution);
             }

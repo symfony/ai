@@ -41,8 +41,8 @@ final class ResultConverter implements ResultConverterInterface
         // Serverless format: [{label: "refund", score: 0.97}, ...]
         if (isset($data[0]['label'])) {
             return new ObjectResult(new ZeroShotClassificationResult(
-                array_map(static fn (array $item): string => $item['label'], $data),
-                array_map(static fn (array $item): float => $item['score'], $data),
+                \array_map(static fn (array $item): string => $item['label'], $data),
+                \array_map(static fn (array $item): float => $item['score'], $data),
             ));
         }
 

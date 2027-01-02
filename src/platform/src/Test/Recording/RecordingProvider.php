@@ -149,7 +149,7 @@ final class RecordingProvider implements ProviderInterface
     private static function normalizeForSignature(mixed $value, MessageNormalizer $messageNormalizer): mixed
     {
         if (\is_array($value)) {
-            return array_map(
+            return \array_map(
                 static fn (mixed $item): mixed => self::normalizeForSignature($item, $messageNormalizer),
                 $value,
             );
@@ -162,7 +162,7 @@ final class RecordingProvider implements ProviderInterface
         if ($value instanceof MessageBag) {
             return [
                 $value::class,
-                array_map(
+                \array_map(
                     static fn (MessageInterface $message): mixed => self::normalizeForSignature($message, $messageNormalizer),
                     $value->getMessages(),
                 ),

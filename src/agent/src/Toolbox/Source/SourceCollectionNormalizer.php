@@ -33,7 +33,7 @@ final class SourceCollectionNormalizer implements NormalizerInterface, Denormali
             throw new InvalidArgumentException(\sprintf('Expected an instance of "%s", "%s" given.', SourceCollection::class, get_debug_type($data)));
         }
 
-        return array_map(static fn (Source $source): array => [
+        return \array_map(static fn (Source $source): array => [
             'name' => $source->getName(),
             'reference' => $source->getReference(),
             'content' => $source->getContent(),
@@ -54,7 +54,7 @@ final class SourceCollectionNormalizer implements NormalizerInterface, Denormali
             throw new InvalidArgumentException('The normalized sources must be a list.');
         }
 
-        return new SourceCollection(array_map(
+        return new SourceCollection(\array_map(
             static fn (array $source): Source => new Source($source['name'], $source['reference'], $source['content']),
             array_values($data),
         ));

@@ -204,7 +204,7 @@ final class IsGrantedToolListenerTest extends TestCase
      */
     private function grantedAttributes(ControllerEvent $event): array
     {
-        return array_map(static fn (IsGranted $attribute): mixed => $attribute->attribute, $event->getAttributes(IsGranted::class));
+        return \array_map(static fn (IsGranted $attribute): mixed => $attribute->attribute, $event->getAttributes(IsGranted::class));
     }
 }
 

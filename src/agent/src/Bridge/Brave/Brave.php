@@ -73,7 +73,7 @@ final class Brave
             );
         }
 
-        return array_map(static function (array $result) {
+        return \array_map(static function (array $result) {
             return [
                 'title' => $result['title'],
                 'description' => $result['description'] ?? '',

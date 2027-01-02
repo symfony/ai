@@ -263,8 +263,8 @@ final class StoreTest extends TestCase
 
         $results = iterator_to_array($store->query(new VectorQuery(new Vector([0.1, 0.2, 0.3]))));
 
-        $this->assertSame(['first', 'second', 'third'], array_map(static fn (VectorDocumentInterface $document) => $document->getId(), $results));
-        $this->assertSame([0.1, 0.2, 0.3], array_map(static fn (VectorDocumentInterface $document) => $document->getScore(), $results));
+        $this->assertSame(['first', 'second', 'third'], \array_map(static fn (VectorDocumentInterface $document) => $document->getId(), $results));
+        $this->assertSame([0.1, 0.2, 0.3], \array_map(static fn (VectorDocumentInterface $document) => $document->getScore(), $results));
     }
 
     public function testQueryWithCustomLimit()

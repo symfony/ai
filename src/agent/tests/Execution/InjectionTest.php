@@ -148,7 +148,7 @@ final class InjectionTest extends TestCase
 
         $this->assertTrue($execution->isSuspended());
         $this->assertSame(['user', 'assistant'], self::roles($execution->getMessages()));
-        $this->assertSame(['wait, not that one'], array_map(self::text(...), $execution->getPendingMessages()));
+        $this->assertSame(['wait, not that one'], \array_map(self::text(...), $execution->getPendingMessages()));
     }
 
     public function testMessageInjectedIntoALastRoundStaysPending()
@@ -164,7 +164,7 @@ final class InjectionTest extends TestCase
         $execution = $this->running = $agent->call('check the users');
 
         $this->assertSame('done', $execution->getContent());
-        $this->assertSame(['one more thing'], array_map(self::text(...), $execution->getPendingMessages()));
+        $this->assertSame(['one more thing'], \array_map(self::text(...), $execution->getPendingMessages()));
     }
 
     public function testMessageInjectedWhileResumedToolCallsRunReachesTheNextModelRequest()
@@ -252,7 +252,7 @@ final class InjectionTest extends TestCase
         iterator_to_array($execution, false);
 
         $this->assertSame(1, $calls);
-        $this->assertSame(['never mind'], array_map(self::text(...), $execution->getPendingMessages()));
+        $this->assertSame(['never mind'], \array_map(self::text(...), $execution->getPendingMessages()));
     }
 
     /**
@@ -340,7 +340,7 @@ final class InjectionTest extends TestCase
         $this->assertSame('short', $execution->getResult()->getContent());
         $this->assertSame(
             ['explain fibers', 'a long answer', 'make it shorter', 'short'],
-            array_map(static fn (MessageInterface $message): ?string => $message instanceof UserMessage || $message instanceof AssistantMessage ? $message->asText() : null, $execution->getMessages()->getMessages()),
+            \array_map(static fn (MessageInterface $message): ?string => $message instanceof UserMessage || $message instanceof AssistantMessage ? $message->asText() : null, $execution->getMessages()->getMessages()),
         );
     }
 
@@ -355,7 +355,7 @@ final class InjectionTest extends TestCase
         $execution->cancel();
         iterator_to_array($execution, false);
 
-        $this->assertSame(['make it shorter'], array_map(self::text(...), $execution->getPendingMessages()));
+        $this->assertSame(['make it shorter'], \array_map(self::text(...), $execution->getPendingMessages()));
     }
 
     public function testMessageStaysPendingWhenCanceledWhileItIsHandedOver()
@@ -376,7 +376,7 @@ final class InjectionTest extends TestCase
         }
 
         $this->assertSame(0, $calls);
-        $this->assertSame(['make it shorter'], array_map(self::text(...), $execution->getPendingMessages()));
+        $this->assertSame(['make it shorter'], \array_map(self::text(...), $execution->getPendingMessages()));
     }
 
     public function testMessageOfFailedModelRequestsStaysPendingAndIsNotDuplicatedWhenResent()
@@ -408,7 +408,7 @@ final class InjectionTest extends TestCase
         $execution->inject($message);
         $execution->getResult();
 
-        $this->assertSame([['user', 'user'], ['user', 'user'], ['user', 'user']], array_map(self::roles(...), $requests));
+        $this->assertSame([['user', 'user'], ['user', 'user'], ['user', 'user']], \array_map(self::roles(...), $requests));
         $this->assertSame([], $execution->getPendingMessages());
     }
 
@@ -430,7 +430,7 @@ final class InjectionTest extends TestCase
         });
         $execution->getResult();
 
-        $this->assertSame(['wait, not that one'], array_map(self::text(...), $pending ?? []));
+        $this->assertSame(['wait, not that one'], \array_map(self::text(...), $pending ?? []));
     }
 
     public function testDecoratorReturnsTheRefusalOfTheDecoratedAgent()
@@ -478,10 +478,10 @@ final class InjectionTest extends TestCase
     private static function roles(MessageBag|array $messages): array
     {
         if ($messages instanceof MessageBag) {
-            return array_map(static fn (MessageInterface $message): string => $message->getRole()->value, $messages->getMessages());
+            return \array_map(static fn (MessageInterface $message): string => $message->getRole()->value, $messages->getMessages());
         }
 
-        return array_map(static fn (array $message): string => $message['role'], $messages['messages'] ?? $messages);
+        return \array_map(static fn (array $message): string => $message['role'], $messages['messages'] ?? $messages);
     }
 
     private function toolbox(\Closure $onExecute): ToolboxInterface

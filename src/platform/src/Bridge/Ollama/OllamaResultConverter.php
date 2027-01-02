@@ -118,7 +118,7 @@ final class OllamaResultConverter implements ResultConverterInterface
         }
 
         return new VectorResult(
-            array_map(
+            \array_map(
                 static fn (array $embedding): Vector => new Vector($embedding),
                 $data['embeddings'],
             ),

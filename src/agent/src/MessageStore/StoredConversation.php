@@ -48,7 +48,7 @@ final class StoredConversation
 
         if ([] !== $leftBehind) {
             // the branch replaced these messages, e.g. with a summary, so a caller passing them again must not bring them back
-            $keptIds = array_flip(array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $stored->getMessages()));
+            $keptIds = array_flip(\array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $stored->getMessages()));
             $messages = MessageBag::forId($stored->getId(), ...array_filter(
                 $input->getMessages(),
                 static fn (MessageInterface $message): bool => !isset($leftBehind[$id = $message->getId()->toRfc4122()]) || isset($keptIds[$id]),
@@ -69,7 +69,7 @@ final class StoredConversation
      */
     public static function continue(MessageBag $stored, MessageBag $input): MessageBag
     {
-        $storedIds = array_flip(array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $stored->getMessages()));
+        $storedIds = array_flip(\array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $stored->getMessages()));
 
         $messages = self::takeOverDecisions($stored, $input)->merge(new MessageBag(...array_filter(
             $input->getMessages(),

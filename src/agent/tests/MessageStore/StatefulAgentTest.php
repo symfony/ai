@@ -69,7 +69,7 @@ final class StatefulAgentTest extends TestCase
 
         $this->assertSame(
             [UserMessage::class, AssistantMessage::class, UserMessage::class, AssistantMessage::class],
-            array_map(get_class(...), $store->load($messages->getId())->getMessages()),
+            \array_map(\get_class(...), $store->load($messages->getId())->getMessages()),
         );
     }
 
@@ -124,7 +124,7 @@ final class StatefulAgentTest extends TestCase
 
         $this->assertSame(
             [UserMessage::class, AssistantMessage::class, ToolCallMessage::class],
-            array_map(get_class(...), $store->load($messages->getId())->getMessages()),
+            \array_map(\get_class(...), $store->load($messages->getId())->getMessages()),
         );
     }
 

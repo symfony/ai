@@ -910,7 +910,7 @@ class ResultConverterTest extends TestCase
             ToolInputDelta::class,
             ToolCallComplete::class,
             MetadataDelta::class,
-        ], array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($streamResult->getContent(), false)));
+        ], \array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($streamResult->getContent(), false)));
     }
 
     public function testStreamingEmptyToolCallsDoNotSplitTheReasoning()
@@ -957,7 +957,7 @@ class ResultConverterTest extends TestCase
             ThinkingComplete::class,
             ToolCallComplete::class,
             MetadataDelta::class,
-        ], array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($streamResult->getContent(), false)));
+        ], \array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($streamResult->getContent(), false)));
 
         $content = $streamResult->getAssistantMessage()->getContent();
         $this->assertCount(2, $content);
@@ -1045,7 +1045,7 @@ class ResultConverterTest extends TestCase
         }
 
         $toolInputDeltas = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolInputDelta));
-        $this->assertSame('{"city":"Paris"}', implode('', array_map(static fn (ToolInputDelta $d) => $d->getPartialJson(), $toolInputDeltas)));
+        $this->assertSame('{"city":"Paris"}', implode('', \array_map(static fn (ToolInputDelta $d) => $d->getPartialJson(), $toolInputDeltas)));
         foreach ($toolInputDeltas as $delta) {
             $this->assertSame('call_1', $delta->getId());
             $this->assertSame('get_weather', $delta->getName());
@@ -1153,10 +1153,10 @@ class ResultConverterTest extends TestCase
         }
 
         $toolCallStarts = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolCallStart));
-        $this->assertSame(['call_a', 'call_b'], array_map(static fn (ToolCallStart $start): string => $start->getId(), $toolCallStarts));
+        $this->assertSame(['call_a', 'call_b'], \array_map(static fn (ToolCallStart $start): string => $start->getId(), $toolCallStarts));
 
         $toolInputDeltas = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolInputDelta));
-        $this->assertSame([['call_a', '{"city":'], ['call_a', '"Paris"'], ['call_a', '}'], ['call_b', '{"tz":"CET"}']], array_map(static fn (ToolInputDelta $delta): array => [$delta->getId(), $delta->getPartialJson()], $toolInputDeltas));
+        $this->assertSame([['call_a', '{"city":'], ['call_a', '"Paris"'], ['call_a', '}'], ['call_b', '{"tz":"CET"}']], \array_map(static fn (ToolInputDelta $delta): array => [$delta->getId(), $delta->getPartialJson()], $toolInputDeltas));
 
         $toolCallCompletes = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolCallComplete));
         $this->assertCount(1, $toolCallCompletes);
@@ -1190,7 +1190,7 @@ class ResultConverterTest extends TestCase
         }
 
         $toolInputDeltas = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolInputDelta));
-        $this->assertSame([['call_a', '{"city":"Paris"}'], ['call_b', '{"tz":"CET"}']], array_map(static fn (ToolInputDelta $delta): array => [$delta->getId(), $delta->getPartialJson()], $toolInputDeltas));
+        $this->assertSame([['call_a', '{"city":"Paris"}'], ['call_b', '{"tz":"CET"}']], \array_map(static fn (ToolInputDelta $delta): array => [$delta->getId(), $delta->getPartialJson()], $toolInputDeltas));
 
         $toolCallCompletes = array_values(array_filter($chunks, static fn ($c) => $c instanceof ToolCallComplete));
         $this->assertCount(1, $toolCallCompletes);

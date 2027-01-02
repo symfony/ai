@@ -195,7 +195,7 @@ final class Store implements ManagedStoreInterface, StoreInterface, ResetInterfa
      */
     private function queryHybrid(HybridQuery $query, array $options): iterable
     {
-        $texts = array_map('strtolower', $query->getTexts());
+        $texts = \array_map('strtolower', $query->getTexts());
         $semanticRatio = $query->getSemanticRatio();
 
         $vectorResults = iterator_to_array($this->queryVector(
@@ -203,7 +203,7 @@ final class Store implements ManagedStoreInterface, StoreInterface, ResetInterfa
             array_diff_key($options, ['limit' => true]),
         ), false);
 
-        $distances = array_map(static fn (VectorDocumentInterface $doc): float => $doc->getScore() ?? 0.0, $vectorResults);
+        $distances = \array_map(static fn (VectorDocumentInterface $doc): float => $doc->getScore() ?? 0.0, $vectorResults);
         $minDistance = [] !== $distances ? min($distances) : 0.0;
         $distanceRange = [] !== $distances ? max($distances) - $minDistance : 0.0;
 

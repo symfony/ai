@@ -197,7 +197,7 @@ final class ToolCallCancellationTest extends TestCase
 
         $this->assertSame(['id2' => 'The tool call was canceled and not executed.'], $this->storedAnswers($store, $messages));
         $open = $store->load($messages->getId())->getOpenToolCalls(ToolCallState::Started);
-        $this->assertSame(['id1'], array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $open));
+        $this->assertSame(['id1'], \array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $open));
     }
 
     public function testUndecidedCallStaysSuspendedWhenTheRoundIsCanceled()
@@ -225,7 +225,7 @@ final class ToolCallCancellationTest extends TestCase
 
         $this->assertSame(['id1' => 'done', 'id3' => 'The tool call was canceled and not executed.'], $this->storedAnswers($store, $messages));
         $open = $store->load($messages->getId())->getOpenToolCalls(ToolCallState::Suspended);
-        $this->assertSame(['id2'], array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $open));
+        $this->assertSame(['id2'], \array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $open));
     }
 
     public function testCallFailingWithoutACancellationIsNotStoredAsCanceled()

@@ -116,7 +116,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
         $this->request('POST', 'v2/vectordb/entities/insert', [
             'collectionName' => $this->collection,
-            'data' => array_map($this->convertToIndexableArray(...), $documents),
+            'data' => \array_map($this->convertToIndexableArray(...), $documents),
         ]);
     }
 
@@ -136,7 +136,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
         $this->request('POST', 'v2/vectordb/entities/delete', [
             'collectionName' => $this->collection,
-            'filter' => \sprintf('id in [%s]', implode(',', array_map(self::quote(...), $ids))),
+            'filter' => \sprintf('id in [%s]', implode(',', \array_map(self::quote(...), $ids))),
         ]);
     }
 

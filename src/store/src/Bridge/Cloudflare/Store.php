@@ -99,7 +99,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $documents = [$documents];
         }
 
-        $payload = array_map(
+        $payload = \array_map(
             $this->convertToIndexableArray(...),
             $documents,
         );

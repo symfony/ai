@@ -359,7 +359,7 @@ final class RawProcessResult implements RawResultInterface
             }
         }
 
-        return array_map(fn (array $toolCall): array => $toolCall + [
+        return \array_map(fn (array $toolCall): array => $toolCall + [
             'output' => isset($toolResults[$toolCall['id']]) ? $this->extractText($toolResults[$toolCall['id']]['content'] ?? null) : null,
             'is_error' => isset($toolResults[$toolCall['id']]) ? true === ($toolResults[$toolCall['id']]['is_error'] ?? false) : null,
         ], $toolCalls);

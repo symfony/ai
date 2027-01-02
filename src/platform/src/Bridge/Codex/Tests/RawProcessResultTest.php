@@ -101,7 +101,7 @@ final class RawProcessResultTest extends TestCase
 
         $this->assertSame(
             [['item_0', 'files', '# Readme', null, 'completed'], ['item_1', 'files', null, 'No such file', 'failed']],
-            array_map(static fn (array $toolCall): array => [$toolCall['id'], $toolCall['server'], $toolCall['output'], $toolCall['error'], $toolCall['status']], $data['tool_calls']),
+            \array_map(static fn (array $toolCall): array => [$toolCall['id'], $toolCall['server'], $toolCall['output'], $toolCall['error'], $toolCall['status']], $data['tool_calls']),
         );
     }
 

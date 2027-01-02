@@ -236,7 +236,7 @@ final class ConversationsTest extends TestCase
 
     private function suspend(ToolCall ...$toolCalls): void
     {
-        $suspended = array_map(static fn (ToolCall $toolCall): ToolCall => $toolCall->suspend('The tool call needs approval.'), $toolCalls);
+        $suspended = \array_map(static fn (ToolCall $toolCall): ToolCall => $toolCall->suspend('The tool call needs approval.'), $toolCalls);
 
         $this->store->save($this->conversations->load('chat')->with(Message::ofAssistant(...$suspended)));
     }

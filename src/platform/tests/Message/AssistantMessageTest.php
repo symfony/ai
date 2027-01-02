@@ -154,7 +154,7 @@ final class AssistantMessageTest extends TestCase
         $this->assertTrue($decided->getId()->equals($message->getId()));
         $this->assertSame('value', $decided->getMetadata()->get('key'));
         $this->assertSame('Checking', $decided->asText());
-        $this->assertSame(['clock', 'delete'], array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $decided->getToolCalls()));
+        $this->assertSame(['clock', 'delete'], \array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $decided->getToolCalls()));
         $this->assertTrue($decided->getToolCalls()[1]->isRejected());
         $this->assertFalse($message->getToolCalls()[1]->isRejected());
     }

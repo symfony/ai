@@ -215,11 +215,11 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
             'dependencies' => $this->dependencies,
             'tools' => $this->getAllTools(),
             'platform_calls' => $platformCalls,
-            'tool_calls' => array_merge(...array_values(array_map(static fn (TraceableToolbox $toolbox) => $toolbox->getCalls(), $this->toolboxes))),
-            'tool_failures' => array_merge(...array_values(array_map(static fn (TraceableToolbox $toolbox) => $toolbox->getFailures(), $this->toolboxes))),
-            'messages' => array_merge(...array_values(array_map(static fn (TraceableMessageStore $messageStore): array => $messageStore->getCalls(), $this->messageStores))),
+            'tool_calls' => array_merge(...array_values(\array_map(static fn (TraceableToolbox $toolbox) => $toolbox->getCalls(), $this->toolboxes))),
+            'tool_failures' => array_merge(...array_values(\array_map(static fn (TraceableToolbox $toolbox) => $toolbox->getFailures(), $this->toolboxes))),
+            'messages' => array_merge(...array_values(\array_map(static fn (TraceableMessageStore $messageStore): array => $messageStore->getCalls(), $this->messageStores))),
             'agents' => $agentCalls,
-            'stores' => array_merge(...array_values(array_map(static fn (TraceableStore $store): array => $store->getCalls(), $this->stores))),
+            'stores' => array_merge(...array_values(\array_map(static fn (TraceableStore $store): array => $store->getCalls(), $this->stores))),
         ];
     }
 
@@ -456,7 +456,7 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
      */
     private function describeInstances(array $instances): array
     {
-        return array_map(\strval(...), array_keys($instances));
+        return \array_map(\strval(...), array_keys($instances));
     }
 
     /**
@@ -686,7 +686,7 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
             }
 
             if ($rawResult instanceof FailoverRawResult) {
-                $call['attempts'] = array_map($this->describeAttempt(...), $rawResult->getAttempts());
+                $call['attempts'] = \array_map($this->describeAttempt(...), $rawResult->getAttempts());
             }
 
             $calls[$key] = $call;
@@ -757,7 +757,7 @@ final class DataCollector extends AbstractDataCollector implements LateDataColle
         }
 
         if (\is_array($result)) {
-            return array_map($this->unwrapNestedResults(...), $result);
+            return \array_map($this->unwrapNestedResults(...), $result);
         }
 
         return $result;

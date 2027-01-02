@@ -84,6 +84,6 @@ final class ModelClient implements ModelClientInterface
             return $resolved;
         }
 
-        throw new InvalidArgumentException(\sprintf('The "input_type" option must be an "%s" or one of "%s", "%s" given.', InputType::class, implode('", "', array_map(static fn (InputType $case): string => $case->value, InputType::cases())), \is_string($inputType) ? $inputType : get_debug_type($inputType)));
+        throw new InvalidArgumentException(\sprintf('The "input_type" option must be an "%s" or one of "%s", "%s" given.', InputType::class, implode('", "', \array_map(static fn (InputType $case): string => $case->value, InputType::cases())), \is_string($inputType) ? $inputType : get_debug_type($inputType)));
     }
 }

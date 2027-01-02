@@ -83,7 +83,7 @@ final class RstToctreeLoaderTest extends TestCase
         $loader = new RstToctreeLoader();
         $documents = iterator_to_array($loader->load($this->fixturesDir.'/simple.rst'), false);
 
-        $titles = array_map(
+        $titles = \array_map(
             static fn (DocumentInterface $doc): string => $doc->getMetadata()->getTitle() ?? '',
             $documents,
         );
@@ -130,7 +130,7 @@ final class RstToctreeLoaderTest extends TestCase
         // Should have sections from both index.rst and page.rst
         $this->assertGreaterThanOrEqual(2, \count($documents));
 
-        $titles = array_map(
+        $titles = \array_map(
             static fn (DocumentInterface $doc): string => $doc->getMetadata()->getTitle() ?? '',
             $documents,
         );
@@ -187,7 +187,7 @@ final class RstToctreeLoaderTest extends TestCase
         $loader = new RstToctreeLoader();
         $documents = iterator_to_array($loader->load($this->fixturesDir.'/with_absolute_toctree/index.rst'), false);
 
-        $titles = array_map(
+        $titles = \array_map(
             static fn (DocumentInterface $doc): string => $doc->getMetadata()->getTitle() ?? '',
             $documents,
         );
@@ -219,7 +219,7 @@ final class RstToctreeLoaderTest extends TestCase
         $loader = new RstToctreeLoader();
         $documents = iterator_to_array($loader->load($this->fixturesDir.'/with_glob_toctree/index.rst'), false);
 
-        $titles = array_map(
+        $titles = \array_map(
             static fn (DocumentInterface $doc): string => $doc->getMetadata()->getTitle() ?? '',
             $documents,
         );
@@ -248,7 +248,7 @@ final class RstToctreeLoaderTest extends TestCase
         $loader = new RstToctreeLoader();
         $documents = iterator_to_array($loader->load($this->fixturesDir.'/with_trailing_slash_toctree/index.rst'), false);
 
-        $titles = array_map(
+        $titles = \array_map(
             static fn (DocumentInterface $doc): string => $doc->getMetadata()->getTitle() ?? '',
             $documents,
         );
@@ -304,7 +304,7 @@ final class RstToctreeLoaderTest extends TestCase
         $loader = new RstToctreeLoader(new RstLoader(), false, new NullLogger(), 0);
         $documents = iterator_to_array($loader->load($this->fixturesDir.'/with_absolute_toctree/index.rst'), false);
 
-        $titles = array_map(
+        $titles = \array_map(
             static fn (DocumentInterface $doc): string => $doc->getMetadata()->getTitle() ?? '',
             $documents,
         );
@@ -319,7 +319,7 @@ final class RstToctreeLoaderTest extends TestCase
         $loader = new RstToctreeLoader(new RstLoader(), false, new NullLogger(), 1);
         $documents = iterator_to_array($loader->load($this->fixturesDir.'/with_absolute_toctree/index.rst'), false);
 
-        $titles = array_map(
+        $titles = \array_map(
             static fn (DocumentInterface $doc): string => $doc->getMetadata()->getTitle() ?? '',
             $documents,
         );
@@ -334,7 +334,7 @@ final class RstToctreeLoaderTest extends TestCase
         $loader = new RstToctreeLoader(new RstLoader(), false, new NullLogger(), null);
         $documents = iterator_to_array($loader->load($this->fixturesDir.'/with_absolute_toctree/index.rst'), false);
 
-        $titles = array_map(
+        $titles = \array_map(
             static fn (DocumentInterface $doc): string => $doc->getMetadata()->getTitle() ?? '',
             $documents,
         );
@@ -524,7 +524,7 @@ final class RstToctreeLoaderTest extends TestCase
      */
     private function titlesOf(array $documents): array
     {
-        $titles = array_map(
+        $titles = \array_map(
             static fn (DocumentInterface $doc): string => $doc->getMetadata()->getTitle() ?? '',
             $documents,
         );

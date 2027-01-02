@@ -204,7 +204,7 @@ final class ProfilerDataProviderTest extends TestCase
 
             $result = $provider->searchProfiles([], 2);
             $this->assertSame(5, $result['total']);
-            $this->assertSame(['bbb222', 'aaa111'], array_map(static fn ($p) => $p->getToken(), $result['profiles']));
+            $this->assertSame(['bbb222', 'aaa111'], \array_map(static fn ($p) => $p->getToken(), $result['profiles']));
 
             $website = $provider->searchProfiles(['context' => 'website'], 1);
             $this->assertSame(2, $website['total']);

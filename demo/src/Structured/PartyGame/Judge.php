@@ -61,7 +61,7 @@ final class Judge
     public function judgeAll(string $scenario, array $responses): array
     {
         // invoke all first, so the HTTP client sends the requests concurrently
-        $results = array_map(
+        $results = \array_map(
             fn (string $response) => $this->platform->invoke(
                 $this->model,
                 ['scenario' => $scenario, 'players_response' => $response],
@@ -70,7 +70,7 @@ final class Judge
             $responses,
         );
 
-        return array_map(static function (DeferredResult $result): array {
+        return \array_map(static function (DeferredResult $result): array {
             $answers = $result->asObject(Answers::class);
 
             $convincing = $answers->getNoul('convincing');

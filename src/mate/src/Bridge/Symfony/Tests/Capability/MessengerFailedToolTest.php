@@ -575,7 +575,7 @@ final class MessengerFailedToolTest extends TestCase
         $pdo->prepare('INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at) VALUES (?, ?, ?, ?, ?)')->execute([$row['body'], $row['headers'], 'failed', '2026-09-26 10:00:00', '2026-09-26 10:00:00']);
         $groups = $this->call()['transports'][0]['groups'];
 
-        $this->assertSame(['Connection refused', 'Timeout'], array_map(static fn (array $g): string => $g['sample_messages'][0], $groups));
+        $this->assertSame(['Connection refused', 'Timeout'], \array_map(static fn (array $g): string => $g['sample_messages'][0], $groups));
         $this->assertEqualsCanonicalizing($before, array_column($groups, 'group_id'));
         $selected = $this->call(group: $groups[1]['group_id'])['transports'][0]['groups'];
         $this->assertCount(1, $selected);

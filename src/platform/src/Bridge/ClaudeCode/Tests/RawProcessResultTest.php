@@ -83,7 +83,7 @@ final class RawProcessResultTest extends TestCase
 
         $this->assertSame(
             [['toolu_1', '# Readme', false], ['toolu_2', 'Exit code 1', true], ['toolu_3', null, null]],
-            array_map(static fn (array $toolCall): array => [$toolCall['id'], $toolCall['output'], $toolCall['is_error']], $data['tool_calls']),
+            \array_map(static fn (array $toolCall): array => [$toolCall['id'], $toolCall['output'], $toolCall['is_error']], $data['tool_calls']),
         );
     }
 
@@ -326,7 +326,7 @@ final class RawProcessResultTest extends TestCase
                 ['mcp__srv__x__read_file', 'srv😀x', 'read_file'],
                 ['mcp__claude_ai_My_Drive__read_file', 'claude.ai My  Drive!', 'read_file'],
             ],
-            array_map(static fn (array $toolCall): array => [$toolCall['name'], $toolCall['server'] ?? null, $toolCall['tool'] ?? null], $data['tool_calls']),
+            \array_map(static fn (array $toolCall): array => [$toolCall['name'], $toolCall['server'] ?? null, $toolCall['tool'] ?? null], $data['tool_calls']),
         );
     }
 
@@ -337,7 +337,7 @@ final class RawProcessResultTest extends TestCase
             ['type' => 'assistant', 'message' => ['content' => [['type' => 'tool_use', 'id' => 'toolu_01', 'name' => 'mcp__a__b__read', 'input' => []]]]],
             ['type' => 'result', 'result' => 'Done.'],
         ];
-        $process = new Process(['php', '-r', 'echo $argv[1];', implode(\PHP_EOL, array_map(static fn (array $line): string => json_encode($line, \JSON_THROW_ON_ERROR), $lines))]);
+        $process = new Process(['php', '-r', 'echo $argv[1];', implode(\PHP_EOL, \array_map(static fn (array $line): string => json_encode($line, \JSON_THROW_ON_ERROR), $lines))]);
         $process->start();
 
         $data = (new RawProcessResult($process))->getData();
@@ -352,7 +352,7 @@ final class RawProcessResultTest extends TestCase
             ['type' => 'assistant', 'message' => ['content' => [['type' => 'tool_use', 'id' => 'toolu_01', 'name' => 'mcp__other__read', 'input' => []]]]],
             ['type' => 'result', 'result' => 'Done.'],
         ];
-        $process = new Process(['php', '-r', 'echo $argv[1];', implode(\PHP_EOL, array_map(static fn (array $line): string => json_encode($line, \JSON_THROW_ON_ERROR), $lines))]);
+        $process = new Process(['php', '-r', 'echo $argv[1];', implode(\PHP_EOL, \array_map(static fn (array $line): string => json_encode($line, \JSON_THROW_ON_ERROR), $lines))]);
         $process->start();
 
         $data = (new RawProcessResult($process))->getData();

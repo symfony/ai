@@ -89,7 +89,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $documents = [$documents];
         }
 
-        $this->request('PUT', \sprintf('indexes/%s/documents', $this->indexName), array_map(
+        $this->request('PUT', \sprintf('indexes/%s/documents', $this->indexName), \array_map(
             $this->convertToIndexableArray(...), $documents)
         );
     }

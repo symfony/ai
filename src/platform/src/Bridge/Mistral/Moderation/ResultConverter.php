@@ -54,7 +54,7 @@ final class ResultConverter implements ResultConverterInterface
             throw new RuntimeException('Response does not contain moderation results.');
         }
 
-        $verdicts = array_map(static fn (array $result): Verdict => new Verdict(
+        $verdicts = \array_map(static fn (array $result): Verdict => new Verdict(
             $result['categories'] ?? [],
             $result['category_scores'] ?? [],
         ), array_values($data['results']));

@@ -63,7 +63,7 @@ final class Moderator
         return [
             'decision' => $moderation->getChoice(),
             'probability' => round($moderation->getProbabilities()[$moderation->getChoice()] ?? $moderation->getConfidence(), 2),
-            'reactions' => array_map(static fn (float $probability): float => round($probability, 2), $reactions),
+            'reactions' => \array_map(static fn (float $probability): float => round($probability, 2), $reactions),
         ];
     }
 }

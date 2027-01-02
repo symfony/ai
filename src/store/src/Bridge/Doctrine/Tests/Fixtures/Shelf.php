@@ -91,6 +91,6 @@ class Shelf implements IndexableEntityInterface
 
     public function getIndexableContent(): string
     {
-        return implode(' ', [$this->name, ...array_map(static fn (Novel $book): string => $book->getTitle(), $this->books->toArray())]);
+        return implode(' ', [$this->name, ...\array_map(static fn (Novel $book): string => $book->getTitle(), $this->books->toArray())]);
     }
 }

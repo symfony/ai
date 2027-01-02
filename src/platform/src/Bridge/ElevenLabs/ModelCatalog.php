@@ -67,8 +67,8 @@ final class ModelCatalog implements ModelCatalogInterface
         };
 
         return array_combine(
-            array_map(static fn (array $model): string => $model['model_id'], $models),
-            array_map(static fn (array $model): array => [
+            \array_map(static fn (array $model): string => $model['model_id'], $models),
+            \array_map(static fn (array $model): array => [
                 'class' => ElevenLabs::class,
                 'capabilities' => $capabilities($model),
             ], $models),

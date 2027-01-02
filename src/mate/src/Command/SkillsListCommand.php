@@ -81,7 +81,7 @@ class SkillsListCommand extends Command
             return Command::FAILURE;
         }
 
-        $rows = array_map($this->toRow(...), $this->manager->status());
+        $rows = \array_map($this->toRow(...), $this->manager->status());
 
         if ('json' === $format) {
             $output->writeln(json_encode($this->getArrayResult($rows), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES));

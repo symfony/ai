@@ -401,7 +401,7 @@ final class Game
     public function champions(): array
     {
         $tally = $this->getTally();
-        $totals = array_map(
+        $totals = \array_map(
             static fn (string $player): array => ['player' => $player, 'total' => array_sum($tally[$player]), 'tally' => $tally[$player]],
             $this->getPlayers(),
         );

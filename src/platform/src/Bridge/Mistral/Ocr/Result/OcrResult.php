@@ -64,6 +64,6 @@ final class OcrResult
      */
     public function getMarkdown(): string
     {
-        return implode("\n\n", array_map(static fn (Page $page): string => $page->getMarkdown(), $this->pages));
+        return implode("\n\n", \array_map(static fn (Page $page): string => $page->getMarkdown(), $this->pages));
     }
 }

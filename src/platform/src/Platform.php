@@ -64,7 +64,7 @@ final class Platform implements PlatformInterface
     public function getModelCatalog(): ModelCatalogInterface
     {
         return $this->modelCatalog ??= new CompositeModelCatalog(
-            array_map(
+            \array_map(
                 static fn (ProviderInterface $provider): ModelCatalogInterface => $provider->getModelCatalog(),
                 $this->providers,
             ),

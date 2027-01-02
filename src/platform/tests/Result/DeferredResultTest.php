@@ -294,7 +294,7 @@ final class DeferredResultTest extends TestCase
         $result = (new DeferredResult(new PlainConverter($stream), new InMemoryRawResult()))->getResult();
         $this->assertInstanceOf(StreamResult::class, $result);
 
-        $deltas = array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($result->getContent(), false));
+        $deltas = \array_map(static fn (DeltaInterface $delta): string => $delta::class, iterator_to_array($result->getContent(), false));
 
         $this->assertSame([
             ThinkingStart::class,

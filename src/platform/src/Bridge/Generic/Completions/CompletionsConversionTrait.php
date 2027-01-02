@@ -115,7 +115,7 @@ trait CompletionsConversionTrait
                 }
 
                 $sawToolCallComplete = true;
-                yield new ToolCallComplete(array_map($this->convertToolCall(...), $toolCalls));
+                yield new ToolCallComplete(\array_map($this->convertToolCall(...), $toolCalls));
             }
         }
 
@@ -299,7 +299,7 @@ trait CompletionsConversionTrait
                 throw new MaxOutputTokensException(self::TOOL_CALL_TRUNCATED_MESSAGE);
             }
 
-            return $this->withFinishReason(new ToolCallResult(array_map([$this, 'convertToolCall'], $choice['message']['tool_calls'])), FinishReasonMapper::map($choice['finish_reason']));
+            return $this->withFinishReason(new ToolCallResult(\array_map([$this, 'convertToolCall'], $choice['message']['tool_calls'])), FinishReasonMapper::map($choice['finish_reason']));
         }
 
         // LiteLLM-style gateways report structured output as finish_reason "tool_calls" but place the
@@ -356,7 +356,7 @@ trait CompletionsConversionTrait
      */
     private function resolveToolCallSlots(array $toolCalls, array $data): array
     {
-        $ids = array_map(static fn (array $toolCall): string => $toolCall['id'] ?? '', $toolCalls);
+        $ids = \array_map(static fn (array $toolCall): string => $toolCall['id'] ?? '', $toolCalls);
         $slots = [];
 
         foreach ($data['choices'][0]['delta']['tool_calls'] ?? [] as $i => $toolCall) {

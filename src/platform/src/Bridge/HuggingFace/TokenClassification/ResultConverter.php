@@ -39,7 +39,7 @@ final class ResultConverter implements ResultConverterInterface
         /** @var array<array{entity_group: string, score: float, word: string, start: int, end: int}> $data */
         $data = $this->getResponseData($result);
 
-        return new ObjectResult(new TokenClassificationResult(array_map(
+        return new ObjectResult(new TokenClassificationResult(\array_map(
             static fn (array $item) => new Token(
                 $item['entity_group'],
                 $item['score'],

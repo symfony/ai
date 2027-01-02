@@ -1130,7 +1130,7 @@ class McpBundleTest extends TestCase
      */
     private function resolveArguments(array $arguments, array $services): array
     {
-        return array_map(fn (mixed $argument): mixed => $this->resolveArgument($argument, $services), $arguments);
+        return \array_map(fn (mixed $argument): mixed => $this->resolveArgument($argument, $services), $arguments);
     }
 
     /**
@@ -1231,7 +1231,7 @@ class McpBundleTest extends TestCase
         $argument = $this->callsNamed($container, $method, $server)[0][1][0];
         $this->assertInstanceOf(IteratorArgument::class, $argument);
 
-        return array_map('strval', array_values($argument->getValues()));
+        return \array_map('strval', array_values($argument->getValues()));
     }
 
     /**

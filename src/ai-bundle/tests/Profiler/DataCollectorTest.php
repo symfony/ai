@@ -114,7 +114,7 @@ class DataCollectorTest extends TestCase
         $platform->method('invoke')->willReturn(new DeferredResult(new PlainConverter($result), $this->createStub(RawResultInterface::class)));
 
         $result = $traceablePlatform->invoke('gpt-4o', $messageBag, ['stream' => true]);
-        $text = implode('', array_map(static fn ($chunk) => $chunk instanceof TextDelta ? $chunk->getText() : '', iterator_to_array($result->asStream())));
+        $text = implode('', \array_map(static fn ($chunk) => $chunk instanceof TextDelta ? $chunk->getText() : '', iterator_to_array($result->asStream())));
         $this->assertSame('Assistant response', $text);
 
         $dataCollector = new DataCollector([$traceablePlatform], [], [], [], [], []);
@@ -879,7 +879,7 @@ class DataCollectorTest extends TestCase
             ['tool', 0, 0, null],
             ['agent', null, null, null],
             ['tool', null, null, 1],
-        ], array_map(static fn (array $item): array => [$item['type'], $item['call'] ?? null, $item['tool'] ?? null, $item['result'] ?? null], $dataCollector->getTimeline()));
+        ], \array_map(static fn (array $item): array => [$item['type'], $item['call'] ?? null, $item['tool'] ?? null, $item['result'] ?? null], $dataCollector->getTimeline()));
     }
 
     #[TestWith([false])]
@@ -1092,7 +1092,7 @@ class DataCollectorTest extends TestCase
     {
         $platformCalls = $dataCollector->getPlatformCalls();
 
-        return array_map(static function (array $item) use ($dataCollector, $platformCalls): string {
+        return \array_map(static function (array $item) use ($dataCollector, $platformCalls): string {
             if ('tool' === $item['type']) {
                 if (isset($item['failure'])) {
                     $failure = $dataCollector->getToolFailures()[$item['failure']];

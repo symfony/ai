@@ -66,7 +66,7 @@ final class MovieSearchTest extends TestCase
      */
     private function slugsFor(string $query): array
     {
-        return array_map(static fn (Movie $movie): string => $movie->slug, ($this->search())($query));
+        return \array_map(static fn (Movie $movie): string => $movie->slug, ($this->search())($query));
     }
 
     private function search(): MovieSearch

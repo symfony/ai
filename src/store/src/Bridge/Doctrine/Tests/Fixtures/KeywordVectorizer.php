@@ -44,7 +44,7 @@ final class KeywordVectorizer implements VectorizerInterface
     public function vectorize(string|\Stringable|DocumentInterface|array $values, array $options = []): Vector|array
     {
         if (\is_array($values)) {
-            $values = array_map(static fn (mixed $value): string => \is_string($value) ? $value : throw new InvalidArgumentException('Expected strings only.'), array_values($values));
+            $values = \array_map(static fn (mixed $value): string => \is_string($value) ? $value : throw new InvalidArgumentException('Expected strings only.'), array_values($values));
             $this->calls[] = $values;
 
             if (null !== $this->whileVectorizing) {
@@ -61,7 +61,7 @@ final class KeywordVectorizer implements VectorizerInterface
                 }
             }
 
-            return array_map($this->vectorFor(...), $values);
+            return \array_map($this->vectorFor(...), $values);
         }
 
         \assert(\is_string($values));
@@ -75,6 +75,6 @@ final class KeywordVectorizer implements VectorizerInterface
         $text = strtolower($text);
 
         // A small constant keeps texts without any keyword away from the zero vector
-        return new Vector(array_map(static fn (string $keyword): float => substr_count($text, $keyword) + 0.01, $this->keywords));
+        return new Vector(\array_map(static fn (string $keyword): float => substr_count($text, $keyword) + 0.01, $this->keywords));
     }
 }

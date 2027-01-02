@@ -506,7 +506,7 @@ final class ResultConverterTest extends TestCase
         $this->assertContainsOnlyInstancesOf(McpCallResult::class, $mcpCalls);
         $this->assertSame(
             [['file__store', 'read_file'], ['my files.v2', 'read_file'], ['café', 'read_file'], ['srv😀x', 'read_file'], ['claude.ai My  Drive!', 'read_file']],
-            array_map(static fn (McpCallResult $call): array => [$call->getServerLabel(), $call->getName()], $mcpCalls),
+            \array_map(static fn (McpCallResult $call): array => [$call->getServerLabel(), $call->getName()], $mcpCalls),
         );
         $this->assertInstanceOf(TextResult::class, $parts[6]);
     }
@@ -527,14 +527,14 @@ final class ResultConverterTest extends TestCase
 
     public function testConvertRecordedStreamDeliversTheAnswerWithoutToolCallComplete()
     {
-        $events = array_map(static fn (string $line): array => json_decode($line, true, flags: \JSON_THROW_ON_ERROR), file(__DIR__.'/Fixtures/read_tool.jsonl'));
+        $events = \array_map(static fn (string $line): array => json_decode($line, true, flags: \JSON_THROW_ON_ERROR), file(__DIR__.'/Fixtures/read_tool.jsonl'));
 
         $chunks = iterator_to_array((new ResultConverter())->convert(new InMemoryRawResult([], $events), ['stream' => true])->getContent(), false);
 
         $this->assertSame([], array_filter($chunks, static fn ($chunk) => $chunk instanceof ToolCallComplete));
         $this->assertInstanceOf(ToolCallStart::class, $chunks[0]);
         $this->assertSame('Read', $chunks[0]->getName());
-        $this->assertSame('The project codename is **Lantern**.', implode('', array_map(static fn (TextDelta $delta): string => $delta->getText(), array_filter($chunks, static fn ($chunk) => $chunk instanceof TextDelta))));
+        $this->assertSame('The project codename is **Lantern**.', implode('', \array_map(static fn (TextDelta $delta): string => $delta->getText(), array_filter($chunks, static fn ($chunk) => $chunk instanceof TextDelta))));
     }
 
     private static function recordedRun(string $fixture): Process

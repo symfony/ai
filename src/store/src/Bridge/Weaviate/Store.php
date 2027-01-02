@@ -74,7 +74,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             'fields' => [
                 'ALL',
             ],
-            'objects' => array_map($this->convertToIndexableArray(...), $documents),
+            'objects' => \array_map($this->convertToIndexableArray(...), $documents),
         ]);
 
         $this->assertBatchSucceeded($result);
@@ -94,7 +94,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             return;
         }
 
-        $whereConditions = array_map(static fn (string $id) => [
+        $whereConditions = \array_map(static fn (string $id) => [
             'path' => ['id'],
             'operator' => 'Equal',
             'valueText' => $id,

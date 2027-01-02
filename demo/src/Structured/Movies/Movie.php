@@ -74,7 +74,7 @@ class Movie implements IndexableEntityInterface, \JsonSerializable
         }
 
         if ([] !== $this->cast) {
-            $lines[] = 'Starring '.implode(', ', array_map(static fn (array $member): string => \sprintf('%s as %s', $member['name'], $member['role']), $this->cast));
+            $lines[] = 'Starring '.implode(', ', \array_map(static fn (array $member): string => \sprintf('%s as %s', $member['name'], $member['role']), $this->cast));
         }
 
         return implode(\PHP_EOL, [...$lines, ...$this->plot]);

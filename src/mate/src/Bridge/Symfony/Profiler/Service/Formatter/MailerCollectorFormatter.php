@@ -115,7 +115,7 @@ final class MailerCollectorFormatter implements CollectorFormatterInterface
      */
     private function formatAddresses(array $addresses): array
     {
-        return array_map(
+        return \array_map(
             fn (Address $address): string => $this->maskAddress($address->getAddress()),
             $addresses
         );

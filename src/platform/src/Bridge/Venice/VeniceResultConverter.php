@@ -76,13 +76,13 @@ final class VeniceResultConverter implements ResultConverterInterface
                 throw new InvalidArgumentException('No embeddings found in the response.');
             }
 
-            return new VectorResult(array_map(
+            return new VectorResult(\array_map(
                 static function (mixed $entry): VectorInterface {
                     if (!\is_array($entry) || !\is_array($entry['embedding'] ?? null)) {
                         throw new InvalidArgumentException('Expected embedding to be an array.');
                     }
 
-                    return new Vector(array_map(
+                    return new Vector(\array_map(
                         static function (mixed $v): float {
                             if (!\is_float($v) && !\is_int($v)) {
                                 throw new InvalidArgumentException('Expected embedding value to be a number.');
@@ -140,7 +140,7 @@ final class VeniceResultConverter implements ResultConverterInterface
             }
 
             if (1 < \count($images)) {
-                return new ChoiceResult(array_map(
+                return new ChoiceResult(\array_map(
                     static function (mixed $imageAsBase64): BinaryResult {
                         if (!\is_string($imageAsBase64)) {
                             throw new InvalidArgumentException('Expected image data to be a base64 string.');

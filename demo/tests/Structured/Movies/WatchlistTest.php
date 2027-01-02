@@ -40,7 +40,7 @@ final class WatchlistTest extends TestCase
         // adding it again keeps it once
         $this->watchlist->add(1);
 
-        $this->assertSame(['Inception'], array_map(static fn (object $movie): string => $movie->title, $this->watchlist->getMovies($conversation)));
+        $this->assertSame(['Inception'], \array_map(static fn (object $movie): string => $movie->title, $this->watchlist->getMovies($conversation)));
         $this->assertSame([], $this->watchlist->getMovies(new UuidV7()));
     }
 

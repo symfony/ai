@@ -51,9 +51,9 @@ final class EntityRetrieverTest extends TestCase
         ]);
 
         $this->assertContainsOnlyInstancesOf(EntityVectorDocument::class, $documents);
-        $this->assertSame([$dogs, $fish, $cats], array_map(static fn (EntityVectorDocument $document): object => $document->getEntity(), $documents));
-        $this->assertSame([0.1, 0.2, 0.3], array_map(static fn (EntityVectorDocument $document): ?float => $document->getScore(), $documents));
-        $this->assertSame([(string) $dogs->getId(), (string) $fish->getId(), (string) $cats->getId()], array_map(static fn (EntityVectorDocument $document): int|string => $document->getId(), $documents));
+        $this->assertSame([$dogs, $fish, $cats], \array_map(static fn (EntityVectorDocument $document): object => $document->getEntity(), $documents));
+        $this->assertSame([0.1, 0.2, 0.3], \array_map(static fn (EntityVectorDocument $document): ?float => $document->getScore(), $documents));
+        $this->assertSame([(string) $dogs->getId(), (string) $fish->getId(), (string) $cats->getId()], \array_map(static fn (EntityVectorDocument $document): int|string => $document->getId(), $documents));
         $this->assertSame('Dogs', $documents[0]->getMetadata()[Metadata::KEY_TEXT]);
     }
 
@@ -64,7 +64,7 @@ final class EntityRetrieverTest extends TestCase
 
         $documents = $this->retrieve([$this->hit(Product::class, $cats->getId(), 0.1)]);
 
-        $this->assertSame([$cats], array_map(static fn (EntityVectorDocument $document): object => $document->getEntity(), $documents));
+        $this->assertSame([$cats], \array_map(static fn (EntityVectorDocument $document): object => $document->getEntity(), $documents));
     }
 
     public function testSkipsHitsWithoutAnEntity()

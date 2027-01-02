@@ -49,7 +49,7 @@ final class FiberToolExecutor implements ToolExecutorInterface
         }
 
         if (EventLoopScheduler::inLoopFiber()) {
-            return array_values(EventLoopScheduler::all(array_map(
+            return array_values(EventLoopScheduler::all(\array_map(
                 static fn (ToolExecution $execution): \Closure => $execution->execute(...),
                 $executions,
             )));

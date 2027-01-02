@@ -100,7 +100,7 @@ final class MultiAgent implements AgentInterface
             $userText = $userMessage->asText();
             $this->logger->debug('MultiAgent: Processing user message', ['user_text' => $userText]);
 
-            $this->logger->debug('MultiAgent: Available agents for routing', ['agents' => array_map(static fn ($handoff) => [
+            $this->logger->debug('MultiAgent: Available agents for routing', ['agents' => \array_map(static fn ($handoff) => [
                 'to' => $handoff->getTo()->getName(),
                 'when' => $handoff->getWhen(),
             ], $this->handoffs)]);
@@ -180,7 +180,7 @@ final class MultiAgent implements AgentInterface
      */
     private function cannotSuspend(array $toolCalls): LogicException
     {
-        $names = array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $toolCalls);
+        $names = \array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $toolCalls);
 
         return new LogicException(\sprintf('The multi agent "%s" cannot suspend or resume the tool calls of "%s", call the agent that suspended them directly instead.', $this->name, implode('", "', $names)));
     }
@@ -226,7 +226,7 @@ final class MultiAgent implements AgentInterface
             }
 
             // the agent may have been called with a part of the input only, and may have continued in a branch of it
-            $ids = array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $messages->getMessages());
+            $ids = \array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $messages->getMessages());
 
             return $input->merge(new MessageBag(...array_filter(
                 $agentMessages->getMessages(),

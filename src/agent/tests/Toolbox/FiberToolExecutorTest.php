@@ -255,7 +255,7 @@ final class FiberToolExecutorTest extends TestCase
         $executor = new FiberToolExecutor();
         $results = async(fn (): array => $this->collect($executor->execute(self::createExecutions($toolbox, $toolCalls))))->await();
 
-        $this->assertSame(['slow done', 'fast done'], array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
+        $this->assertSame(['slow done', 'fast done'], \array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
         $this->assertSame(['fast', 'slow'], $finished);
     }
 
@@ -291,7 +291,7 @@ final class FiberToolExecutorTest extends TestCase
 
         $results = $this->collect((new FiberToolExecutor())->execute(self::createExecutions($toolbox, $toolCalls)));
 
-        $this->assertSame(['slow done', 'fast done'], array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
+        $this->assertSame(['slow done', 'fast done'], \array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
         $this->assertSame(['fast', 'slow'], $finished);
     }
 
@@ -315,7 +315,7 @@ final class FiberToolExecutorTest extends TestCase
 
         $results = $this->collect((new FiberToolExecutor())->execute(self::createExecutions($toolbox, [new ToolCall('id1', 'both'), new ToolCall('id2', 'plain')])));
 
-        $this->assertSame(['both done', 'plain done'], array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
+        $this->assertSame(['both done', 'plain done'], \array_map(static fn (ToolResult $result): mixed => $result->getResult(), $results));
     }
 
     public function testExecuteOutsideOfTheEventLoopWorksNested()
@@ -432,9 +432,9 @@ final class FiberToolExecutorTest extends TestCase
         ])));
 
         $this->assertSame('Result for cats', $results[0]->getResult());
-        $this->assertSame(['cats'], array_map(static fn (Source $source): string => $source->getName(), $results[0]->getSources()?->all() ?? []));
+        $this->assertSame(['cats'], \array_map(static fn (Source $source): string => $source->getName(), $results[0]->getSources()?->all() ?? []));
         $this->assertSame('Result for dogs', $results[1]->getResult());
-        $this->assertSame(['dogs'], array_map(static fn (Source $source): string => $source->getName(), $results[1]->getSources()?->all() ?? []));
+        $this->assertSame(['dogs'], \array_map(static fn (Source $source): string => $source->getName(), $results[1]->getSources()?->all() ?? []));
     }
 
     /**
@@ -456,6 +456,6 @@ final class FiberToolExecutorTest extends TestCase
      */
     private static function createExecutions(ToolboxInterface $toolbox, array $toolCalls): array
     {
-        return array_map(static fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $toolbox->execute(...)), $toolCalls);
+        return \array_map(static fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $toolbox->execute(...)), $toolCalls);
     }
 }

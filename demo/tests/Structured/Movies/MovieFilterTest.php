@@ -45,7 +45,7 @@ final class MovieFilterTest extends TestCase
 
         $result = (new MovieFilter($repository))->byActor('Uma Thurman');
 
-        $this->assertSame(['Kill Bill: Vol. 1'], array_map(static fn (Movie $movie): string => $movie->title, $result));
+        $this->assertSame(['Kill Bill: Vol. 1'], \array_map(static fn (Movie $movie): string => $movie->title, $result));
     }
 
     public function testByActorIgnoresRoles()

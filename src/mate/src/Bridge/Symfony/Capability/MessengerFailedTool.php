@@ -70,11 +70,11 @@ final class MessengerFailedTool
         $receivers = $configuration->receivers();
         $selected = array_values(array_filter($receivers, static fn (array $r): bool => null === $transport ? $r['failure'] : $r['name'] === $transport));
         if ([] === $selected) {
-            $names = array_map(static fn (array $r): string => $r['name'], $receivers);
+            $names = \array_map(static fn (array $r): string => $r['name'], $receivers);
             throw new InvalidArgumentException(null === $transport ? \sprintf('No failure transport is configured (framework.messenger.failure_transport). Configured transports: "%s".', implode('", "', $names)) : \sprintf('Transport "%s" not found. Configured transports: "%s".', $transport, implode('", "', $names)));
         }
         if (null !== $group && \count($selected) > 1) {
-            throw new InvalidArgumentException(\sprintf('Group ids are per transport and there are several failure transports ("%s"); pass "transport" together with "group".', implode('", "', array_map(static fn (array $r): string => $r['name'], $selected))));
+            throw new InvalidArgumentException(\sprintf('Group ids are per transport and there are several failure transports ("%s"); pass "transport" together with "group".', implode('", "', \array_map(static fn (array $r): string => $r['name'], $selected))));
         }
 
         $result = [];
@@ -102,10 +102,10 @@ final class MessengerFailedTool
     private function cacheDir(?string $context): string
     {
         if (null !== $context && '' !== $context) {
-            return $this->cacheDirs[$context] ?? throw new InvalidArgumentException(\sprintf('Unknown context "%s". Known contexts: "%s".', $context, implode('", "', array_map(strval(...), array_keys($this->cacheDirs)))));
+            return $this->cacheDirs[$context] ?? throw new InvalidArgumentException(\sprintf('Unknown context "%s". Known contexts: "%s".', $context, implode('", "', \array_map(\strval(...), array_keys($this->cacheDirs)))));
         }
         if (\count($this->cacheDirs) > 1) {
-            throw new InvalidArgumentException(\sprintf('Several kernel contexts are configured; pass "context" (one of "%s").', implode('", "', array_map(strval(...), array_keys($this->cacheDirs)))));
+            throw new InvalidArgumentException(\sprintf('Several kernel contexts are configured; pass "context" (one of "%s").', implode('", "', \array_map(\strval(...), array_keys($this->cacheDirs)))));
         }
 
         return $this->cacheDirs[array_key_first($this->cacheDirs)] ?? '';

@@ -109,7 +109,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             return;
         }
 
-        $recordIds = array_map(fn (string $id) => \sprintf('%s:%s', $this->table, $this->escapeIdentifier($id)), $ids);
+        $recordIds = \array_map(fn (string $id) => \sprintf('%s:%s', $this->table, $this->escapeIdentifier($id)), $ids);
         $this->request('POST', 'sql', \sprintf('DELETE %s;', implode(', ', $recordIds)), $options[StoreOptions::HTTP_OPTIONS] ?? []);
     }
 

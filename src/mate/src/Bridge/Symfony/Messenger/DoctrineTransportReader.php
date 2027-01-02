@@ -112,7 +112,7 @@ final class DoctrineTransportReader
 
             foreach (array_chunk(array_keys($wanted), self::CHUNK) as $ids) {
                 $result = $connection->createQueryBuilder()->select('id', 'body', 'headers')->from($table)
-                    ->where('id IN (:ids)')->setParameter('ids', array_map('intval', $ids), ArrayParameterType::INTEGER)
+                    ->where('id IN (:ids)')->setParameter('ids', \array_map('intval', $ids), ArrayParameterType::INTEGER)
                     ->orderBy('id', 'DESC')->executeQuery();
                 while (false !== $row = $result->fetchAssociative()) {
                     $body = $row['body'] ?? '';

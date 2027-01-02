@@ -111,8 +111,8 @@ final class SimilaritySearchTest extends TestCase
         $similaritySearch('cats', $first = new SourceCollection());
         $similaritySearch('dogs', $second = new SourceCollection());
 
-        $this->assertSame(['doc-1'], array_map(static fn (Source $source): string => $source->getReference(), $first->all()));
-        $this->assertSame(['doc-2'], array_map(static fn (Source $source): string => $source->getReference(), $second->all()));
+        $this->assertSame(['doc-1'], \array_map(static fn (Source $source): string => $source->getReference(), $first->all()));
+        $this->assertSame(['doc-2'], \array_map(static fn (Source $source): string => $source->getReference(), $second->all()));
     }
 
     public function testKeepsTheSourcesOfParallelCallsApartWhenTheRetrieverSuspends()
@@ -132,8 +132,8 @@ final class SimilaritySearchTest extends TestCase
         ]);
         iterator_to_array($execution);
 
-        $references = array_map(
-            static fn (ToolResult $result): array => array_map(static fn (Source $source): string => $source->getReference(), $result->getSources()?->all() ?? []),
+        $references = \array_map(
+            static fn (ToolResult $result): array => \array_map(static fn (Source $source): string => $source->getReference(), $result->getSources()?->all() ?? []),
             $execution->getReturn(),
         );
         $this->assertSame([['doc-cats'], ['doc-dogs']], $references);

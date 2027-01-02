@@ -98,6 +98,6 @@ final class MessageBagNormalizer extends ModelContractNormalizer implements Norm
 
         asort($positions);
 
-        return array_map(static fn (int $i): MessageInterface => $answers[$i], array_keys($positions));
+        return \array_map(static fn (int $i): MessageInterface => $answers[$i], array_keys($positions));
     }
 }

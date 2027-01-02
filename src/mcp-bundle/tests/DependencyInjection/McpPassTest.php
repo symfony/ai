@@ -550,7 +550,7 @@ final class McpPassTest extends TestCase
     {
         $locatorId = (string) $container->getDefinition('mcp.security.is_granted_tool_listener')->getArgument($index);
 
-        return array_map(
+        return \array_map(
             static fn (ServiceClosureArgument $argument): string => (string) $argument->getValues()[0],
             $container->getDefinition($locatorId)->getArgument(0),
         );

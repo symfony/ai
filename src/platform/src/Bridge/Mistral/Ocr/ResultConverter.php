@@ -51,8 +51,8 @@ final class ResultConverter implements ResultConverterInterface
             throw new RuntimeException('Response does not contain pages.');
         }
 
-        $pages = array_map(static function (array $page): Page {
-            $images = array_map(static fn (array $image): Image => new Image(
+        $pages = \array_map(static function (array $page): Page {
+            $images = \array_map(static fn (array $image): Image => new Image(
                 $image['id'] ?? '',
                 $image['top_left_x'] ?? null,
                 $image['top_left_y'] ?? null,

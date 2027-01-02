@@ -934,7 +934,7 @@ class BridgeConfigCompilationTest extends TestCase
         $configDir = \dirname(__DIR__, 2).'/config/'.$directory;
         $files = glob($configDir.'/*.php');
 
-        return array_map(
+        return \array_map(
             static fn (string $path): string => basename($path, '.php'),
             $files,
         );

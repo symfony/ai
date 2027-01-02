@@ -260,7 +260,7 @@ final class ProfilerDataProvider
 
         $collectors = $profileData->getProfile()->getCollectors();
 
-        return array_values(array_map(
+        return array_values(\array_map(
             static fn ($collector) => $collector->getName(),
             $collectors
         ));

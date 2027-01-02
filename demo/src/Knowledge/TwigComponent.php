@@ -50,7 +50,7 @@ final class TwigComponent
         $selected = explode(',', $this->requestStack->getMainRequest()?->query->getString('sources') ?? '');
         $sources = array_values(array_filter(Source::cases(), static fn (Source $source): bool => \in_array($source->value, $selected, true)));
 
-        $this->sources = array_map(static fn (Source $source): string => $source->value, [] !== $sources ? $sources : Source::cases());
+        $this->sources = \array_map(static fn (Source $source): string => $source->value, [] !== $sources ? $sources : Source::cases());
     }
 
     /**
@@ -65,7 +65,7 @@ final class TwigComponent
     public function toggle(#[LiveArg] string $source): void
     {
         $toggled = Source::from($source);
-        $selected = array_map(Source::from(...), $this->sources);
+        $selected = \array_map(Source::from(...), $this->sources);
 
         if (\in_array($toggled, $selected, true)) {
             $selected = array_filter($selected, static fn (Source $source): bool => $source !== $toggled);
@@ -74,7 +74,7 @@ final class TwigComponent
         }
 
         // keeps the order of the toggles
-        $this->sources = array_values(array_map(
+        $this->sources = array_values(\array_map(
             static fn (Source $source): string => $source->value,
             array_filter(Source::cases(), static fn (Source $source): bool => \in_array($source, $selected, true)),
         ));
@@ -87,7 +87,7 @@ final class TwigComponent
             return;
         }
 
-        $tools = array_merge(['clock'], ...array_map(static fn (string $source): array => Source::from($source)->getTools(), $this->sources));
+        $tools = array_merge(['clock'], ...\array_map(static fn (string $source): array => Source::from($source)->getTools(), $this->sources));
         $this->conversations->ask(self::CHAT, Message::ofUser($this->message), ['tools' => $tools]);
 
         $this->message = null;

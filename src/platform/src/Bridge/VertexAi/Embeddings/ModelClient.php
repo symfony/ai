@@ -58,7 +58,7 @@ final class ModelClient implements ModelClientInterface
         $modelOptions = $model->getOptions();
 
         $payload = [
-            'instances' => array_map(
+            'instances' => \array_map(
                 static fn (string $text) => [
                     'content' => $text,
                     'title' => $options['title'] ?? null,

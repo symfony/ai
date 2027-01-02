@@ -386,7 +386,7 @@ final class LogReaderTest extends TestCase
             $reader = new LogReader(new LogParser(), $dir);
 
             $this->assertCount(3, iterator_to_array($reader->readAll(), false));
-            $this->assertSame(['prod-2026-09-26.log.gz'], array_map('basename', $reader->getCompressedLogFiles('prod')));
+            $this->assertSame(['prod-2026-09-26.log.gz'], \array_map('basename', $reader->getCompressedLogFiles('prod')));
             $this->assertCount(1, iterator_to_array($reader->readForEnvironment('prod'), false));
             $this->assertSame([], $reader->getSkippedLogFiles());
         } finally {
@@ -402,7 +402,7 @@ final class LogReaderTest extends TestCase
         try {
             $result = (new LogReader(new LogParser(), $dir))->tail();
 
-            $this->assertSame(['dev.log'], array_unique(array_map(static fn ($e) => $e->getSourceFile(), $result['entries'])));
+            $this->assertSame(['dev.log'], array_unique(\array_map(static fn ($e) => $e->getSourceFile(), $result['entries'])));
         } finally {
             $this->removeDirectory($dir);
         }

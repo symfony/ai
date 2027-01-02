@@ -58,7 +58,7 @@ final class ClientToolsetTest extends TestCase
         $tools = $toolset->getTools();
 
         $this->assertCount(3, $tools);
-        $this->assertSame(['a', 'b', 'c'], array_map(static fn (McpTool $t) => $t->name, $tools));
+        $this->assertSame(['a', 'b', 'c'], \array_map(static fn (McpTool $t) => $t->name, $tools));
     }
 
     public function testGetToolsFailsWhenTheServerRepeatsACursor()

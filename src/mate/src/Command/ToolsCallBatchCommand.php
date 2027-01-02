@@ -166,7 +166,7 @@ HELP
             }
 
             if ([] !== $unknown = array_diff(array_keys($call), ['tool', 'params', 'resource'])) {
-                return \sprintf('Call at index %d has unknown key "%s", only "tool", "params" and "resource" are allowed.', $index, implode('", "', array_map(strval(...), $unknown)));
+                return \sprintf('Call at index %d has unknown key "%s", only "tool", "params" and "resource" are allowed.', $index, implode('", "', \array_map(\strval(...), $unknown)));
             }
 
             $hasTool = isset($call['tool']);

@@ -410,7 +410,7 @@ final class StreamResultTest extends TestCase
         $result->addListener(self::surroundingListener('a', 'c'));
         $result->addListener(self::surroundingListener('(', ')'));
 
-        $this->assertSame('a(b)c', implode('', array_map(
+        $this->assertSame('a(b)c', implode('', \array_map(
             static fn (DeltaInterface $delta): string => $delta instanceof TextDelta ? $delta->getText() : '',
             iterator_to_array($result->getContent(), false),
         )));
@@ -766,7 +766,7 @@ final class StreamResultTest extends TestCase
      */
     private static function text(\Generator $stream): string
     {
-        return implode('', array_map(
+        return implode('', \array_map(
             static fn (DeltaInterface $delta): string => $delta instanceof TextDelta ? $delta->getText() : '',
             iterator_to_array($stream, false),
         ));
@@ -794,13 +794,13 @@ final class StreamResultTest extends TestCase
 
             public function onDelta(DeltaEvent $event): void
             {
-                $event->prepend(...array_map(static fn (string $text): TextDelta => new TextDelta($text), $this->prepend));
-                $event->append(...array_map(static fn (string $text): TextDelta => new TextDelta($text), $this->append));
+                $event->prepend(...\array_map(static fn (string $text): TextDelta => new TextDelta($text), $this->prepend));
+                $event->append(...\array_map(static fn (string $text): TextDelta => new TextDelta($text), $this->append));
             }
 
             public function onComplete(CompleteEvent $event): void
             {
-                $event->append(...array_map(static fn (string $text): TextDelta => new TextDelta($text), $this->trailing));
+                $event->append(...\array_map(static fn (string $text): TextDelta => new TextDelta($text), $this->trailing));
             }
         };
     }

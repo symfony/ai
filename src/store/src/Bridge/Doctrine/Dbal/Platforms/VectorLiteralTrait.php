@@ -37,6 +37,6 @@ trait VectorLiteralTrait
             throw new InvalidArgumentException(\sprintf('Expected a vector literal, got "%s".', $value));
         }
 
-        return new Vector(array_map(floatval(...), array_values($data)));
+        return new Vector(\array_map(\floatval(...), array_values($data)));
     }
 }

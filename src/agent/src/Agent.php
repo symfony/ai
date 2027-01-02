@@ -179,7 +179,7 @@ final class Agent implements AgentInterface
 
             // changes a message of the input, which the messages of the run don't include
             $updateInput = function (array $toolCalls) use (&$input): void {
-                $openIds = array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $input->getOpenToolCalls());
+                $openIds = \array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $input->getOpenToolCalls());
                 foreach ($toolCalls as $toolCall) {
                     // the call can come from an input processor, but with a store it must not run without its start being saved
                     if (null !== $this->messageStore || \in_array($toolCall->getId(), $openIds, true)) {
@@ -252,10 +252,10 @@ final class Agent implements AgentInterface
     private static function withoutProcessed(MessageBag $branch, MessageBag $request, MessageBag $input): MessageBag
     {
         $id = static fn (MessageInterface $message): string => $message->getId()->toRfc4122();
-        $added = array_diff(array_map($id, $request->getMessages()), array_map($id, $input->getMessages()));
+        $added = array_diff(\array_map($id, $request->getMessages()), \array_map($id, $input->getMessages()));
 
         $originals = self::originals($request, $input);
-        $requestIds = array_map($id, $request->getMessages());
+        $requestIds = \array_map($id, $request->getMessages());
         // input processors may merge several system messages into one
         $systemMessages = array_filter($input->getMessages(), static fn (MessageInterface $message): bool => $message instanceof SystemMessage && !\in_array($id($message), $requestIds, true));
 
@@ -285,12 +285,12 @@ final class Agent implements AgentInterface
     private static function originals(MessageBag $request, MessageBag $input): array
     {
         $id = static fn (MessageInterface $message): string => $message->getId()->toRfc4122();
-        $requestIds = array_map($id, $request->getMessages());
+        $requestIds = \array_map($id, $request->getMessages());
         $rest = $input->getMessages();
 
         $originals = [];
         foreach (array_reverse($request->getMessages()) as $message) {
-            $position = array_search($id($message), array_map($id, $rest), true);
+            $position = array_search($id($message), \array_map($id, $rest), true);
             if (false === $position) {
                 if ($message instanceof SystemMessage) {
                     continue;

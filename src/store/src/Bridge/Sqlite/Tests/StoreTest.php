@@ -565,7 +565,7 @@ final class StoreTest extends TestCase
 
         $this->assertNotEmpty($results);
 
-        $foundIds = array_map(static fn (VectorDocumentInterface $doc): string|int => $doc->getId(), $results);
+        $foundIds = \array_map(static fn (VectorDocumentInterface $doc): string|int => $doc->getId(), $results);
 
         // Should find doc-1 (vector match) and/or doc-3 (text match)
         $this->assertTrue(
@@ -625,7 +625,7 @@ final class StoreTest extends TestCase
         // Both documents must appear and have non-null scores
         $this->assertCount(2, $results);
 
-        $ids = array_map(static fn (VectorDocumentInterface $doc): string|int => $doc->getId(), $results);
+        $ids = \array_map(static fn (VectorDocumentInterface $doc): string|int => $doc->getId(), $results);
         $this->assertContains('doc-vector', $ids);
         $this->assertContains('doc-text', $ids);
 

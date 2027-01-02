@@ -183,7 +183,7 @@ final class StoreTest extends TestCase
             $this->assertCount(1, $secondResults);
             $this->assertSame($firstId, $firstResults[0]->getId());
             $this->assertSame($secondId, $secondResults[0]->getId());
-            $this->assertSame([0.1, 0.2, 0.3], array_map(static fn (float $value): float => round($value, 1), $first->find($firstId)?->getVector()->getData() ?? []));
+            $this->assertSame([0.1, 0.2, 0.3], \array_map(static fn (float $value): float => round($value, 1), $first->find($firstId)?->getVector()->getData() ?? []));
             $this->assertNull($first->find($secondId));
             $this->assertSame($secondId, $second->find($secondId)?->getId());
 

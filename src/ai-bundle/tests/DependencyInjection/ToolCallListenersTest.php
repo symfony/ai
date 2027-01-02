@@ -43,7 +43,7 @@ final class ToolCallListenersTest extends TestCase
         $container = $this->buildContainer();
         $container->compile();
 
-        $listeners = array_map(static fn (array $listener): string => $listener[0]::class, $container->get('event_dispatcher')->getListeners(ToolArgumentsResolved::class));
+        $listeners = \array_map(static fn (array $listener): string => $listener[0]::class, $container->get('event_dispatcher')->getListeners(ToolArgumentsResolved::class));
         sort($listeners);
 
         $this->assertSame([ValidateToolCallArgumentsListener::class, IsGrantedToolAttributeListener::class], $listeners);

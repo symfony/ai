@@ -202,7 +202,7 @@ class ServiceTool
         // really has no matching service, which sends the caller looking for the wrong thing.
         if ([] === $containers) {
             if (null !== $context && '' !== $context) {
-                throw new ContainerNotDumpedException(\sprintf('No compiled container found for context "%s". Known contexts: "%s".', $context, implode('", "', array_map(strval(...), array_keys($this->cacheDirs)))));
+                throw new ContainerNotDumpedException(\sprintf('No compiled container found for context "%s". Known contexts: "%s".', $context, implode('", "', \array_map(\strval(...), array_keys($this->cacheDirs)))));
             }
 
             throw new ContainerNotDumpedException(\sprintf('No compiled container found under "%s". Warm the cache first, for example with "bin/console cache:warmup", then run this tool again.', implode('", "', $this->cacheDirs)));

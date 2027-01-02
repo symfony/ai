@@ -73,8 +73,8 @@ final class ConflictDetector
      */
     private static function assertContinuesConversation(MessageBag $stored, MessageBag $messages, bool $resumed): void
     {
-        $storedIds = array_map(self::id(...), $stored->getMessages());
-        $ids = array_map(self::id(...), \array_slice($messages->getMessages(), 0, \count($storedIds)));
+        $storedIds = \array_map(self::id(...), $stored->getMessages());
+        $ids = \array_map(self::id(...), \array_slice($messages->getMessages(), 0, \count($storedIds)));
 
         if ($storedIds !== $ids) {
             throw ConflictException::forMessages($messages);

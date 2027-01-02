@@ -69,7 +69,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
 
         $existingVectors = $this->cache->get($this->cacheKey, static fn (): array => []);
 
-        $newVectors = array_map(static fn (VectorDocumentInterface $document): array => [
+        $newVectors = \array_map(static fn (VectorDocumentInterface $document): array => [
             'id' => $document->getId(),
             'vector' => $document->getVector()->getData(),
             'metadata' => $document->getMetadata()->getArrayCopy(),
@@ -200,7 +200,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             return;
         }
 
-        $vectorDocuments = array_map($this->createVectorDocument(...), $documents);
+        $vectorDocuments = \array_map($this->createVectorDocument(...), $documents);
 
         if (isset($options['filter'])) {
             $vectorDocuments = array_values(array_filter($vectorDocuments, $options['filter']));
@@ -225,7 +225,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             return;
         }
 
-        $vectorDocuments = array_map($this->createVectorDocument(...), $documents);
+        $vectorDocuments = \array_map($this->createVectorDocument(...), $documents);
 
         if (isset($options['filter'])) {
             $vectorDocuments = array_values(array_filter($vectorDocuments, $options['filter']));

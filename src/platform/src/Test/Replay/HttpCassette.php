@@ -327,7 +327,7 @@ final class HttpCassette
                     continue;
                 }
 
-                $headers[strtolower($name)] = array_values(array_map(strval(...), (array) $value));
+                $headers[strtolower($name)] = array_values(\array_map(\strval(...), (array) $value));
             }
         }
 
@@ -603,7 +603,7 @@ final class HttpCassette
             'Outgoing request #%d does not match the recorded request signature in cassette "%s" (%s); delete it to re-record.',
             $cursor + 1,
             $path,
-            [] === $differing ? 'request differs' : implode(', ', array_map(static fn (string $part): string => $part.' differs', $differing)),
+            [] === $differing ? 'request differs' : implode(', ', \array_map(static fn (string $part): string => $part.' differs', $differing)),
         );
     }
 

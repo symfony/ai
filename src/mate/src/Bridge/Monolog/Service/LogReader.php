@@ -81,7 +81,7 @@ final class LogReader
      */
     public function getUnreadableLogFiles(?string $environment = null, ?string $kernelContext = null): array
     {
-        return \function_exists('gzopen') ? [] : array_map($this->getRelativePath(...), $this->getCompressedLogFiles($environment, $kernelContext));
+        return \function_exists('gzopen') ? [] : \array_map($this->getRelativePath(...), $this->getCompressedLogFiles($environment, $kernelContext));
     }
 
     /**

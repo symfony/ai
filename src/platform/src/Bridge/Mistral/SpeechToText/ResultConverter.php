@@ -77,7 +77,7 @@ final class ResultConverter implements ResultConverterInterface
         return new Transcript(
             $data['text'],
             $data['language'] ?? null,
-            array_map(static fn (array $segment): Segment => new Segment(
+            \array_map(static fn (array $segment): Segment => new Segment(
                 $segment['start'] ?? null,
                 $segment['end'] ?? null,
                 $segment['text'],

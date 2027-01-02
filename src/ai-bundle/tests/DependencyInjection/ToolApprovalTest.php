@@ -168,7 +168,7 @@ final class ToolApprovalTest extends TestCase
             'model' => 'gpt-4',
             'tools' => $tools,
             'require_approval' => $requireApproval,
-        ]]], ...array_map(static fn (array $options): array => ['agent' => ['assistant' => $options]], $overrides)], $container);
+        ]]], ...\array_map(static fn (array $options): array => ['agent' => ['assistant' => $options]], $overrides)], $container);
         $bundle->build($container);
         $container->setAlias('test.agent', 'ai.agent.assistant')->setPublic(true);
         $container->compile();
@@ -180,7 +180,7 @@ final class ToolApprovalTest extends TestCase
             }
             $requested = true;
 
-            return new ToolCallResult(array_map(static fn (string $name): ToolCall => new ToolCall('id_'.$name, $name), $calls));
+            return new ToolCallResult(\array_map(static fn (string $name): ToolCall => new ToolCall('id_'.$name, $name), $calls));
         }));
         $container->set('approval_policy', new class implements ApprovalPolicyInterface {
             public function needsApproval(ToolCall $toolCall, ?Tool $tool): bool
@@ -195,6 +195,6 @@ final class ToolApprovalTest extends TestCase
         $execution = $agent->call(new MessageBag(Message::ofUser('Hi')));
         $execution->getResult();
 
-        return array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $execution->getPendingToolCalls());
+        return \array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $execution->getPendingToolCalls());
     }
 }

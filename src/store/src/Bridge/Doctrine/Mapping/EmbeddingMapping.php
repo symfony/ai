@@ -170,7 +170,7 @@ final class EmbeddingMapping
         }
 
         if (\is_array($value)) {
-            $parts = array_map(fn (mixed $part): string => $this->toText($part, $sourceField), $value);
+            $parts = \array_map(fn (mixed $part): string => $this->toText($part, $sourceField), $value);
 
             return implode(', ', array_filter($parts, static fn (string $part): bool => '' !== $part));
         }

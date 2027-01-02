@@ -73,7 +73,7 @@ final class Subagent
 
     private function suspend(ExecutionInterface $execution): SuspendedDelegation
     {
-        $names = implode('", "', array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $execution->getPendingToolCalls()));
+        $names = implode('", "', \array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $execution->getPendingToolCalls()));
         $refusal = \sprintf('The agent "%s" suspended its calls of "%s", which cannot be approved when it runs as a tool.', $this->agent->getName(), $names);
 
         try {

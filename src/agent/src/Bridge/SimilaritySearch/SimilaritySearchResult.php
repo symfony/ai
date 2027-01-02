@@ -39,7 +39,7 @@ final class SimilaritySearchResult implements \JsonSerializable
      */
     public function jsonSerialize(): array
     {
-        return array_map(
+        return \array_map(
             static fn (VectorDocumentInterface $document): array => ['id' => $document->getId()] + $document->getMetadata()->getArrayCopy(),
             $this->documents,
         );

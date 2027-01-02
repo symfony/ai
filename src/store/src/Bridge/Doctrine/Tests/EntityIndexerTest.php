@@ -377,7 +377,7 @@ final class EntityIndexerTest extends TestCase
     private function createSchema(string ...$entityClasses): void
     {
         // SQLite reports a schema change for a foreign key on the primary key, so not in the shared schema
-        (new SchemaTool($this->entityManager))->createSchema(array_map($this->entityManager->getClassMetadata(...), array_values($entityClasses)));
+        (new SchemaTool($this->entityManager))->createSchema(\array_map($this->entityManager->getClassMetadata(...), array_values($entityClasses)));
     }
 
     private function indexer(?StoreInterface $mirror = null): EntityIndexer

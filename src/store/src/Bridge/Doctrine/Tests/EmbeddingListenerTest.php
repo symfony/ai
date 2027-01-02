@@ -258,7 +258,7 @@ final class EmbeddingListenerTest extends TestCase
         $book->replaceGenres([$poetry]);
         $this->entityManager->flush();
 
-        $this->assertSame([$poetry->getId()], array_map('intval', $this->entityManager->getConnection()->fetchFirstColumn('SELECT genre_id FROM novel_genre')));
+        $this->assertSame([$poetry->getId()], \array_map('intval', $this->entityManager->getConnection()->fetchFirstColumn('SELECT genre_id FROM novel_genre')));
     }
 
     public function testEmbedsBothSidesWhenAManyToManyCollectionIsCleared()

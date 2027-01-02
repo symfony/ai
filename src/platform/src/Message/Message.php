@@ -80,7 +80,7 @@ final class Message
 
     public static function ofUser(\Stringable|string|ContentInterface ...$content): UserMessage
     {
-        $content = array_map(
+        $content = \array_map(
             static fn (\Stringable|string|ContentInterface $entry) => match (true) {
                 $entry instanceof ContentInterface => $entry,
                 \is_string($entry) => new Text($entry),
@@ -99,7 +99,7 @@ final class Message
             $toolCall = new ToolCall($toolCall->getId(), $toolCall->getName(), $toolCall->getArguments(), $toolCall->getSignature(), $toolCall->getState(), $toolCall->getReason(), $toolCall->getContent(), $toolCall->getRequestedArguments(), $toolCall->getStartToken());
         }
 
-        $content = array_map(
+        $content = \array_map(
             static fn (\Stringable|string|ContentInterface $entry) => match (true) {
                 $entry instanceof ContentInterface => $entry,
                 \is_string($entry) => new Text($entry),

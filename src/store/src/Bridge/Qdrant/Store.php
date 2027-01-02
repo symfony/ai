@@ -77,7 +77,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             'PUT',
             \sprintf('collections/%s/points', $this->collectionName),
             [
-                'points' => array_map(static fn (VectorDocumentInterface $document): array => [
+                'points' => \array_map(static fn (VectorDocumentInterface $document): array => [
                     'id' => $document->getId(),
                     'vector' => $document->getVector()->getData(),
                     // an empty array would be sent as a list, which Qdrant rejects

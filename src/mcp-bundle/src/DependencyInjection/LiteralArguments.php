@@ -50,7 +50,7 @@ final class LiteralArguments
             $copy = clone $value;
             $copy->setArguments(self::escape($value->getArguments()));
             // Property names are dumped verbatim, so only their values are escaped.
-            $copy->setProperties(array_map(self::escapeValue(...), $value->getProperties()));
+            $copy->setProperties(\array_map(self::escapeValue(...), $value->getProperties()));
 
             return $copy;
         }

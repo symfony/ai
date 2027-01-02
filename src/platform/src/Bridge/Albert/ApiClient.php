@@ -43,6 +43,6 @@ final class ApiClient
             throw (new ApiExceptionConverter())->convert($e, 'Albert');
         }
 
-        return array_map(static fn (array $model) => new Model($model['id']), $models);
+        return \array_map(static fn (array $model) => new Model($model['id']), $models);
     }
 }

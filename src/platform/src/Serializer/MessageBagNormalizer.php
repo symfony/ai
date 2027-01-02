@@ -66,7 +66,7 @@ final class MessageBagNormalizer implements NormalizerInterface, DenormalizerInt
         $normalized = [
             'id' => $data->getId()->toRfc4122(),
             'metadata' => $this->metadataNormalizer->normalize($data->getMetadata()->all(), $format, $context),
-            'messages' => array_map(
+            'messages' => \array_map(
                 fn (MessageInterface $message): array => $this->messageNormalizer->normalize($message, $format, $context),
                 $data->getMessages(),
             ),
@@ -100,7 +100,7 @@ final class MessageBagNormalizer implements NormalizerInterface, DenormalizerInt
             throw new InvalidArgumentException('The normalized message bag must be an array with an "id" and a "messages" key.');
         }
 
-        $messages = MessageBag::forId(self::uuid($data['id']), ...array_map(
+        $messages = MessageBag::forId(self::uuid($data['id']), ...\array_map(
             fn (array $message): MessageInterface => $this->messageNormalizer->denormalize($message, MessageInterface::class, $format, $context),
             $data['messages'],
         ));

@@ -124,7 +124,7 @@ final class LogSearchTool
         $result = $this->reader->tail($limit, $level, $environment, $channel, $kernelContext);
 
         return ResponseEncoder::encodeUntrusted([
-            'entries' => array_values(array_map(static fn ($entry) => $entry->toArray(), $result['entries'])),
+            'entries' => array_values(\array_map(static fn ($entry) => $entry->toArray(), $result['entries'])),
             'total_matched' => $result['total_matched'],
             'truncated' => $result['truncated'],
         ]);

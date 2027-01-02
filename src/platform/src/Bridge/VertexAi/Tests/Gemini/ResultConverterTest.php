@@ -406,8 +406,8 @@ final class ResultConverterTest extends TestCase
         ]);
 
         $this->assertCount(3, $toolCalls);
-        $this->assertSame(['call_1', 'call_2', 'call_3'], array_map(static fn (ToolCall $toolCall) => $toolCall->getId(), $toolCalls));
-        $this->assertSame([['city' => 'Paris'], ['city' => 'Berlin'], []], array_map(static fn (ToolCall $toolCall) => $toolCall->getArguments(), $toolCalls));
+        $this->assertSame(['call_1', 'call_2', 'call_3'], \array_map(static fn (ToolCall $toolCall) => $toolCall->getId(), $toolCalls));
+        $this->assertSame([['city' => 'Paris'], ['city' => 'Berlin'], []], \array_map(static fn (ToolCall $toolCall) => $toolCall->getArguments(), $toolCalls));
     }
 
     public function testStreamDropsToolCallWithIncompleteArguments()
