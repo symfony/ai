@@ -103,7 +103,7 @@ class Logger extends AbstractLogger
         }
 
         if (\is_array($value)) {
-            return array_map(fn ($item) => $this->normalizeValue($item), $value);
+            return \array_map(fn ($item) => $this->normalizeValue($item), $value);
         }
 
         if (\is_object($value)) {

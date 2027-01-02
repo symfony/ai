@@ -131,7 +131,7 @@ final class TokenUsageExtractorTest extends TestCase
 
     public function testExtractFromRecordedResult()
     {
-        $events = array_map(static fn (string $line): array => json_decode($line, true, flags: \JSON_THROW_ON_ERROR), file(__DIR__.'/Fixtures/read_tool.jsonl'));
+        $events = \array_map(static fn (string $line): array => json_decode($line, true, flags: \JSON_THROW_ON_ERROR), file(__DIR__.'/Fixtures/read_tool.jsonl'));
         $result = array_values(array_filter($events, static fn (array $event): bool => 'result' === ($event['type'] ?? null)))[0];
 
         $tokenUsage = (new TokenUsageExtractor())->extract(new InMemoryRawResult($result));

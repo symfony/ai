@@ -40,7 +40,7 @@ final class ResultConverter implements ResultConverterInterface
         $data = $this->getResponseData($result);
 
         return new ObjectResult(new ImageSegmentationResult(
-            array_map(static fn (array $item) => new ImageSegment($item['label'], $item['score'], $item['mask']), $data)
+            \array_map(static fn (array $item) => new ImageSegment($item['label'], $item['score'], $item['mask']), $data)
         ));
     }
 

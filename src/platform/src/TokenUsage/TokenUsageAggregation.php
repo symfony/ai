@@ -142,7 +142,7 @@ final class TokenUsageAggregation implements TokenUsageInterface, MergeableMetad
 
     private function sum(\Closure $mapFunction): ?int
     {
-        $array = array_filter(array_map($mapFunction, $this->tokenUsages));
+        $array = array_filter(\array_map($mapFunction, $this->tokenUsages));
 
         if ([] === $array) {
             return null;
@@ -153,7 +153,7 @@ final class TokenUsageAggregation implements TokenUsageInterface, MergeableMetad
 
     private function min(\Closure $mapFunction): ?int
     {
-        $array = array_filter(array_map($mapFunction, $this->tokenUsages));
+        $array = array_filter(\array_map($mapFunction, $this->tokenUsages));
 
         if ([] === $array) {
             return null;

@@ -73,7 +73,7 @@ final class MessageStore implements ManagedMessageStoreInterface, MessageStoreIn
             return;
         }
 
-        $this->request('POST', \sprintf('storage/kv/namespaces/%s/bulk/delete', $currentNamespace['id']), array_map(
+        $this->request('POST', \sprintf('storage/kv/namespaces/%s/bulk/delete', $currentNamespace['id']), \array_map(
             static fn (array $payload): string => $payload['name'],
             $keys['result'],
         ));
@@ -81,7 +81,7 @@ final class MessageStore implements ManagedMessageStoreInterface, MessageStoreIn
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
-        $keys = array_map(static fn (AbstractUid $id): string => $id->toRfc4122(), ConversationChain::ids($this, $id));
+        $keys = \array_map(static fn (AbstractUid $id): string => $id->toRfc4122(), ConversationChain::ids($this, $id));
         $currentNamespace = $this->retrieveCurrentNamespace();
 
         $this->request('POST', \sprintf('storage/kv/namespaces/%s/bulk/delete', $currentNamespace['id']), $keys);

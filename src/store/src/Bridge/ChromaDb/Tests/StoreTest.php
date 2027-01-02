@@ -829,7 +829,7 @@ final class StoreTest extends TestCase
     {
         // a full batch means there can be more documents, so the collection is fetched and deleted
         // page by page instead of loading every id of the collection into memory at once
-        $firstBatch = array_map(static fn (int $i): string => \sprintf('id-%d', $i), range(1, 1000));
+        $firstBatch = \array_map(static fn (int $i): string => \sprintf('id-%d', $i), range(1, 1000));
         $secondBatch = ['id-1001'];
 
         $collection = $this->createMock(Collection::class);

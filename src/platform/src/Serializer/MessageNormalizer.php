@@ -113,7 +113,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
             $parts = $data->getContent() instanceof Template ? [$this->normalizePart($data->getContent())] : [];
         } elseif ($data instanceof UserMessage || $data instanceof AssistantMessage || $data instanceof ToolCallMessage) {
             $content = $data->asText() ?? '';
-            $parts = array_map($this->normalizePart(...), $data->getContent());
+            $parts = \array_map($this->normalizePart(...), $data->getContent());
         } else {
             throw new InvalidArgumentException(\sprintf('Unsupported message type "%s".', $data::class));
         }
@@ -148,7 +148,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
         }
 
         // the legacy format kept user and tool call content in "contentAsBase64"
-        $parts = array_map(
+        $parts = \array_map(
             fn (array $part): ContentInterface => $this->denormalizePart($part, $context),
             ($data['parts'] ?? []) ?: ($data['contentAsBase64'] ?? []),
         );
@@ -203,7 +203,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
             $part instanceof Template => ['template' => $part->getTemplate(), 'templateType' => $part->getType()],
             $part instanceof File => ['data' => $part->asDataUrl()],
             $part instanceof ImageUrl, $part instanceof DocumentUrl => ['url' => $part->getUrl()],
-            $part instanceof Collection => ['content' => array_map($this->normalizePart(...), $part->getContent())],
+            $part instanceof Collection => ['content' => \array_map($this->normalizePart(...), $part->getContent())],
             $part instanceof ExecutableCode => ['code' => $part->getCode(), 'language' => $part->getLanguage(), 'id' => $part->getId()],
             $part instanceof CodeExecution => ['succeeded' => $part->isSucceeded(), 'output' => $part->getOutput(), 'id' => $part->getId()],
             $part instanceof WebSearch => ['query' => $part->getQuery(), 'id' => $part->getId(), 'status' => $part->getStatus(), 'queries' => $part->getQueries(), 'signature' => $part->getSignature()],
@@ -239,7 +239,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
         if (null !== $delegation) {
             $normalized['delegation'] = [
                 'id' => $delegation->getId()->toRfc4122(),
-                'messages' => array_map(fn (MessageInterface $message): array => $this->normalize($message), $delegation->getMessages()),
+                'messages' => \array_map(fn (MessageInterface $message): array => $this->normalize($message), $delegation->getMessages()),
             ];
         }
 
@@ -265,7 +265,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
             File::class, Document::class, Image::class, Audio::class, Video::class => $part['type']::fromDataUrl($part['data'] ?? $part['content']),
             ImageUrl::class => new ImageUrl($part['url'] ?? $part['content']),
             DocumentUrl::class => new DocumentUrl($part['url'] ?? $part['content']),
-            Collection::class => new Collection(...array_map(fn (array $item): ContentInterface => $this->denormalizePart($item, $context), $part['content'])),
+            Collection::class => new Collection(...\array_map(fn (array $item): ContentInterface => $this->denormalizePart($item, $context), $part['content'])),
             ExecutableCode::class => new ExecutableCode($part['code'], $part['language'], $part['id']),
             CodeExecution::class => new CodeExecution($part['succeeded'], $part['output'], $part['id']),
             WebSearch::class => new WebSearch($part['query'], $part['id'], $part['status'], $part['queries'], $part['signature']),
@@ -322,7 +322,7 @@ final class MessageNormalizer implements NormalizerInterface, DenormalizerInterf
         /** @var AbstractUid&TimeBasedUidInterface&Uuid $id */
         $id = Uuid::fromString($delegation['id']);
 
-        return MessageBag::forId($id, ...array_map(
+        return MessageBag::forId($id, ...\array_map(
             fn (array $message): MessageInterface => $this->denormalize($message, MessageInterface::class, null, $context),
             $delegation['messages'],
         ));

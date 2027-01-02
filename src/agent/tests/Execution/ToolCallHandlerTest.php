@@ -70,7 +70,7 @@ final class ToolCallHandlerTest extends TestCase
 
         [$messages] = $this->runRound($this->handler($executed), [new ToolCall('', 'tool1'), new ToolCall('', 'tool2')]);
 
-        $this->assertSame(['tool1 done', 'tool2 done'], array_map(static fn (MessageInterface $message): ?string => $message instanceof ToolCallMessage ? $message->asText() : null, \array_slice($messages->getMessages(), 1)));
+        $this->assertSame(['tool1 done', 'tool2 done'], \array_map(static fn (MessageInterface $message): ?string => $message instanceof ToolCallMessage ? $message->asText() : null, \array_slice($messages->getMessages(), 1)));
     }
 
     public function testRejectedToolCallIsAnsweredWithItsReasonInsteadOfBeingExecuted()
@@ -111,7 +111,7 @@ final class ToolCallHandlerTest extends TestCase
         $updates = iterator_to_array($this->handler($executed)->handle(new MessageBag(new AssistantMessage($requested, $rejected, $fulfilled, $suspended)), new SourceCollection(), [$requested, $rejected, $fulfilled, $suspended]), false);
         $results = array_values(array_filter($updates, static fn (UpdateInterface $update): bool => $update instanceof Progress && Progress::STAGE_TOOL_RESULT === $update->getStage()));
 
-        $answers = array_map(static function (Progress $update): string {
+        $answers = \array_map(static function (Progress $update): string {
             $answer = $update->getPayload();
             \assert($answer instanceof ToolCallMessage);
 
@@ -150,7 +150,7 @@ final class ToolCallHandlerTest extends TestCase
         $states = $definitions = [];
         $eventDispatcher = new EventDispatcher();
         $eventDispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event) use (&$states, &$definitions): void {
-            $states[] = array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $event->getRound()->getAssistantMessage()->getToolCalls());
+            $states[] = \array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $event->getRound()->getAssistantMessage()->getToolCalls());
             $definitions[] = $event->getDefinition();
             $event->suspend();
         });
@@ -160,7 +160,7 @@ final class ToolCallHandlerTest extends TestCase
 
         $this->assertSame([[ToolCallState::Requested, ToolCallState::Requested], [ToolCallState::Suspended, ToolCallState::Requested]], $states);
         $this->assertSame([$tool, null], $definitions);
-        $this->assertSame([ToolCallState::Suspended, ToolCallState::Suspended], array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $message->getToolCalls()));
+        $this->assertSame([ToolCallState::Suspended, ToolCallState::Suspended], \array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $message->getToolCalls()));
     }
 
     /**

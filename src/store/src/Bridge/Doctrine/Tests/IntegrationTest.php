@@ -95,7 +95,7 @@ final class IntegrationTest extends TestCase
 
         $documents = $this->retrieve('cat');
 
-        $this->assertSame(['Cats', 'Cats and dogs', 'Fish'], array_map($this->titleOf(...), $documents));
+        $this->assertSame(['Cats', 'Cats and dogs', 'Fish'], \array_map($this->titleOf(...), $documents));
         $this->assertEqualsWithDelta(0.0, $documents[0]->getScore(), 0.0001);
     }
 
@@ -115,7 +115,7 @@ final class IntegrationTest extends TestCase
 
         $documents = (new OrmStore($this->entityManager, Article::class, Metric::InnerProduct))->query(new VectorQuery($this->vectorizer->vectorFor('cat')));
 
-        $this->assertSame(['Cats cats cats', 'Cats'], array_map($this->titleOf(...), $documents));
+        $this->assertSame(['Cats cats cats', 'Cats'], \array_map($this->titleOf(...), $documents));
     }
 
     public function testFiltersWithADqlCondition()
@@ -128,7 +128,7 @@ final class IntegrationTest extends TestCase
             'limit' => 1,
         ]);
 
-        $this->assertSame(['Cats and dogs'], array_map($this->titleOf(...), $documents));
+        $this->assertSame(['Cats and dogs'], \array_map($this->titleOf(...), $documents));
     }
 
     /**
@@ -167,7 +167,7 @@ final class IntegrationTest extends TestCase
 
         (new EntityIndexer($this->entityManager, new EntityEmbedder($this->vectorizer)))->index(Article::class, ['only_missing' => true]);
 
-        $this->assertSame(['Dogs'], array_map($this->titleOf(...), $this->retrieve('dog', 1)));
+        $this->assertSame(['Dogs'], \array_map($this->titleOf(...), $this->retrieve('dog', 1)));
         $this->assertSame(0, (int) $this->entityManager->getConnection()->fetchOne('SELECT COUNT(*) FROM article WHERE embedding IS NULL'));
     }
 
@@ -178,7 +178,7 @@ final class IntegrationTest extends TestCase
     {
         $documents = (new Retriever(new OrmStore($this->entityManager, Article::class), $this->vectorizer))->retrieve($query, ['limit' => $limit]);
 
-        return array_map(function (mixed $document): EntityVectorDocument {
+        return \array_map(function (mixed $document): EntityVectorDocument {
             $this->assertInstanceOf(EntityVectorDocument::class, $document);
 
             return $document;

@@ -501,7 +501,7 @@ final class StoreTest extends TestCase
         $results = iterator_to_array(self::createStore($client)->query(new VectorQuery(new Vector([0.1, 0.2, 0.3])), ['limit' => 100]), false);
 
         $this->assertSame([null, 'second-page'], $tokens);
-        $this->assertSame(['vector-1', 'vector-2'], array_map(static fn (VectorDocumentInterface $document) => $document->getId(), $results));
+        $this->assertSame(['vector-1', 'vector-2'], \array_map(static fn (VectorDocumentInterface $document) => $document->getId(), $results));
     }
 
     public function testSetup()

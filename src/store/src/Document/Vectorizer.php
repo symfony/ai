@@ -131,7 +131,7 @@ final class Vectorizer implements VectorizerInterface
         $this->logger->info('Starting vectorization of strings', ['string_count' => $stringCount]);
 
         // Convert all values to strings
-        $stringValues = array_map(static fn (string|\Stringable $s) => (string) $s, $strings);
+        $stringValues = \array_map(static fn (string|\Stringable $s) => (string) $s, $strings);
 
         $result = $this->platform->invoke($this->model, $stringValues, $options);
         $vectors = $result->asVectors();
@@ -152,7 +152,7 @@ final class Vectorizer implements VectorizerInterface
         $documentCount = \count($documents);
         $this->logger->info('Starting vectorization process', ['document_count' => $documentCount]);
 
-        $result = $this->platform->invoke($this->model, array_map(static fn (DocumentInterface $document) => $document->getContent(), $documents), $options);
+        $result = $this->platform->invoke($this->model, \array_map(static fn (DocumentInterface $document) => $document->getContent(), $documents), $options);
         $vectors = $result->asVectors();
 
         $vectorDocuments = [];

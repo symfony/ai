@@ -316,7 +316,7 @@ final class McpBundle extends AbstractBundle
 
             foreach (array_keys(self::ELEMENT_KINDS) as $kind) {
                 // Normalized so a leading backslash in the configuration is irrelevant.
-                $elements[$name][$kind] = array_values(array_map(
+                $elements[$name][$kind] = array_values(\array_map(
                     static fn (string $pattern): string => ltrim($pattern, '\\'),
                     $server['registry'][$kind],
                 ));
@@ -457,7 +457,7 @@ final class McpBundle extends AbstractBundle
         if ([] === $modern) {
             $builder->addMethodCall('withoutModernEra');
         } else {
-            $builder->addMethodCall('setModernVersions', [array_map($this->protocolVersion(...), $modern)]);
+            $builder->addMethodCall('setModernVersions', [\array_map($this->protocolVersion(...), $modern)]);
         }
 
         // The handshake negotiates rather than declares, so the SDK pins it to one
@@ -760,7 +760,7 @@ final class McpBundle extends AbstractBundle
             return null;
         }
 
-        return array_map(
+        return \array_map(
             static fn (array $icon): Definition => new Definition(Icon::class, [$icon['src'], $icon['mime_type'], $icon['sizes']]),
             $icons,
         );

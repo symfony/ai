@@ -209,7 +209,7 @@ final class McpToolbox extends AbstractToolbox implements ResetInterface
             return $value;
         }
 
-        $value = array_map($this->normalize(...), $value);
+        $value = \array_map($this->normalize(...), $value);
 
         if (!array_is_list($value)) {
             ksort($value);

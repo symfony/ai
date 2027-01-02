@@ -339,11 +339,11 @@ final class DebugCommandTest extends TestCase
 
         $command = new Command('debug:mcp');
         $command->setCode(new DebugCommand(
-            new ServiceLocator(array_map(
+            new ServiceLocator(\array_map(
                 static fn (Registry $registry): \Closure => static fn (): Builder => Server::builder()->setRegistry($registry),
                 $registries,
             )),
-            new ServiceLocator(array_map(
+            new ServiceLocator(\array_map(
                 static fn (Registry $registry): \Closure => static fn (): Registry => $registry,
                 $registries,
             )),

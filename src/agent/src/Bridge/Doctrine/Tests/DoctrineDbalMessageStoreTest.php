@@ -329,7 +329,7 @@ final class DoctrineDbalMessageStoreTest extends TestCase
      */
     private static function ids(MessageBag $messages): array
     {
-        return array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $messages->getMessages());
+        return \array_map(static fn (MessageInterface $message): string => $message->getId()->toRfc4122(), $messages->getMessages());
     }
 
     private function assertToolCallState(ToolCallState $state, ?string $reason, MessageBag $messages): void

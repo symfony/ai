@@ -107,7 +107,7 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
             static fn ($part): bool => $part instanceof CommentaryResult || $part instanceof TextResult,
         ));
 
-        $this->assertSame([CommentaryResult::class, TextResult::class], array_map(get_class(...), $parts));
+        $this->assertSame([CommentaryResult::class, TextResult::class], \array_map(\get_class(...), $parts));
         $this->assertSame('I’ll run Python to compute the multiplication.', $parts[0]->getContent());
     }
 

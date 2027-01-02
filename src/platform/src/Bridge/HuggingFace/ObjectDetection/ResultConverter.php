@@ -39,7 +39,7 @@ final class ResultConverter implements ResultConverterInterface
         /** @var array<array{label: string, score: float, box: array{xmin: float, ymin: float, xmax: float, ymax: float}}> $data */
         $data = $this->getResponseData($result);
 
-        return new ObjectResult(new ObjectDetectionResult(array_map(
+        return new ObjectResult(new ObjectDetectionResult(\array_map(
             static fn (array $item) => new DetectedObject(
                 $item['label'],
                 $item['score'],

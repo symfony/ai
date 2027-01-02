@@ -88,7 +88,7 @@ class ResultConverter implements ResultConverterInterface
             throw new RuntimeException('Response does not contain choices.');
         }
 
-        $choices = array_map($this->convertChoice(...), $data['choices']);
+        $choices = \array_map($this->convertChoice(...), $data['choices']);
 
         return 1 === \count($choices) ? $choices[0] : new ChoiceResult($choices);
     }

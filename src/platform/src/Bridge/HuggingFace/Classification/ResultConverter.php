@@ -43,7 +43,7 @@ final class ResultConverter implements ResultConverterInterface
         $classifications = isset($data[0][0]) ? $data[0] : $data;
 
         return new ObjectResult(new ClassificationResult(
-            array_map(static fn (array $item) => new ClassificationEntry($item['label'], $item['score']), $classifications)
+            \array_map(static fn (array $item) => new ClassificationEntry($item['label'], $item['score']), $classifications)
         ));
     }
 

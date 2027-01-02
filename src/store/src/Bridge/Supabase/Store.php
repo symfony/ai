@@ -130,7 +130,7 @@ final class Store implements StoreInterface
         $chunkSize = 200;
 
         foreach (array_chunk($ids, $chunkSize) as $chunk) {
-            $idsString = implode(',', array_map(static fn ($id) => '"'.str_replace('"', '""', $id).'"', $chunk));
+            $idsString = implode(',', \array_map(static fn ($id) => '"'.str_replace('"', '""', $id).'"', $chunk));
 
             $response = $this->httpClient->request(
                 'DELETE',

@@ -96,7 +96,7 @@ final class ApiClient
             throw new RuntimeException(\sprintf('Error fetching models: "%s"', $data['error']));
         }
 
-        return array_map($this->convertToModel(...), $data);
+        return \array_map($this->convertToModel(...), $data);
     }
 
     /**

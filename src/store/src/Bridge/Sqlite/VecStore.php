@@ -358,7 +358,7 @@ final class VecStore implements ManagedStoreInterface, StoreInterface
     {
         $searchTerms = $query->getTexts();
         // FTS5 ends the query text at a NUL byte, which would leave the phrase unterminated
-        $ftsQuery = implode(' OR ', array_map(static fn (string $term): string => '"'.str_replace(['"', "\0"], ['""', ''], $term).'"', $searchTerms));
+        $ftsQuery = implode(' OR ', \array_map(static fn (string $term): string => '"'.str_replace(['"', "\0"], ['""', ''], $term).'"', $searchTerms));
 
         $sql = \sprintf(
             'SELECT id, rank FROM %s_fts WHERE %s_fts MATCH :query ORDER BY rank',

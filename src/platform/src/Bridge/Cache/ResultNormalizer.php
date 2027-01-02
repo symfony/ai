@@ -64,11 +64,11 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
                     'asBase64' => $data->toBase64(),
                     'mimeType' => $data->getMimeType(),
                 ],
-                ChoiceResult::class => array_map(
+                ChoiceResult::class => \array_map(
                     fn (ResultInterface $result): array => $this->normalize($result, $format, $context),
                     $data->getContent(),
                 ),
-                MultiPartResult::class => array_map(
+                MultiPartResult::class => \array_map(
                     fn (ResultInterface $result): array => $this->normalize($result, $format, $context),
                     $data->getContent(),
                 ),
@@ -80,7 +80,7 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
                 ObjectResult::class => $this->normalizeObjectResult($data, $format, $context),
                 StreamResult::class => throw new InvalidArgumentException(\sprintf('"%s" cannot be normalized.', StreamResult::class)),
                 TextResult::class => $this->normalizeTextResult($data),
-                ToolCallResult::class => array_map(
+                ToolCallResult::class => \array_map(
                     static fn (ToolCall $toolCall): array => [
                         'id' => $toolCall->getId(),
                         'type' => 'function',
@@ -92,7 +92,7 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
                     ],
                     $data->getContent(),
                 ),
-                VectorResult::class => array_map(
+                VectorResult::class => \array_map(
                     static fn (Vector $vector): array => [
                         'data' => $vector->getData(),
                         'dimensions' => $vector->getDimensions(),
@@ -113,11 +113,11 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
     {
         return match ($data['class']) {
             BinaryResult::class => BinaryResult::fromBase64($data['payload']['asBase64'], $data['payload']['mimeType']),
-            ChoiceResult::class => new ChoiceResult(array_map(
+            ChoiceResult::class => new ChoiceResult(\array_map(
                 fn (array $choice): ResultInterface => $this->denormalize($choice, $type, $format, $context),
                 $data['payload']
             )),
-            MultiPartResult::class => new MultiPartResult(array_map(
+            MultiPartResult::class => new MultiPartResult(\array_map(
                 fn (array $part): ResultInterface => $this->denormalize($part, $type, $format, $context),
                 $data['payload']
             )),
@@ -125,7 +125,7 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
             CommentaryResult::class => new CommentaryResult($data['payload']),
             ObjectResult::class => new ObjectResult($this->denormalizeObjectResultContent($data['payload'], $format, $context), $data['payload']['text'] ?? null),
             TextResult::class => $this->denormalizeTextResult($data['payload']),
-            ToolCallResult::class => new ToolCallResult(array_map(
+            ToolCallResult::class => new ToolCallResult(\array_map(
                 static fn (array $toolCall): ToolCall => new ToolCall(
                     $toolCall['id'],
                     $toolCall['function']['name'],
@@ -134,7 +134,7 @@ final class ResultNormalizer implements NormalizerInterface, DenormalizerInterfa
                 ),
                 $data['payload'],
             )),
-            VectorResult::class => new VectorResult(array_map(
+            VectorResult::class => new VectorResult(\array_map(
                 static fn (array $vector): Vector => new Vector($vector['data'], $vector['dimensions']),
                 $data['payload'],
             )),

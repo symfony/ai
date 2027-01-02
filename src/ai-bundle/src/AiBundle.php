@@ -819,7 +819,7 @@ final class AiBundle extends AbstractBundle
             $definition = (new Definition(Platform::class))
                 ->setLazy(true)
                 ->setArguments([
-                    array_map(fn (string $id): Definition => $this->createProviderDefinition($id, $platformId, $container), $platform['platforms']),
+                    \array_map(fn (string $id): Definition => $this->createProviderDefinition($id, $platformId, $container), $platform['platforms']),
                     (new Definition(FailoverModelRouter::class))->setArguments([
                         $platform['models'],
                         null !== $platform['rate_limiter'] ? new Reference($platform['rate_limiter']) : null,
@@ -1743,7 +1743,7 @@ final class AiBundle extends AbstractBundle
                         }
                         $arguments = [$reference, $tool['name'], $tool['description'], $tool['method'] ?? '__invoke'];
                         if (null !== $tool['effects']) {
-                            array_push($arguments, [], array_map($this->createToolEffect(...), $tool['effects']));
+                            array_push($arguments, [], \array_map($this->createToolEffect(...), $tool['effects']));
                         }
                         $memoryFactoryDefinition->addMethodCall('addTool', $arguments);
                     }
@@ -1760,7 +1760,7 @@ final class AiBundle extends AbstractBundle
                 $policy = isset($config['require_approval']['service'])
                     ? new Reference($config['require_approval']['service'])
                     : new Definition(ApprovalPolicy::class, [
-                        array_map($this->createToolEffect(...), $config['require_approval']['effects']),
+                        \array_map($this->createToolEffect(...), $config['require_approval']['effects']),
                         $config['require_approval']['tools'],
                         $config['require_approval']['except'],
                     ]);

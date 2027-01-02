@@ -103,7 +103,7 @@ trait AiAssertionsTrait
      */
     public static function assertToolRegistered(string $tool, string $message = ''): void
     {
-        $tools = array_map(
+        $tools = \array_map(
             static fn (Tool $registered): string => $registered->getName(),
             self::getAiDataCollector()->getTools(),
         );
@@ -150,7 +150,7 @@ trait AiAssertionsTrait
      */
     private static function getCalledModels(): array
     {
-        return array_map(
+        return \array_map(
             static fn (array $call): string => $call['model'],
             self::getAiDataCollector()->getPlatformCalls(),
         );
@@ -164,8 +164,8 @@ trait AiAssertionsTrait
         $collector = self::getAiDataCollector();
 
         return [
-            ...array_map(static fn (ToolResult $call): string => $call->getToolCall()->getName(), $collector->getToolCalls()),
-            ...array_map(static fn (array $failure): string => $failure['tool_call']->getName(), $collector->getToolFailures()),
+            ...\array_map(static fn (ToolResult $call): string => $call->getToolCall()->getName(), $collector->getToolCalls()),
+            ...\array_map(static fn (array $failure): string => $failure['tool_call']->getName(), $collector->getToolFailures()),
         ];
     }
 }

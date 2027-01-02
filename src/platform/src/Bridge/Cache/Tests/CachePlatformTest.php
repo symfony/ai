@@ -578,7 +578,7 @@ final class CachePlatformTest extends TestCase
         for ($i = 0; $i < 2; ++$i) {
             $deferredResult = $cachedPlatform->invoke('foo', 'bar', ['prompt_cache_key' => 'symfony']);
 
-            $this->assertSame(['Hello ', 'world'], array_map(
+            $this->assertSame(['Hello ', 'world'], \array_map(
                 static fn (TextDelta $delta): string => $delta->getText(),
                 iterator_to_array($deferredResult->asStream(), false),
             ));

@@ -176,7 +176,7 @@ final class ToolCallHandler
         \assert($round instanceof ToolCallRound);
 
         try {
-            $contents = array_map(fn (ToolResult $toolResult): string => $this->convert($toolResult, $round), $answered);
+            $contents = \array_map(fn (ToolResult $toolResult): string => $this->convert($toolResult, $round), $answered);
         } catch (\Throwable $exception) {
             // a round without its answers can't be saved
             $cancellation?->setSaveError($exception);
@@ -258,7 +258,7 @@ final class ToolCallHandler
         $message = $messages->getToolCallRound()?->getAssistantMessage();
         \assert(null !== $message);
 
-        $toolCalls = array_map(static fn (ToolCall $toolCall): ToolCall => $replacements[spl_object_id($toolCall)] ?? $toolCall, $message->getToolCalls());
+        $toolCalls = \array_map(static fn (ToolCall $toolCall): ToolCall => $replacements[spl_object_id($toolCall)] ?? $toolCall, $message->getToolCalls());
 
         return $messages->replace($message->getId(), $message->withToolCalls(...$toolCalls));
     }
@@ -295,7 +295,7 @@ final class ToolCallHandler
             return $finished[spl_object_id($toolCall)] = $this->toolbox->execute($toolCall);
         };
 
-        $toolResults = yield from $this->toolExecutor->execute(array_map(
+        $toolResults = yield from $this->toolExecutor->execute(\array_map(
             static fn (ToolCall $toolCall): ToolExecution => new ToolExecution($toolCall, $execute),
             $toolCalls,
         ));

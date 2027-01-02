@@ -838,7 +838,7 @@ final class RunnerTest extends TestCase
             ->willReturn(new ToolResult($toolCall, 'Test response'));
 
         // the model keeps asking for tools, the platform provides more rounds than the limit allows
-        $streams = array_map(static fn (): StreamResult => new StreamResult((static function () use ($toolCall) {
+        $streams = \array_map(static fn (): StreamResult => new StreamResult((static function () use ($toolCall) {
             yield new ToolCallComplete([$toolCall]);
         })()), range(1, 10));
 
@@ -864,7 +864,7 @@ final class RunnerTest extends TestCase
             });
 
         // enough streams for both runs to exhaust a full budget of their own
-        $streams = array_map(static fn (): StreamResult => new StreamResult((static function () use ($toolCall) {
+        $streams = \array_map(static fn (): StreamResult => new StreamResult((static function () use ($toolCall) {
             yield new ToolCallComplete([$toolCall]);
         })()), range(1, 20));
 
@@ -1014,7 +1014,7 @@ final class RunnerTest extends TestCase
         $platform = $this->platform(new ToolCallResult([$toolCall]), new TextResult('Final response'));
         $updates = $this->collectUpdates($this->createRunner($platform, $toolbox), new MessageBag());
 
-        $stages = array_map(
+        $stages = \array_map(
             static fn (UpdateInterface $update): string => $update instanceof Progress ? $update->getStage() : $update->getType()->value,
             $updates,
         );
@@ -1213,7 +1213,7 @@ final class RunnerTest extends TestCase
         $messages = $suspension->getMessages();
         $this->assertInstanceOf(MessageBag::class, $messages);
 
-        $rounds = array_map(
+        $rounds = \array_map(
             static fn (AssistantMessage $message): ?int => $message->getToolRound(),
             array_values(array_filter($messages->getMessages(), static fn (MessageInterface $message): bool => $message instanceof AssistantMessage)),
         );
@@ -1238,7 +1238,7 @@ final class RunnerTest extends TestCase
         $resumed = $last->getMessages();
         $this->assertInstanceOf(MessageBag::class, $resumed);
 
-        $rounds = array_map(
+        $rounds = \array_map(
             static fn (AssistantMessage $message): ?int => $message->getToolRound(),
             array_values(array_filter($resumed->getMessages(), static fn (MessageInterface $message): bool => $message instanceof AssistantMessage)),
         );
@@ -1655,10 +1655,10 @@ final class RunnerTest extends TestCase
         $platform = $this->platform(new TextResult('Done'));
         $this->drive($this->createRunner($platform, $toolbox, eventDispatcher: $eventDispatcher), $messages);
 
-        $this->assertSame([$rejected, $fulfilled], array_map(static fn (ToolResultConverted $event): ToolCall => $event->getToolResult()->getToolCall(), $events));
+        $this->assertSame([$rejected, $fulfilled], \array_map(static fn (ToolResultConverted $event): ToolCall => $event->getToolResult()->getToolCall(), $events));
 
         $answers = \array_slice($this->lastInvokedMessages()->getMessages(), 2);
-        $this->assertSame(['rejected: Keep it.', 'fulfilled: Reserved mooring B4.'], array_map(static function (MessageInterface $answer): string {
+        $this->assertSame(['rejected: Keep it.', 'fulfilled: Reserved mooring B4.'], \array_map(static function (MessageInterface $answer): string {
             \assert($answer instanceof ToolCallMessage);
 
             return $answer->asText();
@@ -1693,9 +1693,9 @@ final class RunnerTest extends TestCase
         $platform = $this->platform(new ToolCallResult([$rejected, $executed, $suspended]));
         $updates = $this->collectUpdates($this->createRunner($platform, $toolbox, eventDispatcher: $eventDispatcher), new MessageBag(Message::ofUser('Hello')));
 
-        $this->assertSame(['id1', 'id2'], array_map(static fn (ToolResultConverted $event): string => $event->getToolResult()->getToolCall()->getId(), $events));
+        $this->assertSame(['id1', 'id2'], \array_map(static fn (ToolResultConverted $event): string => $event->getToolResult()->getToolCall()->getId(), $events));
 
-        $answers = array_map(static function (Progress $update): string {
+        $answers = \array_map(static function (Progress $update): string {
             $answer = $update->getPayload();
             \assert($answer instanceof ToolCallMessage);
 
@@ -1721,7 +1721,7 @@ final class RunnerTest extends TestCase
         $platform = $this->platform(new ToolCallResult([$first, $second]), new TextResult('Done'));
         $this->drive($this->createRunner($platform, $toolbox, eventDispatcher: $eventDispatcher), new MessageBag(Message::ofUser('Fetch example.com twice')));
 
-        $answers = array_map(static function (MessageInterface $answer): string {
+        $answers = \array_map(static function (MessageInterface $answer): string {
             \assert($answer instanceof ToolCallMessage);
 
             return $answer->getToolCall()->getId().': '.$answer->asText();
@@ -1827,7 +1827,7 @@ final class RunnerTest extends TestCase
         $states = [];
         $eventDispatcher = new EventDispatcher();
         $eventDispatcher->addListener(ToolCallRequested::class, static function (ToolCallRequested $event) use (&$states): void {
-            $states[] = array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $event->getRound()->getToolCalls());
+            $states[] = \array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $event->getRound()->getToolCalls());
 
             if ('search' !== $event->getToolCall()->getName()) {
                 $event->reject('Only searching is allowed.');
@@ -1865,7 +1865,7 @@ final class RunnerTest extends TestCase
         });
         $states = [];
         $eventDispatcher->addListener(ToolCallRoundExecuted::class, static function (ToolCallRoundExecuted $event) use (&$states): void {
-            $states = array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $event->getRound()->getToolCalls());
+            $states = \array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $event->getRound()->getToolCalls());
         });
 
         $platform = $this->platform(new ToolCallResult([new ToolCall('id1', 'send_mail'), new ToolCall('id2', 'send_mail'), new ToolCall('id3', 'send_mail')]));

@@ -174,7 +174,7 @@ final class ModelClientTest extends TestCase
 
         $normalizer = new QuestionNormalizer();
 
-        return ['questions' => array_map(static fn (QuestionInterface $question): array => $normalizer->normalize($question), $questions)];
+        return ['questions' => \array_map(static fn (QuestionInterface $question): array => $normalizer->normalize($question), $questions)];
     }
 
     /**

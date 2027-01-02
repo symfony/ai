@@ -108,7 +108,7 @@ final class ProfilerTool
         $result = [
             'total' => $page['total'],
             'truncated' => $page['total'] > \count($page['profiles']),
-            'profiles' => array_values(array_map(
+            'profiles' => array_values(\array_map(
                 static fn (ProfileIndex $profile): array => $profile->toArray(),
                 $page['profiles'],
             )),
@@ -349,7 +349,7 @@ final class ProfilerTool
      */
     private function splitTokens(string $tokens): array
     {
-        $split = array_values(array_filter(array_map(trim(...), explode(',', $tokens))));
+        $split = array_values(array_filter(\array_map(trim(...), explode(',', $tokens))));
 
         if ([] === $split) {
             throw new InvalidArgumentException('At least one profiler token is required.');
@@ -389,19 +389,19 @@ final class ProfilerTool
      */
     private function aggregatedSummary(array $tokens, string $collector): array
     {
-        $summaries = array_map(fn (string $token): array => $this->getCollectorSummary($token, $collector), $tokens);
+        $summaries = \array_map(fn (string $token): array => $this->getCollectorSummary($token, $collector), $tokens);
 
         if (1 === \count($summaries)) {
             return ['summary' => $summaries[0], 'outliers' => []];
         }
 
-        $keys = array_unique(array_merge(...array_map(array_keys(...), $summaries)));
+        $keys = array_unique(array_merge(...\array_map(array_keys(...), $summaries)));
 
         $aggregated = [];
         $outliers = [];
         foreach ($keys as $key) {
-            $values = array_map(static fn (array $summary): mixed => $summary[$key] ?? null, $summaries);
-            $numbers = array_map($this->toComparableNumber(...), $values);
+            $values = \array_map(static fn (array $summary): mixed => $summary[$key] ?? null, $summaries);
+            $numbers = \array_map($this->toComparableNumber(...), $values);
 
             if (!\in_array(null, $numbers, true)) {
                 $median = $this->median($numbers);

@@ -212,7 +212,7 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
             return $root;
         }
 
-        return [...$root, '$defs' => array_map(self::normalize(...), $definitions)];
+        return [...$root, '$defs' => \array_map(self::normalize(...), $definitions)];
     }
 
     /**
@@ -244,7 +244,7 @@ final class Factory implements ParametersSchemaFactoryInterface, PropertiesSchem
 
             if (\is_array($value) && !\in_array($keyword, ['type', 'enum', 'const', 'required', 'examples'], true)) {
                 $schema[$keyword] = array_is_list($value) || \in_array($keyword, ['properties', '$defs'], true)
-                    ? array_map(static fn (mixed $item): mixed => \is_array($item) || $item instanceof \ArrayObject ? self::normalizeSubschema($item) : $item, $value)
+                    ? \array_map(static fn (mixed $item): mixed => \is_array($item) || $item instanceof \ArrayObject ? self::normalizeSubschema($item) : $item, $value)
                     : self::normalizeSubschema($value);
             }
         }

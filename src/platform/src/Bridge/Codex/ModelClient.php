@@ -104,7 +104,7 @@ final class ModelClient implements ModelClientInterface
             $command = $this->buildCommand($prompt, $options);
 
             $this->logger->info('Spawning Codex CLI subprocess.', [
-                'command' => implode(' ', array_map('escapeshellarg', $command)),
+                'command' => implode(' ', \array_map('escapeshellarg', $command)),
                 'cwd' => $cwd,
             ]);
 

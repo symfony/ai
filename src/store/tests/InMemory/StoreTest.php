@@ -281,7 +281,7 @@ final class StoreTest extends TestCase
         $result = iterator_to_array($store->query(new VectorQuery(new Vector([0.0, 0.1, 0.6]))));
         $this->assertCount(2, $result);
 
-        $ids = array_map(static fn (VectorDocumentInterface $doc) => (string) $doc->getId(), $result);
+        $ids = \array_map(static fn (VectorDocumentInterface $doc) => (string) $doc->getId(), $result);
         $this->assertContains((string) $id1, $ids);
         $this->assertContains((string) $id3, $ids);
         $this->assertNotContains((string) $id2, $ids);
@@ -310,7 +310,7 @@ final class StoreTest extends TestCase
         $result = iterator_to_array($store->query(new VectorQuery(new Vector([0.0, 0.1, 0.6]))));
         $this->assertCount(2, $result);
 
-        $ids = array_map(static fn (VectorDocumentInterface $doc) => (string) $doc->getId(), $result);
+        $ids = \array_map(static fn (VectorDocumentInterface $doc) => (string) $doc->getId(), $result);
         $this->assertContains((string) $id2, $ids);
         $this->assertContains((string) $id4, $ids);
         $this->assertNotContains((string) $id1, $ids);
@@ -456,7 +456,7 @@ final class StoreTest extends TestCase
         $this->assertGreaterThanOrEqual(2, \count($result));
 
         // Check that space-related documents are in results
-        $texts = array_map(static fn (VectorDocumentInterface $doc) => $doc->getMetadata()->getText(), $result);
+        $texts = \array_map(static fn (VectorDocumentInterface $doc) => $doc->getMetadata()->getText(), $result);
         $this->assertContains('deep space mission', $texts);
     }
 
@@ -536,7 +536,7 @@ final class StoreTest extends TestCase
 
         $result = iterator_to_array($store->query(new HybridQuery(new Vector([1.0, 0.0]), 'dentist', 0.9)), false);
 
-        $this->assertSame(['near', 'far', 'farther'], array_map(static fn (VectorDocumentInterface $doc) => $doc->getId(), $result));
+        $this->assertSame(['near', 'far', 'farther'], \array_map(static fn (VectorDocumentInterface $doc) => $doc->getId(), $result));
     }
 
     public function testHybridQueryDoesNotLetOneKeywordHitOutweighACloserVector()
@@ -549,7 +549,7 @@ final class StoreTest extends TestCase
 
         $result = iterator_to_array($store->query(new HybridQuery(new Vector([1.0, 0.0]), 'dentist', 0.75)), false);
 
-        $this->assertSame(['near', 'far'], array_map(static fn (VectorDocumentInterface $doc) => $doc->getId(), $result));
+        $this->assertSame(['near', 'far'], \array_map(static fn (VectorDocumentInterface $doc) => $doc->getId(), $result));
     }
 
     public function testHybridQueryWithoutSemanticRatioOnlyReturnsTextMatches()
@@ -664,7 +664,7 @@ final class StoreTest extends TestCase
             new VectorDocument('nearer', new Vector([0.99, 0.01])),
         ]);
 
-        $ids = array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source'), ['limit' => 2]), false));
+        $ids = \array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source'), ['limit' => 2]), false));
 
         $this->assertSame(['nearer', 'near'], $ids);
     }
@@ -681,7 +681,7 @@ final class StoreTest extends TestCase
         ]);
 
         foreach ([1 => ['near'], 2 => ['near', 'far'], 3 => ['near', 'far']] as $limit => $expectedIds) {
-            $ids = array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source'), ['limit' => $limit]), false));
+            $ids = \array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source'), ['limit' => $limit]), false));
 
             $this->assertSame($expectedIds, $ids);
         }
@@ -696,7 +696,7 @@ final class StoreTest extends TestCase
             new VectorDocument('near', new Vector([0.9, 0.1])),
         ]);
 
-        $ids = array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source')), false));
+        $ids = \array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source')), false));
 
         $this->assertSame(['near', 'far'], $ids);
     }
@@ -710,7 +710,7 @@ final class StoreTest extends TestCase
             new VectorDocument('near', new Vector([0.9, 0.1]), new Metadata(['category' => 'games'])),
         ]);
 
-        $ids = array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source'), [
+        $ids = \array_map(static fn (VectorDocumentInterface $document) => $document->getId(), iterator_to_array($store->query(new SimilarQuery('source'), [
             'limit' => 1,
             'filter' => static fn (VectorDocumentInterface $document): bool => 'games' === $document->getMetadata()['category'],
         ]), false));

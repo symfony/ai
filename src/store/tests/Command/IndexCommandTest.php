@@ -205,7 +205,7 @@ final class IndexCommandTest extends TestCase
         $suggestions = new CompletionSuggestions();
         $command->complete($input, $suggestions);
 
-        $values = array_map(static fn (Suggestion $suggestion): string => $suggestion->getValue(), $suggestions->getValueSuggestions());
+        $values = \array_map(static fn (Suggestion $suggestion): string => $suggestion->getValue(), $suggestions->getValueSuggestions());
 
         $this->assertContains('blog', $values);
         $this->assertContains('products', $values);

@@ -72,7 +72,7 @@ final class Watchlist implements ResetInterface
     {
         $item = $this->cache->getItem($this->key($conversation));
 
-        return array_values(array_filter(array_map($this->movies->find(...), $item->isHit() ? $item->get() : [])));
+        return array_values(array_filter(\array_map($this->movies->find(...), $item->isHit() ? $item->get() : [])));
     }
 
     public function reset(): void

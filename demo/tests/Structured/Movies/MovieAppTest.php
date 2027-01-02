@@ -69,7 +69,7 @@ final class MovieAppTest extends TestCase
      */
     private function slugs(array $movies): array
     {
-        return array_map(static fn (Movie $movie): string => $movie->slug, $movies);
+        return \array_map(static fn (Movie $movie): string => $movie->slug, $movies);
     }
 
     private function app(): MovieApp

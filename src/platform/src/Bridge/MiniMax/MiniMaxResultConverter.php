@@ -215,12 +215,12 @@ final class MiniMaxResultConverter implements ResultConverterInterface
     private function convertImage(array $data): ResultInterface
     {
         if ([] !== ($data['data']['image_base64'] ?? [])) {
-            $results = array_map(
+            $results = \array_map(
                 static fn (string $image): BinaryResult => new BinaryResult(base64_decode($image), 'image/jpeg'),
                 $data['data']['image_base64'],
             );
         } else {
-            $results = array_map(
+            $results = \array_map(
                 static fn (string $url): TextResult => new TextResult($url),
                 $data['data']['image_urls'] ?? [],
             );

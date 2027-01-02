@@ -191,7 +191,7 @@ final class ValidatorSubscriber implements EventSubscriberInterface
             $copies = $selection instanceof PropertySelection
                 ? $resolver->copy($populatedObject, $selection)
                 : [spl_object_id($populatedObject) => clone $populatedObject];
-            $options['template_vars'] = array_map(static fn (mixed $var): mixed => \is_object($var) ? $copies[spl_object_id($var)] ?? $var : $var, $options['template_vars']);
+            $options['template_vars'] = \array_map(static fn (mixed $var): mixed => \is_object($var) ? $copies[spl_object_id($var)] ?? $var : $var, $options['template_vars']);
         }
 
         $input = $invocation->getInput();

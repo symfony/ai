@@ -166,7 +166,7 @@ final class SourceCollectionInjectionTest extends TestCase
 
         $result = $toolbox->execute(new ToolCall('call_1', 'two_collections'));
 
-        $this->assertSame(['one', 'two'], array_map(static fn (Source $source): string => $source->getName(), $result->getSources()?->all() ?? []));
+        $this->assertSame(['one', 'two'], \array_map(static fn (Source $source): string => $source->getName(), $result->getSources()?->all() ?? []));
     }
 
     public function testValidateToolCallArgumentsListenerAllowsInjectedSourceCollection()

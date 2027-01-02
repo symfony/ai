@@ -230,7 +230,7 @@ final class OrmStoreTest extends TestCase
             'paramTypes' => ['self' => UlidType::NAME],
         ]);
 
-        $this->assertSame([$dogs], array_map(static fn (EntityVectorDocument $document): object => $document->getEntity(), [...$documents]));
+        $this->assertSame([$dogs], \array_map(static fn (EntityVectorDocument $document): object => $document->getEntity(), [...$documents]));
     }
 
     #[TestWith(['vector'])]

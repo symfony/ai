@@ -104,7 +104,7 @@ final class SkillManager
         }
 
         if (\count($matches) > 1) {
-            $packages = array_map(static fn (array $match): string => $match['package'], $matches);
+            $packages = \array_map(static fn (array $match): string => $match['package'], $matches);
 
             throw new AmbiguousSkillException(\sprintf('Skill "%s" is provided by more than one package (%s).', $input, implode(', ', $packages)));
         }

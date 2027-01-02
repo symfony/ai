@@ -65,7 +65,7 @@ final class ReplyHandlerTest extends TestCase
             'picked up',
             'progress: thinking',
             'finished: Hello - Hi there!',
-        ], array_map(static fn (Update $update): string => $update->getData(), $this->published));
+        ], \array_map(static fn (Update $update): string => $update->getData(), $this->published));
 
         foreach ($this->published as $update) {
             $this->assertSame([self::TOPIC], $update->getTopics());
@@ -154,7 +154,7 @@ final class ReplyHandlerTest extends TestCase
      */
     private function publishedData(): array
     {
-        return array_map(static fn (Update $update): string => $update->getData(), $this->published);
+        return \array_map(static fn (Update $update): string => $update->getData(), $this->published);
     }
 
     private function load(): MessageBag

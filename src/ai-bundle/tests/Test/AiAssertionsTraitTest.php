@@ -176,7 +176,7 @@ final class AiAssertionsTraitTest extends WebTestCase
         }
 
         $toolbox = self::createStub(ToolboxInterface::class);
-        $toolbox->method('getTools')->willReturn(array_map(
+        $toolbox->method('getTools')->willReturn(\array_map(
             static fn (string $tool): Tool => new Tool(new ExecutionReference('App\Tool\\'.$tool, '__invoke'), $tool, 'A tool.'),
             $tools,
         ));

@@ -136,7 +136,7 @@ final class ServerScopePassTest extends TestCase
                 $this->assertInstanceOf(IteratorArgument::class, $arguments[0]);
                 $this->assertNotInstanceOf(TaggedIteratorArgument::class, $arguments[0]);
 
-                return array_map('strval', $arguments[0]->getValues());
+                return \array_map('strval', $arguments[0]->getValues());
             }
         }
 

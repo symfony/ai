@@ -169,8 +169,8 @@ final class ReflectionFactoryTest extends TestCase
         $this->assertSame(
             ['tool_on_class' => 'onClass', 'tool_on_method' => 'onMethod'],
             array_combine(
-                array_map(static fn (Tool $tool): string => $tool->getName(), $tools),
-                array_map(static fn (Tool $tool): string => $tool->getReference()->getMethod(), $tools),
+                \array_map(static fn (Tool $tool): string => $tool->getName(), $tools),
+                \array_map(static fn (Tool $tool): string => $tool->getReference()->getMethod(), $tools),
             ),
         );
     }

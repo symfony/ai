@@ -107,7 +107,7 @@ final class FireworksResultConverter implements ResultConverterInterface
             };
         }
 
-        $choices = array_map($this->convertChoice(...), $data['choices']);
+        $choices = \array_map($this->convertChoice(...), $data['choices']);
 
         return 1 === \count($choices) ? $choices[0] : new ChoiceResult($choices);
     }
@@ -121,7 +121,7 @@ final class FireworksResultConverter implements ResultConverterInterface
         }
 
         return new VectorResult(
-            array_map(
+            \array_map(
                 static fn (array $item): Vector => new Vector($item['embedding']),
                 $data['data'],
             ),
@@ -137,7 +137,7 @@ final class FireworksResultConverter implements ResultConverterInterface
         }
 
         return new RerankingResult(
-            array_map(
+            \array_map(
                 static fn (array $item): RerankingEntry => new RerankingEntry((int) $item['index'], (float) $item['relevance_score']),
                 $data['data'],
             ),

@@ -88,6 +88,6 @@ final class ScrollableWidgetTest extends TestCase
      */
     private function render(): array
     {
-        return array_map(trim(...), (new Renderer())->renderFrame($this->root, 20, 4)->toArray());
+        return \array_map(trim(...), (new Renderer())->renderFrame($this->root, 20, 4)->toArray());
     }
 }

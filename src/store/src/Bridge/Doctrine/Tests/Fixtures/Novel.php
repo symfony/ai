@@ -124,6 +124,6 @@ class Novel implements IndexableEntityInterface, \Stringable
 
     public function getIndexableContent(): string
     {
-        return implode(' ', array_filter([$this->title, $this->shelf?->getName(), ...array_map(static fn (Genre $genre): string => (string) $genre, $this->genres->toArray())]));
+        return implode(' ', array_filter([$this->title, $this->shelf?->getName(), ...\array_map(static fn (Genre $genre): string => (string) $genre, $this->genres->toArray())]));
     }
 }

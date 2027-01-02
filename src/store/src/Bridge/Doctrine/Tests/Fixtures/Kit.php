@@ -60,6 +60,6 @@ class Kit implements IndexableEntityInterface
 
     public function getIndexableContent(): string
     {
-        return implode(' ', [$this->name, ...array_map(static fn (Product $product): string => $product->getName(), $this->products->toArray())]);
+        return implode(' ', [$this->name, ...\array_map(static fn (Product $product): string => $product->getName(), $this->products->toArray())]);
     }
 }

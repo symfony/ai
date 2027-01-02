@@ -51,7 +51,7 @@ final class ModelListCommand
             return \sprintf('%s <comment>[%s]</>', $model->getName(), implode(', ', $model->getOptions()['tags'] ?? []));
         };
 
-        $io->listing(array_map($formatModel, $models));
+        $io->listing(\array_map($formatModel, $models));
 
         $io->success(\sprintf('Found %d model(s).', \count($models)));
 

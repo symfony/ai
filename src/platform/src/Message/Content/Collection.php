@@ -20,7 +20,7 @@ final class Collection implements ContentInterface
 
     public function __construct(\Stringable|string|ContentInterface ...$content)
     {
-        $this->content = array_map(
+        $this->content = \array_map(
             static fn (\Stringable|string|ContentInterface $entry): ContentInterface => $entry instanceof ContentInterface ? $entry : new Text((string) $entry),
             $content,
         );

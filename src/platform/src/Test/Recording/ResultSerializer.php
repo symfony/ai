@@ -120,14 +120,14 @@ final class ResultSerializer
         if ($result instanceof VectorResult) {
             return [
                 'type' => 'vector',
-                'vectors' => array_map(static fn (Vector $vector): array => $vector->getData(), $result->getContent()),
+                'vectors' => \array_map(static fn (Vector $vector): array => $vector->getData(), $result->getContent()),
             ];
         }
 
         if ($result instanceof ToolCallResult) {
             return [
                 'type' => 'toolcall',
-                'tool_calls' => array_map(static fn (ToolCall $toolCall): array => [
+                'tool_calls' => \array_map(static fn (ToolCall $toolCall): array => [
                     'id' => $toolCall->getId(),
                     'name' => $toolCall->getName(),
                     'arguments' => $toolCall->getArguments(),
@@ -179,14 +179,14 @@ final class ResultSerializer
         }
 
         if ('vector' === $type) {
-            return new VectorResult(array_map(
-                static fn (array $vector): Vector => new Vector(array_map(static fn ($value): float => (float) $value, $vector)),
+            return new VectorResult(\array_map(
+                static fn (array $vector): Vector => new Vector(\array_map(static fn ($value): float => (float) $value, $vector)),
                 $data['vectors'] ?? [],
             ));
         }
 
         if ('toolcall' === $type) {
-            return new ToolCallResult(array_map(
+            return new ToolCallResult(\array_map(
                 static fn (array $toolCall): ToolCall => new ToolCall(
                     (string) $toolCall['id'],
                     (string) $toolCall['name'],
@@ -240,7 +240,7 @@ final class ResultSerializer
                 throw new InvalidArgumentException(\sprintf('Cannot record result metadata "%s": an array value must not use the reserved key "%s".', $key, self::TYPE_KEY));
             }
 
-            return array_map(static fn (mixed $item): mixed => self::metadataValueToArray($key, $item), $value);
+            return \array_map(static fn (mixed $item): mixed => self::metadataValueToArray($key, $item), $value);
         }
 
         if ($value instanceof FinishReason) {
@@ -254,7 +254,7 @@ final class ResultSerializer
         if ($value instanceof TokenUsageAggregation) {
             return [
                 self::TYPE_KEY => self::TYPE_TOKEN_USAGE_AGGREGATION,
-                'usages' => array_map(
+                'usages' => \array_map(
                     static fn (mixed $usage): mixed => self::metadataValueToArray($key, $usage),
                     $value->getTokenUsages(),
                 ),
@@ -308,7 +308,7 @@ final class ResultSerializer
         }
 
         if (!\array_key_exists(self::TYPE_KEY, $value)) {
-            return array_map(static fn (mixed $item): mixed => self::metadataValueFromArray($key, $item), $value);
+            return \array_map(static fn (mixed $item): mixed => self::metadataValueFromArray($key, $item), $value);
         }
 
         return match ($value[self::TYPE_KEY]) {
@@ -327,7 +327,7 @@ final class ResultSerializer
                 totalTokens: self::envelopeInt($key, $value, 'total_tokens'),
                 model: self::envelopeNullableString($key, $value, 'model'),
             ),
-            self::TYPE_TOKEN_USAGE_AGGREGATION => new TokenUsageAggregation(array_map(
+            self::TYPE_TOKEN_USAGE_AGGREGATION => new TokenUsageAggregation(\array_map(
                 static fn (mixed $usage): TokenUsageInterface => self::aggregatedUsageFromArray($key, $usage),
                 self::envelopeList($key, $value, 'usages'),
             )),

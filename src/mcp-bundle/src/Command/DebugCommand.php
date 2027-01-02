@@ -173,7 +173,7 @@ final class DebugCommand
         }
 
         $io->title('Configured MCP clients');
-        $io->table(['Client', 'Servers'], array_map(
+        $io->table(['Client', 'Servers'], \array_map(
             fn (string $name): array => [$name, implode(', ', $this->clients->get($name)->getServerNames())],
             $names,
         ));
@@ -193,7 +193,7 @@ final class DebugCommand
         }
 
         $io->section(\sprintf('Clients (%d)', \count($names)));
-        $io->table(['Client', 'Servers'], array_map(
+        $io->table(['Client', 'Servers'], \array_map(
             fn (string $name): array => [$name, implode(', ', $this->clients->get($name)->getServerNames())],
             $names,
         ));
@@ -280,7 +280,7 @@ final class DebugCommand
             return;
         }
 
-        $io->table(['Name', 'Description', 'Required arguments'], array_map(fn (Tool $tool): array => [
+        $io->table(['Name', 'Description', 'Required arguments'], \array_map(fn (Tool $tool): array => [
             ConsoleText::toPlainText($tool->name),
             ConsoleText::toPlainText($this->truncate($tool->description)),
             ConsoleText::toPlainText(implode(', ', $tool->inputSchema['required'] ?? [])),
@@ -297,10 +297,10 @@ final class DebugCommand
         }
 
         $io->section(\sprintf('Prompts (%d)', \count($prompts)));
-        $io->table(['Name', 'Description', 'Arguments'], array_map(fn (Prompt $prompt): array => [
+        $io->table(['Name', 'Description', 'Arguments'], \array_map(fn (Prompt $prompt): array => [
             ConsoleText::toPlainText($prompt->name),
             ConsoleText::toPlainText($this->truncate($prompt->description)),
-            ConsoleText::toPlainText(implode(', ', array_map(
+            ConsoleText::toPlainText(implode(', ', \array_map(
                 static fn ($argument): string => $argument->name.($argument->required ? '' : '?'),
                 $prompt->arguments ?? [],
             ))),
@@ -315,7 +315,7 @@ final class DebugCommand
     {
         if ([] !== $resources) {
             $io->section(\sprintf('Resources (%d)', \count($resources)));
-            $io->table(['URI', 'Name', 'MIME Type'], array_map(static fn (ResourceDefinition $resource): array => [
+            $io->table(['URI', 'Name', 'MIME Type'], \array_map(static fn (ResourceDefinition $resource): array => [
                 ConsoleText::toPlainText($resource->uri),
                 ConsoleText::toPlainText($resource->name),
                 ConsoleText::toPlainText($resource->mimeType ?? ''),
@@ -327,7 +327,7 @@ final class DebugCommand
         }
 
         $io->section(\sprintf('Resource Templates (%d)', \count($templates)));
-        $io->table(['URI Template', 'Name', 'MIME Type'], array_map(static fn (ResourceTemplate $template): array => [
+        $io->table(['URI Template', 'Name', 'MIME Type'], \array_map(static fn (ResourceTemplate $template): array => [
             ConsoleText::toPlainText($template->uriTemplate),
             ConsoleText::toPlainText($template->name),
             ConsoleText::toPlainText($template->mimeType ?? ''),
@@ -367,7 +367,7 @@ final class DebugCommand
 
         if ([] !== $tools) {
             $io->section(\sprintf('Tools (%d)', \count($tools)));
-            $io->table(['Name', 'Handler', 'Description'], array_map(fn (Tool $tool): array => [
+            $io->table(['Name', 'Handler', 'Description'], \array_map(fn (Tool $tool): array => [
                 $tool->name,
                 $this->formatHandler($registry->getTool($tool->name)->handler),
                 $this->truncate($tool->description),
@@ -376,7 +376,7 @@ final class DebugCommand
 
         if ([] !== $prompts) {
             $io->section(\sprintf('Prompts (%d)', \count($prompts)));
-            $io->table(['Name', 'Handler', 'Description'], array_map(fn (Prompt $prompt): array => [
+            $io->table(['Name', 'Handler', 'Description'], \array_map(fn (Prompt $prompt): array => [
                 $prompt->name,
                 $this->formatHandler($registry->getPrompt($prompt->name)->handler),
                 $this->truncate($prompt->description),
@@ -385,7 +385,7 @@ final class DebugCommand
 
         if ([] !== $resources) {
             $io->section(\sprintf('Resources (%d)', \count($resources)));
-            $io->table(['URI', 'Name', 'Handler', 'MIME Type'], array_map(fn (ResourceDefinition $resource): array => [
+            $io->table(['URI', 'Name', 'Handler', 'MIME Type'], \array_map(fn (ResourceDefinition $resource): array => [
                 $resource->uri,
                 $resource->name,
                 $this->formatHandler($registry->getResource($resource->uri, false)->handler),
@@ -395,7 +395,7 @@ final class DebugCommand
 
         if ([] !== $resourceTemplates) {
             $io->section(\sprintf('Resource Templates (%d)', \count($resourceTemplates)));
-            $io->table(['URI Template', 'Name', 'Handler', 'MIME Type'], array_map(fn (ResourceTemplate $template): array => [
+            $io->table(['URI Template', 'Name', 'Handler', 'MIME Type'], \array_map(fn (ResourceTemplate $template): array => [
                 $template->uriTemplate,
                 $template->name,
                 $this->formatHandler($registry->getResourceTemplate($template->uriTemplate)->handler),
@@ -434,7 +434,7 @@ final class DebugCommand
                     ['Title' => $prompt->title ?? '-'],
                     ['Description' => $prompt->description ?? '-'],
                     ['Handler' => $this->formatHandler($registry->getPrompt($name)->handler)],
-                    ['Arguments' => implode(', ', array_map(
+                    ['Arguments' => implode(', ', \array_map(
                         static fn ($argument): string => $argument->name.($argument->required ? '' : '?'),
                         $prompt->arguments ?? [],
                     )) ?: '-'],

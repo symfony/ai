@@ -48,7 +48,7 @@ final class MetadataNormalizer implements NormalizerAwareInterface, Denormalizer
      */
     public function normalize(array $metadata, ?string $format = null, array $context = []): array
     {
-        return array_map(fn (mixed $value): mixed => $this->normalizeValue($value, $format, $context), $metadata);
+        return \array_map(fn (mixed $value): mixed => $this->normalizeValue($value, $format, $context), $metadata);
     }
 
     /**
@@ -59,7 +59,7 @@ final class MetadataNormalizer implements NormalizerAwareInterface, Denormalizer
      */
     public function denormalize(array $metadata, ?string $format = null, array $context = []): array
     {
-        return array_map(fn (mixed $value): mixed => $this->denormalizeValue($value, $format, $context), $metadata);
+        return \array_map(fn (mixed $value): mixed => $this->denormalizeValue($value, $format, $context), $metadata);
     }
 
     /**
@@ -68,7 +68,7 @@ final class MetadataNormalizer implements NormalizerAwareInterface, Denormalizer
     private function normalizeValue(mixed $value, ?string $format, array $context): mixed
     {
         if (\is_array($value)) {
-            $normalized = array_map(fn (mixed $item): mixed => $this->normalizeValue($item, $format, $context), $value);
+            $normalized = \array_map(fn (mixed $item): mixed => $this->normalizeValue($item, $format, $context), $value);
 
             // an array shaped like a typed object is wrapped to be restored as an array
             return self::isEnvelope($value) ? [self::TYPE => self::LITERAL, self::VALUE => $normalized] : $normalized;
@@ -93,7 +93,7 @@ final class MetadataNormalizer implements NormalizerAwareInterface, Denormalizer
                 'totalTokens' => $value->getTotalTokens(),
                 'model' => $value->getModel(),
             ],
-            $value instanceof TokenUsageAggregation => array_map(
+            $value instanceof TokenUsageAggregation => \array_map(
                 fn (TokenUsageInterface $tokenUsage): mixed => $this->normalizeValue($tokenUsage, $format, $context),
                 $value->getTokenUsages(),
             ),
@@ -115,13 +115,13 @@ final class MetadataNormalizer implements NormalizerAwareInterface, Denormalizer
         }
 
         if (!self::isEnvelope($value)) {
-            return array_map(fn (mixed $item): mixed => $this->denormalizeValue($item, $format, $context), $value);
+            return \array_map(fn (mixed $item): mixed => $this->denormalizeValue($item, $format, $context), $value);
         }
 
         return match ($value[self::TYPE]) {
-            self::LITERAL => array_map(fn (mixed $item): mixed => $this->denormalizeValue($item, $format, $context), $value[self::VALUE]),
+            self::LITERAL => \array_map(fn (mixed $item): mixed => $this->denormalizeValue($item, $format, $context), $value[self::VALUE]),
             TokenUsage::class => new TokenUsage(...$value[self::VALUE]),
-            TokenUsageAggregation::class => new TokenUsageAggregation(array_map(
+            TokenUsageAggregation::class => new TokenUsageAggregation(\array_map(
                 fn (mixed $tokenUsage): mixed => $this->denormalizeValue($tokenUsage, $format, $context),
                 $value[self::VALUE],
             )),

@@ -123,7 +123,7 @@ final class ResultConverter implements ResultConverterInterface
             throw new RuntimeException('Response does not contain any content.');
         }
 
-        $choices = array_map($this->convertChoice(...), $data['candidates']);
+        $choices = \array_map($this->convertChoice(...), $data['candidates']);
 
         return $this->withFinishReason(
             1 === \count($choices) ? $choices[0] : new ChoiceResult($choices),
@@ -171,7 +171,7 @@ final class ResultConverter implements ResultConverterInterface
                 $data['candidates'][$i]['content']['parts'] = [] === $parts ? null : $parts;
             }
 
-            $choices = array_values(array_filter(array_map($this->convertChoice(...), $data['candidates'] ?? [])));
+            $choices = array_values(array_filter(\array_map($this->convertChoice(...), $data['candidates'] ?? [])));
 
             if (!$choices) {
                 continue;
@@ -334,7 +334,7 @@ final class ResultConverter implements ResultConverterInterface
 
         return match (\count($contentParts)) {
             1 => $this->convertPart($contentParts[0]),
-            default => new MultiPartResult(array_values(array_filter(array_map($this->convertPart(...), $contentParts)))),
+            default => new MultiPartResult(array_values(array_filter(\array_map($this->convertPart(...), $contentParts)))),
         };
     }
 

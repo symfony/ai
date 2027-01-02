@@ -79,8 +79,8 @@ final class AnswersConverter
 
         return match ($type) {
             'noul' => new NoulAnswer((float) $answer['noul']),
-            'choice' => new ChoiceAnswer($answer['choice'], array_map(floatval(...), $answer['probabilities']), (float) $answer['confidence']),
-            'score' => new ScoreAnswer((float) $answer['score'], $answer['legend'], array_map(floatval(...), $answer['probabilities']), (float) $answer['confidence']),
+            'choice' => new ChoiceAnswer($answer['choice'], \array_map(\floatval(...), $answer['probabilities']), (float) $answer['confidence']),
+            'score' => new ScoreAnswer((float) $answer['score'], $answer['legend'], \array_map(\floatval(...), $answer['probabilities']), (float) $answer['confidence']),
             default => throw new RuntimeException(\sprintf('Answer "%s" has an unsupported type "%s".', $id, \is_string($type) ? $type : get_debug_type($type))),
         };
     }

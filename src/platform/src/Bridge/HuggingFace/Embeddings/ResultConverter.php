@@ -41,7 +41,7 @@ final class ResultConverter implements ResultConverterInterface
             return new VectorResult([new Vector($data)]);
         }
 
-        return new VectorResult(array_map(static fn (array $vector): Vector => new Vector($vector), $data));
+        return new VectorResult(\array_map(static fn (array $vector): Vector => new Vector($vector), $data));
     }
 
     public function getTokenUsageExtractor(): ?TokenUsageExtractorInterface

@@ -103,10 +103,10 @@ final class ReplayTest extends AbstractBridgeReplayTestCase
         $deltas = iterator_to_array($result->asStream(), false);
 
         $starts = array_values(array_filter($deltas, static fn ($delta): bool => $delta instanceof ToolCallStart));
-        $this->assertSame(['call_4234484', 'call_4234487'], array_map(static fn (ToolCallStart $start): string => $start->getId(), $starts));
+        $this->assertSame(['call_4234484', 'call_4234487'], \array_map(static fn (ToolCallStart $start): string => $start->getId(), $starts));
 
         $inputs = array_values(array_filter($deltas, static fn ($delta): bool => $delta instanceof ToolInputDelta));
-        $this->assertSame($expectedDeltas, array_map(static fn (ToolInputDelta $delta): array => [$delta->getId(), $delta->getPartialJson()], $inputs));
+        $this->assertSame($expectedDeltas, \array_map(static fn (ToolInputDelta $delta): array => [$delta->getId(), $delta->getPartialJson()], $inputs));
 
         $completed = array_values(array_filter($deltas, static fn ($delta): bool => $delta instanceof ToolCallComplete));
         $this->assertCount(1, $completed);

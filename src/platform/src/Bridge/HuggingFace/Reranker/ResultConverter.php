@@ -35,7 +35,7 @@ final class ResultConverter implements ResultConverterInterface
 
     public function convert(RawResultInterface|RawHttpResult $result, array $options = []): RerankingResult
     {
-        return new RerankingResult(array_map(
+        return new RerankingResult(\array_map(
             static fn (array $entry): RerankingEntry => new RerankingEntry((int) $entry['index'], (float) $entry['score']),
             $this->getResponseData($result),
         ));

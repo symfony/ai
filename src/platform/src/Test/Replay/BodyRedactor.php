@@ -114,7 +114,7 @@ final class BodyRedactor
         }
 
         if (\is_array($body)) {
-            return array_map($this->redact(...), $body);
+            return \array_map($this->redact(...), $body);
         }
 
         return $body;

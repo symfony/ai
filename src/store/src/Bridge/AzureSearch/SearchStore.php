@@ -65,7 +65,7 @@ final class SearchStore implements StoreInterface
         }
 
         $this->request('index', [
-            'value' => array_map(fn (VectorDocumentInterface $document): array => array_merge([
+            'value' => \array_map(fn (VectorDocumentInterface $document): array => array_merge([
                 'id' => $document->getId(),
                 $this->vectorFieldName => $document->getVector()->getData(),
             ], $document->getMetadata()->getArrayCopy()), $documents),
@@ -89,7 +89,7 @@ final class SearchStore implements StoreInterface
             return;
         }
 
-        $documents = array_map(static fn (string $id): array => [
+        $documents = \array_map(static fn (string $id): array => [
             'id' => $id,
             '@search.action' => 'delete',
         ], $ids);

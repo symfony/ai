@@ -302,7 +302,7 @@ final class McpPass implements CompilerPassInterface
             return;
         }
 
-        $messages = array_map(
+        $messages = \array_map(
             static fn (array $entry): string => \sprintf('"%s" under "mcp.servers.%s.registry"', $entry[1], $entry[0]),
             $unused,
         );
@@ -466,7 +466,7 @@ final class McpPass implements CompilerPassInterface
             return null;
         }
 
-        return array_map(
+        return \array_map(
             static fn (Icon $icon): Definition => new Definition(Icon::class, [$icon->src, $icon->mimeType, $icon->sizes]),
             array_values($icons),
         );

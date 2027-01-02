@@ -549,7 +549,7 @@ class ResultConverter implements ResultConverterInterface
                 }
 
                 if ([] !== $toolCalls) {
-                    yield new ToolCallComplete(array_map(self::decodeToolCall(...), $toolCalls));
+                    yield new ToolCallComplete(\array_map(self::decodeToolCall(...), $toolCalls));
                 }
             }
         }

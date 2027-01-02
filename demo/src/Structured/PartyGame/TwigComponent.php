@@ -66,7 +66,7 @@ final class TwigComponent
     public function getTallyRows(): array
     {
         $tally = $this->game->getTally();
-        $rows = array_map(
+        $rows = \array_map(
             static fn (string $player): array => ['player' => $player, 'tally' => $tally[$player], 'total' => array_sum($tally[$player])],
             $this->game->getPlayers(),
         );

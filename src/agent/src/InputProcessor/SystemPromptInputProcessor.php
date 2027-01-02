@@ -74,7 +74,7 @@ final class SystemPromptInputProcessor implements InputProcessorInterface
         if ([] !== $exposedTools) {
             $this->logger->debug('Append tool definitions to system prompt.');
 
-            $tools = implode("\n\n", array_map(
+            $tools = implode("\n\n", \array_map(
                 static fn (Tool $tool) => <<<TOOL
                     ## {$tool->getName()}
                     {$tool->getDescription()}

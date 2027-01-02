@@ -36,7 +36,7 @@ final class Reranker implements RerankerInterface
             return [];
         }
 
-        $texts = array_map(
+        $texts = \array_map(
             static fn (VectorDocumentInterface $doc): string => $doc->getMetadata()->getText()
                 ?? $doc->getMetadata()->getSource() ?? '',
             $documents,

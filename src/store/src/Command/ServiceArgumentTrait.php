@@ -31,7 +31,7 @@ trait ServiceArgumentTrait
      */
     private function interactForService(InputInterface $input, OutputInterface $output, string $argument, string $label, array $names): void
     {
-        $names = array_map(strval(...), $names);
+        $names = \array_map(\strval(...), $names);
         if ([] === $names) {
             return;
         }
@@ -59,7 +59,7 @@ trait ServiceArgumentTrait
      */
     private function resolveServiceName(string $value, string $label, array $names): string
     {
-        $names = array_map(strval(...), $names);
+        $names = \array_map(\strval(...), $names);
         if (\in_array($value, $names, true)) {
             return $value;
         }

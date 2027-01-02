@@ -65,7 +65,7 @@ final class MemoryInputProcessor implements InputProcessorInterface
             $memory .= "\n\n";
             $memory .= implode(
                 "\n",
-                array_map(static fn (Memory $memory): string => $memory->getContent(), $memoryMessages),
+                \array_map(static fn (Memory $memory): string => $memory->getContent(), $memoryMessages),
             );
         }
 

@@ -243,7 +243,7 @@ final class ServiceArgumentResolverTest extends TestCase
      */
     private function resolveAgainstSignature(array $parameterNames, array $arguments): array
     {
-        $signature = implode(', ', array_map(static fn (string $name): string => '$'.$name, $parameterNames));
+        $signature = implode(', ', \array_map(static fn (string $name): string => '$'.$name, $parameterNames));
         $class = 'MateArgumentSignature_'.md5($signature);
 
         if (!class_exists($class, false)) {

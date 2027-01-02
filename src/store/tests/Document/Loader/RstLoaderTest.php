@@ -96,7 +96,7 @@ final class RstLoaderTest extends TestCase
      */
     private function titles(string $content): array
     {
-        return array_map(
+        return \array_map(
             static fn (DocumentInterface $document): ?string => $document->getMetadata()->getTitle(),
             iterator_to_array((new RstLoader())->loadContent($content, 'controller.rst'), false),
         );

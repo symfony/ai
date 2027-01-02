@@ -61,7 +61,7 @@ final class DirectoryLoaderTest extends TestCase
         $titles = $this->titlesOf($documents);
         $this->assertSame(['Alpha', 'Beta', 'Gamma', 'Upper'], $titles);
 
-        $contents = array_map(static fn (DocumentInterface $d) => $d->getContent(), $documents);
+        $contents = \array_map(static fn (DocumentInterface $d) => $d->getContent(), $documents);
         $this->assertContains('Plain text notes.', $contents);
     }
 
@@ -83,7 +83,7 @@ final class DirectoryLoaderTest extends TestCase
 
         // Only markdown files are handled; the .txt and .csv are skipped.
         $this->assertCount(4, $documents);
-        $contents = array_map(static fn (DocumentInterface $d) => $d->getContent(), $documents);
+        $contents = \array_map(static fn (DocumentInterface $d) => $d->getContent(), $documents);
         $this->assertNotContains('Plain text notes.', $contents);
     }
 
@@ -138,7 +138,7 @@ final class DirectoryLoaderTest extends TestCase
 
         iterator_to_array($loader->load($this->directory), false);
 
-        $basenames = array_map('basename', $recording->sources);
+        $basenames = \array_map('basename', $recording->sources);
         sort($basenames);
         $this->assertSame(['UPPER.MD', 'alpha.md', 'beta.md'], $basenames);
     }

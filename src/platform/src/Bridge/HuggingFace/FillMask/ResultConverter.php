@@ -39,7 +39,7 @@ final class ResultConverter implements ResultConverterInterface
         /** @var array<array{token: int, token_str: string, sequence: string, score: float}> $data */
         $data = $this->getResponseData($result);
 
-        return new ObjectResult(new FillMaskResult(array_map(
+        return new ObjectResult(new FillMaskResult(\array_map(
             static fn (array $item) => new MaskFill(
                 $item['token'],
                 $item['token_str'],

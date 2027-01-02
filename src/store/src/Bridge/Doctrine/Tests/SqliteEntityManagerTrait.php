@@ -74,14 +74,14 @@ trait SqliteEntityManagerTrait
         \assert($pdo instanceof \PDO);
         $this->registerFunction($pdo, 'vec_distance_cosine', static function (string $a, string $b): float {
             [$a, $b] = [json_decode($a, true), json_decode($b, true)];
-            $dot = array_sum(array_map(static fn (float $x, float $y): float => $x * $y, $a, $b));
+            $dot = array_sum(\array_map(static fn (float $x, float $y): float => $x * $y, $a, $b));
 
-            return 1 - $dot / (sqrt(array_sum(array_map(static fn (float $x): float => $x ** 2, $a))) * sqrt(array_sum(array_map(static fn (float $y): float => $y ** 2, $b))));
+            return 1 - $dot / (sqrt(array_sum(\array_map(static fn (float $x): float => $x ** 2, $a))) * sqrt(array_sum(\array_map(static fn (float $y): float => $y ** 2, $b))));
         });
         $this->registerFunction($pdo, 'vec_distance_L2', static function (string $a, string $b): float {
             [$a, $b] = [json_decode($a, true), json_decode($b, true)];
 
-            return sqrt(array_sum(array_map(static fn (float $x, float $y): float => ($x - $y) ** 2, $a, $b)));
+            return sqrt(array_sum(\array_map(static fn (float $x, float $y): float => ($x - $y) ** 2, $a, $b)));
         });
 
         $entityManager = new EntityManager($connection, $configuration, $eventManager);
@@ -96,7 +96,7 @@ trait SqliteEntityManagerTrait
      */
     private function schemaMetadata(EntityManagerInterface $entityManager): array
     {
-        return array_map($entityManager->getClassMetadata(...), [Album::class, Article::class, Genre::class, Kit::class, Library::class, Memo::class, Note::class, Novel::class, Place::class, Playlist::class, Product::class, Shelf::class, Track::class, Untracked::class]);
+        return \array_map($entityManager->getClassMetadata(...), [Album::class, Article::class, Genre::class, Kit::class, Library::class, Memo::class, Note::class, Novel::class, Place::class, Playlist::class, Product::class, Shelf::class, Track::class, Untracked::class]);
     }
 
     private function registerFunction(\PDO $pdo, string $name, \Closure $function): void

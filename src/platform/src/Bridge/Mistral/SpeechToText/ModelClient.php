@@ -133,7 +133,7 @@ final class ModelClient implements ModelClientInterface
     private function stringify(string $name, mixed $value): string|array
     {
         if (\is_array($value)) {
-            return array_map(fn (mixed $item): string|array => $this->stringify($name, $item), $value);
+            return \array_map(fn (mixed $item): string|array => $this->stringify($name, $item), $value);
         }
 
         if (\is_bool($value)) {

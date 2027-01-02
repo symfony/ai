@@ -45,7 +45,7 @@ final class ToolCallMessageNormalizer extends ModelContractNormalizer
         $parts = $data->getContent();
         $content = $this->isTextOnly($parts)
             ? [['json' => $data->asText() ?? '']]
-            : array_map($this->normalizeContentPart(...), $parts);
+            : \array_map($this->normalizeContentPart(...), $parts);
 
         return [
             'role' => 'user',

@@ -127,7 +127,7 @@ final class DoctrineCollectorFormatter implements CollectorFormatterInterface
         }
 
         if (\is_array($params)) {
-            return array_map(fn (mixed $param): mixed => $this->redactParams($param), $params);
+            return \array_map(fn (mixed $param): mixed => $this->redactParams($param), $params);
         }
 
         if (null === $params) {

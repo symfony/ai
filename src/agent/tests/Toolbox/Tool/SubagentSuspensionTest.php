@@ -450,7 +450,7 @@ final class SubagentSuspensionTest extends TestCase
 
         $states = [];
         $record = static function (ToolResultConverted|ToolCallRoundExecuted $event) use (&$states): void {
-            $states[$event::class] = array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $event->getRound()->getToolCalls());
+            $states[$event::class] = \array_map(static fn (ToolCall $toolCall): ToolCallState => $toolCall->getState(), $event->getRound()->getToolCalls());
         };
         $eventDispatcher = new EventDispatcher();
         $eventDispatcher->addListener(ToolResultConverted::class, $record);

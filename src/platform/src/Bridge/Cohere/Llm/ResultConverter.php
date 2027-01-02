@@ -98,7 +98,7 @@ final class ResultConverter implements ResultConverterInterface
         }
 
         if ('TOOL_CALL' === $finishReason) {
-            return $this->withFinishReason(new ToolCallResult(array_map($this->convertToolCall(...), $data['message']['tool_calls'] ?? [])), FinishReasonMapper::map($finishReason));
+            return $this->withFinishReason(new ToolCallResult(\array_map($this->convertToolCall(...), $data['message']['tool_calls'] ?? [])), FinishReasonMapper::map($finishReason));
         }
 
         throw new RuntimeException(\sprintf('Unsupported finish reason "%s".', $finishReason));
@@ -169,7 +169,7 @@ final class ResultConverter implements ResultConverterInterface
                 }
 
                 if ([] !== $toolCalls) {
-                    yield new ToolCallComplete(array_map($this->convertToolCall(...), $toolCalls));
+                    yield new ToolCallComplete(\array_map($this->convertToolCall(...), $toolCalls));
                 }
 
                 if (null !== $finishReason) {

@@ -63,7 +63,7 @@ final class Compaction
 
         $summary = $this->platform->invoke(self::MODEL, new MessageBag(
             Message::forSystem('Summarize the transcript of a coding agent, so that it can continue without it. Keep the requests of the user, decisions, findings, touched files and open steps.'),
-            Message::ofUser(implode(\PHP_EOL, array_map($this->describe(...), $older))),
+            Message::ofUser(implode(\PHP_EOL, \array_map($this->describe(...), $older))),
         ))->asText();
 
         $event->continueIn($messages->branch($older[array_key_last($older)]->getId(), ...array_filter([
@@ -111,7 +111,7 @@ final class Compaction
         }
 
         if ($message instanceof AssistantMessage) {
-            $toolCalls = array_map(static fn (ToolCall $toolCall): string => $toolCall->getName().json_encode($toolCall->getArguments()), $message->getToolCalls());
+            $toolCalls = \array_map(static fn (ToolCall $toolCall): string => $toolCall->getName().json_encode($toolCall->getArguments()), $message->getToolCalls());
 
             return \sprintf('Agent: %s %s', $message->asText(), implode(', ', $toolCalls));
         }

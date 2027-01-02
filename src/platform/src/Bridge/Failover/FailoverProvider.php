@@ -103,7 +103,7 @@ final class FailoverProvider implements ProviderInterface
 
     public function getModelCatalog(): ModelCatalogInterface
     {
-        return new CompositeModelCatalog(array_map(
+        return new CompositeModelCatalog(\array_map(
             static fn (ProviderInterface $provider): ModelCatalogInterface => $provider->getModelCatalog(),
             $this->providers,
         ));

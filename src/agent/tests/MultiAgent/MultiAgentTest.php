@@ -768,7 +768,7 @@ class MultiAgentTest extends TestCase
      */
     private function texts(MessageBag $messages): array
     {
-        return array_map(static fn (MessageInterface $message): ?string => $message instanceof UserMessage || $message instanceof AssistantMessage ? $message->asText() : null, $messages->getMessages());
+        return \array_map(static fn (MessageInterface $message): ?string => $message instanceof UserMessage || $message instanceof AssistantMessage ? $message->asText() : null, $messages->getMessages());
     }
 
     private function execution(ResultInterface $result): Execution

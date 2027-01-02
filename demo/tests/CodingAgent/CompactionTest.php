@@ -100,6 +100,6 @@ final class CompactionTest extends TestCase
      */
     private function ids(array $messages): array
     {
-        return array_map(static fn (MessageInterface $message): string => (string) $message->getId(), $messages);
+        return \array_map(static fn (MessageInterface $message): string => (string) $message->getId(), $messages);
     }
 }

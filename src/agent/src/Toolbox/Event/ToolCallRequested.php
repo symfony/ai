@@ -109,7 +109,7 @@ final class ToolCallRequested
     {
         $message = $this->round->getAssistantMessage();
         // matched by identity, since providers like Gemini before 3.0 leave the ids empty
-        $toolCalls = array_map(fn (ToolCall $toolCall): ToolCall => $toolCall === $this->toolCall ? $decided : $toolCall, $message->getToolCalls());
+        $toolCalls = \array_map(fn (ToolCall $toolCall): ToolCall => $toolCall === $this->toolCall ? $decided : $toolCall, $message->getToolCalls());
 
         $this->round = new ToolCallRound($message->withToolCalls(...$toolCalls));
         $this->toolCall = $decided;

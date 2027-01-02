@@ -55,7 +55,7 @@ final class ModelClient implements ModelClientInterface
                 'x-goog-api-key' => $this->apiKey,
             ],
             'json' => [
-                'requests' => array_map(
+                'requests' => \array_map(
                     static fn (string $text) => array_filter([
                         'model' => 'models/'.$model->getName(),
                         'content' => ['parts' => [['text' => $text]]],

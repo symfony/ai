@@ -520,7 +520,7 @@ final class AgentTest extends TestCase
         $this->assertCount(1, $input);
         $this->assertTrue($input->getId()->equals($messages->getId()));
         $this->assertNull($messages->getSystemMessage());
-        $this->assertSame([UserMessage::class, AssistantMessage::class, ToolCallMessage::class, AssistantMessage::class], array_map(get_class(...), $messages->getMessages()));
+        $this->assertSame([UserMessage::class, AssistantMessage::class, ToolCallMessage::class, AssistantMessage::class], \array_map(\get_class(...), $messages->getMessages()));
         $this->assertSame($input->getMessages()[0], $messages->getMessages()[0]);
         $answer = $messages->getMessages()[3];
         $this->assertInstanceOf(AssistantMessage::class, $answer);
@@ -936,7 +936,7 @@ final class AgentTest extends TestCase
             {
                 yield from [];
 
-                return $this->results = array_map(static fn (ToolExecution $execution): ToolResult => $execution->execute(), $executions);
+                return $this->results = \array_map(static fn (ToolExecution $execution): ToolResult => $execution->execute(), $executions);
             }
         };
 

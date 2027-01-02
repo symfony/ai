@@ -142,7 +142,7 @@ final class TraceableStoreTest extends TestCase
 
         $results = iterator_to_array($traceableStore->query(new SimilarQuery($document->getId()), ['limit' => 1]), false);
 
-        $this->assertSame([$similarDocument->getId()], array_map(static fn (VectorDocumentInterface $result) => $result->getId(), $results));
+        $this->assertSame([$similarDocument->getId()], \array_map(static fn (VectorDocumentInterface $result) => $result->getId(), $results));
         $this->assertEquals([
             [
                 'method' => 'query',

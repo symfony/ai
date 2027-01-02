@@ -92,6 +92,6 @@ final class MessageBagNormalizerTest extends TestCase
      */
     private function contents(array $payload): array
     {
-        return array_map(static fn (array $message): string => ($message['content'] ?? '') ?: $message['role'], $payload['messages']);
+        return \array_map(static fn (array $message): string => ($message['content'] ?? '') ?: $message['role'], $payload['messages']);
     }
 }

@@ -58,7 +58,7 @@ final class MessageStore implements ManagedMessageStoreInterface, MessageStoreIn
             $keys = $this->redis->scan($iterator, addcslashes($prefix.$this->indexName, '\\*?[]').':'.str_repeat('?', 36));
 
             if (\is_array($keys) && [] !== $keys) {
-                $this->redis->del(array_map(static fn (string $key): string => substr($key, \strlen($prefix)), $keys));
+                $this->redis->del(\array_map(static fn (string $key): string => substr($key, \strlen($prefix)), $keys));
             }
         } while (0 < $iterator);
     }
@@ -112,7 +112,7 @@ final class MessageStore implements ManagedMessageStoreInterface, MessageStoreIn
 
     public function delete(AbstractUid&TimeBasedUidInterface $id): void
     {
-        $this->redis->del(array_map($this->key(...), ConversationChain::ids($this, $id)));
+        $this->redis->del(\array_map($this->key(...), ConversationChain::ids($this, $id)));
     }
 
     private function key(AbstractUid $id): string

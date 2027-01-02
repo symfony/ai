@@ -125,7 +125,7 @@ final class DistanceCalculatorTest extends TestCase
         // d: [1.0, 1.0] -> sqrt(2) ≈ 1.414
         // e: [0.5, 0.5] -> sqrt(0.5) ≈ 0.707
 
-        $ids = array_map(static fn ($doc) => $doc->getMetadata()['id'], $result);
+        $ids = \array_map(static fn ($doc) => $doc->getMetadata()['id'], $result);
         $this->assertSame(['a', 'e', 'b'], $ids); // a is closest, then e, then b/c (same distance)
     }
 
@@ -201,7 +201,7 @@ final class DistanceCalculatorTest extends TestCase
 
         $result = $calculator->calculate($documents, new Vector([0.0, 0.0]), 2);
 
-        $this->assertSame(['first', 'second'], array_map(static fn ($document) => $document->getId(), $result));
+        $this->assertSame(['first', 'second'], \array_map(static fn ($document) => $document->getId(), $result));
         $this->assertSame(3.0, $result[0]->getScore());
         $this->assertSame(3.0, $result[1]->getScore());
     }
@@ -364,8 +364,8 @@ final class DistanceCalculatorTest extends TestCase
         $fullResult = $fullCalculator->calculate($documents, $queryVector, 3);
         $batchedResult = $batchedCalculator->calculate($documents, $queryVector, 3);
 
-        $fullIds = array_map(static fn (VectorDocumentInterface $doc): string => $doc->getMetadata()['id'], $fullResult);
-        $batchedIds = array_map(static fn (VectorDocumentInterface $doc): string => $doc->getMetadata()['id'], $batchedResult);
+        $fullIds = \array_map(static fn (VectorDocumentInterface $doc): string => $doc->getMetadata()['id'], $fullResult);
+        $batchedIds = \array_map(static fn (VectorDocumentInterface $doc): string => $doc->getMetadata()['id'], $batchedResult);
 
         $this->assertSame($fullIds, $batchedIds);
         $this->assertCount(3, $batchedResult);
@@ -390,7 +390,7 @@ final class DistanceCalculatorTest extends TestCase
 
         $this->assertCount(2, $result);
 
-        $ids = array_map(static fn (VectorDocumentInterface $doc): string => $doc->getMetadata()['id'], $result);
+        $ids = \array_map(static fn (VectorDocumentInterface $doc): string => $doc->getMetadata()['id'], $result);
         $this->assertSame(['0', '1'], $ids);
     }
 

@@ -91,7 +91,7 @@ final class ToolsCallCommandTest extends TestCase
 
         $definitionListOutput = new BufferedOutput();
         $io = new SymfonyStyle(new ArrayInput([]), $definitionListOutput);
-        $io->definitionList(...array_map(
+        $io->definitionList(...\array_map(
             static fn ($key, $value) => [$key => \is_array($value) ? json_encode($value, \JSON_UNESCAPED_SLASHES) : (string) $value],
             array_keys($result),
             $result,

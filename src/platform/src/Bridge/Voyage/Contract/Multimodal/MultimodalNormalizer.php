@@ -31,7 +31,7 @@ final class MultimodalNormalizer implements NormalizerInterface, NormalizerAware
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
-        return array_map(
+        return \array_map(
             function (ContentInterface $item) use ($format, $context) {
                 $normalized = $this->normalizer->normalize($item, $format, $context);
 

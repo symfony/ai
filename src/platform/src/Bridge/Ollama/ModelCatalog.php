@@ -68,7 +68,7 @@ final class ModelCatalog extends AbstractModelCatalog
             return [];
         }
 
-        return array_merge(...array_map(
+        return array_merge(...\array_map(
             function (array $model): array {
                 ['name' => $modelName, 'options' => $options] = $this->parseModelName($model['name']);
                 $retrievedModel = $this->createModel($modelName, $options, $this->fetchCapabilities($modelName));
@@ -148,7 +148,7 @@ final class ModelCatalog extends AbstractModelCatalog
             return null;
         }
 
-        $mappedCapabilities = array_map(
+        $mappedCapabilities = \array_map(
             static fn (string $capability): Capability => self::CAPABILITIES[$capability],
             $capabilities,
         );

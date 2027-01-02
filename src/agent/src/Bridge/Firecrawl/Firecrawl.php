@@ -95,7 +95,7 @@ final class Firecrawl
             $sources->add(new Source($result['title'] ?? '', $result['url'], $result['description'] ?? ''));
         }
 
-        return array_map(static fn (array $result): array => [
+        return \array_map(static fn (array $result): array => [
             'title' => $result['title'] ?? '',
             'url' => $result['url'],
             'description' => $result['description'] ?? '',
@@ -179,7 +179,7 @@ final class Firecrawl
             $scrapedItems = [...$scrapedItems, ...$crawlingPayload['data'] ?? []];
         }
 
-        return array_map(fn (array $scrapedItem): array => $this->toPage(
+        return \array_map(fn (array $scrapedItem): array => $this->toPage(
             $scrapedItem['metadata']['url'] ?? $scrapedItem['metadata']['sourceURL'] ?? '',
             $scrapedItem,
         ), $scrapedItems);
@@ -202,7 +202,7 @@ final class Firecrawl
 
         return [
             'url' => $url,
-            'links' => array_map(static fn (array $link): string => $link['url'], $response->toArray()['links'] ?? []),
+            'links' => \array_map(static fn (array $link): string => $link['url'], $response->toArray()['links'] ?? []),
         ];
     }
 

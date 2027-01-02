@@ -98,7 +98,7 @@ final class CombinedStoreTest extends TestCase
         $store = new CombinedStore($vectorStore, $textStore);
         $results = iterator_to_array($store->query(new HybridQuery(new Vector([1.0, 0.0]), 'needle')));
 
-        $this->assertSame(['doc-a', 'doc-b', 'doc-c'], array_map(static fn (VectorDocumentInterface $document): int|string => $document->getId(), $results));
+        $this->assertSame(['doc-a', 'doc-b', 'doc-c'], \array_map(static fn (VectorDocumentInterface $document): int|string => $document->getId(), $results));
         $this->assertEqualsWithDelta(1.0 / 61 + 1.0 / 62, $results[0]->getScore(), 1e-12);
         $this->assertEqualsWithDelta(1.0 / 63 + 1.0 / 61, $results[1]->getScore(), 1e-12);
         $this->assertEqualsWithDelta(1.0 / 62, $results[2]->getScore(), 1e-12);

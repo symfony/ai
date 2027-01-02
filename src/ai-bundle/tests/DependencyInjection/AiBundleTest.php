@@ -393,7 +393,7 @@ class AiBundleTest extends TestCase
         $this->assertSame('ai.agent.general', (string) $container->getDefinition('ai.multi_agent.support')->getArgument(2));
 
         foreach (['ai.agent.dispatcher', 'ai.agent.technical', 'ai.agent.general'] as $agentId) {
-            $inputProcessors = array_map('strval', $container->getDefinition($agentId)->getArgument(2));
+            $inputProcessors = \array_map('strval', $container->getDefinition($agentId)->getArgument(2));
 
             $this->assertContains('ai.agent.model_override_input_processor', $inputProcessors);
         }
@@ -654,7 +654,7 @@ class AiBundleTest extends TestCase
         $this->assertInstanceOf(IteratorArgument::class, $chained);
         $this->assertSame(
             ['ai.toolbox.research.local', 'ai.toolbox.research.mcp.filesystem.local.deferred', 'ai.toolbox.research.mcp.web.search.deferred'],
-            array_map(static fn ($reference) => (string) $reference, $chained->getValues()),
+            \array_map(static fn ($reference) => (string) $reference, $chained->getValues()),
         );
 
         // The agent reaches every MCP toolbox through the deferred wrapper the profiler reads from.
@@ -793,12 +793,12 @@ class AiBundleTest extends TestCase
         ]);
 
         $tools = $container->getDefinition('ai.toolbox.research.local')->getArgument(0);
-        $this->assertSame(['app.explicit_tool'], array_map(static fn ($reference) => (string) $reference, $tools));
+        $this->assertSame(['app.explicit_tool'], \array_map(static fn ($reference) => (string) $reference, $tools));
 
         $chained = $container->getDefinition('ai.toolbox.research')->getArgument(0);
         $this->assertSame(
             ['ai.toolbox.research.local', 'ai.toolbox.research.mcp.filesystem.local.deferred'],
-            array_map(static fn ($reference) => (string) $reference, $chained->getValues()),
+            \array_map(static fn ($reference) => (string) $reference, $chained->getValues()),
         );
     }
 
@@ -6946,7 +6946,7 @@ class AiBundleTest extends TestCase
         $catalog = $arguments[3];
         $this->assertInstanceOf(Definition::class, $catalog);
         $this->assertSame([HuggingFaceFactory::class, 'createModelCatalog'], $catalog->getFactory());
-        $this->assertSame(['hf-test-key', 'nscale', 'http_client'], array_map(
+        $this->assertSame(['hf-test-key', 'nscale', 'http_client'], \array_map(
             static fn (mixed $argument): mixed => $argument instanceof Reference ? (string) $argument : $argument,
             $catalog->getArguments(),
         ));
@@ -11040,7 +11040,7 @@ class AiBundleTest extends TestCase
 
         $this->assertSame(CachedModelCatalog::class, $modelCatalog->getClass());
         $this->assertSame([OllamaFactory::class, 'createModelCatalog'], $modelCatalog->getArgument(0)->getFactory());
-        $this->assertSame(['http://127.0.0.1:11434', null, 'http_client'], array_map(
+        $this->assertSame(['http://127.0.0.1:11434', null, 'http_client'], \array_map(
             static fn (mixed $argument): mixed => $argument instanceof Reference ? (string) $argument : $argument,
             $modelCatalog->getArgument(0)->getArguments(),
         ));
@@ -11085,7 +11085,7 @@ class AiBundleTest extends TestCase
         $modelCatalog = $container->findDefinition('ai.platform.gemini.remote')->getArgument(2);
 
         $this->assertSame([GeminiFactory::class, 'createModelCatalog'], $modelCatalog->getFactory());
-        $this->assertSame(['test', 'http_client'], array_map(
+        $this->assertSame(['test', 'http_client'], \array_map(
             static fn (mixed $argument): mixed => $argument instanceof Reference ? (string) $argument : $argument,
             $modelCatalog->getArguments(),
         ));
@@ -11107,7 +11107,7 @@ class AiBundleTest extends TestCase
         $modelCatalog = $container->findDefinition('ai.platform.amazeeai')->getArgument(3);
 
         $this->assertSame([AmazeeAiFactory::class, 'createModelCatalog'], $modelCatalog->getFactory());
-        $this->assertSame(['https://llm.us104.amazee.ai', 'test', 'http_client'], array_map(
+        $this->assertSame(['https://llm.us104.amazee.ai', 'test', 'http_client'], \array_map(
             static fn (mixed $argument): mixed => $argument instanceof Reference ? (string) $argument : $argument,
             $modelCatalog->getArguments(),
         ));

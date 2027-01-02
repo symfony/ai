@@ -89,7 +89,7 @@ final class MariaDbIntegrationTest extends TestCase
 
         $documents = (new OrmStore($this->entityManager, SizedArticle::class))->query(new VectorQuery($this->vectorizer->vectorFor('cat')));
 
-        $this->assertSame(['Cats', 'Cats and dogs', 'Fish'], array_map($this->titleOf(...), $documents));
+        $this->assertSame(['Cats', 'Cats and dogs', 'Fish'], \array_map($this->titleOf(...), $documents));
         $this->assertEqualsWithDelta(0.0, $documents[0]->getScore(), 0.0001);
     }
 
@@ -99,7 +99,7 @@ final class MariaDbIntegrationTest extends TestCase
 
         $documents = (new OrmStore($this->entityManager, SizedArticle::class, Metric::Euclidean))->query(new VectorQuery($this->vectorizer->vectorFor('cat')));
 
-        $this->assertSame(['Cats', 'Fish'], array_map($this->titleOf(...), $documents));
+        $this->assertSame(['Cats', 'Fish'], \array_map($this->titleOf(...), $documents));
     }
 
     public function testReadsBackTheStoredVector()

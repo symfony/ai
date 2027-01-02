@@ -53,7 +53,7 @@ final class DistanceCalculator
     {
         $strategy = $this->resolveStrategy();
 
-        $currentEmbeddings = array_map(
+        $currentEmbeddings = \array_map(
             static fn (VectorDocumentInterface $vectorDocument): array => [
                 'distance' => $strategy($vectorDocument, $vector),
                 'document' => $vectorDocument,
@@ -70,7 +70,7 @@ final class DistanceCalculator
             $currentEmbeddings = \array_slice($currentEmbeddings, 0, $limit);
         }
 
-        return array_map(
+        return \array_map(
             static fn (array $embedding): VectorDocumentInterface => $embedding['document']->withScore($embedding['distance']),
             $currentEmbeddings,
         );
@@ -92,7 +92,7 @@ final class DistanceCalculator
         $candidates = [];
 
         foreach (array_chunk($documents, $this->batchSize) as $batch) {
-            $batchResults = array_map(
+            $batchResults = \array_map(
                 static fn (VectorDocumentInterface $vectorDocument): array => [
                     'distance' => $strategy($vectorDocument, $vector),
                     'document' => $vectorDocument,
@@ -115,7 +115,7 @@ final class DistanceCalculator
             }
         }
 
-        return array_map(
+        return \array_map(
             static fn (array $embedding): VectorDocumentInterface => $embedding['document']->withScore($embedding['distance']),
             $candidates,
         );
@@ -144,18 +144,18 @@ final class DistanceCalculator
     {
         $currentEmbeddingVectors = $embedding->getVector()->getData();
 
-        $dotProduct = array_sum(array: array_map(
+        $dotProduct = array_sum(array: \array_map(
             static fn (float $a, float $b): float => $a * $b,
             $currentEmbeddingVectors,
             $against->getData(),
         ));
 
-        $currentEmbeddingLength = sqrt(array_sum(array_map(
+        $currentEmbeddingLength = sqrt(array_sum(\array_map(
             static fn (float $value): float => $value ** 2,
             $currentEmbeddingVectors,
         )));
 
-        $againstLength = sqrt(array_sum(array_map(
+        $againstLength = sqrt(array_sum(\array_map(
             static fn (float $value): float => $value ** 2,
             $against->getData(),
         )));
@@ -172,7 +172,7 @@ final class DistanceCalculator
 
     private function euclideanDistance(VectorDocumentInterface $embedding, VectorInterface $against): float
     {
-        return sqrt(array_sum(array_map(
+        return sqrt(array_sum(\array_map(
             static fn (float $a, float $b): float => ($a - $b) ** 2,
             $embedding->getVector()->getData(),
             $against->getData(),
@@ -181,7 +181,7 @@ final class DistanceCalculator
 
     private function manhattanDistance(VectorDocumentInterface $embedding, VectorInterface $against): float
     {
-        return array_sum(array_map(
+        return array_sum(\array_map(
             static fn (float $a, float $b): float => abs($a - $b),
             $embedding->getVector()->getData(),
             $against->getData(),

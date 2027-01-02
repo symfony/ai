@@ -381,7 +381,7 @@ final class Execution implements ExecutionInterface
                 throw $exception;
             }
 
-            throw new LogicException(\sprintf('The execution waits for a decision on the tool calls "%s"; approve, reject or fulfill them and call the agent again for its answer.', implode('", "', array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $suspended))), previous: $exception);
+            throw new LogicException(\sprintf('The execution waits for a decision on the tool calls "%s"; approve, reject or fulfill them and call the agent again for its answer.', implode('", "', \array_map(static fn (ToolCall $toolCall): string => $toolCall->getName(), $suspended))), previous: $exception);
         }
     }
 

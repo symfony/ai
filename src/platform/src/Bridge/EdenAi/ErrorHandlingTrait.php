@@ -213,7 +213,7 @@ trait ErrorHandlingTrait
                 $location = $violation['loc'] ?? null;
 
                 if (\is_array($location) && [] !== $location) {
-                    $fieldErrors[] = implode('.', array_map(static fn (mixed $part): string => (string) $part, $location)).': '.$violation['msg'];
+                    $fieldErrors[] = implode('.', \array_map(static fn (mixed $part): string => (string) $part, $location)).': '.$violation['msg'];
                 } else {
                     $fieldErrors[] = $violation['msg'];
                 }

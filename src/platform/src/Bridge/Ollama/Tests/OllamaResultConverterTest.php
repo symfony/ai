@@ -314,7 +314,7 @@ final class OllamaResultConverterTest extends TestCase
         ]));
 
         $this->assertInstanceOf(ToolCallResult::class, $result);
-        $this->assertSame(['call_efgwrd83', 'call_z0y55qn7'], array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $result->getContent()));
+        $this->assertSame(['call_efgwrd83', 'call_z0y55qn7'], \array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $result->getContent()));
     }
 
     public function testConvertStreamingKeepsTheIdsOfToolCalls()
@@ -333,7 +333,7 @@ final class OllamaResultConverterTest extends TestCase
         $this->assertInstanceOf(ToolCallStart::class, $chunks[1]);
         $this->assertSame('call_zyn4b1sa', $chunks[1]->getId());
         $this->assertInstanceOf(ToolCallComplete::class, $chunks[2]);
-        $this->assertSame(['call_4lra3e00', 'call_zyn4b1sa'], array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $chunks[2]->getToolCalls()));
+        $this->assertSame(['call_4lra3e00', 'call_zyn4b1sa'], \array_map(static fn (ToolCall $toolCall): string => $toolCall->getId(), $chunks[2]->getToolCalls()));
     }
 
     public function testConvertStreamingToolCallsArrivingInSeparateChunksKeepDistinctIds()

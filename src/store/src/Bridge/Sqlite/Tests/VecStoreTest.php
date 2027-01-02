@@ -640,7 +640,7 @@ final class VecStoreTest extends TestCase
 
         $this->assertNotEmpty($results);
 
-        $foundIds = array_map(static fn (VectorDocumentInterface $doc): string|int => $doc->getId(), $results);
+        $foundIds = \array_map(static fn (VectorDocumentInterface $doc): string|int => $doc->getId(), $results);
 
         $this->assertContains('doc-1', $foundIds, 'RRF should include the top vector match');
         $this->assertContains('doc-3', $foundIds, 'RRF should include the top text match');
@@ -652,7 +652,7 @@ final class VecStoreTest extends TestCase
         }
 
         // Results should be sorted by RRF score descending
-        $scores = array_map(static fn (VectorDocumentInterface $doc): float => $doc->getScore(), $results);
+        $scores = \array_map(static fn (VectorDocumentInterface $doc): float => $doc->getScore(), $results);
         $sortedScores = $scores;
         rsort($sortedScores);
         $this->assertSame($sortedScores, $scores, 'Results should be sorted by RRF score descending');
@@ -718,7 +718,7 @@ final class VecStoreTest extends TestCase
 
         $this->assertCount(2, $results);
 
-        $ids = array_map(static fn (VectorDocumentInterface $doc): string|int => $doc->getId(), $results);
+        $ids = \array_map(static fn (VectorDocumentInterface $doc): string|int => $doc->getId(), $results);
         $this->assertContains('doc-vector', $ids);
         $this->assertContains('doc-text', $ids);
 

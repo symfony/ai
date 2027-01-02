@@ -89,7 +89,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
             $documents = [$documents];
         }
 
-        $payload = array_map(
+        $payload = \array_map(
             fn (VectorDocumentInterface $document): array => [
                 'insert' => [
                     'table' => $this->table,
@@ -130,7 +130,7 @@ final class Store implements ManagedStoreInterface, StoreInterface
         $chunksIds = array_chunk($ids, 1000);
 
         foreach ($chunksIds as $chunkIds) {
-            $payload = array_map(
+            $payload = \array_map(
                 fn (string $id): array => [
                     'delete' => [
                         'table' => $this->table,
