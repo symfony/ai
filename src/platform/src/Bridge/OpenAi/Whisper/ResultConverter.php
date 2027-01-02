@@ -39,7 +39,6 @@ final class ResultConverter implements ResultConverterInterface
 
     public function convert(RawResultInterface $result, array $options = []): ResultInterface
     {
-        $data = $result->getData();
         $response = $result->getObject();
 
         if (401 === $response->getStatusCode()) {
@@ -60,6 +59,15 @@ final class ResultConverter implements ResultConverterInterface
             throw new RateLimitExceededException(null, $errorMessage);
         }
 
+        $isVerbose = $options['verbose'] ?? false;
+
+        // These formats are not JSON, only their errors are
+        if (200 === $response->getStatusCode() && !$isVerbose && \in_array($options['response_format'] ?? null, ['text', 'srt', 'vtt'], true)) {
+            return new TextResult($response->getContent());
+        }
+
+        $data = $result->getData();
+
         if (isset($data['error']['code']) && 'content_filter' === $data['error']['code']) {
             throw new ContentFilterException($data['error']['message']);
         }
@@ -68,10 +76,10 @@ final class ResultConverter implements ResultConverterInterface
             throw new RuntimeException(\sprintf('Error "%s"-%s (%s): "%s".', $data['error']['code'] ?? '-', $data['error']['type'] ?? '-', $data['error']['param'] ?? '-', $data['error']['message'] ?? '-'));
         }
 
-        if (!($options['verbose'] ?? false) && !isset($data['text'])) {
+        if (!$isVerbose && !isset($data['text'])) {
             throw new RuntimeException(\sprintf('The response is missing the required "text" field. Response data: "%s"', json_encode($data)));
         }
-        $result = ($options['verbose'] ?? false) ? $this->getVerboseResult($data) : new TextResult($data['text']);
+        $result = $isVerbose ? $this->getVerboseResult($data) : new TextResult($data['text']);
 
         if (isset($data['usage'])) {
             $result->getMetadata()->add('usage', $data['usage']);
@@ -103,7 +111,7 @@ final class ResultConverter implements ResultConverterInterface
             $data['text'],
             $data['language'],
             $data['duration'],
-            array_map(static fn (array $segment) => new Segment($segment['start'], $segment['end'], $segment['text']), $data['segments']),
+            \array_map(static fn (array $segment) => new Segment($segment['start'], $segment['end'], $segment['text']), $data['segments']),
         ));
     }
 }
