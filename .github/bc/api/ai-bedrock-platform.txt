@@ -45,6 +45,8 @@ Symfony\AI\Platform\Bridge\Bedrock\Meta\LlamaResultConverter: class implements S
 Symfony\AI\Platform\Bridge\Bedrock\Meta\LlamaResultConverter::convert(): public function convert(Symfony\AI\Platform\Bridge\Bedrock\RawBedrockResult|Symfony\AI\Platform\Result\RawResultInterface $result, array $options = []): Symfony\AI\Platform\Result\TextResult
 Symfony\AI\Platform\Bridge\Bedrock\Meta\LlamaResultConverter::getTokenUsageExtractor(): public function getTokenUsageExtractor(): Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface|null
 Symfony\AI\Platform\Bridge\Bedrock\Meta\LlamaResultConverter::supports(): public function supports(Symfony\AI\Platform\Model $model): bool
+Symfony\AI\Platform\Bridge\Bedrock\Meta\TokenUsageExtractor: final class implements Symfony\AI\Platform\TokenUsage\TokenUsageExtractorInterface
+Symfony\AI\Platform\Bridge\Bedrock\Meta\TokenUsageExtractor::extract(): public function extract(Symfony\AI\Platform\Result\RawResultInterface $rawResult, array $options = []): Symfony\AI\Platform\TokenUsage\TokenUsage|null
 Symfony\AI\Platform\Bridge\Bedrock\ModelCatalog: final class extends Symfony\AI\Platform\ModelCatalog\AbstractModelCatalog
 Symfony\AI\Platform\Bridge\Bedrock\ModelCatalog::__construct(): public function __construct(array $additionalModels = [])
 Symfony\AI\Platform\Bridge\Bedrock\Nova\Contract\AssistantMessageNormalizer: final class extends Symfony\AI\Platform\Contract\Normalizer\ModelContractNormalizer

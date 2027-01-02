@@ -6,6 +6,7 @@ CHANGELOG
 
  * Add token usage extraction for Nova models
  * Add support for the `reasoningConfig` option of Nova 2 models
+ * Add token usage extraction for Llama models
 
 0.14
 ----
