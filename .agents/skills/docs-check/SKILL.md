@@ -53,7 +53,7 @@ Explicitly exclude the following from scans:
 - All `CHANGELOG.md` and `UPGRADE.md` files — these intentionally document historical state (old class names, removed APIs, before/after diffs) so references that no longer exist in the code are expected, not bugs
 - Anything under `vendor/`, `node_modules/`, `.git/`, `.symfony-docs/`, or `**/cache/`
 - `fixtures/**` and `**/tests/**/Fixtures/**` (test data, not documentation)
-- `.github/**` templates and `.claude/**` (harness configuration, not project docs)
+- `.github/**` templates and `.agents/**` (harness configuration, not project docs)
 - `CLAUDE.md`, `AGENTS.md` (assistant instructions, not user-facing docs)
 - `ai.symfony.com/public/**` (generated artifacts)
 
